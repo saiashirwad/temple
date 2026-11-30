@@ -52,6 +52,8 @@ Measured 2026-11-30 with the hero assets and Box3D ready before the first frame.
 
 ## Order of work
 
+`todo.md` at the repo root holds the current, ordered list of open work. The table below is the original plan and is partly done.
+
 Each task brief in `docs/tasks/` is self-contained. Tasks in the same row can run in parallel worktrees.
 
 | Step | Tasks | Notes |
