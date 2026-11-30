@@ -32,7 +32,7 @@ import { lampAt, type Lamp } from '../render/flicker.ts';
 import { loadTextures } from '../render/tex.ts';
 import { CLOISTER, COMPOUND, GROUND } from '../content/world.ts';
 import { TUNING } from '../content/tuning.ts';
-import { RIDERS, rideAt, wheelModel } from '../world/town/traffic.ts';
+import { RIDERS, rideAt } from '../world/town/traffic.ts';
 import { createGround } from '../render/ground.ts';
 import { sky, MOON_ARRAY } from '../render/sky.ts';
 import { grade } from '../render/look.ts';
@@ -309,11 +309,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const peopleFiles = loadPeople(initialPlans);
   const riders = RIDERS();
   const lanternModel = lantern();
-  // One model per size of wheel, shared by every wheel of that size
-  const wheelModels = new Map<string, ReturnType<typeof wheelModel>>();
-  const wheelKey = (w: { rad: number; wid: number }) => `${w.rad}/${w.wid}`;
-
-  for (const r of riders) for (const w of r.wheels) if (!wheelModels.has(wheelKey(w))) wheelModels.set(wheelKey(w), wheelModel(r.kind, w.rad, w.wid));
   // The solid world: walls, plinths, steps, posts and trunks, set up while the files download
   const [propModels, folk, models] = await Promise.all([propFiles, peopleFiles, specimensReady]);
   const { geometry, trees } = prepareVegetation(planted, models);
@@ -393,7 +388,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const animalModels = ambient.pieces.map(piece => piece.mesh);
 
   const pool = meshPool.create(root, {
-    ...meshPool.roomFor([...animalModels, buildings, flameModel, ...riders.map((r) => r.model), ...wheelModels.values(), lanternModel]),
+    ...meshPool.roomFor([...animalModels, buildings, flameModel, ...riders.map((r) => r.model), ...riders.map(r => r.wheelModel), lanternModel]),
     extra: { pat: d.f32, col: d.vec4f },
   });
 
@@ -411,11 +406,16 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const Flame = defineFlame();
   const flames = instances.create(root, pool, { kind: Flame, capacity: flameModel.meshes.length + 1 });
   flames.add(pool.add(flameModel));
-  const wheelRows = riders.reduce((n, r) => n + r.wheels.reduce((k, w) => k + wheelModels.get(wheelKey(w))!.meshes.length, 0), 0);
+  const wheelRows = riders.reduce((n, r) => n + r.wheels.length * r.wheelModel.meshes.length, 0);
   const moving = instances.create(root, pool, { kind: Built, capacity: riders.reduce((n, r) => n + r.model.meshes.length, 0) + wheelRows + lanternModel.meshes.length + animalModels.reduce((sum, mesh) => sum + mesh.meshes.length, 0), history: true });
   const rideIds = riders.map((r) => moving.add(pool.add(r.model), { position: [0, -50, 0] }));
-  const wheelOf = new Map([...wheelModels].map(([k, m]) => [k, pool.add(m)]));
-  const wheelIds = riders.map((r) => r.wheels.map((w) => moving.add(wheelOf.get(wheelKey(w))!, { position: [0, -50, 0] })));
+
+  const wheelIds = riders.map(r => {
+    const wheel = pool.add(r.wheelModel);
+
+    return r.wheels.map(() => moving.add(wheel, { position: [0, -50, 0] }));
+  });
+
   const hidden: V3 = [0, -50, 0];
   const animalIds = animalModels.map(mesh => moving.add(pool.add(mesh), { position: hidden }));
   const placeAnimal = (row: number, value: Parameters<typeof moving.write>[1]) => moving.write(animalIds[row]!, value);

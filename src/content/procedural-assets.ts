@@ -5,14 +5,13 @@ import { buildVillage } from '../world/town/village.ts';
 import { PLOTS } from '../world/town/town.ts';
 import { heightAt, roadZ } from '../world/terrain.ts';
 import { ROAD } from './world.ts';
-import { Builder, mergeModels } from '../render/geo.ts';
+import { Builder } from '../render/geo.ts';
 import { buildChurch } from '../world/town/church.ts';
 import { buildGrounds } from '../world/town/grounds.ts';
 import { buildMosque } from '../world/town/mosque.ts';
 import { buildPond } from '../world/town/pond.ts';
 import { buildStreet } from '../world/town/street.ts';
 import { buildTemple } from '../world/town/temple.ts';
-import { ordinaryBus, wheelInto } from '../world/town/vehicle-meshes.ts';
 import { buildBungalow } from '../world/trail/bungalow.ts';
 import { BRIDGE, buildRiver } from '../world/trail/bridge.ts';
 import { lantern } from '../world/trail/lantern.ts';
@@ -27,15 +26,6 @@ function assembly(draw: (builder: Builder) => void) {
 
     return builder.model();
   };
-}
-
-function bus() {
-  const rider = ordinaryBus();
-  const wheels = new Builder(true);
-
-  for (const wheel of rider.wheels) wheelInto(wheels, wheel.at, wheel.rad, wheel.wid);
-
-  return mergeModels([rider.model, wheels.model()]);
 }
 
 function procedural(id: string, source: string, build: (seed?: number) => Geometry, seed?: number) {
@@ -62,5 +52,4 @@ export const proceduralAssets = [
   procedural('trail/bungalow', 'trail/bungalow.ts', assembly(buildBungalow)),
   { ...procedural('trail/bridge', 'trail/bridge.ts', assembly(buildRiver)), framing: bridge },
   procedural('trail/lantern', 'trail/lantern.ts', lantern),
-  procedural('traffic/bus', 'town/vehicle-meshes.ts', bus),
 ];
