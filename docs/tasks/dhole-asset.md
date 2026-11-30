@@ -24,15 +24,30 @@ Stay out of `src/sim/` and `src/game/`. Other tasks are rewriting them.
 
 ## Inspect the shipped Dholes
 
-The adult and the grizzled, notched-ear variant share the adult's 29-joint rig and clip library. The grizzled file includes an idle clip for standalone inspection. The Pack selects a coat per individual and scales gait playback by ground speed and body size. Set the renderer input's optional `clip` to select a motion. `lie_down`, `lunge` and `bite` play once. The World supplies translation and heading, including the arc for `circle` and backward travel for `retreat`.
+The adult, notched-ear grizzled Dhole and slimmer young adult share 29 joints and the adult’s 19 clips. Each variant also has an embedded idle for standalone inspection. The Pack matches gait playback to ground speed and individual scale. The World supplies translation and heading, including backward travel for retreat.
 
-The [turntable before](dhole-asset/before.webp), [adult](dhole-asset/adult.webp) and [grizzled Dhole](dhole-asset/grizzled.webp) use the same studio lighting. Compare the muzzle, ear fringe and cheek ruff with the [Kabini portrait](https://commons.wikimedia.org/wiki/File:Wild_dog_Kabini.jpg) and the resting posture with [Vikram Nanjappa's Kabini photograph](https://www.evolveback.com/blogs/dholes-whistling-hunters-of-kabini.html). The whistle pose draws on the description of a Dhole calling while walking in [Pench field footage](https://www.youtube.com/watch?v=GB8aNVNxeWI).
+The turntables pair eight daylight and eight night views with photographs of wild Dholes from Kabini and Nagarhole. Compare the silhouette and tail in the profile views, then inspect the ears, eyes and muzzle in the [three-angle face study](dhole-asset/faces.webp). The face-study rows show the adult, grizzled Dhole and young adult from top to bottom.
 
-The [gaits](dhole-asset/gaits.webp), [attention and calling](dhole-asset/listening.webp), and [interaction and rest](dhole-asset/interaction.webp) sheets sample the exported clips at eighths of a cycle. The fixed-camera Pack recordings show the [previous mesh](dhole-asset/pack-before.mp4) and the [new pair of coats](dhole-asset/pack-after.mp4) with their [encounter traces](dhole-asset/encounter.json). In the [torch recording](dhole-asset/torch.mp4), the player turns left, aims down and steps toward the Pack.
+| Adult | Grizzled | Young adult |
+| --- | --- | --- |
+| [![Adult with photo references](dhole-asset/adult.webp)](dhole-asset/adult.webp) | [![Grizzled with photo references](dhole-asset/grizzled.webp)](dhole-asset/grizzled.webp) | [![Young adult with photo references](dhole-asset/young-adult.webp)](dhole-asset/young-adult.webp) |
+
+Karunakanth’s portrait supplied samples of coat grain, nose leather and the eye. The face, pinnae, and nose have separate texture regions. Masked fur cards follow the skin through the ruff, belly, legs and tail. Rohit Varma’s side view shows the chest, lower legs and tail in profile. [Kabini portrait, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:Wild_dog_Kabini.jpg) · [Nagarhole profile, CC BY-SA 2.0](https://commons.wikimedia.org/wiki/File:Dhole_Habitat_Image_1_(cropped).jpg)
+
+### Bridge comparison
+
+The [original Pack temperament view](dhole-asset/bridge-original.webp) includes a browsing muntjac directly ahead of the camera. The stand-your-ground preset now gives the three Dholes space beside it and lets the torch come up before the Pack arrives. The following comparison uses that staging on both sides. Both frames were captured on the first presented frame at seed 42, Tick 91, with all three controls at 50%. The legacy side uses the previous adult in the young adult’s slot. The camera and serialized Model matched exactly. [Shared capture state](dhole-asset/bridge-state.json)
+
+| Previous Dhole assets | Revised Dhole assets |
+| --- | --- |
+| [![Previous Pack at the bridge](dhole-asset/bridge-before.webp)](dhole-asset/bridge-before.webp) | [![Revised Pack at the bridge](dhole-asset/bridge-after.webp)](dhole-asset/bridge-after.webp) |
+
+The [gaits](dhole-asset/gaits.webp), [attention and calling](dhole-asset/listening.webp), and [interaction and rest](dhole-asset/interaction.webp) sheets sample each exported clip at eighths of a cycle. The foot-contact test measures paw drift using the shipped animation keys.
 
 ```sh
 npx tsx tools/beasts/dhole.ts
-npm run assets:sheets -- --asset dhole --asset dhole-grizzled --out /tmp/dhole-turntables
+npm run assets:sheets -- --asset dhole --asset dhole-grizzled --asset dhole-young --out /tmp/dhole-turntables
 npx tsx tools/beasts/clip-sheets.ts dhole /tmp/dhole-clips
-npm run scenario -- world.walk --game --built --seed 42 --param encounter=dholes-up-close --shot encounter --clip 3 --out /tmp/dhole-pack
+npm run scenario -- pack.temperament --seed 42 --shot temperament --out /tmp/dhole-bridge
+npm run scenario -- world.walk --game --built --seed 42 --param encounter=stand-your-ground --shot encounter-start --shot encounter --out /tmp/dhole-pack
 ```
