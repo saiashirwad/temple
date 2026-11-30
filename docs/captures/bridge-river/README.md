@@ -1,6 +1,6 @@
 # The suspension bridge and its river
 
-Seed 42, headless Chromium, 1280 × 800. Each pair shows main at `d0a67b2` on the left and the same camera after the changes on the right. The Pack capture runs the owner's workbench scenario with its default temperament. The game captures use the torch and the named World viewpoints. [Pack at the suspension bridge](pack.webp) · [Camera states and GPU counts](views.json) · [Current from the riverbank](river-current.webm)
+Seed 42, headless Chromium, 1280 × 800. Each pair shows main at `a1100df` on the left and the same camera after the changes on the right. Pack temperament runs with aggression, persistence and torch aversion at 50% each. The game captures use the torch and the named World viewpoints. [Pack at the suspension bridge](pack.webp) · [Camera states and GPU counts](views.json) · [Current from the riverbank](river-current.webm)
 
 | Matched view | Near grass tufts | Outer grass tufts | Blades and flowering stems |
 |---|---:|---:|---:|
@@ -15,7 +15,7 @@ The carpet uses **two indirect draws** per main view. The GPU tests 14,400 candi
 
 Each 1 m texel in the 897 × 897 baked field stores terrain height, grass cover and blade length. The bake contains 563,030 one-metre samples with positive grass cover. Cover falls with canopy overlap, exposed substrate and trail wear. The grass and all-vegetation brushes change the same field in the workbench preview and saved game. [Meadow after exclusion and repainting](grass-brush.webp)
 
-The compressed World layout grows from 1,972,517 B to 4,169,321 B. The compressed town ahead of GPU upload grows from 2,972,736 B to 3,292,698 B. Near the water, three exposed bars guide the shingle, woody debris and marginal growth. Riffle positions are shared by the baked boulders and the current.
+The compressed World layout grows from 1,972,517 B to 4,169,321 B. The compressed town pack grows from 2,972,736 B to 3,292,698 B. Near the water, three exposed bars guide the shingle, woody debris and marginal growth. Riffle positions are shared by the baked boulders and the current.
 
 The baked bridge, river sheet, masonry, debris and small stones contain 53,359 triangles across seven material groups. Bedded gravel uses open-bottomed caps. The river uses a CC0 boulder reduced to 780 triangles and instanced 105 times along the reach. Scanned materials include colour, surface normals and roughness. The Ganges pebble tile covers 2.16 m and the fractured rock tile covers 1.39 m. [Namaqualand Boulder 03](https://polyhaven.com/a/namaqualand_boulder_03) · [Ganges River Pebbles](https://polyhaven.com/a/ganges_river_pebbles) · [Rock Boulder Cracked](https://polyhaven.com/a/rock_boulder_cracked) · [Poly Haven licence](https://polyhaven.com/license)
 

@@ -533,8 +533,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const shared = bindings.share(root, { shadow: light.shadow.part, pointShadow: light.pointShadow.part, ao: occlusion.part });
 
-  const time = root.createUniform(d.f32);
-
   const scene = passes
     .create(root, screen, { hdr: passes.color, motion: taa.motion, depth: passes.depth }, { jitter: aa.jitter, shared })
     .pipe(view.inject())
