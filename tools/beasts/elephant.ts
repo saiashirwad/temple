@@ -9,6 +9,7 @@ import { dedup, prune, resample, simplify, textureCompress, weld } from '@gltf-t
 import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { paintHide, ramp } from './elephant-skin.ts';
+import { TUNING } from '../../src/content/tuning.ts';
 import { addHerdClips } from './herd-animation.ts';
 
 const source = process.argv[2] ?? join(homedir(), 'beasts-src/elephant.glb');
@@ -172,11 +173,16 @@ await MeshoptSimplifier.ready;
 
 mkdirSync(out, { recursive: true });
 
-for (const [member, age, barrel] of [['cow', 1, 0.12], ['sister', 0.61, 0.025], ['calf', 0.09, 0.18]] as const) {
+const bodies = [['cow', 1, 0.12], ['sister', 0.61, 0.025], ['calf', 0.09, 0.18]] as const;
+
+for (const [index, [member, age, barrel]] of bodies.entries()) {
   const doc = await io.read(source), root = doc.getRoot();
   const body = root.listMeshes().find(m => m.getName() === 'African_Elephant_Male')!;
   const id = 'elephant-' + member;
-  root.listScenes()[0]!.listChildren()[0]!.setName(id);
+  // Standalone files carry their relative stature on the rig root. In the World
+  // every body uses the cow's joint palette and its own instance size instead.
+  const stature = TUNING.herd.sizes[index]! / TUNING.herd.sizes[0]!;
+  root.listScenes()[0]!.listChildren()[0]!.setName(id).setScale([stature, stature, stature]);
   body.setName(id + '-hide');
   await sculpt(body.listPrimitives()[0]!, root.listSkins()[0]!, age, barrel);
   addHerdClips(doc);

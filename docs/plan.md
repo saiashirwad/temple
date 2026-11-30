@@ -17,6 +17,7 @@ No code is sacred. Keep the assets, shaders and the look of the world, and rewri
 | `/?seed=42` | 1846 ms | 18.3 MB | 249 |
 | `/?preset=3&seed=42` | 1466 ms | 12.1 MB | 192 |
 | bungalow ending | 1380 ms | 11.5 MB | 226 |
+| `/?preset=h&seed=42` (Herd) | 2148 ms | 21.8 MB | 236 |
 
 Measured 2026-11-30 with the hero assets and Box3D ready before the first frame. Concurrent work shared the measurement machine. The preceding Box3D baseline was 1252, 1074 and 1192 ms respectively. The 2026-11-26 medians before upfront collision loading were 908, 728 and 783 ms respectively. Measure with `npm run startup -- --detail --gpu`. Rerun after each load-path change and update this table.
 
