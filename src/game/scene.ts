@@ -48,7 +48,7 @@ import { createSound, type Rider as Heard } from '../audio/sound.ts';
 import { FAR_KINDS } from '../world/vegetation/planting.ts';
 import { heightAt } from '../world/terrain.ts';
 import { createWalker } from '../world/walk.ts';
-import { createPhysics, loadPhysics, type Physics } from '../physics/physics.ts';
+import { createPhysics, type loadPhysics, type Physics } from '../physics/physics.ts';
 import { TRAIL_MAP, trailPatches } from '../world/trail/trail.ts';
 import { FAR_LAMPS, GLADE } from '../world/trail/jungle.ts';
 import { farLanternAt, observeWorld, wakePosition, type WorldPose } from '../world/journey.ts';
@@ -131,9 +131,9 @@ const occludedLamp = (point: shading.Point, toLight: d.v3f, distance: number, ra
 
 const PROBE_STAGES = boot.has('probe');
 
-type SceneInputs = { launch: Launch; specimensReady: ReturnType<typeof loadSpecimenGeometry>; town: Promise<TownData> };
+type SceneInputs = { launch: Launch; engine: ReturnType<typeof loadPhysics>; specimensReady: ReturnType<typeof loadSpecimenGeometry>; town: Promise<TownData> };
 
-export async function createScene(root: TgpuRoot, surface: Surface, { launch, specimensReady, town }: SceneInputs) {
+export async function createScene(root: TgpuRoot, surface: Surface, { launch, specimensReady, town, engine }: SceneInputs) {
   const bakedLayout = loadWorldLayout(document.querySelector<HTMLLinkElement>('#world-layout')!.href);
   const random = randomStreams(boot.get('seed'));
   // GPU time decides how many pixels to draw: below the budget, full size; over it, fewer,
@@ -256,8 +256,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const trailPicture = fetch(`${import.meta.env.BASE_URL}tex/trail.png`)
     .then((r) => r.arrayBuffer())
     .then((b) => images.decode({ bytes: new Uint8Array(b), mimeType: 'image/png' }));
-
-  const engine = loadPhysics();
 
   const aa = taa.create(root, {
     source: () => screen.textures.hdr,
