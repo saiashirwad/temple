@@ -19,7 +19,9 @@ function paintBark(species: TreeSpecies) {
     const u = x / size, v = y / size;
     const grain = random();
     const warp = Math.sin(v * tau + phase) + .32 * Math.sin(v * tau * 5 + u * tau);
-    const px = u * cols + .36 * warp, py = v * rows + .15 * Math.sin(tau * u + phase);
+    const ripple = .11 * Math.sin(tau * (v * 11 + u * 3)) + .045 * Math.sin(tau * (v * 23 - u * 2));
+    const px = u * cols + .36 * warp + ripple;
+    const py = v * rows + .15 * Math.sin(tau * u + phase) + .08 * Math.sin(tau * (u*7 + v*2));
     let first = Infinity, second = Infinity;
 
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
@@ -33,7 +35,8 @@ function paintBark(species: TreeSpecies) {
 
     const edge = Math.min(1, (Math.sqrt(second) - Math.sqrt(first)) * 5);
     const scar = Math.abs(Math.sin(py * Math.PI + .15 * Math.sin(tau * u * 3)));
-    const ridge = columns ? edge : Math.min(1, scar * 4);
+    const flake = Math.min(1, edge * (1.15 + .35 * Math.sin(tau * (u*9 + v*3))));
+    const ridge = columns ? flake : Math.min(1, scar * 4);
     const fibre = Math.sin(tau * (u * 37 + warp * .8)) * .5 + .5;
     const height = .18 + relief * (.53 * ridge + .14 * fibre) + grain * .07;
     const colony = Math.sin(tau * (u * 2 + v) + phase) * .45 + Math.cos(tau * (u - v * 3)) * .33 + grain * .22;

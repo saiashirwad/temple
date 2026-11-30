@@ -8,6 +8,7 @@
 
 import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp } from '../../render/flicker.ts';
+import { SPRAY, speciesOrder } from '../vegetation/leaf-spray.ts';
 import { treeForms } from '../../content/trees.ts';
 import { M } from '../../content/world.ts';
 import { heightAt, riverCut } from '../terrain.ts';
@@ -491,7 +492,7 @@ const FIBRE: Mat = { color: hex(0x8a7a50), roughness: 0.9, pattern: P.PLAIN };
 const PRINT: Mat = { color: hex(0x1a120a), roughness: 0.35, pattern: P.PLAIN };
 const BAMBOO: Mat = { color: hex(0x6a7a2a), roughness: 0.5, pattern: P.PALM_BARK };
 const BAMBOO_DRY: Mat = { color: hex(0x8a7a4a), roughness: 0.7, pattern: P.PALM_BARK };
-const BAMBOO_LEAF: Mat = { color: hex(0x4a6a1c), roughness: 0.6, pattern: P.FROND, doubleSided: true };
+const BAMBOO_LEAF: Mat = { color: hex(0x597536), roughness: 0.6, pattern: SPRAY + speciesOrder.indexOf('bamboo'), doubleSided: true };
 const HIDE: Mat = { color: hex(0x6a645c), roughness: 0.9, pattern: P.PLAIN };
 const EMBER: Mat = { color: [0, 0, 0], roughness: 1, emission: [9, 3.2, 0.8], pattern: P.BULB };
 
@@ -701,13 +702,14 @@ function frondish(b: Builder, base: V3, yaw: number, length: number, r: () => nu
     const ya = yaw + side * (0.7 + r() * 0.5);
     const L = treeForms.bamboo.blade[0] * (0.74 + r() * 0.44);
     const at: V3 = [base[0] + x, base[1] + y, base[2] + z];
-    const drop = 0.1 + r() * 0.1;
-    const tip: V3 = [at[0] + Math.sin(ya) * L, at[1] - drop, at[2] + Math.cos(ya) * L];
-    const w = treeForms.bamboo.blade[1] * 0.5;
-    const nx = Math.cos(ya) * w;
-    const nz = -Math.sin(ya) * w;
-    const m: V3 = [at[0] + Math.sin(ya) * L * 0.35, at[1] - drop * 0.25, at[2] + Math.cos(ya) * L * 0.35];
-    b.card(BAMBOO_LEAF, at, [m[0] + nx, m[1], m[2] + nz], tip, [m[0] - nx, m[1], m[2] - nz], [0, 1, 0]);
+    const run = L * (1.65 + r() * .5);
+    const drop = run * (.26 + r() * .28);
+    const tip: V3 = [at[0] + Math.sin(ya) * run, at[1] - drop, at[2] + Math.cos(ya) * run];
+    const half = L * .57;
+    const nx = Math.cos(ya) * half, nz = -Math.sin(ya) * half;
+    const normal: V3 = [Math.sin(ya)*.42, .90, Math.cos(ya)*.42];
+    b.card(BAMBOO_LEAF, [at[0]-nx,at[1],at[2]-nz], [at[0]+nx,at[1],at[2]+nz],
+      [tip[0]+nx,tip[1],tip[2]+nz], [tip[0]-nx,tip[1],tip[2]-nz], normal, [0,1,1,0]);
   }
 }
 
