@@ -9,6 +9,7 @@
 import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
 import { add, lerp, nrm, sc, uneven, unit, type Clump } from './foliage.ts';
 import { treeForms } from '../../content/trees.ts';
+import { SPRAY, speciesOrder } from './leaf-spray.ts';
 import { shoots } from './tree-shoots.ts';
 import { limb } from './trees.ts';
 
@@ -213,7 +214,7 @@ export function teak(b: Builder, r: () => number, size: number) {
 export function rosewood(b: Builder, r: () => number, size: number) {
   grow(b, r, {
     bark: bark(0x69594b), height: 8.2, girth: 0.36, crook: 0.24, lean: 0.065, buttress: 4,
-    tiers: [{ at: 0.66, n: 3, up: 0.64, len: 4.3, r: 0.16 }, { at: 0.97, n: 4, up: 0.83, len: 3.6, r: 0.12 }],
+    tiers: [{ at: 0.73, n: 4, up: 0.82, len: 4.3, r: 0.16 }, { at: 0.96, n: 4, up: 1.13, len: 3.6, r: 0.12 }],
     branch: 3, reach: 0.54, curl: 0.29, clump: [0.95, 1.55], light: 0.43, drop: 0.12, crownScale: [1.12, 0.7, 1.12],
     leaves: leaves(0.7, 0x466531, 0x668145, 0x38592c), droop: 0.39,
   }, size);
@@ -396,17 +397,16 @@ export function papaya(b: Builder, r: () => number, size: number) {
     b.sweep(W.papayaStalk, [top, add(lerp(top, end, 0.5), [0, 0.06, 0]), end], [0.018, 0.014, 0.01], 3);
 
     if (age > 0.9 && r() < 0.6) continue;
-    // A leaf of seven lobes fanned out from the stalk's end, cupped a little
-    const R = (0.32 + r() * 0.12) * size;
-    const normal = nrm([d[0] * (0.2 + age), 1, d[2] * (0.2 + age)]);
-
-    for (let k = 0; k < 7; k++) {
-      const a = yaw + (k / 6 - 0.5) * 2.6;
-      const out: V3 = nrm([Math.sin(a), -0.15 - age * 0.4 - Math.abs(k / 6 - 0.5) * 0.3, Math.cos(a)]);
-      const side = nrm([Math.cos(a), 0, -Math.sin(a)]);
-      const mid = add(end, sc(out, R * 0.55));
-      b.card(W.papaya[k % 3]!, end, add(mid, sc(side, R * 0.2)), add(end, sc(out, R)), add(mid, sc(side, -R * 0.2)), normal, [0.5, 0, 0.5, 1]);
-    }
+    const radius = (.39 + r() * .15) * size;
+    const forward = nrm([d[0], -.15 - age*.56, d[2]]);
+    const normal = nrm([d[0]*(.15 + age*.56), 1, d[2]*(.15 + age*.56)]);
+    const side: V3 = [d[2]*radius, 0, -d[0]*radius];
+    const mat = { ...W.papaya[i % 3]!, pattern: SPRAY + speciesOrder.indexOf('papaya') };
+    const rear = add(end, sc(forward, -radius));
+    const front = add(end, sc(forward, radius));
+    const middle = add(end, [0,.075*size,0]);
+    b.card(mat, add(rear,sc(side,-1)), add(rear,side), add(middle,side), add(middle,sc(side,-1)), normal, [0,1,1,.5]);
+    b.card(mat, add(middle,sc(side,-1)), add(middle,side), add(front,side), add(front,sc(side,-1)), nrm(add(normal,sc(forward,.25))), [0,.5,1,0]);
   }
 
   // Fruit clustered round the stem under the leaves, a ripe one or two
