@@ -34,6 +34,24 @@ export async function treeFile(name: string) {
   return response;
 }
 
+export async function treeWind(species: string, tier: MeshTier, asset: TreeAsset) {
+  const response = await treeFile(species + '-' + tier + '-wind.bin');
+  const buffer = await new Response(response.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  let offset = 0;
+
+  const weights = asset.parts.map(part => {
+    const length = part.tiers[tier].vertices * 2;
+    const uv = new Uint16Array(buffer, offset, length);
+    offset += uv.byteLength;
+
+    return uv;
+  });
+
+  if (offset !== buffer.byteLength) throw new Error('Invalid wind weights for ' + species);
+
+  return weights;
+}
+
 export async function treeMesh(part: TreeModule, tier: MeshTier, asset: TreeAsset): Promise<meshPool.MeshData> {
   const { vertices, indices } = part.tiers[tier];
   const response = await treeFile(part.name + '-' + tier + '.bin');

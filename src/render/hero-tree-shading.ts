@@ -1,6 +1,6 @@
 import { cameras, images, instances, meshPool, shading } from '@typegpu/kit';
 import { d, std, type TgpuRoot } from 'typegpu';
-import { now } from './surfaces.ts';
+import { canopyWind, windFrame } from './vegetation-wind.ts';
 import { treeMaterial, type treeAtlas } from './hero-tree-assets.ts';
 
 type Atlas = Awaited<ReturnType<typeof treeAtlas>>['view'];
@@ -9,6 +9,9 @@ export function moduleSet(
   root: TgpuRoot,
   meshes: meshPool.MeshData[],
   count: number,
+  rate: number,
+  height: number,
+  handoff: number,
   color: Atlas,
   surface: Atlas,
   detail?: Atlas,
@@ -29,16 +32,16 @@ export function moduleSet(
       };
 
   const kind = instances.define('ScannedTreeModule', {
-    host: { weight: d.f32 },
+    host: { weight: d.f32, rootAt: d.vec3f },
     carry: (i) => {
       'use gpu';
 
       return d.vec4f(pool.extra.surface(i), 0, 0, 0);
     },
-    bounds: (_row, base) => {
+    bounds: (row, base) => {
       'use gpu';
 
-      return instances.Sphere({ center: base.center, radius: base.radius + 0.12 });
+      return instances.Sphere({ center: base.center, radius: base.radius + std.max(row.scale.x, row.scale.z) * 0.5 });
     },
     visible: (row) => {
       'use gpu';
@@ -47,14 +50,17 @@ export function moduleSet(
     },
     deform: (v, row) => {
       'use gpu';
-      const sway = std.sin(now.$ * 1.65 + row.position.x * 0.71 + v.position.y * 0.6);
-      const flex = std.saturate(v.position.y * 0.12) * 0.055;
+      const eye = windFrame.$.xyz - row.rootAt;
+      const over = eye.y - std.clamp(eye.y, 0, height);
+      const dist = std.length(d.vec3f(eye.x, over, eye.z));
+      const strength = 1 - std.smoothstep(handoff * 0.6, handoff, dist);
 
-      return v.position + d.vec3f(sway * flex, 0, sway * flex * 0.32);
+      return canopyWind(v.position, v.uv, row.rootAt, row.rotation, rate, strength);
     },
+    deformShadow: true,
     coverage: (p) => {
       'use gpu';
-      const rgba = std.textureSample(color.$, sampler.$, p.point.uv, d.i32(std.round(std.abs(p.carried.x))) - 1);
+      const rgba = std.textureSample(color.$, sampler.$, p.point.uv1, d.i32(std.round(std.abs(p.carried.x))) - 1);
 
       return rgba.w * p.instance.weight;
     },
@@ -65,8 +71,8 @@ export function moduleSet(
       const point = shading.Point(p.point);
       const material = shading.Material(base);
 
-      const rgb = std.textureSample(color.$, sampler.$, point.uv, layer).xyz;
-      const data = std.textureSample(surface.$, sampler.$, point.uv, layer);
+      const rgb = std.textureSample(color.$, sampler.$, point.uv1, layer).xyz;
+      const data = std.textureSample(surface.$, sampler.$, point.uv1, layer);
       const xy = data.xy * 2 - 1;
       const n = d.vec3f(xy, std.sqrt(std.max(0.001, 1 - std.dot(xy, xy))));
       const leaf = p.carried.x < 0;
@@ -74,8 +80,8 @@ export function moduleSet(
       const dx = std.dpdx(point.position);
       const dy = std.dpdy(point.position);
 
-      const uvx = std.dpdx(point.uv);
-      const uvy = std.dpdy(point.uv);
+      const uvx = std.dpdx(point.uv1);
+      const uvy = std.dpdy(point.uv1);
 
       const a = std.cross(dy, point.normal);
       const b = std.cross(point.normal, dx);
