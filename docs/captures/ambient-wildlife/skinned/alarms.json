@@ -1,0 +1,24 @@
+{
+  "seed": 42,
+  "entry": "ordinary game, Shift, backquote + w",
+  "calls": [
+    {
+      "kind": "wildlifeCall",
+      "species": "muntjac",
+      "cause": "pack",
+      "distance": 10.187481080711501,
+      "tick": 44,
+      "heard": true,
+      "pack": "attack"
+    },
+    {
+      "kind": "wildlifeCall",
+      "species": "langur",
+      "cause": "pack",
+      "distance": 16.85743070922627,
+      "tick": 123,
+      "heard": true,
+      "pack": "attack"
+    }
+  ]
+}
