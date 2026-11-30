@@ -143,7 +143,8 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
       gEarth.slope = d.vec2f(0.96 * gEarth.slope.x - 0.28 * gEarth.slope.y, 0.28 * gEarth.slope.x + 0.96 * gEarth.slope.y);
       const gGrass = tex.ground(TEX.grass, p);
       const gTar = tex.ground(TEX.asphalt, p);
-      const gPath = tex.ground(TEX.gravel, p * 1.12 + d.vec2f(mid * 0.09, big));
+      const onStrand = std.abs(rq.x) < RIVER.length && std.abs(rq.y) < WATER_HALF + 5;
+      const gPath = tex.ground(std.select(d.f32(TEX.gravel), d.f32(TEX.shingle), onStrand), p * 1.12 + d.vec2f(mid * 0.09, big));
       const gLitter = tex.ground(TEX.litter, q * 0.87 + d.vec2f(1.7, -0.6));
       const mould = tex.scanFloor(SCAN.litter, q);
       gLitter.color = std.mix(gLitter.color, mould.color, 0.79);
@@ -266,11 +267,28 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
         const drained = std.smoothstep(-0.04, 0.92, above + 0.18 * mid);
         const gravel = gPath.color.xyz;
         const pebble = std.dot(gravel, d.vec3f(0.34, 0.48, 0.18));
-        const shingle = std.mix(d.vec3f(pebble), gravel, 0.36) * d.vec3f(0.81, 0.9, 0.91);
+        const shingle = std.mix(d.vec3f(pebble), gravel, 0.87) * d.vec3f(0.81, 0.9, 0.91);
         const bank = std.mix(shingle, gSand.color.xyz * d.vec3f(0.64, 0.78, 0.82), drained * 0.46);
         color = std.mix(color, bank * (0.55 + 0.52 * drained), edgeK);
         rough = std.mix(rough, 0.24 + drained * 0.40 + 0.11 * gPath.rough, edgeK);
         slopeXZ = std.mix(slopeXZ, std.mix(gPath.slope * 0.72, gSand.slope * 0.87, drained), edgeK);
+      }
+
+      // Undercut faces expose fractured rock beneath the root mat.
+      const face = std.smoothstep(0.21, 0.51, slope + mid * 0.13)
+        * (1 - std.smoothstep(14, 23, std.abs(rq.y))) * (1 - std.smoothstep(PATCH.length - 12, PATCH.length, std.abs(rq.x)))
+        * std.smoothstep(0.4, 1.6, corner.world.y - riverLevelGpu(rq.x));
+
+      const dx = std.dpdx(corner.world);
+      const dy = std.dpdy(corner.world);
+
+      if (face > 0.001) {
+        const rock = tex.sampleGrad(TEX.riverstone, corner.normal, corner.world, dx, dy);
+        const joint = std.smoothstep(-0.18, 0.19, mid + big * 0.77 + rock.normal.y * 0.19);
+        const iron = rock.color.xyz * d.vec3f(0.52, 0.62, 0.63);
+        color = std.mix(color, std.mix(iron, gEarth.color.xyz * d.vec3f(0.53, 0.70, 0.49), joint * 0.62), face);
+        rough = std.mix(rough, 0.52 + 0.36 * rock.rough, face);
+        slopeXZ = std.mix(slopeXZ, rock.normal.xz - corner.normal.xz, face);
       }
 
       // Relief fades into the distance, where the tiles are too fine to see

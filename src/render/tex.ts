@@ -17,7 +17,7 @@ export const POSTER_LAYER = TEX_LAYERS.length;
 
 /** The path's painted signs. */
 export const SIGN_LAYER = TEX_LAYERS.length + 1;
-const TINTED = new Set(['laterite', 'plaster', 'paint', 'concrete', 'granite', 'copper', 'tin', 'teak', 'lacquer', 'brass', 'steel', 'cloth', 'bark', 'palmbark']);
+const TINTED = new Set(['laterite', 'plaster', 'paint', 'concrete', 'granite', 'riverstone', 'copper', 'tin', 'teak', 'lacquer', 'brass', 'steel', 'cloth', 'bark', 'palmbark']);
 
 export interface Tex {
   sample: (layer: number, nrm: d.v3f, p: d.v3f, uv: d.v2f, useUv: boolean) => d.Infer<typeof Sampled>;

@@ -42,7 +42,9 @@ export function riverStones(b: Builder) {
     const [x, z] = riverPoint(centre.x, centre.y);
     const y = riverLevel(centre.x);
     const size = 0.63 + r() * 0.43;
-    b.blob(BASALT, [x, y - 0.16, z], [size, size * 0.48, size * 0.84], 9, 5, 0.32);
+    // The scan is 2.40 × 1.47 × 3.06 m with its origin on the underside.
+    // Embed the base below low water so the current divides at the exposed crown.
+    b.prop('stream-boulder', [x, y - size * 0.47, z], row * 2.39996, [size * 0.72, size * 0.55, size * 0.64], [0.57, 0.64, 0.64]);
 
     for (let i = 0; i < 5; i++) {
       const at = ground(centre.x + (r() - 0.46) * 4.3, centre.y + (r() - 0.5) * 3.6, 0.11);
@@ -62,7 +64,10 @@ export function riverStones(b: Builder) {
     for (let i = 0; i < 6; i++) {
       const at = ground(centre.x + (r() - 0.5) * 6.4, -side * (lip + r() * 4), -0.04);
       const w = 0.61 + r() * 1.14;
-      b.blob(BASALT, [at[0], at[1] - w * 0.5, at[2]], [w * 1.55, w, w], 7, 4, 0.41);
+
+      if (i % 3 === 1) {
+        b.prop('stream-boulder', [at[0], at[1] - w * 0.32, at[2]], row * 1.73 + i, [w * 0.72, w * 0.66, w * 0.79], [0.81, 0.86, 0.75]);
+      } else b.blob(BASALT, [at[0], at[1] - w * 0.5, at[2]], [w * 1.55, w, w], 7, 4, 0.41);
 
       if (i % 3 === 0) b.blob(MOSS, [at[0] + w * 0.13, at[1] + w * 0.32, at[2]], [w * 0.77, w * 0.19, w * 0.52], 7, 4, 0.36);
     }

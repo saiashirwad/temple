@@ -92,8 +92,10 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
         layer = TEX.gravel;
       } else if (pat === P.CONCRETE) {
         layer = TEX.concrete;
-      } else if (pat === P.GRANITE || pat === P.RIVER_ROCK) {
+      } else if (pat === P.GRANITE) {
         layer = TEX.granite;
+      } else if (pat === P.RIVER_ROCK) {
+        layer = TEX.riverstone;
       } else if (pat === P.MARBLE) {
         layer = TEX.marble;
       } else if (pat === P.MURAL) {
@@ -130,7 +132,7 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
         useUv = true;
       }
 
-      const tx = tex.sample(std.select(std.max(layer, 0), d.f32(TEX.gravel), pat === P.RIVER), nrm, p, uv, useUv);
+      const tx = tex.sample(std.select(std.max(layer, 0), d.f32(TEX.shingle), pat === P.RIVER), nrm, p, uv, useUv);
       const dpx = std.dpdx(p);
       const dpy = std.dpdy(p);
       let normal = d.vec3f(nrm);

@@ -80,7 +80,7 @@ for (const m of MODELS) {
 
   const count = m.authored ? sceneTriangles(doc) : before;
 
-  if (count > m.tris) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: (m.authored ? 0.98 : 1) * m.tris / count, error: m.authored ? 0.04 : 0.004, lockBorder: false }));
+  if (count > m.tris) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: (m.authored ? 0.98 : 1) * m.tris / count, error: m.authored ? 0.04 : (m.error ?? 0.004), lockBorder: false }));
 
   if (m.authored && sceneTriangles(doc) > m.tris) throw new Error(`${m.name} exceeds its ${m.tris}-triangle budget`);
 
