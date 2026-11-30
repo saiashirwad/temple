@@ -1,13 +1,14 @@
 import { createHash } from 'node:crypto';
+import { MeshoptSimplifier } from 'meshoptimizer';
 import { gzipSync } from 'node:zlib';
 import { mergeModels, type Builder } from '../../src/render/geo.ts';
 import { specimens } from '../../src/world/vegetation/specimens.ts';
 import { crownOf } from '../../src/world/vegetation/trees.ts';
 import { leafSpray, speciesOrder } from '../../src/world/vegetation/leaf-spray.ts';
-import type { SpecimenMesh } from '../../src/render/specimen-pack.ts';
+import { DESKTOP_PORTRAIT_SIZE, type SpecimenMesh } from '../../src/render/specimen-pack.ts';
 import { barkTile } from '../../src/world/vegetation/bark.ts';
 import { specimenWind } from './specimen-wind.ts';
-import { treePortrait } from './tree-portrait.ts';
+import { desktopPortrait, treePortrait } from './tree-portrait.ts';
 
 /** The 90th percentile of vertices in the collision band around the base. */
 export function trunkRadius(model: ReturnType<Builder['model']>) {
@@ -45,7 +46,31 @@ function meshFor(model: ReturnType<Builder['model']>) {
   return mergeModels([{ meshes, images: [] }]).meshes[0]!;
 }
 
-export function bakeSpecimens(level: number) {
+// Simplify offline, then compact every vertex channel with the same remap.
+function middleMesh(mesh: ReturnType<typeof meshFor>) {
+  const [indices] = MeshoptSimplifier.simplify(mesh.indices, mesh.positions, 3,
+    Math.max(3, Math.floor(mesh.indices.length * 0.12 / 3) * 3), 0.018, ['Permissive', 'Prune']);
+
+  const [remap, count] = MeshoptSimplifier.compactMesh(indices);
+
+  function compact(source: Float32Array, stride: number) {
+    const result = new Float32Array(count * stride);
+
+    for (let i = 0; i < remap.length; i++) {
+      const slot = remap[i]!;
+
+      if (slot !== 0xffffffff) result.set(source.subarray(i * stride, (i + 1) * stride), slot * stride);
+    }
+
+    return result;
+  }
+
+  return { ...mesh, indices, positions: compact(mesh.positions, 3), normals: compact(mesh.normals, 3),
+    uvs: compact(mesh.uvs, 2), uvs1: mesh.uvs1 && compact(mesh.uvs1, 2), extra: { pat: compact(mesh.extra!.pat!, 1), col: compact(mesh.extra!.col!, 4) } };
+}
+
+export async function bakeSpecimens(level: number) {
+  await MeshoptSimplifier.ready;
   const pictures: Buffer[] = [];
   const assets = new Map<string, Uint8Array>();
   const index: SpecimenMesh[] = [];
@@ -61,11 +86,11 @@ export function bakeSpecimens(level: number) {
 
   for (const species of speciesOrder) write(pictures, barkTile(species).pixels);
 
-  function append(id: string, model: ReturnType<Builder['model']>) {
-    const portrait = id.startsWith('tree/') ? treePortrait(model) : null;
-    const mesh = meshFor(model);
-    const crown = crownOf({ meshes: [mesh] });
-    const trunk = portrait ? trunkRadius(model) : 0;
+  const desktopPictures = pictures.slice();
+  const layers = new Map<string, { layer: number; widthRatio: number }>();
+  const desktopIndex: SpecimenMesh[] = [];
+
+  function append(id: string, mesh: ReturnType<typeof meshFor>, trunk: number, crown: ReturnType<typeof crownOf>, portrait: ReturnType<typeof treePortrait> | null) {
     const palette: number[][] = [];
     const colors = new Map<string, number>();
 
@@ -96,7 +121,7 @@ export function bakeSpecimens(level: number) {
     write(data, Int16Array.from(mesh.positions, x => Math.round(x * 1000)));
     write(data, Int8Array.from(mesh.normals, x => Math.round(x * 127)));
     write(data, Int16Array.from(mesh.uvs, x => Math.round(x * 1024)));
-    write(data, specimenWind(id, mesh, crown.crown, crown.reach, trunk));
+    write(data, specimenWind(id.replace(/^mid\//, ''), mesh, crown.crown, crown.reach, trunk));
     write(data, palette.length <= 256 ? Uint8Array.from(paints) : paints);
     write(data, Uint32Array.from(mesh.indices, (v, i) => v - (mesh.indices[i - 1] ?? 0)));
     const bytes = gzipSync(Buffer.concat(data), { level });
@@ -106,12 +131,44 @@ export function bakeSpecimens(level: number) {
       portrait: portrait && [portrait.width, portrait.height] });
   }
 
-  for (const specimen of Object.values(specimens).flat()) append(specimen.id, specimen.build());
+  for (const specimen of Object.values(specimens).flat()) {
+    const model = specimen.build();
+    const portrait = specimen.id.startsWith('tree/') ? treePortrait(model) : null;
 
-  const json = Buffer.from(JSON.stringify(index));
-  const header = Buffer.alloc(4 + Math.ceil(json.length / 4) * 4);
-  header.writeUInt32LE(json.length);
-  json.copy(header, 4);
+    // At the far handoff variants share their species portrait. Keep each
+    // placement's own dimensions and both of its individual mesh tiers.
+    if (portrait && !layers.has(specimen.species)) {
+      const atlas = desktopPortrait(model, DESKTOP_PORTRAIT_SIZE);
+      layers.set(specimen.species, { layer: layers.size, widthRatio: atlas.width / portrait.width });
+      write(desktopPictures, atlas.pixels);
+      write(desktopPictures, atlas.relief);
+    }
 
-  return { source: gzipSync(Buffer.concat([header, ...pictures]), { level }), assets };
+    const mesh = meshFor(model);
+    const crown = crownOf({ meshes: [mesh] });
+    const trunk = portrait ? trunkRadius(model) : 0;
+    append(specimen.id, mesh, trunk, crown, portrait);
+
+    const entry = index[index.length - 1]!;
+
+    if (portrait) {
+      const { layer, widthRatio } = layers.get(specimen.species)!;
+      desktopIndex.push({ ...entry, layer, portrait: [portrait.width * widthRatio, portrait.height] });
+      append('mid/' + specimen.id, middleMesh(mesh), trunk, crown, null);
+      desktopIndex.push(index.pop()!);
+    } else desktopIndex.push(entry);
+  }
+
+  function pack(entries: SpecimenMesh[], images: Buffer[]) {
+    const json = Buffer.from(JSON.stringify(entries));
+    const header = Buffer.alloc(4 + Math.ceil(json.length / 4) * 4);
+    header.writeUInt32LE(json.length);
+    json.copy(header, 4);
+
+    return gzipSync(Buffer.concat([header, ...images]), { level });
+  }
+
+  assets.set('specimens-desktop.bin', pack(desktopIndex, desktopPictures));
+
+  return { source: pack(index, pictures), assets };
 }

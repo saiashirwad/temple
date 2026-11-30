@@ -1,0 +1,1006 @@
+{
+  "views": {
+    "before": {
+      "bungalow-approach": {
+        "at": [
+          45,
+          -391,
+          0.65,
+          -0.39,
+          1.62
+        ],
+        "tick": 180,
+        "pose": {
+          "yaw": 0.65,
+          "pitch": -0.39,
+          "distance": 0.06,
+          "fov": 0.95,
+          "target": [
+            45,
+            30.157939299466797,
+            -391
+          ]
+        },
+        "scale": 1
+      },
+      "jungle-up": {
+        "at": [
+          48,
+          -394,
+          0.65,
+          -0.49,
+          1.62
+        ],
+        "tick": 180,
+        "pose": {
+          "yaw": 0.65,
+          "pitch": -0.49,
+          "distance": 0.06,
+          "fov": 0.95,
+          "target": [
+            48,
+            31.125788146020337,
+            -394
+          ]
+        },
+        "scale": 1
+      },
+      "bridge-path": {
+        "at": [
+          -162,
+          -113.5,
+          1.55,
+          -0.06,
+          1.62
+        ],
+        "tick": 180,
+        "pose": {
+          "yaw": 1.55,
+          "pitch": -0.06,
+          "distance": 0.06,
+          "fov": 0.95,
+          "target": [
+            -162,
+            10.683324887693367,
+            -113.5
+          ]
+        },
+        "scale": 1
+      }
+    },
+    "after": {
+      "bungalow-approach": {
+        "at": [
+          45,
+          -391,
+          0.65,
+          -0.39,
+          1.62
+        ],
+        "tick": 180,
+        "pose": {
+          "yaw": 0.65,
+          "pitch": -0.39,
+          "distance": 0.06,
+          "fov": 0.95,
+          "target": [
+            45,
+            30.157939299466797,
+            -391
+          ]
+        },
+        "scale": 1
+      },
+      "jungle-up": {
+        "at": [
+          48,
+          -394,
+          0.65,
+          -0.49,
+          1.62
+        ],
+        "tick": 180,
+        "pose": {
+          "yaw": 0.65,
+          "pitch": -0.49,
+          "distance": 0.06,
+          "fov": 0.95,
+          "target": [
+            48,
+            31.125788146020337,
+            -394
+          ]
+        },
+        "scale": 1
+      },
+      "bridge-path": {
+        "at": [
+          -162,
+          -113.5,
+          1.55,
+          -0.06,
+          1.62
+        ],
+        "tick": 180,
+        "pose": {
+          "yaw": 1.55,
+          "pitch": -0.06,
+          "distance": 0.06,
+          "fov": 0.95,
+          "target": [
+            -162,
+            10.683324887693367,
+            -113.5
+          ]
+        },
+        "scale": 1
+      }
+    }
+  },
+  "metrics": {
+    "before": {
+      "jungle-torch": {
+        "probe": "measured 237 frames back to back, 16.67ms of scene time apart\ngpu 2.76ms (2.58 to 3.39, max 4.64) \u00b7 a frame every 8.38ms \u00b7 cpu 0.96ms\ngpu   2.47ms  foliage depth and motion resolve\ngpu   0.34ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + AmbientAnimal two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  shadow 1\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0ms walker\ncpu 0ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.01ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.03ms flush\ncpu 0.15ms compute\ncpu 0.13ms r.ao\ncpu 0.19ms r.moon\ncpu 0ms r.lamps\ncpu 0.28ms r.scene\ncpu 0.09ms r.post\nscale 1, gpu frame 7.7685065ms\ncanvas 800x480",
+        "gpuMs": [
+          7.6228635,
+          7.247661000000001,
+          7.0298929999999995,
+          7.102434,
+          7.118829,
+          7.236764,
+          7.288679999999999
+        ],
+        "submissions": [
+          {
+            "draws": 643,
+            "submitted": 1343,
+            "triangles": 5704624,
+            "passes": 20,
+            "textureBytes": 592614116,
+            "unknownFormats": []
+          },
+          {
+            "draws": 643,
+            "submitted": 1343,
+            "triangles": 5704600,
+            "passes": 20,
+            "textureBytes": 592614116,
+            "unknownFormats": []
+          },
+          {
+            "draws": 882,
+            "submitted": 1794,
+            "triangles": 7859850,
+            "passes": 21,
+            "textureBytes": 592614116,
+            "unknownFormats": []
+          },
+          {
+            "draws": 882,
+            "submitted": 1794,
+            "triangles": 7859814,
+            "passes": 21,
+            "textureBytes": 592614116,
+            "unknownFormats": []
+          },
+          {
+            "draws": 882,
+            "submitted": 1794,
+            "triangles": 7859870,
+            "passes": 21,
+            "textureBytes": 592614116,
+            "unknownFormats": []
+          },
+          {
+            "draws": 643,
+            "submitted": 1343,
+            "triangles": 5704544,
+            "passes": 20,
+            "textureBytes": 592614116,
+            "unknownFormats": []
+          },
+          {
+            "draws": 643,
+            "submitted": 1343,
+            "triangles": 5704524,
+            "passes": 20,
+            "textureBytes": 592614116,
+            "unknownFormats": []
+          },
+          {
+            "draws": 882,
+            "submitted": 1794,
+            "triangles": 7859796,
+            "passes": 21,
+            "textureBytes": 592614116,
+            "unknownFormats": []
+          },
+          {
+            "draws": 643,
+            "submitted": 1343,
+            "triangles": 5704586,
+            "passes": 20,
+            "textureBytes": 592614116,
+            "unknownFormats": []
+          }
+        ]
+      },
+      "bungalow-approach": {
+        "probe": "measured 338 frames back to back, 16.67ms of scene time apart\ngpu 1.58ms (1.56 to 1.93, max 2.30) \u00b7 a frame every 5.91ms \u00b7 cpu 0.88ms\ngpu   1.24ms  foliage depth and motion resolve\ngpu   0.35ms  air scatter\ngpu   0.03ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + AmbientAnimal two-sided + Elephant two-sided + Person + Person two-sided masked + Person two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0ms walker\ncpu 0.01ms camera\ncpu 0.05ms lamps\ncpu 0.01ms traffic\ncpu 0.03ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.03ms flush\ncpu 0.16ms compute\ncpu 0.12ms r.ao\ncpu 0.18ms r.moon\ncpu 0ms r.lamps\ncpu 0.33ms r.scene\ncpu 0.1ms r.post\nscale 1, gpu frame 5.140171499999999ms\ncanvas 800x480",
+        "gpuMs": [
+          4.9731535000000004,
+          4.9132370000000005,
+          4.95457,
+          5.003736,
+          5.006256499999999,
+          5.1730675,
+          5.5380614999999995
+        ],
+        "submissions": [
+          {
+            "draws": 773,
+            "submitted": 1832,
+            "triangles": 6201538,
+            "passes": 21,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 563,
+            "submitted": 1369,
+            "triangles": 4525119,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 563,
+            "submitted": 1369,
+            "triangles": 4525087,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 773,
+            "submitted": 1832,
+            "triangles": 6201558,
+            "passes": 21,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 563,
+            "submitted": 1369,
+            "triangles": 4525051,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 563,
+            "submitted": 1369,
+            "triangles": 4525125,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 773,
+            "submitted": 1832,
+            "triangles": 6201576,
+            "passes": 21,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 563,
+            "submitted": 1369,
+            "triangles": 4525083,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 563,
+            "submitted": 1369,
+            "triangles": 4525061,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          }
+        ]
+      },
+      "jungle-up": {
+        "probe": "measured 306 frames back to back, 16.67ms of scene time apart\ngpu 1.97ms (1.96 to 2.47, max 4.36) \u00b7 a frame every 6.48ms \u00b7 cpu 0.91ms\ngpu   1.66ms  foliage depth and motion resolve\ngpu   0.35ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  shadow 1\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + AmbientAnimal two-sided + Elephant two-sided + Person + Person two-sided masked + Person two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0ms walker\ncpu 0.01ms camera\ncpu 0.05ms lamps\ncpu 0.01ms traffic\ncpu 0.03ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.03ms flush\ncpu 0.16ms compute\ncpu 0.12ms r.ao\ncpu 0.18ms r.moon\ncpu 0ms r.lamps\ncpu 0.36ms r.scene\ncpu 0.1ms r.post\nscale 1, gpu frame 5.8363274999999994ms\ncanvas 800x480",
+        "gpuMs": [
+          5.8789940000000005,
+          6.077220499999999,
+          6.077220499999999,
+          6.061762,
+          5.8460145,
+          5.810828,
+          5.959742500000001
+        ],
+        "submissions": [
+          {
+            "draws": 747,
+            "submitted": 1832,
+            "triangles": 6286494,
+            "passes": 21,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 542,
+            "submitted": 1369,
+            "triangles": 4621953,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 542,
+            "submitted": 1369,
+            "triangles": 4622033,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 747,
+            "submitted": 1832,
+            "triangles": 6286520,
+            "passes": 21,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 542,
+            "submitted": 1369,
+            "triangles": 4621985,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 542,
+            "submitted": 1369,
+            "triangles": 4621975,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 747,
+            "submitted": 1832,
+            "triangles": 6286456,
+            "passes": 21,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 542,
+            "submitted": 1369,
+            "triangles": 4622013,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 542,
+            "submitted": 1369,
+            "triangles": 4621997,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          }
+        ]
+      },
+      "bridge-path": {
+        "probe": "measured 275 frames back to back, 16.67ms of scene time apart\ngpu 2.35ms (2.12 to 2.79, max 3.23) \u00b7 a frame every 7.21ms \u00b7 cpu 0.97ms\ngpu   2.00ms  foliage depth and motion resolve\ngpu   0.32ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + AmbientAnimal two-sided + Elephant two-sided + Person + Person two-sided masked + Person two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0ms walker\ncpu 0.01ms camera\ncpu 0.05ms lamps\ncpu 0.01ms traffic\ncpu 0.03ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.03ms flush\ncpu 0.17ms compute\ncpu 0.12ms r.ao\ncpu 0.18ms r.moon\ncpu 0ms r.lamps\ncpu 0.39ms r.scene\ncpu 0.11ms r.post\nscale 1, gpu frame 6.026949ms\ncanvas 800x480",
+        "gpuMs": [
+          6.2757380000000005,
+          6.3705075,
+          6.4190685,
+          6.416548000000001,
+          6.404944,
+          6.4290065,
+          6.3399655
+        ],
+        "submissions": [
+          {
+            "draws": 595,
+            "submitted": 1342,
+            "triangles": 4747791,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 824,
+            "submitted": 1796,
+            "triangles": 6646858,
+            "passes": 21,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 595,
+            "submitted": 1342,
+            "triangles": 4747741,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 595,
+            "submitted": 1342,
+            "triangles": 4747721,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 824,
+            "submitted": 1796,
+            "triangles": 6646902,
+            "passes": 21,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 595,
+            "submitted": 1342,
+            "triangles": 4747777,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 595,
+            "submitted": 1342,
+            "triangles": 4747739,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 824,
+            "submitted": 1796,
+            "triangles": 6646810,
+            "passes": 21,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          },
+          {
+            "draws": 595,
+            "submitted": 1342,
+            "triangles": 4747683,
+            "passes": 20,
+            "textureBytes": 688034600,
+            "unknownFormats": []
+          }
+        ]
+      },
+      "town-edge": {
+        "probe": "measured 189 frames back to back, 16.67ms of scene time apart\ngpu 7.04ms (6.32 to 8.02, max 8.96) \u00b7 a frame every 10.52ms \u00b7 cpu 1.21ms\ngpu   4.58ms  foliage depth and motion resolve\ngpu   2.02ms  mirror\ngpu   0.42ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  shadow 1\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Elephant two-sided + Person + Person two-sided masked + Person two-sided + AmbientAnimal two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0ms walker\ncpu 0.01ms camera\ncpu 0.06ms lamps\ncpu 0.01ms traffic\ncpu 0.03ms journey\ncpu 0ms sound\ncpu 0.01ms people\ncpu 0.04ms flush\ncpu 0.19ms compute\ncpu 0.12ms r.ao\ncpu 0.18ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.47ms r.scene\ncpu 0.13ms r.post\nscale 1, gpu frame 9.8680165ms\ncanvas 800x480",
+        "gpuMs": [
+          9.939494,
+          10.0852205,
+          10.197635,
+          10.162532,
+          9.922557000000001,
+          9.5215,
+          9.596561999999999
+        ],
+        "submissions": [
+          {
+            "draws": 1152,
+            "submitted": 1793,
+            "triangles": 8344176,
+            "passes": 22,
+            "textureBytes": 682442136,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1152,
+            "submitted": 1793,
+            "triangles": 8344150,
+            "passes": 22,
+            "textureBytes": 682442136,
+            "unknownFormats": []
+          },
+          {
+            "draws": 860,
+            "submitted": 1430,
+            "triangles": 6357259,
+            "passes": 21,
+            "textureBytes": 682442136,
+            "unknownFormats": []
+          },
+          {
+            "draws": 860,
+            "submitted": 1430,
+            "triangles": 6357237,
+            "passes": 21,
+            "textureBytes": 682442136,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1152,
+            "submitted": 1793,
+            "triangles": 8344166,
+            "passes": 22,
+            "textureBytes": 682442136,
+            "unknownFormats": []
+          },
+          {
+            "draws": 860,
+            "submitted": 1430,
+            "triangles": 6357261,
+            "passes": 21,
+            "textureBytes": 682442136,
+            "unknownFormats": []
+          },
+          {
+            "draws": 860,
+            "submitted": 1430,
+            "triangles": 6357243,
+            "passes": 21,
+            "textureBytes": 682442136,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1152,
+            "submitted": 1793,
+            "triangles": 8344108,
+            "passes": 22,
+            "textureBytes": 682442136,
+            "unknownFormats": []
+          },
+          {
+            "draws": 860,
+            "submitted": 1430,
+            "triangles": 6357317,
+            "passes": 21,
+            "textureBytes": 682442136,
+            "unknownFormats": []
+          }
+        ]
+      }
+    },
+    "after": {
+      "jungle-torch": {
+        "probe": "measured 81 frames back to back, 16.67ms of scene time apart\ngpu 3.42ms (2.93 to 4.20, max 5.12) \u00b7 a frame every 24.24ms \u00b7 cpu 1.25ms\ngpu   3.12ms  foliage depth and motion resolve\ngpu   0.34ms  air scatter\ngpu   0.03ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  shadow 1\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + AmbientAnimal two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0ms walker\ncpu 0.01ms camera\ncpu 0.06ms lamps\ncpu 0.02ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.05ms flush\ncpu 0.2ms compute\ncpu 0.16ms r.ao\ncpu 0.24ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.31ms r.scene\ncpu 0.1ms r.post\nscale 1, gpu frame 22.8508805ms\ncanvas 800x480",
+        "gpuMs": [
+          23.463767,
+          22.3690965,
+          21.801146000000003,
+          21.607191,
+          21.641066000000002,
+          21.7166065,
+          21.7786465
+        ],
+        "submissions": [
+          {
+            "draws": 1433,
+            "submitted": 2184,
+            "triangles": 21800207,
+            "passes": 21,
+            "textureBytes": 628762804,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1433,
+            "submitted": 2184,
+            "triangles": 21800289,
+            "passes": 21,
+            "textureBytes": 628762804,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1433,
+            "submitted": 2184,
+            "triangles": 21800401,
+            "passes": 21,
+            "textureBytes": 628762804,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1433,
+            "submitted": 2184,
+            "triangles": 21800501,
+            "passes": 21,
+            "textureBytes": 628762804,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1433,
+            "submitted": 2184,
+            "triangles": 21800543,
+            "passes": 21,
+            "textureBytes": 628762804,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1433,
+            "submitted": 2184,
+            "triangles": 21800575,
+            "passes": 21,
+            "textureBytes": 628762804,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1433,
+            "submitted": 2184,
+            "triangles": 21800659,
+            "passes": 21,
+            "textureBytes": 628762804,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1433,
+            "submitted": 2184,
+            "triangles": 21800619,
+            "passes": 21,
+            "textureBytes": 628762804,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1433,
+            "submitted": 2184,
+            "triangles": 21800653,
+            "passes": 21,
+            "textureBytes": 628762804,
+            "unknownFormats": []
+          }
+        ]
+      },
+      "bungalow-approach": {
+        "probe": "measured 160 frames back to back, 16.67ms of scene time apart\ngpu 3.23ms (3.13 to 3.74, max 4.11) \u00b7 a frame every 12.42ms \u00b7 cpu 1.24ms\ngpu   2.93ms  foliage depth and motion resolve\ngpu   0.34ms  air scatter\ngpu   0.03ms  downsample \u00d75\ngpu   0.02ms  upsample \u00d74\ngpu   0.02ms  exposure\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  shadow 1\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + AmbientAnimal two-sided + Elephant two-sided + Person + Person two-sided masked + Person two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0ms walker\ncpu 0.01ms camera\ncpu 0.05ms lamps\ncpu 0.01ms traffic\ncpu 0.03ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.03ms flush\ncpu 0.15ms compute\ncpu 0.14ms r.ao\ncpu 0.25ms r.moon\ncpu 0ms r.lamps\ncpu 0.35ms r.scene\ncpu 0.1ms r.post\nscale 1, gpu frame 11.7026135ms\ncanvas 800x480",
+        "gpuMs": [
+          11.67253,
+          11.578594500000001,
+          11.572095000000001,
+          11.614697,
+          11.614697,
+          11.62301,
+          11.796258
+        ],
+        "submissions": [
+          {
+            "draws": 985,
+            "submitted": 2232,
+            "triangles": 9898881,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 985,
+            "submitted": 2232,
+            "triangles": 9898869,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 985,
+            "submitted": 2232,
+            "triangles": 9898923,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 985,
+            "submitted": 2232,
+            "triangles": 9898887,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 985,
+            "submitted": 2232,
+            "triangles": 9898851,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 985,
+            "submitted": 2232,
+            "triangles": 9898911,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 985,
+            "submitted": 2232,
+            "triangles": 9898867,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 985,
+            "submitted": 2232,
+            "triangles": 9898851,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 985,
+            "submitted": 2232,
+            "triangles": 9898901,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          }
+        ]
+      },
+      "jungle-up": {
+        "probe": "measured 159 frames back to back, 18.52ms of scene time apart\ngpu 3.83ms (3.71 to 4.39, max 4.92) \u00b7 a frame every 12.47ms \u00b7 cpu 1.26ms\ngpu   3.57ms  foliage depth and motion resolve\ngpu   0.34ms  air scatter\ngpu   0.03ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  shadow 1\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + AmbientAnimal two-sided + Elephant two-sided + Person + Person two-sided masked + Person two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0ms walker\ncpu 0.01ms camera\ncpu 0.05ms lamps\ncpu 0.01ms traffic\ncpu 0.03ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.04ms flush\ncpu 0.16ms compute\ncpu 0.14ms r.ao\ncpu 0.25ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.37ms r.scene\ncpu 0.1ms r.post\nscale 1, gpu frame 11.884944ms\ncanvas 800x480",
+        "gpuMs": [
+          11.939776,
+          11.939776,
+          12.079815,
+          12.1597105,
+          12.155419,
+          12.09592,
+          11.982505
+        ],
+        "submissions": [
+          {
+            "draws": 939,
+            "submitted": 2232,
+            "triangles": 9310329,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 939,
+            "submitted": 2232,
+            "triangles": 9310277,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 939,
+            "submitted": 2232,
+            "triangles": 9310333,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 939,
+            "submitted": 2232,
+            "triangles": 9310291,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 939,
+            "submitted": 2232,
+            "triangles": 9310347,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 939,
+            "submitted": 2232,
+            "triangles": 9310317,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 939,
+            "submitted": 2232,
+            "triangles": 9310281,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 939,
+            "submitted": 2232,
+            "triangles": 9310345,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 939,
+            "submitted": 2232,
+            "triangles": 9310311,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          }
+        ]
+      },
+      "bridge-path": {
+        "probe": "measured 93 frames back to back, 24.39ms of scene time apart\ngpu 4.20ms (4.08 to 5.87, max 15.71) \u00b7 a frame every 21.13ms \u00b7 cpu 1.14ms\ngpu   4.28ms  foliage depth and motion resolve\ngpu   0.33ms  air scatter\ngpu   0.05ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  shadow 1\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + AmbientAnimal two-sided + Elephant two-sided + Person + Person two-sided masked + Person two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0ms walker\ncpu 0.01ms camera\ncpu 0.05ms lamps\ncpu 0.01ms traffic\ncpu 0.03ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.04ms flush\ncpu 0.16ms compute\ncpu 0.13ms r.ao\ncpu 0.23ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.41ms r.scene\ncpu 0.1ms r.post\nscale 1, gpu frame 22.5203645ms\ncanvas 800x480",
+        "gpuMs": [
+          22.102225,
+          21.809376,
+          21.175989,
+          20.774828499999998,
+          20.715434,
+          20.351314000000002,
+          19.9899245
+        ],
+        "submissions": [
+          {
+            "draws": 1232,
+            "submitted": 2228,
+            "triangles": 14712452,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1232,
+            "submitted": 2228,
+            "triangles": 14712408,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1232,
+            "submitted": 2228,
+            "triangles": 14712454,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1232,
+            "submitted": 2228,
+            "triangles": 14712478,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1232,
+            "submitted": 2228,
+            "triangles": 14712490,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1232,
+            "submitted": 2228,
+            "triangles": 14712464,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1232,
+            "submitted": 2228,
+            "triangles": 14712460,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1232,
+            "submitted": 2228,
+            "triangles": 14712446,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1232,
+            "submitted": 2228,
+            "triangles": 14712466,
+            "passes": 21,
+            "textureBytes": 724183288,
+            "unknownFormats": []
+          }
+        ]
+      },
+      "town-edge": {
+        "probe": "measured 71 frames back to back, 16.67ms of scene time apart\ngpu 16.26ms (14.84 to 18.47, max 19.46) \u00b7 a frame every 27.93ms \u00b7 cpu 1.28ms\ngpu   8.63ms  mirror\ngpu   7.32ms  foliage depth and motion resolve\ngpu   0.43ms  air scatter\ngpu   0.06ms  downsample \u00d75\ngpu   0.03ms  upsample \u00d74\ngpu   0.02ms  exposure\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  shadow 1\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Elephant two-sided + Person + Person two-sided masked + Person two-sided + AmbientAnimal two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0ms walker\ncpu 0.01ms camera\ncpu 0.05ms lamps\ncpu 0.01ms traffic\ncpu 0.03ms journey\ncpu 0ms sound\ncpu 0.01ms people\ncpu 0.05ms flush\ncpu 0.19ms compute\ncpu 0.13ms r.ao\ncpu 0.23ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.46ms r.scene\ncpu 0.12ms r.post\nscale 1, gpu frame 27.401165ms\ncanvas 800x480",
+        "gpuMs": [
+          27.379707,
+          27.249584499999997,
+          27.3413955,
+          27.386999,
+          27.255125,
+          27.130043999999998,
+          27.255125
+        ],
+        "submissions": [
+          {
+            "draws": 1852,
+            "submitted": 2647,
+            "triangles": 19616583,
+            "passes": 22,
+            "textureBytes": 718590824,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1852,
+            "submitted": 2647,
+            "triangles": 19616685,
+            "passes": 22,
+            "textureBytes": 718590824,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1852,
+            "submitted": 2647,
+            "triangles": 19616763,
+            "passes": 22,
+            "textureBytes": 718590824,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1852,
+            "submitted": 2647,
+            "triangles": 19616817,
+            "passes": 22,
+            "textureBytes": 718590824,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1852,
+            "submitted": 2647,
+            "triangles": 19616831,
+            "passes": 22,
+            "textureBytes": 718590824,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1852,
+            "submitted": 2647,
+            "triangles": 19616815,
+            "passes": 22,
+            "textureBytes": 718590824,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1852,
+            "submitted": 2647,
+            "triangles": 19616819,
+            "passes": 22,
+            "textureBytes": 718590824,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1852,
+            "submitted": 2647,
+            "triangles": 19616867,
+            "passes": 22,
+            "textureBytes": 718590824,
+            "unknownFormats": []
+          },
+          {
+            "draws": 1852,
+            "submitted": 2647,
+            "triangles": 19616837,
+            "passes": 22,
+            "textureBytes": 718590824,
+            "unknownFormats": []
+          }
+        ]
+      }
+    }
+  }
+}

@@ -3,8 +3,8 @@ import type { Specimen } from '../../src/world/vegetation/specimens.ts';
 import { SPRAY } from '../../src/world/vegetation/leaf-spray.ts';
 
 /** Four side elevations and a plan view share the same mesh, leaf cutouts and depth bake. */
-export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRAIT_SIZE) {
-  let half = 0, height = 0;
+export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRAIT_SIZE, minimumHalf = 0) {
+  let half = minimumHalf, height = 0;
 
   for (const m of model.meshes) for (let i = 0; i < m.positions.length; i += 3) {
     half = Math.max(half, Math.abs(m.positions[i]!), Math.abs(m.positions[i + 2]!));
@@ -165,4 +165,46 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRA
   }
 
   return { width, height, pixels, relief: normals };
+}
+
+// Eight side views share the same cylindrical projection width. The roof stays
+// at panel two, as in the phone pack. Reverse views retain their panel's U axis.
+export function desktopPortrait(model: ReturnType<Specimen['build']>, size: number) {
+  function rotate(v: Float32Array) {
+    const result = v.slice();
+
+    for (let i = 0; i < v.length; i += 3) {
+      result[i] = (v[i] - v[i+2]) * Math.SQRT1_2;
+      result[i+2] = (v[i] + v[i+2]) * Math.SQRT1_2;
+    }
+
+    return result;
+  }
+
+  const diagonal = { ...model, meshes: model.meshes.map(m => ({
+    ...m, positions: rotate(m.positions), normals: rotate(m.normals),
+  })) };
+
+  let half = 0;
+
+  for (const mesh of model.meshes) for (let i = 0; i < mesh.positions.length; i += 3)
+    half = Math.max(half, Math.hypot(mesh.positions[i], mesh.positions[i+2]));
+
+  const sides = treePortrait(model, size, half), diagonals = treePortrait(diagonal, size, half);
+
+  function combine(a: Uint8Array, b: Uint8Array, size: number) {
+    const result = new Uint8Array(size * size * 9 * 4);
+
+    for (let y = 0; y < size; y++) {
+      const row = y * size * 5 * 4, dest = y * size * 9 * 4;
+      result.set(a.subarray(row, row + size * 5 * 4), dest);
+      result.set(b.subarray(row, row + size * 2 * 4), dest + size * 5 * 4);
+      result.set(b.subarray(row + size * 3 * 4, row + size * 5 * 4), dest + size * 7 * 4);
+    }
+
+    return result;
+  }
+
+  return { width: sides.width, height: sides.height, pixels: combine(sides.pixels, diagonals.pixels, size),
+    relief: combine(sides.relief, diagonals.relief, size / 2) };
 }

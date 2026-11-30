@@ -16,13 +16,14 @@ const DESKTOP = {
   grassTo: 38,
   grassFade: 10,
   /** scene.ts: undergrowth reach and its fade, metres. */
-  underTo: 24,
+  underTo: 42,
   underFade: 6,
-  /** scene.ts: distance where trees swap mesh for card. */
-  lod: 22,
-  lodFade: 16,
+  /** Tree mesh handoffs, measured from the trunk segment in metres. */
+  lod: 66,
+  midTo: 150,
+  lodFade: 4,
   /** scene.ts: distance where a merged grove takes over from its individual crowns. */
-  clusterTo: 160,
+  clusterTo: 220,
   /** scene.ts: moon shadow cascade reach. */
   shadowFar: 70,
   /** atmosphere.ts: moon-shaft march steps and lamp halos. */
@@ -43,6 +44,7 @@ const PHONE: typeof DESKTOP = {
   underTo: 18,
   underFade: 5,
   lod: 19,
+  midTo: 19,
   lodFade: 16,
   clusterTo: 106,
   shadowFar: 50,

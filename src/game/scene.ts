@@ -81,7 +81,7 @@ import { loadProps, placeProps, Prop, propBudget, propNear, splitProps } from '.
 import type { Launch } from './launch.ts';
 import { boot } from './boot.ts';
 import { randomStreams, randomSeed, rng } from '../math/random.ts';
-import { Q } from '../render/quality.ts';
+import { phone, Q } from '../render/quality.ts';
 import { smooth } from '../math/math.ts';
 
 type V3 = [number, number, number];
@@ -136,8 +136,8 @@ type SceneInputs = { night?: ReturnType<typeof resolveNight>; temperament?: Para
 export async function createScene(root: TgpuRoot, surface: Surface, { launch, specimensReady, town, engine, bakedLayout, temperament, night = resolveNight(nightKnobs) }: SceneInputs) {
   const groundGrid = loadGroundGrid();
   const random = randomStreams(boot.get('seed'));
-  // GPU time decides how many pixels to draw: below the budget, full size; over it, fewer,
-  // which TAA builds back up to the canvas
+  // Phones adapt their render scale to GPU time. A desktop keeps the native
+  // sample footprint and the same TAA history while crossing a dense cell.
   // The bench (`b chord): leaves out each drawing group in turn and keeps its scene-pass samples
   const bench = { on: false, step: 0, at: -1, since: 0, sums: new Map<number, [number, number]>(), table: '' };
 
@@ -172,6 +172,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       depthSamples: { format: 'depth24plus', samples: 4, sampled: true },
       hdr: { format: 'rgba16float', sampled: true },
       motion: { format: 'rg16float', sampled: true },
+      reactive: { format: 'r8unorm', sampled: true },
+      previousDepth: { format: 'depth24plus', sampled: true },
       depth: { format: 'depth24plus', sampled: true },
     },
     { resolution: () => detail.scale },
@@ -182,14 +184,21 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   // the fog and to TAA's reprojection.
   const samples = tgpu.bindGroupLayout({
     depth: { texture: d.textureDepthMultisampled2d() },
+    previous: { texture: d.textureDepth2d() },
     velocity: { texture: d.textureMultisampled2d(d.f32), sampleType: 'unfilterable-float' },
   });
 
-  const sampleGroup = memo((depth: typeof screen.textures.depthSamples, velocity: typeof screen.textures.motionSamples) =>
-    root.createBindGroup(samples, { depth, velocity }));
+  const sampleGroup = memo((depth: typeof screen.textures.depthSamples, velocity: typeof screen.textures.motionSamples, previous: typeof screen.textures.previousDepth) =>
+    root.createBindGroup(samples, { depth, velocity, previous }));
 
-  const resolved = passes.create(root, screen, { depth: passes.depth, motion: passes.color }, { label: 'foliage depth and motion resolve' });
-  const Sample = d.struct({ depth: d.f32, color: d.vec4f });
+  const reactive = passes.output(d.f32, { write: (pixel: { reactive: number }) => {
+    'use gpu';
+
+    return pixel.reactive;
+  } });
+
+  const resolved = passes.create(root, screen, { depth: passes.depth, motion: passes.color, reactive }, { label: 'foliage depth and motion resolve' });
+  const Sample = d.struct({ depth: d.f32, color: d.vec4f, reactive: d.f32 });
 
   const resolveSurface = resolved.add({
     ...passes.fullScreen,
@@ -197,10 +206,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       'use gpu';
       const xy = d.vec2i(vertex.position.xy);
       let depth = std.textureLoad(samples.$.depth, xy, 0);
+      let farthest = d.f32(depth);
       let closest = d.i32(0);
 
       for (let i = 1; i < 4; i++) {
         const other = std.textureLoad(samples.$.depth, xy, i);
+
+        farthest = std.max(farthest, other);
 
         if (other < depth) {
           depth = other;
@@ -208,17 +220,33 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         }
       }
 
-      return Sample({ depth, color: std.textureLoad(samples.$.velocity, xy, closest) });
+      const velocity = std.textureLoad(samples.$.velocity, xy, closest);
+      const size = d.vec2f(std.textureDimensions(samples.$.previous));
+      const uvMotion = std.select(d.vec2f(), velocity.xy, taa.written(velocity.xy));
+      const previousPixel = d.vec2i(std.clamp(vertex.position.xy + uvMotion / std.fwidth(vertex.uv), d.vec2f(), size - 1));
+      const before = std.textureLoad(samples.$.previous, std.min(previousPixel, d.vec2i(size) - 1), 0);
+      // Perspective depth approaches one at infinity. Compare relative eye
+      // distances so the same branch is stable at both ends of the trail.
+      const tolerance = std.max(0.00002, (1 - depth) * 0.04);
+      const change = std.max(farthest - depth, std.abs(before - depth));
+
+      // One history coordinate cannot represent both the leaf and the sky
+      // in a partially covered pixel. Use this frame's four colour samples
+      // there and when the reprojected surface was previously occluded.
+      const rejectHistory = change > tolerance * 2;
+      const motion = std.select(velocity, d.vec4f(2, 2, 0, 0), rejectHistory);
+
+      return Sample({ depth, color: motion, reactive: std.smoothstep(tolerance, tolerance * 2, change) });
     },
     color: passes.shaded,
-    depthOf: value => {
+    depthOf: (value: d.Infer<typeof Sample>) => {
       'use gpu';
 
       return value.depth;
     },
     depthStencil: { depthCompare: 'always', depthWriteEnabled: true },
     draw(pass) {
-      pass.setBindGroup(sampleGroup(screen.textures.depthSamples, screen.textures.motionSamples));
+      pass.setBindGroup(sampleGroup(screen.textures.depthSamples, screen.textures.motionSamples, screen.textures.previousDepth));
       pass.draw(3);
     },
   });
@@ -319,6 +347,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const aa = taa.create(root, {
     source: scattered,
+    reactive: () => screen.textures.reactive,
+    settings: { blend: 0.22, spread: 0.85 },
     size: surface,
     motion: () => screen.textures.motion,
     depth: () => screen.textures.depth,
@@ -448,7 +478,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const tex = await textures;
   stage('tex');
-  const time = root.createUniform(d.f32);
+  const worldTime = history.create(root, d.f32, { usage: 'uniform' });
+  const time = worldTime.current.as('uniform');
   const wind = history.create(root, d.vec4f, { usage: 'uniform' });
   const windSample = d.vec4f();
   const nearGrass = createGrass(root, grassField, view);
@@ -506,7 +537,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const heroModule = boot.has('heroTrees') && boot.get('scenario') !== 'world.edit' && treeCompression(root) ? await import('../render/hero-trees.ts') : undefined;
   const trial = heroModule?.heroPlacements(placements);
   const vegetation = await createVegetation(root, tex, placements, models, view, trial?.used);
-  const { near, undergrowth, meadow, cardSets } = vegetation;
+  const { near, mid, undergrowth, meadow, cardSets } = vegetation;
 
   // ---- lights: every lit wick and bulb that throws light, the moon, and a few lamp shadows
   const lamps = table.create(root, lighting.SpotLight, { capacity: all.length + 16, defaults: { ...lighting.WHITE_SPOT } });
@@ -541,25 +572,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     position: lamps.gpu.position,
   });
 
-  /** The far moon cascade, widened and snapped to a coarse grid so it holds still while you walk
-   *  inside it; it then only needs redrawing for what moves within it. */
-  const heldFar: lighting.CascadeFit = (input, places) => {
-    if (!lighting.fitSlices(input, places)) return false;
-    const place = places[1];
-
-    if (place) {
-      place.radius *= 1.3;
-      const step = ((place.radius * 2) / input.size) * Math.floor(input.size / 10);
-      place.x = Math.round(place.x / step) * step;
-      place.y = Math.round(place.y / step) * step;
-      place.z = Math.round(place.z / step) * step;
-    }
-
-    return true;
-  };
-
-  let shadowFrame = 0;
-
   const torchSlot = lamps.slotOf(ownTorch);
 
   const attenuation = (point: shading.Point, toLight: d.v3f, distance: number, range: number, slot: number) => {
@@ -591,7 +603,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     settings: { ...moon, fogDensity: night.fogDensity },
     shading: { ambient: occludedSky, sunShadow: moonShadow, attenuation, reflect: leafLit },
     points: { table: lamps, candidates: cells.candidates() },
-    shadow: { eye: view, cascades: 2, splits: [0.32], far: Q.shadowFar, size: 1024, fit: heldFar },
+    shadow: { eye: view, cascades: 2, splits: [0.32], far: Q.shadowFar, size: 1024 },
     pointShadow: pointShadow.define({ count: 3, filter: 9 }),
   });
 
@@ -604,25 +616,26 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       { resolve: { colorSamples: 'hdr' }, jitter: aa.jitter, shared })
     .pipe(view.inject())
     .beneath(light.inject())
-    .pipe(cfg => cfg.with(shading.fog, humidFog).with(now, time).with(windFrame, wind.reading));
+    .pipe(cfg => cfg.with(shading.fog, humidFog).with(now, worldTime.reading).with(windFrame, wind.reading));
 
   /** The lantern far down the hill at the end, xyz and brightness. */
   const farLantern = root.createUniform(d.vec4f);
-  const withTime = (cfg: Parameters<Parameters<typeof scene.pipe>[0]>[0]) => cfg.with(now, time).with(windFrame, wind.reading);
+  const withTime = (cfg: Parameters<Parameters<typeof scene.pipe>[0]>[0]) => cfg.with(now, worldTime.reading).with(windFrame, wind.reading);
   const solid = built.renderer().pipe(withTime);
   const flaming = flames.renderer({ blend: 'translucent' }).pipe(withTime);
   const passing = moving.renderer().pipe(withTime);
   const lod = Q.lod;
+  const farLod = Q.midTo;
   const eyeUniform = view.uniform;
 
   // The kit measures its band from the root. Measure clearance from the same
   // vertical trunk segment on both sides of the mesh-to-portrait handoff.
-  const meshBand = (at: d.v3f, height: number) => {
+  const meshBand = (boundary: number, at: d.v3f, height: number) => {
     'use gpu';
     const delta = eyeUniform.$.position - at;
     const above = delta.y - std.clamp(delta.y, 0, height);
 
-    return lod + std.length(delta) - std.length(d.vec3f(delta.x, above, delta.z));
+    return boundary + std.length(delta) - std.length(d.vec3f(delta.x, above, delta.z));
   };
 
   const rows = near.gpu;
@@ -630,15 +643,32 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const nearTo = (i: number) => {
     'use gpu';
 
-    return meshBand(rows.position(i), rows.fullHeight(i));
+    return meshBand(lod, rows.position(i), rows.fullHeight(i));
   };
 
-  const nearTrees = near.renderer({ cull: true, to: nearTo, fade: Q.lodFade, eye: view }).pipe(withTime);
+  function middleBand(set: typeof near) {
+    const trees = set.gpu;
 
-  // Single-sample reflection and AO passes use a solid cutout at the same LOD
-  // boundary. Only the multisampled colour pass hands coverage between LODs.
-  const solidTrees = near.renderer({ cull: true, to: nearTo, eye: view }).pipe(withTime);
-  const solidPlants = undergrowth.renderer({ cull: true, to: Q.underTo, eye: view }).pipe(withTime);
+    const from = (i: number) => {
+      'use gpu';
+
+      return meshBand(lod, trees.position(i), trees.fullHeight(i));
+    };
+
+    const to = (i: number) => {
+      'use gpu';
+
+      return meshBand(farLod, trees.position(i), trees.fullHeight(i));
+    };
+
+    const band = { cull: true, from, to, eye: view };
+
+    return set.renderer({ ...band, fade: Q.lodFade }).pipe(withTime);
+  }
+
+  const middle = mid && middleBand(mid);
+
+  const nearTrees = near.renderer({ cull: true, to: nearTo, fade: Q.lodFade, eye: view }).pipe(withTime);
 
   const cardBands = cardSets.map(set => {
     const cards = set.gpu;
@@ -646,19 +676,21 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     const from = (i: number) => {
       'use gpu';
 
-      return meshBand(cards.position(i), cards.scale(i).y);
+      return meshBand(farLod, cards.position(i), cards.scale(i).y);
     };
 
     return { set, from };
   });
 
   const farCards = cardBands.map(({ set, from }) => set.renderer({ cull: true, from, fade: Q.lodFade, eye: view, prepass: true }));
-  const solidCards = cardBands.map(({ set, from }) => set.renderer({ cull: true, from, eye: view, prepass: true }));
+
   const plants = undergrowth.renderer({ cull: true, to: Q.underTo, fade: Q.underFade, eye: view }).pipe(withTime);
   const grass = meadow.renderer({ cull: true, to: Q.grassTo, fade: Q.grassFade, eye: view }).pipe(withTime);
   const things = props.renderer({ cull: true });
-  const foliage = [nearTrees, ...farCards, plants, grass];
-  const culled = [...foliage, solidTrees, solidPlants, ...solidCards, things];
+  const treeDrawings = [nearTrees, ...(middle ? [middle] : []), ...farCards];
+  const foliage = [...treeDrawings, plants, grass];
+  const canopyCaster = mid?.renderer({ cull: true }).pipe(withTime);
+  const culled = [...foliage, ...(canopyCaster ? [canopyCaster] : []), things];
   const people = createPeople(root, folk, initialPlans, feet, random.people);
   const population = [people];
   let residents: typeof people | undefined;
@@ -714,6 +746,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     const [x, z, yaw, pitch, height] = spot.at;
     await Promise.all([
       vegetation.populateAround(x, z),
+      heroTrees?.prepare([x, heightAt(x, z) + height, z]),
       pond.inView(x, heightAt(x, z) + height, z, yaw, pitch) && pond.prepare(),
       prepareAmbient(x, z),
       propsReady(spot.shot.startsWith('town') ? undefined : spot.at),
@@ -755,9 +788,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const air = createAir(root, view, sim.step, streetLights, wicks, village.chimneys);
   const thingsDrawn = scene.add(things);
   const discRadius = root.createUniform(d.f32, night.moonRadius);
-  const drawnNames = ['land', 'river', 'built', 'moving', 'nearTrees', 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'pond', 'farLights', 'eyes', 'flames', 'sky', 'mist', 'smoke', 'kitchen', 'flies', 'moths'];
+  const drawnNames = ['land', 'river', 'built', 'moving', 'nearTrees', ...(middle ? ['midTrees'] : []), 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'pond', 'farLights', 'eyes', 'flames', 'sky', 'mist', 'smoke', 'kitchen', 'flies', 'moths'];
   /** The groups the bench times: the big ones, so a run fits in one short check. */
-  const BENCHED = ['land', 'built', 'nearTrees', 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'sky', 'mist'];
+  const BENCHED = ['land', 'built', 'nearTrees', ...(middle ? ['midTrees'] : []), 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'sky', 'mist'];
 
   const drawn = [
     scene.add(ground.land),
@@ -779,15 +812,15 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     pond.reflection.add(things),
     pond.reflection.add(ground.land),
     pond.reflection.pipe(cfg => cfg.with(moonRadius, discRadius)).add(sky),
-    ...[solid, passing, solidTrees, ...solidCards, flaming].map((c) => pond.reflection.add(c)),
+    ...[solid, passing, ...treeDrawings, flaming].map((c) => pond.reflection.add(c)),
   ];
 
   // What occludes: everything solid near enough for its creases to show
-  const early_ = [prepass.add(things), ...ground.normals.map(g => prepass.add(g)), ...[solid, solidTrees, ...solidCards, solidPlants].map((c) => prepass.add(c))];
-  const moonCast = [light.shadow.add(things), ...[solid, solidTrees, ...solidCards, solidPlants].map((c) => light.shadow.add(c))];
+  const early_ = [prepass.add(things), ...ground.normals.map(g => prepass.add(g)), ...[solid, ...treeDrawings, plants].map((c) => prepass.add(c))];
+  const moonCast = [light.shadow.add(things), ...[solid, ...(canopyCaster ? [canopyCaster] : treeDrawings), plants].map((c) => light.shadow.add(c))];
   const lampCast = [light.pointShadow.add(things), light.pointShadow.add(solid)];
 
-  const heroTrees = heroModule && trial && await heroModule.createHeroTrees(root, trial.trees, async renderer => {
+  const heroTrees = heroModule && trial && await heroModule.createHeroTrees(root, trial.trees, view, async renderer => {
     const r = renderer.pipe(withTime);
     const main = scene.add(r), reflection = pond.reflection.add(r), shadow = light.shadow.add(r), depth = prepass.add(r);
     const drawings = [main, reflection, shadow, depth];
@@ -820,6 +853,12 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       for (const drawing of drawings) drawing.destroy();
     };
   });
+
+  if (heroTrees) {
+    const eye: V3 = [0, 0, 0];
+    cameras.eyeOf(view.pose, eye);
+    await heroTrees.prepare(eye);
+  }
 
   // Start after the first submitted picture. Each species can succeed independently; no late
   // completion may register drawings or retain resources after the scene has been destroyed.
@@ -1202,7 +1241,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   }
 
-  const staticSets = [built, flames, near, undergrowth, meadow, ...cardSets, props];
+  const staticSets = [built, flames, near, ...(mid ? [mid] : []), undergrowth, meadow, ...cardSets, props];
 
   /** For scenarios and the state readout (scenarios.ts); nothing here runs unless called. */
   const test = {
@@ -1334,7 +1373,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         return;
       }
 
-      time.write(seconds);
+      worldTime.write(seconds);
+      worldTime.record(frame);
       cameras.eyeOf(view.pose, windSample);
       windSample.w = seconds + remainder;
       wind.write(windSample);
@@ -1437,14 +1477,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       const steps = sim.update(frame.dt);
 
       if (bench.on || profile) detail.scale = 1;
-      else detail.update(frame);
+      else if (phone) detail.update(frame);
       const compute = frame.encoder.beginComputePass({ timestampWrites: opening.writes() });
       cells.sort(compute);
       nearGrass.select(compute);
-      // Shadows: the lamps' never change; the moon's near cascade draws every frame (people walk,
-      // leaves sway), the far one every third frame from a held place, so culling skips the rest
-      shadowFrame++;
-      light.shadow.prepare({ redraw: (cascade) => cascade === 0 || shadowFrame % 3 === 0 });
+      // Both moon cascades use the kit's texel-snapped slice fits. A moving
+      // canopy must cast into both maps at the same moment as its colour pass.
+      light.shadow.prepare();
       light.pointShadow.prepare({ redraw: () => false });
 
       for (const c of culled) c.cull(compute);
@@ -1473,6 +1512,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       mark('r.lamps');
       pond.record(frame, keep(mirrored));
       scene.record(frame, test.skip >= 0 ? drawn.filter((_, i) => i !== test.skip) : look.props ? drawn : drawn.filter((x) => x !== thingsDrawn), { timestampWrites: sceneTime.writes() });
+      const depth = root.unwrap(screen.textures.depth);
+      root.unwrap(frame.encoder).copyTextureToTexture({ texture: depth }, { texture: root.unwrap(screen.textures.previousDepth) },
+        { width: depth.width, height: depth.height });
       resolved.record(frame, resolveSurface);
       mark('r.scene');
       chooseHalos();
@@ -1494,7 +1536,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       herd?.destroy();
       dholes?.destroy();
 
-      for (const made of [tex, gpu, resolved, screen, early, occlusion, lamps, cells, light, aa, built, props, flames, moving, vegetation, wind, nearGrass, landTex, trailTex, ...population, discRadius.buffer, pool, propPool, pond, air, glow, mist, eye]) made.destroy();
+      for (const made of [tex, gpu, worldTime, resolved, screen, early, occlusion, lamps, cells, light, aa, built, props, flames, moving, vegetation, wind, nearGrass, landTex, trailTex, ...population, discRadius.buffer, pool, propPool, pond, air, glow, mist, eye]) made.destroy();
     },
   };
 }

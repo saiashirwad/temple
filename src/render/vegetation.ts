@@ -6,7 +6,7 @@ import type { V3 } from './geo.ts';
 import type { Quat } from '../math/quat.ts';
 import { defineTree } from '../world/vegetation/trees.ts';
 import { defineGrass } from '../world/vegetation/meadow.ts';
-import { Q } from './quality.ts';
+import { phone, Q } from './quality.ts';
 import type { SpecimenPack } from './specimen-pack.ts';
 import { distantTrees } from './distant-trees.ts';
 import type { Tex } from './tex.ts';
@@ -37,7 +37,8 @@ function cellMeshes(p: Placements, cell: number, grass: boolean, ids: Set<string
   for (let i = p.cells[cell + 1]; i < p.cells[cell + 2]; i++) {
     const id = p.members[i];
 
-    if ((id >= meadow) === grass) ids.add(p.catalog[p.rows[id * ROW_WORDS + 9]]);
+    if ((id >= meadow) !== grass) continue;
+    ids.add(p.catalog[p.rows[id * ROW_WORDS + 9]]);
   }
 }
 
@@ -80,12 +81,15 @@ export async function createVegetation(
   }
 
   const reserve = import.meta.env.DEV && new URLSearchParams(location.search).get('scenario') === 'world.edit' ? 16384 : 0;
-  const canopy = poolFor(new Set(reserve ? p.catalog.filter(id => id.startsWith('tree/')) : p.canopy));
+  const trees = reserve ? p.catalog.filter(id => id.startsWith('tree/')) : p.canopy;
+  const canopy = poolFor(new Set(trees));
+  const middle = phone ? undefined : poolFor(new Set(trees.map(id => 'mid/' + id)));
   const ground = poolFor(new Set(reserve ? p.catalog.filter(id => !id.startsWith('tree/')) : p.ground));
   const Grass = defineGrass(ground.pool);
   const meadow = instances.create(root, ground.pool, { kind: Grass, capacity: counts.grass + 1 + reserve });
   const undergrowth = instances.create(root, ground.pool, { kind: ground.kind, capacity: under + 1 + reserve });
   const near = instances.create(root, canopy.pool, { kind: canopy.kind, capacity: forest + 1 + reserve });
+  const mid = middle && instances.create(root, middle.pool, { kind: middle.kind, capacity: forest + 1 + reserve });
   let loaded = new Uint8Array(p.cells.length / 3 * 2);
   let inflight = new Map<number, Promise<void>>();
   const position: V3 = [0, 0, 0], color: V3 = [1, 1, 1], rotation: Quat = [0, 0, 0, 1];
@@ -100,29 +104,48 @@ export async function createVegetation(
 
     if (disposed || table !== p) return;
 
-    const { rows } = table;
-
     for (let i = p.cells[cell + 1]; i < p.cells[cell + 2]; i++) {
-      const id = p.members[i], r = id * ROW_WORDS;
+      const id = p.members[i];
 
       if ((id >= forest + under) !== grass || excluded?.has(id)) continue;
-      const specimen = p.catalog[rows[r + 9]];
-      position[0] = rows[r]; position[1] = rows[r + 1]; position[2] = rows[r + 2];
-      scale[0] = scale[1] = scale[2] = rows[r + 3];
-      rotation[1] = rows[r + 4]; rotation[3] = rows[r + 5];
-      color[0] = rows[r + 6]; color[1] = rows[r + 7]; color[2] = rows[r + 8];
+      const specimen = place(id);
 
-      if (id >= forest + under) {
-        meadow.add(ground.mesh(specimen), placement);
-        continue;
-      }
+      if (grass) meadow.add(ground.mesh(specimen), placement);
+      else if (id < forest) near.add(canopy.mesh(specimen), placement);
+      else undergrowth.add(ground.mesh(specimen), placement);
+    }
+  }
 
+  function place(id: number) {
+    const r = id * ROW_WORDS, rows = p.rows;
+    const specimen = p.catalog[rows[r + 9]];
+    position[0] = rows[r]; position[1] = rows[r + 1]; position[2] = rows[r + 2];
+    scale[0] = scale[1] = scale[2] = rows[r + 3];
+    rotation[1] = rows[r + 4]; rotation[3] = rows[r + 5];
+    color[0] = rows[r + 6]; color[1] = rows[r + 7]; color[2] = rows[r + 8];
+
+    if (id < forest + under) {
       const metrics = pack.metrics.get(specimen)!;
       placement.stiff = rows[r + 10]; placement.rate = metrics.rate;
       placement.fullHeight = metrics.height * rows[r + 3];
+    }
 
-      if (id < forest) near.add(canopy.mesh(specimen), placement);
-      else undergrowth.add(ground.mesh(specimen), placement);
+    return specimen;
+  }
+
+  // The middle mesh casts the moon shadow throughout the World. Loading it
+  // once keeps a walking player's colour LOD and cell streaming out of the map.
+  async function fillMiddle(table: Placements) {
+    if (!mid || !middle) return;
+    await Promise.all(table.canopy.map(id => pack.load('mid/' + id)));
+
+    if (disposed || p !== table) return;
+    mid.clear();
+
+    for (let id = 0; id < forest; id++) {
+      if (excluded?.has(id)) continue;
+      const specimen = place(id);
+      mid.add(middle.mesh('mid/' + specimen), placement);
     }
   }
 
@@ -185,7 +208,7 @@ export async function createVegetation(
   cameras.eyeOf(view.pose, eye);
   const firstCells = populateAround(eye[0], eye[2]);
   const distant = distantTrees(root, pack, p, forest, reserve, view, excluded);
-  await firstCells;
+  await Promise.all([firstCells, fillMiddle(p)]);
 
   return {
     refill: import.meta.env.DEV ? async (table: Placements, x: number, z: number) => {
@@ -204,12 +227,14 @@ export async function createVegetation(
       meadow.clear();
       distant.fill(table, forest);
       lastX = NaN;
-      await populateAround(x, z);
+      await Promise.all([populateAround(x, z), fillMiddle(table)]);
     } : undefined,
-    meshCount: () => canopy.pool.meshes.length + ground.pool.meshes.length, near, undergrowth, meadow, cardSets: [distant.set], populateAround,
+    meshCount: () => canopy.pool.meshes.length + ground.pool.meshes.length + (middle?.pool.meshes.length ?? 0), near, mid, undergrowth, meadow, cardSets: [distant.set], populateAround,
     destroy() {
       disposed = true;
       distant.destroy();
+      mid?.destroy();
+      middle?.pool.destroy();
 
       for (const resource of [near, undergrowth, meadow, canopy.pool, ground.pool, sprays]) resource.destroy();
     },

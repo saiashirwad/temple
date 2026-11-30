@@ -42,7 +42,7 @@ export const lampColor = {
   lantern: [1, 0.62, 0.32],
 } satisfies Record<string, V3>;
 
-export const torchBeam = { color: [1, 0.80, 0.58] satisfies V3, range: 24, inner: 0.12, outer: 0.52, intensity: 8, nearRadius: 0.85, scatter: 0.006 };
+export const torchBeam = { color: [1, 0.80, 0.58] satisfies V3, range: 24, inner: 0.12, outer: 0.52, intensity: 8, falterSeconds: 0.32, nearRadius: 0.85, scatter: 0.006 };
 
 export const nightAir = {
   drift: 0.032,

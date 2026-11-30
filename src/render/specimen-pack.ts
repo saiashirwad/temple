@@ -1,3 +1,4 @@
+import { phone } from './quality.ts';
 import type { images } from '@typegpu/kit';
 import type { Specimen } from '../world/vegetation/specimens.ts';
 import type { V3 } from './geo.ts';
@@ -6,6 +7,8 @@ import { speciesOrder } from '../world/vegetation/leaf-spray.ts';
 
 export const PORTRAIT_SIZE = 96;
 export const PORTRAIT_VIEWS = 5;
+export const DESKTOP_PORTRAIT_SIZE = 256;
+export const DESKTOP_PORTRAIT_VIEWS = 9;
 
 type Geometry = ReturnType<Specimen['build']>;
 
@@ -18,11 +21,12 @@ export interface SpecimenMesh {
   trunk: number;
   crown: V3;
   reach: number;
+  layer?: number;
   portrait: [number, number] | null;
 }
 
 export async function loadSpecimenGeometry() {
-  const link = document.querySelector<HTMLLinkElement>('#world-specimens');
+  const link = document.querySelector<HTMLLinkElement>(phone ? '#world-specimens' : '#world-specimens-desktop');
 
   if (!link) throw new Error('Missing baked specimens');
   const response = await fetch(link.href);
@@ -54,12 +58,15 @@ export async function loadSpecimenGeometry() {
   const metrics = new Map<string, { trunk: number; crown: V3; reach: number; rate: number; layer: number; width: number; height: number }>();
   const material = { color: [1, 1, 1, 1], roughness: 0.85, metallic: 0, emission: [0, 0, 0], textures: {}, doubleSided: true } as const;
 
-  for (const { id, trunk, crown, reach, portrait } of index) {
-    metrics.set(id, { trunk, crown, reach, rate: windCharacter(id).rate, layer: portraits.length, width: portrait?.[0] ?? 0, height: portrait?.[1] ?? 0 });
+  const width = phone ? PORTRAIT_SIZE : DESKTOP_PORTRAIT_SIZE;
+  const views = phone ? PORTRAIT_VIEWS : DESKTOP_PORTRAIT_VIEWS;
 
-    if (portrait) {
-      portraits.push(picture(PORTRAIT_VIEWS * PORTRAIT_SIZE, PORTRAIT_SIZE));
-      crownRelief.push(picture(PORTRAIT_VIEWS * PORTRAIT_SIZE / 2, PORTRAIT_SIZE / 2));
+  for (const { id, trunk, crown, reach, portrait, layer = portraits.length } of index) {
+    metrics.set(id, { trunk, crown, reach, rate: windCharacter(id).rate, layer, width: portrait?.[0] ?? 0, height: portrait?.[1] ?? 0 });
+
+    if (portrait && layer === portraits.length) {
+      portraits.push(picture(views * width, width));
+      crownRelief.push(picture(views * width / 2, width / 2));
     }
   }
 
