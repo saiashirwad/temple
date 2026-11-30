@@ -65,6 +65,8 @@ The hot-path allocation fixes from the audit are part of `model-world-slice` (si
 
 ## Queued
 
+- `architecture-cleanup` (docs/tasks/architecture-cleanup.md): a strict Model/World and data-oriented pass with no change in performance or looks. Runs after the open wind and LOD/lighting-stability work merges, and before the load-time pass, so that pass measures the cleaned-up code.
+
 - Load-time pass, once the current visual work merges. Target: with assets already downloaded (warm HTTP cache), every entry (the town start, presets and the bungalow ending) is **playable** in under 10 seconds, every time. Playable means the "Lighting the lamps…" screen is gone, the player can move, and the world around them is at full detail, not still streaming in. A first frame alone doesn't count.
   - Fix the measurement first. `npm run startup` reported a 1.07 s cold first frame on 2026-12-01, but a plain Playwright load of the same build measured 11.9 s cold and 1.7–2.1 s warm. Make the tool measure time to playable as defined above, in both cold and warm modes.
   - Then cut whatever stands in the way: shader compiles, decoding, uploads, streaming of the near world, and anything still generated at load.
