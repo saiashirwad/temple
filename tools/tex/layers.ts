@@ -811,4 +811,5 @@ const palmBark: Layer = {
 export const LAYERS: Layer[] = [
   laterite, plaster, paint, concrete, granite, countryTile, mangaloreTile, copper, tin,
   teak, lacquer, brass, steel, cloth, mural, sand, earth, grass, asphalt, gravel, bark, palmBark, marble, litter,
+  { ...granite, name: 'riverstone' }, { ...gravel, name: 'shingle' },
 ];

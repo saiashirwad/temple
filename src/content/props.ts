@@ -4,7 +4,7 @@ import type { InspectionFrame } from './asset-files.ts';
  * The models the scene uses, what each is called here, the texture size
  * it keeps and the triangles it may have.
  */
-const recipes: { name: string; id: string; size: number; tris: number; keep?: string; authored?: boolean; closeup?: InspectionFrame }[] = [
+const recipes: { name: string; id: string; size: number; tris: number; error?: number; keep?: string; authored?: boolean; closeup?: InspectionFrame }[] = [
   // the tea shop and the stalls
   { name: 'monobloc', id: 'plastic_monobloc_chair_01', size: 512, tris: 2500 },
   { name: 'stool', id: 'wooden_stool_02', size: 512, tris: 2000 },
@@ -42,6 +42,7 @@ const recipes: { name: string; id: string; size: number; tris: number; keep?: st
   { name: 'shutter', id: 'rollershutter_door', size: 512, tris: 1200 },
   { name: 'tyre', id: 'old_tyre', size: 256, tris: 1500 },
   { name: 'trashbag', id: 'trashbag', size: 256, tris: 1500 },
+  { name: 'stream-boulder', id: 'namaqualand_boulder_03', size: 512, tris: 780, error: 0.055 },
   // plants
   { name: 'fern', id: 'fern_02', size: 512, tris: 4000 },
   { name: 'anthurium', id: 'anthurium_botany_01', size: 512, tris: 3000 },
