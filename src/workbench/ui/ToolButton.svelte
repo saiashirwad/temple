@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  let { variant = 'plain', type = 'button', pressed, disabled = false, label, href, onclick, icon, children }: {
-    variant?: 'plain' | 'primary' | 'ghost' | 'icon'; type?: 'button' | 'submit'; pressed?: boolean; disabled?: boolean; label?: string; href?: string;
+  let { variant = 'plain', type = 'button', pressed, current, disabled = false, label, href, onclick, icon, children }: {
+    variant?: 'plain' | 'primary' | 'ghost' | 'icon'; type?: 'button' | 'submit'; pressed?: boolean; current?: boolean; disabled?: boolean; label?: string; href?: string;
     onclick?: (event: MouseEvent) => void; icon?: Snippet; children?: Snippet;
   } = $props();
 </script>
@@ -10,7 +10,7 @@
 {#if href}
   <a class="tool {variant}" {href} aria-label={label}>{#if icon}{@render icon()}{/if}{@render children?.()}</a>
 {:else}
-  <button class="tool {variant}" {type} {disabled} aria-pressed={pressed} aria-label={label} title={variant === 'icon' ? label : undefined} {onclick}>
+  <button class="tool {variant}" {type} {disabled} aria-pressed={pressed} aria-current={current} aria-label={label} title={variant === 'icon' ? label : undefined} {onclick}>
     {#if icon}{@render icon()}{/if}{@render children?.()}
   </button>
 {/if}
@@ -21,7 +21,7 @@
   .tool:active:not(:disabled) { transform: translateY(1px) }
   .tool:focus-visible { outline: 1.5px solid var(--torch-line); outline-offset: 1px }
   .tool:disabled { color: var(--ink-3); background: var(--wash); cursor: default }
-  .tool[aria-pressed=true] { background: var(--torch-wash); color: var(--torch-ink); box-shadow: inset 0 0 0 1px var(--torch-line) }
+  .tool[aria-pressed=true], .tool[aria-current=true] { background: var(--torch-wash); color: var(--torch-ink); box-shadow: inset 0 0 0 1px var(--torch-line) }
   .primary { background: var(--torch); color: #21160a; font-weight: 600 }
   .primary:hover:not(:disabled) { background: #ffb866 }
   .primary:disabled { background: var(--wash); color: var(--ink-3) }
