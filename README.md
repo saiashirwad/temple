@@ -77,3 +77,14 @@ Play the clips in stereo. Each uses the game mix and seed 42.
 To reproduce the clips and their JSON traces, run `npm run build`, then `node tools/sound/capture.mjs /tmp/night-walk`. For a live approach, open `/?preset=2&seed=42`, click Sound, then press backquote followed by lowercase **w**.
 
 The clip soundtracks use the credited recordings under their respective licences. The mixed audio is available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [Recording credits](public/sound/CREDITS.txt)
+
+## Ground at walking height
+
+Open the development workbench and select the **torchlit laterite trail** viewpoint to inspect the same baked kerbs and ground as the game. The four direct views are `?preset=town-soil`, `?preset=trail-soil`, `?preset=forest-soil` and `?preset=riverbank`. Give the torch a few seconds to reach full brightness in the forest.
+
+Edit `src/content/trail-wear.json` to change foot traffic at distances in metres from the road. Wear ranges from zero to one and interpolates between entries. Run `npm run gen:trail` after changing the route, wear, terrain or tree placement to rebuild the ground maps. The World layout bake sets each kerb’s position from the same wear profile.
+
+```sh
+npm run build
+npm run scenario -- world.walk --game --built --seed 42 --shot town-soil --shot trail-soil --shot forest-soil --shot riverbank --out /tmp/temple-ground
+```

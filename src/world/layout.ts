@@ -17,6 +17,7 @@ export interface WorldLayout {
 // Meadow rows: x, y, z, yaw, scale, length index. Each matrix stores matching bytes
 // from each row together for gzip. Kerb placement rows, RGBA soil bytes and UTF-8 NPC plans follow.
 export const LAYOUT_VERSION = 2;
+export const KERB_WORDS = 11; // position.xyz, rotation.xyzw, scale.xyz, mossy cap
 export const PLANT_WORDS = 10;
 export const GRASS_WORDS = 6;
 export const HEADER_WORDS = 9;
@@ -29,7 +30,7 @@ export function decodeWorldLayout(buffer: ArrayBuffer): WorldLayout {
   const soilOffset = landOffset + kerbWords * 4;
   const planOffset = soilOffset + width * height * 4;
 
-  if (version !== LAYOUT_VERSION || planOffset + planBytes !== buffer.byteLength) {
+  if (version !== LAYOUT_VERSION || kerbWords % KERB_WORDS !== 0 || planOffset + planBytes !== buffer.byteLength) {
     throw new Error('Invalid baked world layout');
   }
 
