@@ -66,7 +66,7 @@ export interface EncounterObservation extends Player {
   cover: boolean;
   safe: boolean;
   wild: boolean;
-  herdDistance: number; gladeDistance: number;
+  herdDistance: number; gladeDistance: number; gladeRadius: number; forageDue: number;
   cow: { x: number; z: number };
   packAt: readonly DholeObservation[];
 }
@@ -379,6 +379,15 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
         sound('trumpet', at(cow, 3), 1);
         say('She is charging. Run!', 3);
       }
+    }
+
+    for (let i = 0; i < H.sizes.length; i++) {
+      if (!(p.forageDue & (1 << i)) || (i === 0 && m.charge)) continue;
+      const wait = randIn(H.feed.wait);
+      const a = random() * Math.PI * 2, r = random() * p.gladeRadius * H.feed.roam;
+      const dx = i === 2 ? rand(-H.feed.calfNear, H.feed.calfNear) : Math.sin(a) * r;
+      const dz = i === 2 ? rand(-H.feed.calfNear, H.feed.calfNear) : Math.cos(a) * r;
+      facts.push({ kind: 'forage', slot: i, dx, dz, wait });
     }
 
     if (m.charge) {

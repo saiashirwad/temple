@@ -1,9 +1,9 @@
 import { REST_TEXT, type StoryEvent } from '../content/narrative.ts';
 import { TUNING } from '../content/tuning.ts';
 import { closeReading, observeJourney } from './journey.ts';
-import { draw } from '../math/random.ts';
+import { draw, type RandomState } from '../math/random.ts';
 import type { Interest } from '../world/trail/jungle.ts';
-import { damage, initialDanger, type EncounterObservation } from './danger.ts';
+import { damage, initialDanger, type Danger, type EncounterObservation } from './danger.ts';
 import { initialStory, markStory } from './story.ts';
 import { initialUnease } from './unease.ts';
 
@@ -56,6 +56,7 @@ export type Fact =
   | { kind: 'examined'; spot: Interest }
   | { kind: 'closed'; id?: BungalowInteraction }
   | { kind: 'placeDhole'; slot: number } & Placement
+  | { kind: 'forage'; slot: number; dx: number; dz: number; wait: number }
   | { kind: 'lunge'; slot: number; feint: boolean }
   | { kind: 'retreat'; slot: number; seconds: number }
   | Extract<Command, { kind: 'hold' | 'move' }>;
@@ -65,27 +66,40 @@ interface PlayerMode {
   stamina: number; winded: boolean; running: boolean; grounded: boolean;
 }
 
-interface Journey {
-  near: Interest | null; reading: Interest | null; wind: [number, number];
+/** The complete snapshot at a Tick. Actor poses, physics bodies and drawing resources live in the World. */
+export interface Model {
+  tick: number;
+  player: PlayerMode;
+  danger: Danger;
+  story: ReturnType<typeof initialStory>;
+  unease: ReturnType<typeof initialUnease>;
+  ambience: RandomState;
+  howlIn: number; replyIn: number; creakIn: number;
+  near: Interest | null; reading: Interest | null; readAt: number;
+  wind: [number, number]; deep: number; furthest: number;
+  torchOff: boolean; torch: number; darkFor: number;
+  arrived: boolean; arrivedAt: number; ended: boolean;
+  guardGone: boolean; guardTalks: number; guardPeriod: number;
+  noteAt: number; noteRead: boolean; metHerd: boolean; hidden: boolean;
+  downs: number; lastAlong: number; wakeAlong: number; wakeAt: number; tellDownAt: number;
+  huntingGround: boolean; alertUntil: number; releaseForwardAt: number;
 }
 
-export function createModel(seed = 0) {
+export function createModel(seed = 0): Model {
   const player: PlayerMode = { mode: 'tour', keys: [], stickX: 0, stickY: 0, sneaking: false, crouching: false,
     stamina: 1, winded: false, running: false, grounded: true };
 
   const ambience = { seed: seed + 1 };
-  const journey: Journey = { near: null, reading: null, wind: [0, 1] };
 
   return { tick: 0, player, danger: initialDanger({ seed }), story: initialStory(), unease: initialUnease(seed + 2),
     ambience, howlIn: 30 + draw(ambience) * 40, replyIn: -1, creakIn: 1,
-    torchOff: false, torch: 0, furthest: 0, deep: 0, ...journey,
+    torchOff: false, torch: 0, furthest: 0, deep: 0, near: null, reading: null, wind: [0, 1],
     arrived: false, arrivedAt: -99, ended: false, guardGone: false, guardTalks: 0, guardPeriod: -1,
     readAt: -1,
     noteAt: -1, noteRead: false, hidden: false, metHerd: false, darkFor: 0, alertUntil: 0,
     downs: 0, lastAlong: 0, wakeAlong: 0, releaseForwardAt: -1, wakeAt: -1, tellDownAt: -1, huntingGround: false };
 }
 
-export type Model = ReturnType<typeof createModel>;
 
 export const hunting = (m: Model) => m.danger.pack !== 'away' && m.danger.pack !== 'leaving';
 export const threat = (m: Model) => m.danger.pack !== 'away' || m.danger.alarm > TUNING.herd.alarm.threat || !!m.danger.charge;

@@ -75,6 +75,11 @@ export function createWildlife(seed: number) {
       pack.yaw[i] = f.yaw;
       pack.speed[i] = f.speed;
       lunge[i] = back[i] = feint[i] = 0;
+    } else if (f.kind === 'forage') {
+      const calf = f.slot === 2;
+      goalX[f.slot] = (calf ? herd.x[0]! : GLADE.x) + f.dx;
+      goalZ[f.slot] = (calf ? herd.z[0]! : GLADE.z) + f.dz;
+      wait[f.slot] = f.wait;
     } else if (f.kind === 'lunge') {
       lunge[f.slot] = 0.01;
       feint[f.slot] = Number(f.feint);
@@ -133,13 +138,6 @@ export function createWildlife(seed: number) {
       } else {
         wait[i] -= dt;
 
-        if (wait[i]! < 0) {
-          wait[i] = range(...H.feed.wait);
-          const a = random() * Math.PI * 2, r = random() * GLADE.r * H.feed.roam;
-          goalX[i] = i === 2 ? herd.x[0]! + range(-H.feed.calfNear, H.feed.calfNear) : GLADE.x + Math.sin(a) * r;
-          goalZ[i] = i === 2 ? herd.z[0]! + range(-H.feed.calfNear, H.feed.calfNear) : GLADE.z + Math.cos(a) * r;
-        }
-
         herd.steer(i, goalX[i]!, goalZ[i]!, i === 2 ? H.feed.calfSpeed : H.feed.speed, dt, H.feed.turn);
       }
 
@@ -149,6 +147,11 @@ export function createWildlife(seed: number) {
 
   function observe(x: number, z: number) {
     let herdDistance = Infinity;
+    let forageDue = 0;
+
+    for (let i = 0; i < herd.rows.length; i++) {
+      if (wait[i]! <= 0 && herd.alert[i]! <= 0.5) forageDue |= 1 << i;
+    }
 
     for (const e of herd.rows) herdDistance = Math.min(herdDistance, Math.hypot(e.x - x, e.z - z));
     cow.x = herd.x[0]!;
@@ -160,7 +163,7 @@ export function createWildlife(seed: number) {
       w.feint = !!feint[i];
     });
 
-    return { cow, packAt, herdDistance };
+    return { cow, packAt, herdDistance, forageDue, gladeRadius: GLADE.r };
   }
 
   return { pack: pack.rows, herd: herd.rows, packPose: pack.poses, herdPose: herd.poses, step, apply, observe,
