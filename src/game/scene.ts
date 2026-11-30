@@ -41,7 +41,7 @@ import { sky } from '../render/sky.ts';
 import { moon, lampColor, nightPost, torchBeam } from '../content/night.ts';
 import { torchCookie } from '../render/torch.ts';
 import { grade } from '../render/look.ts';
-import { createVegetation, preloadVegetation, prepareVegetation, type loadSpecimenGeometry } from '../render/vegetation.ts';
+import { createVegetation, preloadVegetation, type loadSpecimenGeometry } from '../render/vegetation.ts';
 import { createPond } from '../render/pond.ts';
 import { createAir } from '../render/air.ts';
 import { KERB_WORDS, type WorldLayout } from '../world/layout.ts';
@@ -58,7 +58,7 @@ import { createWalker } from '../world/walk.ts';
 import { createPhysics, type loadPhysics, type Physics } from '../physics/physics.ts';
 import { TRAIL_MAP } from '../world/trail/trail.ts';
 import { FAR_LAMPS, GLADE } from '../world/trail/jungle.ts';
-import { farLanternAt, bindStorySpeakers, observeWorld, wakePosition, type WorldPose } from '../world/journey.ts';
+import { farLanternAt, observeWorld, wakePosition, type WorldPose } from '../world/journey.ts';
 import { createModel, update, hunting, TICK_SECONDS, type Command, type Fact } from '../sim/model.ts';
 import { sitting, storyDebug } from '../sim/story.ts';
 import { createWildlife } from '../world/wildlife.ts';
@@ -72,7 +72,6 @@ import { createFarLights } from '../render/farlights.ts';
 import { loadProps, placeProps, Prop, propBudget, propNear, splitProps } from '../render/props.ts';
 import type { Launch } from './launch.ts';
 import { boot } from './boot.ts';
-import { plansClear } from '../content/npc-plans.ts';
 import { randomStreams, randomSeed, rng } from '../math/random.ts';
 import { Q } from '../render/quality.ts';
 
@@ -211,7 +210,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     const eye: [number, number, number] = [0, 0, 0];
     cameras.eyeOf(view.pose, eye);
 
-    return preloadVegetation(pack, layout.planted, eye[0], eye[2]);
+    return preloadVegetation(pack, layout.placements, eye[0], eye[2]);
   });
 
   const occlusion = ao.create(root, view, {
@@ -287,10 +286,10 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   stage('built');
   const propGroups = splitProps(placed, launch.forest || !launch.people ? launch.camera : undefined);
   const propFiles = loadProps(propGroups.first);
-  const { plans: bakedPlans, planted, land, grassAt, kerbs } = await bakedLayout;
+  const { plans: bakedPlans, lineup, interests: bakedInterests, lineupInterests, placements, land, kerbs } = await bakedLayout;
   stage('layout');
-  const plans = boot.has('lineup') ? plansClear(village.tulsi, village.seats, solids, feet) : bakedPlans;
-  const interests = bindStorySpeakers(plans);
+  const plans = boot.has('lineup') ? lineup : bakedPlans;
+  const interests = boot.has('lineup') ? lineupInterests : bakedInterests;
   const isWatcher = (p: typeof plans[number]) => p.kind === 'walk' && p.watcher;
   // A town capture includes all residents. Other views can stream them after the first frame.
   const customCamera = launch.camera && !launch.forest && !launch.people;
@@ -308,11 +307,11 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const riders = RIDERS(occupants);
   // The solid world: walls, plinths, steps, posts and trunks, set up while the files download
   const [propModels, folk, models] = await Promise.all([propFiles, peopleFiles, vegetationReady]);
-  const { geometry, trees } = prepareVegetation(planted, models);
+
   // The solid world is set up just after the first picture, so it never holds up the load;
   // until it's ready the walker follows the land
   let physics: Physics | null = null;
-  const collisionWorld = { solids, props: placed, trees, heightAt, land: collisionLand };
+  const collisionWorld = { solids, props: placed, trees: placements, heightAt, land: collisionLand };
   let framesShown = 0;
   let drewFullMaterials = false;
   let streamingWorld = false;
@@ -381,7 +380,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   let herdBodies: number[] = [];
   stage('props');
 
-  const ambient = createAmbientWorld(seed, trees);
+  const ambient = createAmbientWorld(seed, placements);
 
   const pool = meshPool.create(root, {
     ...meshPool.roomFor([buildings, flameModel, ...kerbModels, ...riders.map((r) => r.model), ...riders.map(r => r.wheelModel), shutter, lanternModel]),
@@ -438,7 +437,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const lanternId = moving.add(pool.add(lanternModel), { position: hidden });
 
-  const vegetation = await createVegetation(root, tex, planted, geometry, grassAt, view.pose);
+  const vegetation = await createVegetation(root, tex, placements, models, view.pose);
   const { near, undergrowth, meadow, cardSets } = vegetation;
 
   // ---- lights: every lit wick and bulb that throws light, the moon, and a few lamp shadows
@@ -909,10 +908,10 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   stage('compiled');
   await people.ready.catch((e) => console.warn('people textures', e));
   await Promise.all(propMeshes.map((m) => m.ready)).catch((e) => console.warn('prop textures', e));
-  console.log(`${townSummary()}, meshes ${pool.meshes.length}+${vegetation.meshCount()}+${propPool.meshes.length}, props ${placed.length}, lights ${all.length}, trees ${planted.trees.length}, far ${planted.far.length}, plants ${planted.plants.length}`);
+  console.log(`${townSummary()}, meshes ${pool.meshes.length}+${vegetation.meshCount()}+${propPool.meshes.length}, props ${placed.length}, lights ${all.length}, trees ${placements.counts.trees}, far ${placements.counts.far}, plants ${placements.counts.plants}`);
 
   // ---- what the night sounds like
-  const cover = createCover(trees, planted.plants);
+  const cover = createCover(placements.cover);
   const sound = createSound({ homes: village.homes, inCover: cover.inCover, fires: wicks }, random.audio);
   const heard: Heard[] = riders.map((_, i) => ({ position: [0, -50, 0], velocity: [0, 0, 0], kind: riders[i]!.kind, on: false }));
   /** This frame, as every system sees it: one object, filled in place by `samplePose` once the view has moved. */

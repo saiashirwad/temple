@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createCover } from '../src/sim/cover.ts';
+import { createCover, bakeCover } from '../src/sim/cover.ts';
 import { createModel, update } from '../src/sim/model.ts';
 import { observeWorld, type WorldPose } from '../src/world/journey.ts';
 import { SHRINES } from '../src/world/trail/jungle.ts';
@@ -12,7 +12,7 @@ test('crossing into lamplight prevents a bite on the entry Tick', () => {
   const x = lamp.x + 7.001;
   const pose: WorldPose = { x, z: lamp.z - 2, eye: [x, 2, lamp.z - 2], fwd: [0, 0, 1], yaw: 0 };
   const walker = { grounded: true, pace: 5, stepHeight: null };
-  const cover = createCover([], []);
+  const cover = createCover(bakeCover([], []));
   const model = createModel(11);
   const wildlife = createWildlife(11);
   update(model, { kind: 'touch' }, 0);

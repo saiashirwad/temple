@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createModel, update, TICK_SECONDS, type Command, type Fact, type Model } from '../src/sim/model.ts';
-import { createCover } from '../src/sim/cover.ts';
+import { createCover, bakeCover } from '../src/sim/cover.ts';
 import { createWildlife } from '../src/world/wildlife.ts';
 import { observeWorld, type WorldPose } from '../src/world/journey.ts';
 import { NOTE_AT } from '../src/world/trail/bungalow.ts';
@@ -10,7 +10,7 @@ test('one Command log replays identical Model and Fact traces, including after a
   const initial = createModel(42);
   const wildlife = createWildlife(42);
   const pose: WorldPose = { x: NOTE_AT.x, z: NOTE_AT.z, eye: [NOTE_AT.x, 2, NOTE_AT.z], fwd: [0, 0, -1], yaw: 0 };
-  const cover = createCover([], []);
+  const cover = createCover(bakeCover([], []));
   const log: { tick: number; command: Command }[] = [];
   const original: string[] = [];
 

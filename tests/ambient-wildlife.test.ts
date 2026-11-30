@@ -5,7 +5,7 @@ import { createModel } from '../src/sim/model.ts';
 import { observeHabitat, type WildlifeCall } from '../src/sim/ambient-wildlife.ts';
 
 test('a person freezes the muntjac silently; a nearby active Dhole sounds two distinct alarms once', () => {
-  const world = createAmbientWorld(42, []);
+  const world = createAmbientWorld(42, { rows: new Float32Array(), trunks: new Uint32Array(), radii: new Float64Array() });
   const model = createModel(42);
   const [x, , z] = world.position('muntjac');
   const pack = [{ on: false, x, z }];

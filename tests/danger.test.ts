@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { stepDanger } from '../src/sim/danger.ts';
 import { createModel, type Fact, TICK_SECONDS } from '../src/sim/model.ts';
-import { createCover } from '../src/sim/cover.ts';
+import { createCover, bakeCover } from '../src/sim/cover.ts';
 import { createWildlife } from '../src/world/wildlife.ts';
 import { MACHANS } from '../src/world/trail/machan.ts';
 import { GLADE_MACHAN } from '../src/content/wildlife.ts';
@@ -161,7 +161,7 @@ test('the startled cow can bump a platform and withdraw, leaving its occupant un
 
 test('the glade machan is within reach of a disturbed cow in the World', () => {
   const platform = MACHANS.find(m => m.along === GLADE_MACHAN.along)!;
-  const cover = createCover([], []);
+  const cover = createCover(bakeCover([], []));
   const world = createWildlife(42);
   const { danger } = createModel(42);
   const dx = GLADE.x - platform.x, dz = GLADE.z - platform.z;

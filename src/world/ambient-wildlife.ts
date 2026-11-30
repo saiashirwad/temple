@@ -1,3 +1,4 @@
+import { ROW_WORDS, type Placements } from './layout.ts';
 import { wildlifeSites, type Species } from '../content/ambient-wildlife.ts';
 import { GROUND } from '../content/world.ts';
 import { rng } from '../math/random.ts';
@@ -12,7 +13,7 @@ export type AmbientPose = {
   position: V3; rotation: [number, number, number, number]; near: boolean; clip: WildlifeBehaviour; rate: number;
 };
 
-export function createAmbientWorld(seed: number, trees: readonly { at: V3; trunk: number; scale: number }[]) {
+export function createAmbientWorld(seed: number, { rows: planted, trunks, radii }: Pick<Placements, 'trunks' | 'radii' | 'rows'>) {
   const random = rng(seed + 301);
   const n = wildlifeSites.length;
   const column = () => new Float64Array(n);
@@ -30,14 +31,15 @@ export function createAmbientWorld(seed: number, trees: readonly { at: V3; trunk
     if (site.species === 'langur') {
       let nearest = Infinity;
 
-      for (const t of trees) {
-        const d = Math.hypot(site.x - t.at[0], site.z - t.at[2]);
+      for (let j = 0; j < trunks.length; j++) {
+        const r = trunks[j] * ROW_WORDS;
+        const d = Math.hypot(site.x - planted[r], site.z - planted[r + 2]);
 
-        if (d >= nearest || t.trunk < 0.13) continue;
+        if (d >= nearest || radii[j] < 0.13) continue;
         nearest = d;
-        x[i] = t.at[0] + t.trunk * t.scale;
-        z[i] = t.at[2];
-        y[i] = t.at[1] + 3.1 * t.scale;
+        x[i] = planted[r] + radii[j] * planted[r + 3];
+        z[i] = planted[r + 2];
+        y[i] = planted[r + 1] + 3.1 * planted[r + 3];
       }
     }
   });

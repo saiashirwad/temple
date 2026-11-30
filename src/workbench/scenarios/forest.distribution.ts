@@ -3,7 +3,11 @@ import vegetation from '../../content/vegetation.json';
 import inspection from '../../content/forest-inspection.json';
 import { BRIDGE } from '../../world/trail/bridge.ts';
 import { inPlantingDensity } from '../../world/vegetation/planting.ts';
-import type { WorldLayout } from '../../world/layout.ts';
+import type { meadowPlaces } from '../../world/vegetation/meadow.ts';
+import type { plantAll } from '../../world/vegetation/planting.ts';
+
+export interface ForestLayout { planted: ReturnType<typeof plantAll>; grassAt: ReturnType<typeof meadowPlaces> }
+
 import type { ControlSurface } from '../surface.ts';
 
 const schema = z.object({
@@ -24,7 +28,7 @@ function resolve(knobs: ForestKnobs) {
   };
 }
 
-export function placementGroups(layout: WorldLayout) {
+export function placementGroups(layout: ForestLayout) {
   return { trees: layout.planted.trees, far: layout.planted.far, plants: layout.planted.plants, grass: layout.grassAt };
 }
 
@@ -47,4 +51,4 @@ export const forest = {
 
     return { verdict: 'pass', reason: 'Placements match the density mask.' };
   },
-} satisfies ControlSurface<typeof schema, ReturnType<typeof resolve>, WorldLayout>;
+} satisfies ControlSurface<typeof schema, ReturnType<typeof resolve>, ForestLayout>;
