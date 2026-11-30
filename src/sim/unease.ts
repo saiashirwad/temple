@@ -1,3 +1,4 @@
+import { torchBeam } from '../content/night.ts';
 import { draw } from '../math/random.ts';
 import type { Fact, Model, Observation } from './model.ts';
 
@@ -48,10 +49,12 @@ export function stepUnease(m: Model, o: Observation, seconds: number, dt: number
     else u.flicker = 1.2;
   }
 
-  u.falter = 1;
+  let brightness = 1;
 
   if (u.flicker > 0) {
     u.flicker -= dt;
-    u.falter = random() < 0.35 ? 0.15 : 0.55 + random() * 0.4;
+    brightness = random() < 0.35 ? 0.15 : 0.55 + random() * 0.4;
   }
+
+  u.falter += (brightness - u.falter) * -Math.expm1(-dt / torchBeam.falterSeconds);
 }
