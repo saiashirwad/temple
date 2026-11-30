@@ -1072,6 +1072,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         near: model.near?.label ?? (model.near ? 'Look closer' : null),
         interactionId: model.near?.id ?? null,
         reading: !!model.reading,
+        caption: model.reading?.text ?? null,
         arrived: model.arrived,
         ended: model.ended,
         downs: model.downs,

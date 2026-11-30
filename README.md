@@ -21,6 +21,15 @@ Pass a complete JSON object with `--param 'knobs={"seed":42,"density":65,"region
 
 The old workbench's iframe tour and bungalow rehearsal UI now use the game viewpoints and replay. The asset inspector and turntable studio moved to the asset library. We retired the standalone bungalow placement, soil and NPC route diagrams and the village departure rehearsal UI. The authored data and simulation tests remain available.
 
+## Storylines
+
+Add a Storyline in `src/content/storylines/*.story.ts`. The [authoring guide](docs/storyline-format.md) includes a complete character and the departure and bungalow replay commands. Capture the tea seller's reply with the full game running headlessly.
+
+```sh
+npm run build
+npm run scenario -- world.walk --built --game --seed 42 --param encounter=tea-seller --shot encounter --out /tmp/tea-seller
+```
+
 ## Inspect assets
 
 Run `npm run assets -- --list` to list asset IDs, kinds, sources and licences and check shipped files. Register a file-backed mesh in `src/content/asset-files.ts` with its path relative to `public/`. Poly Haven import recipes live in `src/content/props.ts`. An optional `reference` is an image path relative to `public/`.
