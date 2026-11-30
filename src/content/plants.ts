@@ -25,3 +25,15 @@ export const herbs = {
   pepper: { height: 2.4, nodes: 16 },
   pothos: { height: 2.1, nodes: 11 },
 };
+
+/** Minimum centre spacing at adult scale. The larger neighbour sets the clearance. */
+const widths = new Map(Object.entries({
+  tuft: 0.68, sedge: 0.42, fern: 1.3, mimosa: 0.66, litter: 0.75,
+  taro: 1.24, ginger: 0.92, turmeric: 0.88, banana: 2.65, rattan: 2.15,
+  'birds-nest': 1.25, pepper: 0.84, chethi: 1.16, hibiscus: 1.58, lantana: 1.46,
+  croton: 0.91, jasmine: 1.12, tulsi: 0.42, chromolaena: 1.16,
+}));
+
+export function plantSpread(species: string) {
+  return widths.get(species) ?? 0.9;
+}
