@@ -1,0 +1,106 @@
+{
+  "town": {
+    "before": {
+      "mode": "held",
+      "at": [
+        0.1,
+        25.2
+      ],
+      "yaw": -0.08,
+      "deep": 0,
+      "along": 0,
+      "torch": true,
+      "scale": 1
+    },
+    "after": {
+      "mode": "held",
+      "at": [
+        0.1,
+        25.2
+      ],
+      "yaw": -0.08,
+      "deep": 0,
+      "along": 0,
+      "torch": true,
+      "scale": 1
+    }
+  },
+  "trail": {
+    "before": {
+      "mode": "held",
+      "at": [
+        -8.5,
+        -154.4
+      ],
+      "yaw": 1.73,
+      "deep": 1,
+      "along": 340,
+      "torch": true,
+      "scale": 1
+    },
+    "after": {
+      "mode": "held",
+      "at": [
+        -8.5,
+        -154.4
+      ],
+      "yaw": 1.73,
+      "deep": 1,
+      "along": 340,
+      "torch": true,
+      "scale": 1
+    }
+  },
+  "floor": {
+    "before": {
+      "mode": "held",
+      "at": [
+        -140.4,
+        -115.2
+      ],
+      "yaw": 2.55,
+      "deep": 1,
+      "along": 480,
+      "torch": true,
+      "scale": 1
+    },
+    "after": {
+      "mode": "held",
+      "at": [
+        -140.4,
+        -115.2
+      ],
+      "yaw": 2.55,
+      "deep": 1,
+      "along": 480,
+      "torch": true,
+      "scale": 1
+    }
+  },
+  "bank": {
+    "before": {
+      "mode": "held",
+      "at": [
+        -175.3,
+        -125.7
+      ],
+      "yaw": 2.14,
+      "deep": 1,
+      "along": 531,
+      "torch": true,
+      "scale": 1
+    },
+    "after": {
+      "mode": "held",
+      "at": [
+        -175.3,
+        -125.7
+      ],
+      "yaw": 2.14,
+      "deep": 1,
+      "along": 531,
+      "torch": true,
+      "scale": 1
+    }
+  }
+}
