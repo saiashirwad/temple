@@ -86,7 +86,11 @@ export function bakeSpecimens(level: number) {
     const vertices = paints.length;
     const data: Buffer[] = [];
 
-    if (portrait) write(pictures, portrait.pixels);
+    if (portrait) {
+      write(pictures, portrait.pixels);
+      write(pictures, portrait.relief);
+    }
+
     // Keep twigs to the nearest millimetre and UVs to a thousandth of a tile.
     write(data, Int16Array.from(mesh.positions, x => Math.round(x * 1000)));
     write(data, Int8Array.from(mesh.normals, x => Math.round(x * 127)));

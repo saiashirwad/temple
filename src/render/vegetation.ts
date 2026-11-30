@@ -36,6 +36,7 @@ function cellMeshes(p: Placements, cell: number, grass: boolean, ids: Set<string
 
   for (let i = p.cells[cell + 1]; i < p.cells[cell + 2]; i++) {
     const id = p.members[i];
+
     if ((id >= meadow) === grass) ids.add(p.catalog[p.rows[id * ROW_WORDS + 9]]);
   }
 }
@@ -103,6 +104,7 @@ export async function createVegetation(
 
     for (let i = p.cells[cell + 1]; i < p.cells[cell + 2]; i++) {
       const id = p.members[i], r = id * ROW_WORDS;
+
       if ((id >= forest + under) !== grass) continue;
       const specimen = p.catalog[rows[r + 9]];
       position[0] = rows[r]; position[1] = rows[r + 1]; position[2] = rows[r + 2];
@@ -135,6 +137,7 @@ export async function createVegetation(
     const waits: Promise<void>[] = [];
 
     const pending = inflight, done = loaded;
+
     function populate(radius: number, grass: boolean) {
       nearbyCells(p, cx, cz, radius, cell => {
         const key = (cell / 3) * 2 + Number(grass);
