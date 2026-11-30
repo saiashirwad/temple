@@ -126,20 +126,32 @@ export async function createVegetation(
     }
   }
 
-  let lastX = NaN, lastZ = NaN;
+  let lastX = NaN, lastZ = NaN, lastAheadX = NaN, lastAheadZ = NaN;
+  let previousX = NaN, previousZ = NaN;
   let ready = Promise.resolve();
 
-  const populateAround = (x: number, z: number) => {
+  const populateAround = (x: number, z: number, yaw = 0, frameSeconds = 0) => {
     const cx = Math.floor(x / CELL_SIZE), cz = Math.floor(z / CELL_SIZE);
 
-    if (cx === lastX && cz === lastZ) return ready;
-    lastX = cx; lastZ = cz;
+    // Keep the entire current neighbourhood on turns and while walking backwards.
+    // Direct entries start a new trajectory, so a jump never predicts across the map.
+    const dx = x - previousX, dz = z - previousZ;
+    const distance = Math.hypot(dx, dz);
+    const moving = frameSeconds > 0 && distance > 0.001 && distance < CELL_SIZE;
+    const lead = moving ? Math.min(2 * CELL_SIZE, 4 * distance / frameSeconds) / distance : 0;
+    const facing = frameSeconds > 0 ? CELL_SIZE : 0;
+    const ax = Math.floor((x + (moving ? dx * lead : 0) - Math.sin(yaw) * facing) / CELL_SIZE);
+    const az = Math.floor((z + (moving ? dz * lead : 0) - Math.cos(yaw) * facing) / CELL_SIZE);
+    previousX = x; previousZ = z;
+
+    if (cx === lastX && cz === lastZ && ax === lastAheadX && az === lastAheadZ) return ready;
+    lastX = cx; lastZ = cz; lastAheadX = ax; lastAheadZ = az;
     const waits: Promise<void>[] = [];
 
     const pending = inflight, done = loaded;
 
-    function populate(radius: number, grass: boolean) {
-      nearbyCells(p, cx, cz, radius, cell => {
+    function populate(x: number, z: number, radius: number, grass: boolean) {
+      nearbyCells(p, x, z, radius, cell => {
         const key = (cell / 3) * 2 + Number(grass);
 
         if (done[key]) return;
@@ -154,8 +166,14 @@ export async function createVegetation(
       });
     }
 
-    populate(meshReach, false);
-    populate(grassReach, true);
+    populate(cx, cz, meshReach, false);
+    populate(cx, cz, grassReach, true);
+
+    if (cx !== ax || cz !== az) {
+      populate(ax, az, meshReach, false);
+      populate(ax, az, grassReach, true);
+    }
+
     ready = Promise.all(waits).then(() => {});
     // The scene awaits direct entries. A failed streaming cell retries on re-entry.
     void ready.catch(error => console.error('Loading vegetation cell', error));
