@@ -1174,7 +1174,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       if (exploring && !wildlife.dholes && model.huntingGround)
         void requireWildlife('dholes').catch(error => console.warn('dholes', error));
       mark('journey');
-      sound.update(frame.dt, eyeAt, view.pose.yaw, heard);
+      sound.update(frame.dt, eyeAt, view.pose.yaw, heard, seconds);
       mark('sound');
       // The lights' grid goes where you go, so the forest's lamps are found out there too
       cellsLow.x = eyeAt[0] - 150;

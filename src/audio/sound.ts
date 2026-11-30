@@ -882,7 +882,7 @@ export function createSound(world: SoundWorld, random: () => number) {
       for (const o of [cry, over, lfo]) v.play(o, t, end + 0.1);
     },
     /** Moves the ear and everything heard with the eye; call once a frame. */
-    update(dt: number, eye: V3, yaw: number, riders: Rider[]) {
+    update(dt: number, eye: V3, yaw: number, riders: Rider[], night: number) {
       if (!ready()) return;
       const c = ctx!;
       const t = c.currentTime;
@@ -924,7 +924,7 @@ export function createSound(world: SoundWorld, random: () => number) {
         L.setOrientation(-Math.sin(yaw), 0, -Math.cos(yaw), 0, 1, 0);
       }
 
-      mix?.update(eye, deep, t < hushUntil ? 1 : packQuiet, t);
+      mix?.update(eye, deep, t < hushUntil ? 1 : packQuiet, t, night);
       birds(step, t);
 
       // Fire near enough to hear
