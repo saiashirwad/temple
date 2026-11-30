@@ -5,6 +5,7 @@ import { barkTile } from './bark.ts';
 import { add, crs, lerp, nrm, sc, type Clump } from './foliage.ts';
 
 export class TreeBuilder extends Builder {
+  fallenTrunk?: [number, number]; // unscaled length and radius
   constructor(readonly species: TreeSpecies) { super(true); }
   override model(): ReturnType<Builder['model']> {
     const model = super.model();

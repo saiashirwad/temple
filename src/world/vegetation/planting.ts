@@ -18,7 +18,7 @@ import { heightAt, onRoad, pondQ, riverCut, roadZ } from '../terrain.ts';
 import { inRiver, RIVER, riverLevel, riverPoint, WATER_HALF } from '../trail/river.ts';
 import { bridgeBamboo } from '../../content/river.ts';
 import { BRIDGE, onBridge } from '../trail/bridge.ts';
-import { BROOKS, plantFree, treeFree } from '../trail/jungle.ts';
+import { BROOKS, GLADE, plantFree, treeFree } from '../trail/jungle.ts';
 import { BALIKKAL, BANYAN, CLOISTER, COMPOUND, GANAPATHI, GROUND, KOOTH, POND, ROAD, TOUR } from '../../content/world.ts';
 import { OUTER, SERPENT_GROVE, TULSI } from '../town/grounds.ts';
 import { CLEARING, trailAt as trailAtLocal, trailNear } from '../trail/trail.ts';
@@ -195,7 +195,22 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
   const plant = (specimen: Specimen, x: number, z: number, scale: number, stiff = 0.3, y?: number) => {
     // Nothing grows on the worn path itself
     if (trailNear(x, z, 4).distance < 1.55 || wet(x, z, specimen.species === 'fern' || specimen.species === 'litter')) return;
-    const yaw = r() * Math.PI * 2;
+    let yaw = r() * Math.PI * 2;
+
+    if (specimen.species === 'fallen-log') {
+      // Lie along the contour. Reject a convex shoulder or a bend of the trail
+      // that would leave the far end floating or obstruct the tread.
+      const dx = heightAt(x + 0.5, z) - heightAt(x - 0.5, z);
+      const dz = heightAt(x, z + 0.5) - heightAt(x, z - 0.5);
+      yaw = Math.atan2(dz, -dx) + (yaw < Math.PI ? 0 : Math.PI);
+
+      for (let step = 1; step <= 6 * scale; step++) {
+        const ex = x + Math.sin(yaw) * step, ez = z + Math.cos(yaw) * step;
+
+        if (Math.abs(heightAt(ex, ez) - heightAt(x, z)) > 0.26 || trailNear(ex, ez, 5).distance < 2.8) return;
+      }
+    }
+
     const room = scale * plantSpread(specimen.species);
 
     if (!understory.ok(x, z, room)) return;
@@ -644,7 +659,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
       const x = at.x + Math.cos(at.heading) * side, z = at.z - Math.sin(at.heading) * side;
 
       if (ravine(x, z) || inYard(x, z, 2) || trailNear(x, z, 7).distance < 6) continue;
-      const log = f() < 0.043;
+      const log = f() < 0.08;
 
       if (log || f() < 0.68) plant(pickF(log ? logs : saplings), x, z, 0.92 + f() * 0.85, log ? 30 : 0.8);
       else if (forestSpacing.ok(x, z, 1.4)) {
@@ -868,6 +883,45 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
   const canopy = far.filter(t => keep('trees', t.at) && !onBridge(t.at[0], t.at[2], 11));
   const floor = plants.filter(p => keep(p.specimen.id.startsWith('tree/') ? 'trees' : p.specimen.species === 'fern' ? 'ferns' : 'understory', p.at));
 
+  // Low leaves can overlap a shrub or a crown. Give this layer its own
+  // spacing and seed so the fern carpet never displaces larger plants.
+  const runners = rng(seed + 859);
+  const floorSpacing = new Spacing(2);
+
+  const softFloor = (x: number, z: number) => {
+    if (!floorSpacing.ok(x, z, 1.25) || !keep('understory', [x, 0, z])) return;
+
+    if (inYard(x, z, 0) || inPaddy(x, z, 0) || onRoad(x, z, 0.4) || onLane(x, z, 0.2) || inCompound(x, z, 1) || pondQ(x, z) < 1.08) return;
+
+    if (trailNear(x, z, 4).distance < 2.45 || wet(x, z, true) || riverCut(x, z) > 0.5) return;
+    floorSpacing.put(x, z, 1.25);
+    floor.push({ specimen: variety(specimens.floor), at: [x, heightAt(x, z), z], scale: 0.85 + runners() * 0.52, yaw: runners() * 6.28, stiff: 1.5, tint: tintOf(runners, 0.65) });
+  };
+
+  for (const host of canopy) {
+    const [x, , z] = host.at;
+
+    if (trailNear(x, z, 60).distance > 56 && Math.hypot(x, z) > 140) continue;
+
+    for (let n = 0; n < 8; n++) softFloor(x + (runners() - 0.5) * 9, z + (runners() - 0.5) * 9);
+  }
+
+  // Sunlit ground cover continues under the town view and around the glade
+  // where tall stems give way to the sightline.
+  for (let along = 70; along < 990; along += 0.8) {
+    const at = trailAtLocal(along);
+
+    for (const sign of [-1, 1]) {
+      const side = sign * (2.5 + runners() * 7);
+      softFloor(at.x + Math.cos(at.heading) * side, at.z - Math.sin(at.heading) * side);
+    }
+  }
+
+  for (let n = 0; n < 480; n++) {
+    const a = runners() * 6.28, offset = GLADE.r + runners() * 4;
+    softFloor(GLADE.x + Math.cos(a) * offset, GLADE.z + Math.sin(a) * offset);
+  }
+
   // Pair neighbouring mature trunks after thinning so vines retain both hosts.
   const hosts = new Map<string, FarTree>();
 
@@ -888,7 +942,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     hosts.delete(key);
   }
 
-  // The widest mature crown carries its close neighbours on the distant ridge.
+  // A dominant mature crown carries its close neighbours on the distant ridge.
   // Keep palms separate so their fronds still break up the canopy silhouette.
   const crowns = new Map<string, FarTree[]>();
 
