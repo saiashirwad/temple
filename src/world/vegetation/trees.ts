@@ -146,6 +146,18 @@ export function broadleaf(b: Builder, r: () => number, size: number, kind: 'mang
 
   shoots(b, r, clumps, T.bark, leaves, mango ? .75 : .44);
 
+  // Mature orchard trees flare into shallow lateral roots. Sink the taper
+  // under the litter so the foot meets sloping ground from either side.
+  for (let i = 0; i < 6; i++) {
+    const a = axis + i * 1.047 + (r() - .5) * .48;
+    const reach = (.7 + r() * .58) * size;
+    const x = Math.sin(a), z = Math.cos(a);
+    const base: V3 = [.24 * x * size, (.42 + .3*r()) * size, .24 * z * size];
+    const knee: V3 = [.45*x*size, .13*size, .45*z*size];
+    const foot: V3 = [x*reach, -.13*size, z*reach];
+    b.sweep(T.bark, [base, knee, foot], [.14*size, .16*size, .023*size], 6);
+  }
+
   if (kind === 'jack') {
     // Jackfruit hang right off the trunk and the big limbs
     for (let i = 0; i < 7; i++) {
@@ -446,7 +458,10 @@ export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>
         const dv = std.textureSampleGrad(sprays.$, sampler.$, uv + d.vec2f(0, 1 / 128), tile, dx, dy).a - sample.a;
         normal = std.normalize(normal - (tangent * du + bitangent * dv) * inv * 2.4);
         const damp = perlin3d.sample(p * 0.7);
-        m.color = surfaceGrowth(tint * sample.rgb * 1.68, normal, damp + fine * 0.23 - 0.22, sample.a - 0.48);
+        const wood = tint * sample.rgb * 1.68;
+        const grain = perlin3d.sample(p * 23);
+        const colonies = surfaceGrowth(wood, normal, damp + fine * 0.36 + grain * 0.18 - 0.22, sample.a - 0.48);
+        m.color = std.mix(wood, colonies, 0.45);
         m.roughness = std.clamp(std.fract(code) * 2 + (sample.a - 0.55) * 0.12, 0.32, 1);
       } else if (barky) {
         const tx = tex.sampleGrad(layer, pixel.point.normal, p, dpx, dpy);

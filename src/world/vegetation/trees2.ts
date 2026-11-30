@@ -268,7 +268,7 @@ export function fig(b: Builder, r: () => number, size: number, peepal = false) {
   const g = grow(b, r, {
     bark: bk, height: 4.4, girth: 0.3, crook: 0.1, lean: 0.06, buttress: peepal ? 4 : 6,
     tiers: [{ at: 0.78, n: 4, up: peepal ? 0.6 : 0.3, len: peepal ? 4.2 : 5.4, r: 0.17 }, { at: 1, n: 2, up: 1.0, len: 3, r: 0.12 }],
-    branch: 2, reach: 0.5, clump: [1.3, 1.8], light: 0.3, drop: 0.15, crownScale: peepal ? [1.1, 0.75, 1.1] : [1.3, 0.6, 1.3],
+    branch: 3, reach: 0.58, clump: [1.45, 2.05], light: 0.3, drop: 0.15, crownScale: peepal ? [1.1, 0.75, 1.1] : [1.3, 0.6, 1.3],
     leaves: peepal ? W.peepal : W.fig, droop: peepal ? 0.6 : 0.35,
   }, size);
 
@@ -326,7 +326,7 @@ export function alstonia(b: Builder, r: () => number, size: number) {
       { at: 0.78, n: 4, up: 0.18, len: 2.1, r: 0.075 },
       { at: 0.94, n: 4, up: 0.35, len: 1.4, r: 0.06 },
     ],
-    branch: 0, curl: 0.1, clump: [0.95, 1.3], light: 0.15, drop: 0.08, crownScale: [1.55, 0.36, 1.55],
+    branch: 1, reach: .48, curl: 0.13, clump: [1.12, 1.48], light: 0.15, drop: 0.08, crownScale: [1.55, 0.36, 1.55],
     leaves: W.alstonia, droop: 0.25,
   }, size);
 }
