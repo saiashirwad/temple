@@ -1,11 +1,16 @@
 // Run against a production build: node tools/lighting-walk.mjs /tmp/lighting-walk
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { installCounters } from './trees/engine/counters.mjs';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
 import { preview } from 'vite';
 
-const output = process.argv[2];
+const { positionals: [output, selected], values } = parseArgs({
+  allowPositionals: true,
+  options: { dist: { type: 'string', default: 'dist' }, metrics: { type: 'boolean' } },
+});
 
 if (!output) throw new Error('Supply a capture directory');
 
@@ -18,6 +23,8 @@ const walks = {
   'bungalow-approach': [45, -391, 0.65, -0.39],
   'jungle-torch': [-8.53, -154.39, 1.73, 0.46],
 };
+
+if (selected && !Object.hasOwn(walks, selected)) throw new Error('Unknown walk ' + selected);
 
 async function tileMeans(png) {
   const data = await sharp(png).removeAlpha().raw().toBuffer();
@@ -32,12 +39,15 @@ async function tileMeans(png) {
   return means;
 }
 
-const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
-const browser = await chromium.launch({ channel: 'chromium', args: ['--enable-unsafe-webgpu'] });
+const server = await preview({ configFile: false, build: { outDir: values.dist }, preview: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+const browser = await chromium.launch({ channel: 'chromium', headless: true, args: ['--enable-unsafe-webgpu'] });
 
 try {
   const page = await browser.newPage({ viewport: { width, height } });
-  page.on('pageerror', error => console.error(error));
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+
+  if (values.metrics) await page.addInitScript(installCounters);
   // Expose the host attachment in the measured build only.
   await page.route('**/assets/index-*.js', async route => {
     const response = await route.fetch();
@@ -65,18 +75,23 @@ try {
   });
 
   async function start() {
-    await page.goto(server.resolvedUrls.local[0] + '?seed=42&desktop' + (process.argv.includes('--profile') ? '&profile' : ''));
+    await page.goto(server.resolvedUrls.local[0] + '?seed=42&desktop' + (values.metrics ? '&profile' : ''));
     await page.waitForFunction(() => window.walkScene, undefined, { timeout: 180000 });
     await page.addStyleTag({ content: 'body > :not(canvas){visibility:hidden !important}' });
-    await page.evaluate(() => { window.walkScene.test.timeScale = 0; window.freezeWalk(); });
+    await page.evaluate(metrics => {
+      window.walkScene.test.timeScale = 0;
+
+      if (metrics) window.advanceWalk = () => new Promise(requestAnimationFrame);
+      else window.freezeWalk();
+    }, values.metrics);
   }
 
   await start();
 
   for (const [name, [x, z, yaw, pitch]] of Object.entries(walks)) {
-    if (process.argv[3] && Object.hasOwn(walks, process.argv[3]) && name !== process.argv[3]) continue;
+    if (selected && name !== selected) continue;
 
-    if (name === 'jungle-torch' && process.argv[3] !== name) await start();
+    if (name === 'jungle-torch' && selected !== name) await start();
     const dir = join(output, name);
     await mkdir(dir, { recursive: true });
     const initial = [x, z, yaw, pitch, 1.62];
@@ -98,6 +113,30 @@ try {
 
       for (let i = 0; i < 45; i++) await window.advanceWalk();
     }, { at: initial, name });
+
+    if (values.metrics) {
+      await page.waitForFunction(() => document.querySelector('#perf')?.hasAttribute('data-done'));
+      await page.keyboard.press('m');
+      await page.waitForFunction(() => document.querySelector('#perf')?.hasAttribute('data-done'));
+
+      const result = await page.evaluate(async () => {
+        const gpuMs = [], submissions = [];
+
+        for (let i = 0; i < 7; i++) {
+          for (let j = 0; j < 10; j++) await window.advanceWalk();
+          gpuMs.push(window.walkScene.inspect().gpuMs);
+        }
+
+        for (let i = 0; i < 9; i++) submissions.push(await window.countTreeFrame());
+
+        return { probe: document.querySelector('#perf').textContent, gpuMs, submissions };
+      });
+
+      await writeFile(join(dir, 'metrics.json'), JSON.stringify(result));
+      console.log(name, result.gpuMs);
+      continue;
+    }
+
     let previous;
     const events = [], trace = [];
 
@@ -145,6 +184,8 @@ try {
     await writeFile(join(dir, 'trace.json'), JSON.stringify({ tile, threshold, events, trace }));
     console.log(name, events.length, 'tile changes');
   }
+
+  if (errors.length) throw new Error(errors.join('\n'));
 } finally {
   await browser.close();
   await server.close();
