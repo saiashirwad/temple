@@ -1,16 +1,19 @@
 // The trees: coconut palms leaning over the road and the pond, slim areca palms, the great banyan
-// on its stone platform by the road, and dark mango and jackfruit trees. Every leaf is geometry,
-// in clumps that shade as soft masses. Every tree is its own instance, swayed from the base up.
+// on its stone platform by the road, and dark mango and jackfruit trees. The palms have individual leaflets,
+// and broadleaf shoots carry folded cutout cards. Every tree is its own instance, swayed from the base up.
 
 import { instances, shading, type meshPool } from '@typegpu/kit';
 import { perlin3d } from '@typegpu/noise';
-import { d, std } from 'typegpu';
+import { d, std, type TgpuTextureView, type TgpuSampler } from 'typegpu';
 import type { Tex } from '../../render/tex.ts';
 import { TEX } from '../../generated/textures.gen.ts';
 import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
 import { now } from '../../render/surfaces.ts';
 import { surfaceGrowth } from '../../render/surface-growth.ts';
-import { add, crown, frond, lerp, nrm, sc, uneven, unit, type Clump } from './foliage.ts';
+import { add, frond, lerp, nrm, sc, uneven, unit, type Clump } from './foliage.ts';
+import { SPRAY } from './leaf-spray.ts';
+import { shoots } from './tree-shoots.ts';
+import { treeForms } from '../../content/trees.ts';
 import { M } from '../../content/world.ts';
 
 const g = (h: number, rough = 0.9): Mat => ({ color: hex(h), roughness: rough, pattern: P.LEAVES, doubleSided: true });
@@ -51,17 +54,17 @@ export function coconutPalm(b: Builder, r: () => number, height: number, leanAng
   });
   const top: V3 = [lx, height, lz];
   b.blob(T.husk, top, [0.24, 0.42, 0.24], 9, 5, 0.2);
-  const n = 18 + Math.floor(r() * 6);
+  const n = Math.max(3, Math.round((14 + r() * 8) * treeForms.coconut.density));
   const wear = r;
 
   for (let i = 0; i < n; i++) {
-    const yaw = (i / n) * Math.PI * 2 * 2.618 + r() * 0.3;
+    const yaw = i * 2.399963 + r() * 0.3;
     const age = (i / n) + r() * 0.2;
     // Young fronds stand up out of the crown, the rest arch out wide and level before their tips
     // fall; only the oldest few hang
     const rise = 1.0 - age * 1.05;
     const mat = age > 1.05 ? T.frondDry : r() < 0.5 ? T.frond : T.frondDark;
-    frond(b, mat, T.rib, [top[0], top[1] + 0.25 - age * 0.3, top[2]], yaw, rise, 3.8 + r() * 1.2, 0.35 + age * 0.55, { wear, leaflets: 62, width: 0.075, reach: 0.95 });
+    frond(b, mat, T.rib, [top[0], top[1] + 0.25 - age * 0.3, top[2]], yaw, rise, 3.8 + r() * 1.2, 0.35 + age * 0.55, { wear, leaflets: 32, width: treeForms.coconut.blade[1], reach: treeForms.coconut.blade[0] });
   }
 
   // A dead frond hanging down the trunk
@@ -87,7 +90,9 @@ export function arecaPalm(b: Builder, r: () => number, height: number) {
   b.tube(T.crownshaft, [lx, height, lz], 0.085, 0.07, 1.1, 8, { rings: 2 });
   const top: V3 = [lx, height + 1.1, lz];
 
-  for (let i = 0; i < 8; i++) frond(b, r() < 0.5 ? T.frond : T.frondDark, T.rib, top, (i / 8) * Math.PI * 2 + r(), 1.0 - (i % 3) * 0.35, 2.3 + r() * 0.5, 1.0 + (i % 3) * 0.3, { leaflets: 34, reach: 0.62, width: 0.065 });
+  const fronds = Math.max(3, Math.round((7 + r() * 3) * treeForms.areca.density));
+
+  for (let i = 0; i < fronds; i++) frond(b, r() < 0.5 ? T.frond : T.frondDark, T.rib, top, (i / fronds) * Math.PI * 2 + r(), 1.0 - (i % 3) * 0.35, 2.3 + r() * 0.5, 1.0 + (i % 3) * 0.3, { leaflets: 28, reach: treeForms.areca.blade[0], width: treeForms.areca.blade[1] });
 
   for (let i = 0; i < 2; i++) {
     const a = r() * 6.3;
@@ -98,7 +103,7 @@ export function arecaPalm(b: Builder, r: () => number, height: number) {
 /** A crooked branch from a point, as a swept tube, returning its tip. */
 export function limb(b: Builder, mat: Mat, from: V3, dir: V3, length: number, r0: number, r1: number, r: () => number, curl = 0.25): V3 {
   const pts: V3[] = [from];
-  const radii = [r0];
+  const radii = [r0 * 1.34];
   let p = from;
   let dd = nrm(dir);
   const steps = 6;
@@ -107,7 +112,7 @@ export function limb(b: Builder, mat: Mat, from: V3, dir: V3, length: number, r0
     dd = nrm(add(dd, sc(unit(r), curl)));
     p = add(p, sc(dd, length / steps));
     pts.push(p);
-    radii.push(r0 + (r1 - r0) * (i / steps));
+    radii.push((r0 + (r1 - r0) * (i / steps)) * (i === 1 ? 0.92 : 1));
   }
 
   b.sweep(mat, pts, radii, 7);
@@ -118,10 +123,9 @@ export function limb(b: Builder, mat: Mat, from: V3, dir: V3, length: number, r0
 /** Mango or jackfruit: a short trunk forking into limbs, a dome of dense leaf clumps. */
 export function broadleaf(b: Builder, r: () => number, size: number, kind: 'mango' | 'jack') {
   const leaves = kind === 'mango' ? T.mango : T.jack;
-  const trunkTop: V3 = [0, 2.4 * size, 0];
-  b.sweep(T.bark, [[0, -0.3, 0], [0.05, 1.2 * size, 0.03], trunkTop], [0.36 * size, 0.3 * size, 0.24 * size], 10);
+  const trunkTop: V3 = [(r() - 0.5) * 0.4, (kind === 'mango' ? 1.7 + r() : 2.6 + r()) * size, 0];
+  b.sweep(T.bark, [[0, -0.3, 0], [0.05, 1.2 * size, 0.03], trunkTop], [0.55 * size, 0.3 * size, 0.22 * size], 10);
   const clumps: Clump[] = [];
-  const centre: V3 = [0, 5.2 * size, 0];
   const limbs = 4 + Math.floor(r() * 2);
 
   for (let i = 0; i < limbs; i++) {
@@ -129,19 +133,16 @@ export function broadleaf(b: Builder, r: () => number, size: number, kind: 'mang
     const tip = limb(b, T.bark, trunkTop, [Math.sin(a) * 0.8, 1, Math.cos(a) * 0.8], 3.2 * size, 0.18 * size, 0.06 * size, r);
     clumps.push({ c: tip, r: (1.5 + r() * 0.6) * size });
     const mid = lerp(trunkTop, tip, 0.55);
-    clumps.push({ c: add(mid, [Math.sin(a + 0.8) * 1.6 * size, 0.2 * size, Math.cos(a + 0.8) * 1.6 * size]), r: (1.3 + r() * 0.5) * size });
-  }
-
-  for (let i = 0; i < 5; i++) {
-    const a = r() * Math.PI * 2;
-    clumps.push({ c: [Math.sin(a) * 1.2 * size, (5.6 + r() * 1.4) * size, Math.cos(a) * 1.2 * size], r: (1.6 + r() * 0.5) * size });
+    const fork = limb(b, T.bark, mid, [Math.sin(a + 0.8), 0.6, Math.cos(a + 0.8)], 2.2 * size, 0.105 * size, 0.026, r);
+    const apical = limb(b, T.bark, tip, [Math.sin(a - 1), 1.4, Math.cos(a - 1)], (1.4 + r()) * size, 0.07 * size, 0.018, r);
+    clumps.push({ c: fork, r: (1.1 + r() * 0.46) * size }, { c: apical, r: (1.3 + r() * 0.4) * size });
   }
 
   // Lobed and holed, reaching toward the open side, a few twigs sticking out of the skin: a
   // mango's crown spreads low and broad, a jack's stands taller and looser
   const mango = kind === 'mango';
   const foliageClumps = uneven(clumps, r, { base: trunkTop, yaw: r() * Math.PI * 2, lean: 0.35, drop: 0.18, jitter: 0.3, s: mango ? [1.15, 0.7, 1.15] : [0.95, 0.88, 0.95] });
-  crown(b, r, leaves, T.core, centre, foliageClumps, 0.36, mango ? [0.42, 0.15] : [0.32, 0.18], 0.4, false, { lump: 0.3, holes: mango ? 1 : 2, twigs: 2, twig: T.bark });
+  shoots(b, r, foliageClumps, T.bark, leaves, mango ? 0.8 : 0.32);
 
   if (kind === 'jack') {
     // Jackfruit hang right off the trunk and the big limbs
@@ -189,9 +190,9 @@ export function rubberTree(b: Builder, r: () => number, size: number) {
     clumps.push({ c: lerp(from, tip, 0.6), r: (0.7 + r() * 0.3) * size });
   }
 
-  clumps.push({ c: add(top, [0, 2.2 * size, 0]), r: 1.1 * size });
+  clumps.push({ c: limb(b, T.rubberBark, top, [0.1, 1, 0.2], 2.2 * size, 0.095 * size, 0.02, r), r: 1.1 * size });
   const foliageClumps = uneven(clumps, r, { base: top, yaw: r() * Math.PI * 2, lean: 0.3, drop: 0.2, s: [1.1, 0.75, 1.1] });
-  crown(b, r, T.rubber, null, add(top, [0, 2 * size, 0]), foliageClumps, 0.32, [0.26, 0.1], 0.5, false, { lump: 0.25, holes: 2, twigs: 2, twig: T.rubberBark });
+  shoots(b, r, foliageClumps, T.rubberBark, T.rubber, 0.56);
 }
 
 /** The banyan: a trunk of fused stems, buttress roots over its platform, great level limbs hung with aerial roots, and a vast low dome of leaves. */
@@ -239,7 +240,6 @@ export function banyan(b: Builder, r: () => number) {
   }
 
   const top: V3 = [0, base + 5, 0];
-  const centre: V3 = [0, 9, 0];
   const clumps: Clump[] = [];
   const limbs = 9;
 
@@ -288,11 +288,13 @@ export function banyan(b: Builder, r: () => number) {
   for (let k = 0; k < 9; k++) {
     const a = r() * Math.PI * 2;
     const o = r() * 5;
-    clumps.push({ c: [Math.sin(a) * o, 10.5 + r() * 2.5 - o * 0.3, Math.cos(a) * o], r: 2.4 + r() * 0.8 });
+    const rise = 5.5 + r() * 2.5 - o * 0.3;
+    const tip = limb(b, T.bark, top, [Math.sin(a) * o, rise, Math.cos(a) * o], Math.hypot(rise, o), 0.25, 0.035, r, 0.11);
+    clumps.push({ c: tip, r: 2.4 + r() * 0.8 });
   }
 
   const foliageClumps = uneven(clumps, r, { base: top, yaw: r() * Math.PI * 2, lean: 0.15, drop: 0.06, jitter: 0.25, s: [1.15, 0.7, 1.15] });
-  crown(b, r, T.banyan, T.core, centre, foliageClumps, 0.5, [0.36, 0.21], 0.3, false, { lump: 0.3, holes: 1 });
+  shoots(b, r, foliageClumps, T.bark, T.banyan, 0.45);
 }
 
 const v3 = (h: number) => {
@@ -322,7 +324,7 @@ export function crownOf(model: { meshes: readonly { positions: ArrayLike<number>
     for (let i = 0; i < m.positions.length / 3; i++) {
       top = Math.max(top, m.positions[i * 3 + 1]!);
 
-      if (!pat || !FOLIAGE.has(Math.floor(pat[i]! + 0.5))) continue;
+      if (!pat || (pat[i]! < SPRAY && !FOLIAGE.has(Math.floor(pat[i]! + 0.5)))) continue;
       sx += m.positions[i * 3]!; sy += m.positions[i * 3 + 1]!; sz += m.positions[i * 3 + 2]!; n++;
     }
   }
@@ -335,7 +337,7 @@ export function crownOf(model: { meshes: readonly { positions: ArrayLike<number>
     const pat = m.extra?.pat;
 
     for (let i = 0; i < m.positions.length / 3; i++) {
-      if (!pat || !FOLIAGE.has(Math.floor(pat[i]! + 0.5))) continue;
+      if (!pat || (pat[i]! < SPRAY && !FOLIAGE.has(Math.floor(pat[i]! + 0.5)))) continue;
       far = Math.max(far, Math.hypot(m.positions[i * 3]! - c[0], m.positions[i * 3 + 1]! - c[1], m.positions[i * 3 + 2]! - c[2]));
     }
   }
@@ -343,7 +345,7 @@ export function crownOf(model: { meshes: readonly { positions: ArrayLike<number>
   return { crown: c, reach: Math.max(far, 0.25) };
 }
 
-export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>, tex: Tex) {
+export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>, tex: Tex, sprays: TgpuTextureView<d.WgslTexture2dArray<d.F32>>, sampler: TgpuSampler) {
   return instances.define('Tree', {
     host: { stiff: d.f32, crown: d.vec3f, reach: d.f32 },
     carry: (vertexIndex) => {
@@ -377,6 +379,17 @@ export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>
       return p + d.vec3f(bend + swing + shiver, bob, bend * 0.5 + swing * 0.4 - shiver);
     },
     deformShadow: true,
+    coverage: pixel => {
+      'use gpu';
+      const layer = d.i32(pixel.carried.x + 0.5) - SPRAY;
+      const uv = pixel.point.uv;
+      const dx = std.dpdx(uv);
+      const dy = std.dpdy(uv);
+
+      if (layer < 0) return 1;
+
+      return std.saturate(std.textureSampleGrad(sprays.$, sampler.$, uv, layer, dx, dy).w * 1.6);
+    },
     bounds: (_tree, base) => {
       'use gpu';
 
@@ -399,7 +412,15 @@ export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>
       let normal = d.vec3f(pixel.point.normal);
       const uv = pixel.point.uv;
 
-      if (barky) {
+      const dx = std.dpdx(uv);
+      const dy = std.dpdy(uv);
+
+      if (pat >= SPRAY) {
+        const paint = std.textureSampleGrad(sprays.$, sampler.$, uv, pat - SPRAY, dx, dy);
+        m.color = tint * (0.42 + paint.xyz * 0.88);
+        m.roughness = 0.52;
+        m.metallic = -0.4;
+      } else if (barky) {
         const tx = tex.sampleGrad(layer, pixel.point.normal, p, dpx, dpy);
         const damp = perlin3d.sample(p * 0.4);
         const wood = tx.color.xyz * std.mix(d.vec3f(1), tex.ratio(layer, tint), tx.color.w) * (0.85 + damp * 0.3);

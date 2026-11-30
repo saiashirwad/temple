@@ -130,7 +130,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
   const pick = <T,>(list: T[]) => list[Math.floor(r() * list.length)]!;
 
   const { palms, arecas, mangos, jacks, banyans, rubbers, tufts, ferns, chethi, hibiscus, jasmine,
-    crotons, bananas, tulsis, teaks, laurels, iruls, figs, peepals, silks, alstonias, cashews,
+    crotons, bananas, tulsis, teaks, rosewoods, saplings, logs, laurels, iruls, figs, peepals, silks, alstonias, cashews,
     tamarinds, gulmohars, drumsticks, papayas, screwpines, lantanas, chromolaenas, gingers, rattans, bamboos } = specimens;
 
   /** A tree for a yard or the near woods by weight: mostly mango, jack kept rare. */
@@ -174,7 +174,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     (Math.abs(x) < 2.4 && z > COMPOUND.z1 && z < ROAD.z);
 
   /** Trees stand clear of the river's ravine and its bridge; small plants only stay out of the water. */
-  const ravine = (x: number, z: number) => riverCut(x, z) > 0.5 || inRiver(x, z, 1.5) || onBridge(x, z, 2.5) || !treeFree(x, z);
+  const ravine = (x: number, z: number) => riverCut(x, z) > 0.5 || inRiver(x, z, 1.5) || onBridge(x, z, 4.0) || !treeFree(x, z);
   const wet = (x: number, z: number) => inRiver(x, z, 0.4) || onBridge(x, z, 0.4) || !plantFree(x, z, 0.9);
 
   const tree = (specimen: Specimen, x: number, z: number, scale: number, stiff: number, room: number, yaw = r() * Math.PI * 2) => {
@@ -477,7 +477,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
 
     if (onRoad(x, z, 2) || !farSpacing.ok(x, z, 4)) continue;
     farSpacing.put(x, z, 4);
-    far.push({ kind: 'palm', at: [x, heightAt(x, z) - 0.05, z], yaw: r() * 6.3, scale: 0.9 + r() * 0.35 });
+    far.push({ kind: 'palm', specimen: palms[i % palms.length], at: [x, heightAt(x, z) - 0.05, z], yaw: r() * 6.3, scale: 0.9 + r() * 0.35 });
   }
 
   // ---- the forest along the path up the hill: big trees well apart, as in old forest, their
@@ -492,7 +492,8 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     // and the odd jack
     const forestSpecies = [
       { baseWeight: 0.20, depthDelta: -0.12, list: teaks, kind: 'broad' },
-      { baseWeight: 0.16, depthDelta: -0.06, list: iruls, kind: 'broad' },
+      { baseWeight: 0.12, depthDelta: 0.02, list: rosewoods, kind: 'broad' },
+      { baseWeight: 0.09, depthDelta: -0.02, list: iruls, kind: 'broad' },
       { baseWeight: 0.07, depthDelta: 0, list: silks, kind: 'broad' },
       { baseWeight: 0.10, depthDelta: -0.07, list: rubbers, kind: 'rubber' },
       { baseWeight: 0.05, depthDelta: -0.05, list: cashews, kind: 'broad' },
@@ -536,7 +537,8 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
       const z = at.z - Math.sin(at.heading) * side + (f() - 0.5) * 3;
       const deepish = Math.min(1, Math.max(0, (along - 50) / 120));
       const keep = f();
-      const room = 4.8 + f() * 2.0;
+      const opening = Math.sin(x * 0.085 + seed) * Math.cos(z * 0.071 - seed);
+      const room = 4.6 + f() * 1.8 + Math.max(0, opening) * 4.5;
 
       if (deepish <= 0 || keep > deepish || !forestSpacing.ok(x, z, room)) continue;
 
@@ -547,11 +549,16 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
       forestSpacing.put(x, z, room);
       farSpacing.put(x, z, room);
       const t = wildTree(f(), Math.min(1, Math.max(0, (along - 380) / 300)));
-      const bamboo = bambooHere(x, z, along);
+      const clearingEdge = Math.hypot(x - CLEARING.x, z - CLEARING.z) < 42;
+      const bamboo = !clearingEdge && bambooHere(x, z, along);
       const yaw = f() * Math.PI * 2;
       const scale = 1.1 + f() * 0.3;
 
-      if (bamboo) far.push({ kind: 'areca', at: [x, heightAt(x, z) - 0.05, z], yaw, scale: scale * 0.8, specimen: pickF(bamboos) });
+      if (clearingEdge) {
+        const garden = f();
+        const group = garden < 0.38 ? palms : garden < 0.62 ? arecas : jacks;
+        far.push({ kind: 'broad', at: [x, heightAt(x, z) - 0.05, z], yaw, scale, specimen: pickF(group) });
+      } else if (bamboo) far.push({ kind: 'areca', at: [x, heightAt(x, z) - 0.05, z], yaw, scale: scale * 0.8, specimen: pickF(bamboos) });
       else far.push({ kind: t.kind, at: [x, heightAt(x, z) - 0.1, z], yaw, scale, specimen: pickF(t.list) });
     }
 
@@ -593,6 +600,17 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
       plant(pickF(list), x, z, scale, 0.45);
     }
 
+    // Regeneration outside the tread and windfalls well clear of the route.
+    for (let i = 0; i < 520; i++) {
+      const at = trailAtLocal(65 + f() * 900);
+      const side = (f() < 0.5 ? -1 : 1) * (3.5 + f() * 16);
+      const x = at.x + Math.cos(at.heading) * side, z = at.z - Math.sin(at.heading) * side;
+
+      if (ravine(x, z) || inYard(x, z, 2) || trailNear(x, z, 7).distance < 6) continue;
+      const log = f() < 0.17;
+      plant(pickF(log ? logs : saplings), x, z, 0.74 + f() * 0.48, log ? 30 : 0.8);
+    }
+
     // Bamboo: thickets of it crowding the path in the lower forest, clumps between the trees above
     const bambooSpacing = new Spacing(6);
 
@@ -622,7 +640,8 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     const wetEdge = (x: number, z: number) => {
       const k = w();
 
-      if (k < 0.23) plant(pickW(screwpines), x, z, 0.85 + w() * 0.4, 0.6);
+      if (k < 0.08 && treeFree(x, z) && trailNear(x, z, 5).distance > 4) far.push({ kind: 'areca', specimen: pickW(bamboos), at: [x, heightAt(x,z), z], scale: 0.7 + w() * 0.35, yaw: w() * 6.28 });
+      else if (k < 0.23) plant(pickW(screwpines), x, z, 0.85 + w() * 0.4, 0.6);
       else if (k < 0.44) plant(pickW(bananas), x, z, 1.1 + w() * 0.3, 0.5);
       else if (k < 0.65) plant(pickW(specimens.taros), x, z, 0.85 + w() * 0.4);
       else if (k < 0.81) plant(pickW(specimens.sedges), x, z, 0.8 + w() * 0.3);
@@ -671,7 +690,9 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
 
     if (!farSpacing.ok(x, z, room) || !spacing.ok(x, z, 3)) continue;
     farSpacing.put(x, z, room);
-    far.push({ kind, at: [x, heightAt(x, z) - 0.1, z], yaw: r() * Math.PI * 2, scale: (kind === 'broad' ? 0.9 + forest * 0.35 : 0.9) + r() * 0.4 });
+    const local = Math.sin(x * 0.065 + seed) + Math.cos(z * 0.09);
+    const group = palm ? palms : kind === 'areca' ? arecas : forest < 0.4 ? mangos : local > 0.5 ? rosewoods : local < -0.5 ? teaks : laurels;
+    far.push({ kind, specimen: pick(group), at: [x, heightAt(x, z) - 0.1, z], yaw: r() * Math.PI * 2, scale: (kind === 'broad' ? 0.9 + forest * 0.35 : 0.9) + r() * 0.4 });
   }
 
   // Roots sit on the face of the compound wall, between the buttresses. The
