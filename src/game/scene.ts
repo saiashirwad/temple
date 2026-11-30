@@ -39,8 +39,8 @@ import { RIDERS, rideAt } from '../world/town/traffic.ts';
 import { kerbModels } from '../generated/kerbs.gen.ts';
 import { createGround, loadGroundGrid } from '../render/ground.ts';
 import { humidFog, humidity } from '../render/humidity.ts';
-import { sky } from '../render/sky.ts';
-import { moon, lampColor, nightPost, torchBeam } from '../content/night.ts';
+import { moonRadius, sky } from '../render/sky.ts';
+import { moon, nightKnobs, resolveNight, lampColor, nightPost, torchBeam } from '../content/night.ts';
 import { torchCookie } from '../render/torch.ts';
 import { grade } from '../render/look.ts';
 import { createVegetation, preloadVegetation, type loadSpecimenGeometry } from '../render/vegetation.ts';
@@ -126,9 +126,9 @@ const occludedLamp = (point: shading.Point, toLight: d.v3f, distance: number, ra
 
 const PROBE_STAGES = boot.has('probe');
 
-type SceneInputs = { temperament?: Parameters<typeof createModel>[1]; bakedLayout: Promise<WorldLayout>; launch: Launch; engine: ReturnType<typeof loadPhysics>; specimensReady: ReturnType<typeof loadSpecimenGeometry>; town: Promise<TownData> };
+type SceneInputs = { night?: ReturnType<typeof resolveNight>; temperament?: Parameters<typeof createModel>[1]; bakedLayout: Promise<WorldLayout>; launch: Launch; engine: ReturnType<typeof loadPhysics>; specimensReady: ReturnType<typeof loadSpecimenGeometry>; town: Promise<TownData> };
 
-export async function createScene(root: TgpuRoot, surface: Surface, { launch, specimensReady, town, engine, bakedLayout, temperament }: SceneInputs) {
+export async function createScene(root: TgpuRoot, surface: Surface, { launch, specimensReady, town, engine, bakedLayout, temperament, night = resolveNight(nightKnobs) }: SceneInputs) {
   const groundGrid = loadGroundGrid();
   const random = randomStreams(boot.get('seed'));
   // GPU time decides how many pixels to draw: below the budget, full size; over it, fewer,
@@ -274,7 +274,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const glow = bloom.create(root, { source: () => aa.output, settings: nightPost.bloom });
   // The eye adapts: opening a little in a dark lane, closing before a blaze of lamps, held to a
   // narrow range so the night always stays night
-  const eye = exposure.create(root, { source: aa, settings: nightPost.exposure });
+  const eye = exposure.create(root, { source: aa, settings: { ...nightPost.exposure, lowest: night.lowest, highest: night.highest } });
 
   const final = finish.create(root, {
     format: surface.format,
@@ -472,8 +472,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const tails = riders.map(() => lamps.add({ position: [0, -50, 0], color: [1, 0.08, 0.03], intensity: 0, range: 3 }));
   // A hand torch: a cool LED beam, tight, reaching a good way down the lane
   const torchLamp = lamps.add({ position: [0, -50, 0], color: lampColor.led, intensity: 0, range: 20, aim: [0, -0.2, 1], cone: lighting.cone(0.14, 0.3) });
-  // Your own torch, switched on as the trees close in: a neutral LED with a bright core inside the spill
-  const ownTorch = lamps.add({ position: [0, -50, 0], color: lampColor.led, intensity: 0, range: torchBeam.range, aim: [0, -0.3, -1], cone: lighting.cone(torchBeam.inner, torchBeam.outer) });
+  // Your own torch, switched on as the trees close in: a warm hotspot inside the spill
+  const ownTorch = lamps.add({ position: [0, -50, 0], color: torchBeam.color, intensity: 0, range: torchBeam.range, aim: [0, -0.3, -1], cone: lighting.cone(torchBeam.inner, torchBeam.outer) });
   const guardLamp = lamps.add({ position: [0, -50, 0], color: lampColor.lantern, intensity: 0, range: 10 });
   const glows = riders.map((r) => (r.glow ? lamps.add({ position: [0, -50, 0], color: r.glow.color, intensity: 0, range: r.glow.range }) : null));
 
@@ -522,7 +522,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   };
 
   const light = lighting.create(root, {
-    settings: moon,
+    settings: { ...moon, fogDensity: night.fogDensity },
     shading: { ambient: occludedSky, attenuation, reflect: leafLit },
     points: { table: lamps, candidates: cells.candidates() },
     shadow: { eye: view, cascades: 2, far: Q.shadowFar, size: 1024, fit: heldFar },
@@ -648,6 +648,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const sim = clock.fixedStep({ step: 1 / 60 });
   const air = createAir(root, view, sim.step, streetLights, wicks, village.chimneys);
   const thingsDrawn = scene.add(things);
+  const discRadius = root.createUniform(d.f32, night.moonRadius);
   const drawnNames = ['land', 'river', 'built', 'moving', 'nearTrees', 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'pond', 'farLights', 'eyes', 'flames', 'sky', 'mist', 'smoke', 'kitchen', 'flies', 'moths'];
   /** The groups the bench times: the big ones, so a run fits in one short check. */
   const BENCHED = ['land', 'built', 'nearTrees', 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'sky', 'mist'];
@@ -664,14 +665,14 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     scene.add(farLights),
     scene.add(eyes.drawing),
     scene.add(flaming),
-    scene.add(sky),
+    scene.pipe(cfg => cfg.with(moonRadius, discRadius)).add(sky),
     ...air.drawings.map((a) => scene.add(a)),
   ];
 
   const mirrored = [
     pond.reflection.add(things),
     pond.reflection.add(ground.land),
-    pond.reflection.add(sky),
+    pond.reflection.pipe(cfg => cfg.with(moonRadius, discRadius)).add(sky),
     ...[solid, passing, nearTrees, ...farCards, flaming].map((c) => pond.reflection.add(c)),
   ];
 
@@ -774,6 +775,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     .pipe(view.inject()).pipe(light.inject());
 
   const mist = createAtmosphere(root, scatter, () => screen.textures.depth);
+  mist.values.moonDensity = night.moonDensity;
   /** Each lamp's light this frame, for choosing the halos nearest the eye. */
   const lampNow = new Float32Array(all.length);
 
@@ -1093,6 +1095,17 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   return {
     view, walker, model, test,
+    async readNight() {
+      const [radius, fog, exposure] = await Promise.all([discRadius.read(), light.settings.read(), eye.settings.read()]);
+
+      return { moonRadius: radius, fogDensity: fog.fogDensity, moonDensity: mist.values.moonDensity, lowest: exposure.lowest, highest: exposure.highest };
+    },
+    applyNight(values: ReturnType<typeof resolveNight>) {
+      discRadius.write(values.moonRadius);
+      light.settings.patch({ fogDensity: values.fogDensity });
+      eye.settings.patch({ lowest: values.lowest, highest: values.highest });
+      mist.values.moonDensity = values.moonDensity;
+    },
     groundPreview: import.meta.env.DEV ? { samples: ground.buffer, updateGrass: nearGrass.update, vegetation: vegetation.refill!, placeKerbs, trailTex, trailPicture } : undefined,
     send(c: Command) { pending.push(c); },
     attachHud(consume: (f: Fact) => void) {
@@ -1328,7 +1341,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       herd?.destroy();
       dholes?.destroy();
 
-      for (const made of [tex, gpu, screen, early, occlusion, lamps, cells, light, aa, built, props, flames, moving, vegetation, nearGrass, landTex, trailTex, ...population, pool, propPool, pond, air, glow, mist, eye]) made.destroy();
+      for (const made of [tex, gpu, screen, early, occlusion, lamps, cells, light, aa, built, props, flames, moving, vegetation, nearGrass, landTex, trailTex, ...population, discRadius.buffer, pool, propPool, pond, air, glow, mist, eye]) made.destroy();
     },
   };
 }
