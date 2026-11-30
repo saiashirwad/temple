@@ -1095,7 +1095,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   return {
     view, walker, model, test,
-    groundPreview: import.meta.env.DEV ? { samples: ground.buffer, vegetation: vegetation.refill!, placeKerbs, trailTex, trailPicture } : undefined,
+    groundPreview: import.meta.env.DEV ? { samples: ground.buffer, updateGrass: nearGrass.update, vegetation: vegetation.refill!, placeKerbs, trailTex, trailPicture } : undefined,
     send(c: Command) { pending.push(c); },
     attachHud(consume: (f: Fact) => void) {
       present = consume;

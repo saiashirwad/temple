@@ -4,7 +4,7 @@ import { d, std, tgpu, type TgpuComputePass, type TgpuRoot, type TgpuUniform } f
 import { grassExtent, grassGrid, grassSamples } from '../content/grass.ts';
 import { phone } from './quality.ts';
 
-const Corner = d.struct({ position: d.vec4f, world: d.vec3f, color: d.vec3f, normal: d.vec3f });
+const Corner = d.struct({ position: d.vec4f, world: d.vec3f, color: d.vec3f, normal: d.vec3f, acrossLeaf: d.f32 });
 const Pixel = d.struct({ color: d.vec4f });
 
 /** World-locked tillers. Only the square within walking distance of the eye is submitted.
@@ -87,26 +87,37 @@ export function createGrass(root: TgpuRoot, field: Uint8Array, time: TgpuUniform
       const radial = d.vec2f(std.cos(angle), std.sin(angle));
       const across = d.vec2f(-radial.y, radial.x);
       const base = centre + radial * (step * (0.1 + randf.sample() * 0.55));
-      const h = (0.12 + tuft.z * 0.54) * (0.52 + randf.sample() * 0.71) * (0.78 + tussock * 0.4);
-      const width = std.select(1, 2.25, outer) * (0.012 + 0.012 * tussock + randf.sample() * 0.007) * (0.8 + tuft.z * 0.37);
-      const spread = h * (0.14 + randf.sample() * 0.57);
+      // Broad creeping leaves, fine upright meadow tillers and arching sedges
+      // grow in patches across neighbouring cells rather than alternating by blade.
+      const patch = std.sin(centre.x * 0.81 + std.sin(centre.y * 0.29)) * std.cos(centre.y * 0.44) + tussock * 0.32;
+      const sedge = std.smoothstep(0.42, 0.67, tuft.z + patch * 0.26);
+      const broad = (1 - sedge) * std.smoothstep(-0.18, 0.22, patch);
+      const h = (1 + sedge * 0.33 - broad * 0.22) * (0.12 + tuft.z * 0.54) * (0.52 + randf.sample() * 0.71) * (0.78 + tussock * 0.4);
+      const width = (1 + broad * 0.84 - sedge * 0.21) * std.select(1, 2.25, outer) * (0.012 + 0.012 * tussock + randf.sample() * 0.007) * (0.8 + tuft.z * 0.37);
+      const spread = h * (0.14 + sedge * 0.37 + broad * 0.51 + randf.sample() * 0.57);
       const corner = corners.$[local % 9];
-      const tip = std.select(std.select(0, 0.55, corner >= 2), 1, corner === 4);
+      const flowering = !outer && blade < 1 && tussock > 0.75 && broad < 0.4 && tuft.z > 0.38;
+      const tip = std.select(std.select(0, std.select(0.55, 0.76, flowering), corner >= 2), 1, corner === 4);
       const edge = std.select(-1, 1, (corner % 2) === 1);
       const wind = std.sin(time.$ * 1.35 + centre.x * 0.47 + centre.y * 0.29) * h * 0.12;
-      const xz = base + radial * spread * tip * tip + across * width * edge * (1 - tip * tip) + d.vec2f(wind, wind * 0.47) * tip;
+      const breadth = std.select(1 - tip * tip, std.select(0.17, std.select(1.12, 0, corner === 4), corner >= 2), flowering);
+      const xz = base + radial * spread * tip * tip + across * width * edge * breadth + d.vec2f(wind, wind * 0.47) * tip;
       const soil = habitatAt(base);
-      const y = soil.x * 255 + soil.y * (255 / 256) - 64 - 0.045 + h * tip;
+      const y = soil.x * 255 + soil.y * (255 / 256) - 64 - 0.045 + h * tip * std.select(1 - tip * tip * (sedge * 0.21 + broad * 0.34), 1.55, flowering);
       const world = d.vec3f(xz.x, y, xz.y);
       const reed = std.mix(d.vec3f(0.053, 0.14, 0.045), d.vec3f(0.16, 0.215, 0.049), randf.sample() * 0.85 + tussock * 0.15);
-      const color = reed * (0.35 + tip * 0.82);
+      const leaf = std.mix(reed, d.vec3f(0.045, 0.136, 0.049), broad * 0.77) + d.vec3f(0.016, 0.011, 0.003) * sedge;
+      const seedHead = std.select(0, std.smoothstep(0.56, 0.83, tip), flowering);
+      const color = std.mix(leaf, d.vec3f(0.31, 0.28, 0.12), seedHead) * (0.35 + tip * 0.82);
       const normal = std.normalize(d.vec3f(radial.x * 0.32, 1, radial.y * 0.32));
 
-      return Corner({ position: cameras.toClip(world), world, color, normal });
+      return Corner({ position: cameras.toClip(world), world, color, normal, acrossLeaf: std.select(edge, 0, corner === 4) });
     },
     pixelOf: (v) => {
       'use gpu';
-      const light = shading.shade(materials.glossy(v.color, 0.92), shading.pointAt(v.world, v.normal));
+      const vein = 1 - std.smoothstep(0.0, 0.18 + std.fwidth(v.acrossLeaf), std.abs(v.acrossLeaf));
+      const fold = 0.90 + v.acrossLeaf * 0.11 + vein * 0.19;
+      const light = shading.shade(materials.glossy(v.color * fold, 0.89), shading.pointAt(v.world, v.normal));
 
       return Pixel({ color: d.vec4f(light, 1) });
     },
@@ -118,6 +129,7 @@ export function createGrass(root: TgpuRoot, field: Uint8Array, time: TgpuUniform
   };
 
   return {
+    update: (data: Uint8Array, x: number, z: number, width: number, height: number) => tex.write(data, { origin: [x, z], size: [width, height] }),
     drawing, habitatAt, candidates: total, blades, outerBlades,
     initAsync: () => Promise.all([selection.initAsync(), visible.initAsync()]).then(() => {}),
     select(pass: TgpuComputePass) {

@@ -698,6 +698,25 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
       if (trailNear(x, z, 5).distance > 3.2) far.push({ kind: 'areca', specimen: pickW(bamboos), at: [x, heightAt(x, z) - 0.12, z], scale, yaw: w() * 6.28 });
     }
 
+    // Pockets of soil behind exposed ribs carry a second storey above the strand.
+    const bank = rng(4145 + seed);
+
+    for (let s = -38; s < 38; s += 1.1 + bank() * 1.9) {
+      for (const side of [-1, 1]) {
+        const lip = 8.3 + 7.2 * bank();
+        const colony = bank() < 0.31 ? screwpines : bank() < 0.54 ? gingers : ferns;
+
+        for (let k = 0; k < 7; k++) {
+          const [x, z] = riverPoint(s + (bank() - 0.5) * 4.5, side * (lip + (bank() - 0.5) * 2.1));
+
+          if (onBridge(x, z, 1.2) || trailNear(x, z, 4).distance < 1.9 || !understory.ok(x, z, 0.46)) continue;
+          understory.put(x, z, 0.46);
+          plants.push({ specimen: colony[Math.floor(bank() * colony.length)]!, at: [x, heightAt(x, z) - 0.12, z],
+            yaw: bank() * Math.PI * 2, scale: (colony === ferns ? 1.4 : 0.96) + bank() * 0.64, stiff: 0.5 });
+        }
+      }
+    }
+
     const across = [Math.cos(BRIDGE.heading), -Math.sin(BRIDGE.heading)] as const;
 
     for (const [t, y, side] of [[-BRIDGE.a + 0.6, BRIDGE.ya, -1], [BRIDGE.b - 0.6, BRIDGE.yb, 1]]) {
