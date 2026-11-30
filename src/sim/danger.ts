@@ -8,10 +8,7 @@ import type { Fact, Call } from './model.ts';
 import type { StoryEvent } from '../content/narrative.ts';
 
 const D = TUNING.dholes;
-const DC = D.coming;
-const DA = D.attack;
 const H = TUNING.herd;
-const HS = H.sense;
 const HA = H.alarm;
 const HC = H.charge;
 const P = TUNING.player;
@@ -68,7 +65,7 @@ export interface Danger {
   nerve: number; answer: { in: number; at: V3 } | null; alarm: number;
   dogs: Record<number, ReturnType<typeof dholeMind>>;
   herdX: number; herdZ: number; retreat: number;
-  warned: number; startled: number; charge: { from: [number, number]; mock: boolean; t: number } | null; thudIn: number;
+  displayedAt: number; warned: number; startled: number; charge: { from: [number, number]; mock: boolean; t: number } | null; thudIn: number;
 }
 
 /** Each member acts on the family warning. The calf follows instead of facing the disturbance. */
@@ -88,7 +85,7 @@ export function initialDanger(stream: RandomState): Danger {
   return { stream, said: [], pack: 'away', summoned: false, health: 1, hurtAt: -99, clock: 0,
     packIn: D.firstIn[0] + draw(stream) * (D.firstIn[1] - D.firstIn[0]), size: Number(D.size[0]),
     packTime: 0, whistleIn: 0, nerve: 0,
-    dogs: {}, herdX: 0, herdZ: 0, retreat: 0, answer: null, alarm: 0, warned: 0, startled: 0,
+    dogs: {}, herdX: 0, herdZ: 0, retreat: 0, answer: null, alarm: 0, displayedAt: 0, warned: 0, startled: 0,
     charge: null, thudIn: 0 };
 }
 
@@ -98,7 +95,7 @@ export function damage(m: Danger, amount: number, vx: number, vz: number, facts:
   facts.push({ kind: 'shove', vx, vz });
 
   if (m.health > 0) return false;
-  Object.assign(m, { health: P.afterDown, pack: 'away', summoned: false, nerve: 0, answer: null, alarm: 0, warned: 0, charge: null, startled: 0, retreat: 0, dogs: {} });
+  Object.assign(m, { health: P.afterDown, pack: 'away', summoned: false, nerve: 0, answer: null, alarm: 0, displayedAt: 0, warned: 0, charge: null, startled: 0, retreat: 0, dogs: {} });
   m.packIn = D.afterDown[0] + draw(m.stream) * (D.afterDown[1] - D.afterDown[0]);
   facts.push({ kind: 'down' });
 
@@ -179,9 +176,9 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
       nearest = Math.min(nearest, senses.distance);
       fear = Math.max(fear, dog.fear);
 
-      if (!p.safe && !p.aloft && p.running && dog.intent === 'press' && senses.distance < DA.reach && m.clock - m.hurtAt > DA.hold) {
+      if (!p.safe && !p.aloft && p.running && dog.intent === 'press' && senses.distance < D.contact.reach && m.clock - m.hurtAt > D.contact.recovery) {
         sound('bite', at(pose));
-        hit(DA.bite[0], pose.x, pose.z, DA.push);
+        hit(D.contact.damage, pose.x, pose.z, D.contact.push);
         mark('bitten');
 
         if (downed) return;
@@ -192,11 +189,11 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
       else if (dog.intent === 'press' || dog.intent === 'circle') interested++;
     }
 
-    m.nerve = fear * DA.hold;
+    m.nerve = fear;
     m.whistleIn -= dt;
 
     if (m.whistleIn < 0 && interested) {
-      m.whistleIn = randIn(DC.whistleEvery);
+      m.whistleIn = randIn(D.whistleEvery);
       sound('whistle', at(packAt[Math.floor(random() * m.size)]!), 0.45);
     }
 
@@ -208,7 +205,7 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
 
       m.pack = 'leaving';
 
-      if (nearest > D.leaving.goneDist || m.packTime > D.attack.giveUp) {
+      if (nearest > D.leaving.goneDist || m.packTime > D.encounterLimit) {
         m.pack = 'away';
         m.packIn = randIn(D.afterLeave);
       }
@@ -233,7 +230,7 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
     if (p.gladeDistance < H.warnDist) once('herd', 'Elephants feeding. There is a calf beside the second cow.', 6);
 
     if (!m.charge && m.retreat <= 0) {
-      const rise = located ? evidence * ELEPHANT.vigilance * 0.32 : -HS.decay;
+      const rise = located ? evidence * ELEPHANT.vigilance * 0.32 : -H.settleRate;
       m.alarm = clamp(Math.max(m.startled, defensive ? 1 : 0, m.alarm + dt * rise), 0, 1);
 
       // A faint, persistent scent can merit attention without bringing the cow across the glade.
@@ -247,13 +244,15 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
 
       if (m.alarm >= HA.rumble && m.warned < 1) {
         m.warned = 1;
+        m.displayedAt = m.clock;
         sound('rumble', at(cow, 2));
         say('The cow raises her head. A low rumble carries across the glade.', 4);
       }
 
       if (m.alarm >= HA.trumpet && m.warned < 2) {
         m.warned = 2;
-        sound('trumpet', at(cow, 3), 0.65);
+        m.displayedAt = m.clock;
+        sound('trumpet', at(cow, 3), 0);
       }
 
       if (!located && m.warned && m.alarm < HA.rumble) m.retreat = 4 * ELEPHANT.patience;
@@ -306,7 +305,10 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
         mark('trampled');
         m.charge = null;
 
-        if (!downed) m.alarm = HC.afterHit;
+        if (!downed) {
+          m.alarm = HC.afterHit;
+          m.retreat = 8 * ELEPHANT.patience;
+        }
       } else if ((m.charge.mock && (far > HC.mockRun || (!p.aloft && d < HC.mockStop))) || far > HC.maxRun || m.charge.t > HC.maxT) {
         // She stops short, shakes her head, and goes back to the others
         m.charge = null;
@@ -317,7 +319,7 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
     }
   } else {
     // Far away (you went on, or woke at a shrine): they settle, and forget you
-    m.alarm = Math.max(0, m.alarm - dt * HS.decay);
+    m.alarm = Math.max(0, m.alarm - dt * H.settleRate);
     m.charge = null;
     m.retreat = m.startled = 0;
     m.warned = 0;

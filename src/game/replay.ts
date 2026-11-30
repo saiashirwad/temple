@@ -48,7 +48,7 @@ export function gameReplay(launch: Launch) {
     setTimeout(() => finish(false, 'game replay timed out'), 120000);
   }
 
-  async function captureStory(s: Scene, name: string) {
+  async function captureStill(s: Scene, name: string) {
     if (!wantsCheckpoint(name)) return;
     const speed = s.test.timeScale;
     s.test.timeScale = 0;
@@ -68,14 +68,30 @@ export function gameReplay(launch: Launch) {
       if (encounter) {
         await encounter.start(s);
         prepared = true;
-        await checkpoint('encounter-start', s.inspect());
+        await captureStill(s, 'encounter-start');
         const start = performance.now();
         let verdict: string | null = null;
+        let lastReaction = '';
 
         while (encounter.judge && !verdict) {
           if (finished) return;
           await new Promise((done) => setTimeout(done, 50));
-          verdict = encounter.judge(s.inspect(), (performance.now() - start) / 1000, s);
+          const state = s.inspect();
+
+          if (encounter.wildlife) {
+            const d = state.danger;
+
+            const reaction = encounter.wildlife === 'herd'
+              ? d.charge ?? (d.retreat > 0 ? 'retreat' : ['feed', 'alert', 'display'][d.warned])
+              : d.pack + ' ' + d.intents.join(' ');
+
+            if (reaction && reaction !== lastReaction) {
+              record('reaction', reaction);
+              lastReaction = reaction;
+            }
+          }
+
+          verdict = encounter.judge(state, (performance.now() - start) / 1000, s);
         }
 
         if (verdict?.startsWith('FAIL')) throw new Error(verdict);
@@ -146,14 +162,14 @@ export function gameReplay(launch: Launch) {
         prepared = from === 'veranda';
 
         if (from === 'veranda') {
-          if (wantsCheckpoint('veranda')) await captureStory(s, 'veranda');
+          if (wantsCheckpoint('veranda')) await captureStill(s, 'veranda');
           else await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
         }
 
         key('keydown', 'e'); key('keyup', 'e');
         await waitFor(() => examined === 'bungalow.note', 'note examination');
         prepared = true;
-        await captureStory(s, 'reading-note');
+        await captureStill(s, 'reading-note');
         key('keydown', 's');
 
         try { await waitFor(() => closed === 'bungalow.note', 'putting down note', 5000); }
@@ -189,18 +205,18 @@ export function gameReplay(launch: Launch) {
 
       if (from !== 'guard-gone' && from !== 'ending') {
         record('sitting');
-        await captureStory(s, 'seated');
+        await captureStill(s, 'seated');
       }
 
       if (from !== 'ending') {
         await waitFor(() => s.test.guardGone, 'guard departure', 15000);
         record('guard gone');
-        await captureStory(s, 'guard-gone');
+        await captureStill(s, 'guard-gone');
       }
 
       await waitFor(() => s.model.ended, 'ending', 15000);
       record('ended');
-      await captureStory(s, 'ending');
+      await captureStill(s, 'ending');
       finish(true);
     } catch (error) { finish(false, String(error)); }
     finally {

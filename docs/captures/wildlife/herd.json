@@ -1,0 +1,81 @@
+{
+  "entry": "/?encounter=herd-warning&scenario=world.walk&run=1&shot=encounter-start&shot=encounter&seed=42",
+  "verdict": "pass",
+  "trace": [
+    {
+      "at": 0,
+      "event": "loading"
+    },
+    {
+      "at": 7.02,
+      "event": "reaction",
+      "detail": "feed"
+    },
+    {
+      "at": 9.43,
+      "event": "reaction",
+      "detail": "alert"
+    },
+    {
+      "at": 11.37,
+      "event": "reaction",
+      "detail": "display"
+    },
+    {
+      "at": 12.45,
+      "event": "reaction",
+      "detail": "mock"
+    },
+    {
+      "at": 12.45,
+      "event": "encounter",
+      "detail": "wind across the glade"
+    },
+    {
+      "at": 13.12,
+      "event": "pass"
+    }
+  ],
+  "checkpoints": [
+    {
+      "name": "encounter-start",
+      "seconds": 0,
+      "position": [
+        -114.5,
+        -258.4
+      ],
+      "danger": {
+        "pack": "away",
+        "intents": [],
+        "warned": 0,
+        "retreat": 0,
+        "size": 3,
+        "nerve": 0,
+        "packIn": 63,
+        "alarm": 0.01,
+        "charge": null,
+        "health": 1
+      }
+    },
+    {
+      "name": "encounter",
+      "seconds": 5.5,
+      "position": [
+        -114.5,
+        -258.4
+      ],
+      "danger": {
+        "pack": "away",
+        "intents": [],
+        "warned": 2,
+        "retreat": 0,
+        "size": 3,
+        "nerve": 0,
+        "packIn": 63,
+        "alarm": 1,
+        "charge": "mock",
+        "health": 1
+      }
+    }
+  ]
+}

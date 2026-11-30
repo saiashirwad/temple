@@ -11,10 +11,26 @@ type V3 = [number, number, number];
 
 type ModelData = Awaited<ReturnType<typeof gltf.load>>;
 
-const HERD_GESTURES = {
-  mock: 'Mock_Charge_Stop', charge: 'Full_Charge', retreat: 'Retreat_Walk', follow: 'Calf_Close_Follow',
-  display: 'Spread_Ears', alert: 'Sniff_Wind', feed: '',
-};
+function gestureFor(m: Danger, slot: number) {
+  const intent = herdIntent(m, slot);
+  const elapsed = m.clock - m.displayedAt;
+
+  switch (intent) {
+    case 'mock': return HERD_CLIPS.mockCharge;
+    case 'charge': return HERD_CLIPS.charge;
+    case 'retreat': return HERD_CLIPS.retreat;
+    case 'follow': return HERD_CLIPS.calfFollow;
+    case 'alert':
+      if (slot !== 0) return HERD_CLIPS.freeze;
+
+      return elapsed < 0.8 ? HERD_CLIPS.rumble : HERD_CLIPS.sniffWind;
+    case 'display':
+      if (elapsed < 0.65) return HERD_CLIPS.trumpet;
+
+      return elapsed < 1.4 ? HERD_CLIPS.spreadEars : HERD_CLIPS.kickDust;
+    case 'feed': return null;
+  }
+}
 
 /** What the herd needs from each elephant the danger module moves. */
 export interface HerdMember {
@@ -71,12 +87,12 @@ export function createHerd(root: TgpuRoot, model: ModelData, count: number, rand
   const bodies = members.map(member => pool.add(member));
   const c = (name: string) => poses.clip(model, name);
 
-  const gestures = Object.fromEntries(model.clips.filter(clip => Object.values(HERD_GESTURES).includes(clip.name)).map(clip => [clip.name, clip]));
+  const gestures = Object.fromEntries(model.clips.map(clip => [clip.name, clip]));
 
   const figures = poses.create<string>(
     root,
     model.skin!,
-    { ...gestures, moving: [c(HERD_CLIPS.idle), c(HERD_CLIPS.walk), c(HERD_CLIPS.run)], eat: c(HERD_CLIPS.feed), threat: c(HERD_CLIPS.attack) },
+    { ...gestures, moving: [c(HERD_CLIPS.idle), c(HERD_CLIPS.walk), c(HERD_CLIPS.run)] },
     { capacity: count },
   );
 
@@ -89,14 +105,13 @@ export function createHerd(root: TgpuRoot, model: ModelData, count: number, rand
     doing: string;
     until: number;
     shown: boolean;
-    threatT: number;
   };
 
   const herd = Array.from({ length: count }, (_, i): ElephantAnimation => {
     const pose = figures.add('moving', 0, { from: i * 1.7 });
     const id = set.add(bodies[i]!, { position: hidden, pose });
 
-    return { pose, id, doing: 'moving', until: 0, shown: false, threatT: -1 };
+    return { pose, id, doing: 'moving', until: 0, shown: false };
   });
 
   return {
@@ -125,26 +140,18 @@ export function createHerd(root: TgpuRoot, model: ModelData, count: number, rand
         const speed = e.speed / Math.max(0.3, e.size);
         let want: typeof h.doing = 'moving';
 
-        const intent = herdIntent(encounter, i);
-        const gesture = HERD_GESTURES[intent];
+        const gesture = gestureFor(encounter, i);
 
-        if (gestures[gesture]) want = gesture;
-        else if (intent === 'display') want = 'threat';
-        else if (e.alert > 0.8 && speed > 2.5 && h.threatT < 0) {
-          h.threatT = seconds;
-          want = 'threat';
-        } else if (h.doing === 'threat' && seconds - h.threatT < 1.6) want = 'threat';
+        if (gesture) want = gesture;
         else if (speed < 0.15 && e.alert < 0.3) {
           if (seconds > h.until) {
             h.until = seconds + 8 + random() * 10;
-            want = h.doing === 'eat' ? 'moving' : 'eat';
-          } else want = h.doing === 'eat' ? 'eat' : 'moving';
+            want = h.doing === HERD_CLIPS.feed ? 'moving' : HERD_CLIPS.feed;
+          } else want = h.doing === HERD_CLIPS.feed ? HERD_CLIPS.feed : 'moving';
         }
 
-        if (e.alert < 0.5) h.threatT = -1;
-
         if (want !== h.doing) {
-          figures.play(h.pose, want, seconds, { fade: want === 'threat' ? 0.25 : 0.8, loop: want !== 'threat' });
+          figures.play(h.pose, want, seconds, { fade: gesture ? 0.25 : 0.6 });
           h.doing = want;
         }
 

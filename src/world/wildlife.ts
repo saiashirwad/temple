@@ -98,13 +98,13 @@ export function createWildlife(seed: number) {
       if (dog.intent === 'withdraw') {
         pack.steer(i, w.x - dx / len * D.leaving.ahead, w.z - dz / len * D.leaving.ahead, D.leaving.speed, dt);
       } else if (dog.intent === 'wait') {
-        pack.steer(i, dog.x - dx / len * 4, dog.z - dz / len * 4, D.searching.speed, dt);
+        pack.steer(i, dog.x - dx / len * 4, dog.z - dz / len * 4, D.investigateSpeed, dt);
       } else if (dog.intent === 'circle' || dog.intent === 'press') {
         const radius = dog.intent === 'press' ? 3.8 : 7 + dog.fear * 4;
         const angle = Math.atan2(-dx, -dz) + (side < 0 ? -1 : 1) * 0.32;
-        pack.steer(i, dog.x + Math.sin(angle) * radius, dog.z + Math.cos(angle) * radius, dog.intent === 'press' ? D.coming.trot : D.searching.speed, dt);
+        pack.steer(i, dog.x + Math.sin(angle) * radius, dog.z + Math.cos(angle) * radius, dog.intent === 'press' ? D.trot : D.investigateSpeed, dt);
       } else {
-        pack.steer(i, dog.x - dz / len * side, dog.z + dx / len * side, D.coming.trot, dt);
+        pack.steer(i, dog.x - dz / len * side, dog.z + dx / len * side, D.trot, dt);
       }
 
       pack.phase[i] += w.speed / D.stride * Math.PI * 2 * dt;

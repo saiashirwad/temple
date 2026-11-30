@@ -20,7 +20,7 @@ export function perceive(p: EncounterObservation, animal: AnimalPose, elephant: 
   const scent = plume * Math.max(0, 1 - distance / (elephant ? 48 : 35));
   const evidence = Math.max(sight, hearing, scent, beam && ahead > 0 ? 0.78 : 0);
 
-  return { distance, faced, sight, scent, beam, evidence };
+  return { distance, faced, sight, scent, beam, evidence, outX: x / length, outZ: z / length };
 }
 
 type Senses = ReturnType<typeof perceive>;
@@ -35,16 +35,18 @@ export function dholeMind(): DholeMind {
 
 export function decideDhole(m: ReturnType<typeof dholeMind>, p: EncounterObservation, s: Senses, size: number, dt: number) {
   const notices = s.evidence > 0.11;
-  const standing = !p.crouching && !p.running && s.faced > 0.35;
+  const standing = !p.crouching && !p.running && p.pace < 1.6 && s.faced > 0.35;
   const wary = s.sight > 0 && standing;
   const startled = s.beam && s.sight > 0;
   const pressure = (Number(wary) + Number(startled) * 0.45) * DHOLE.wariness;
   m.fear = Math.max(0, Math.min(1, m.fear + dt * (pressure - 0.16) / 8));
   const chase = p.running && notices;
-  const decay = p.aloft ? 0.13 : chase || m.intent === 'travel' ? 0.012 : 0.035;
+  const outward = (p.x - m.x) * s.outX + (p.z - m.z) * s.outZ;
+  const backingAway = notices && !p.running && p.pace > 0 && m.intent !== 'travel' && outward > 0.15 * dt;
+  const decay = p.aloft ? 0.13 : backingAway ? 0.09 : chase || m.intent === 'travel' ? 0.012 : 0.035;
   m.curiosity = Math.max(0, m.curiosity - dt * decay);
 
-  if (notices) { m.x = p.x; m.z = p.z; }
+  if (notices && m.intent !== 'withdraw') { m.x = p.x; m.z = p.z; }
 
   // A small incumbent advantage keeps weak footfalls or a changing gaze from switching gait each Tick.
   const withdraw = m.fear + (1 - m.curiosity) * 0.65;
