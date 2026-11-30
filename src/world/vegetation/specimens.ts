@@ -2,7 +2,8 @@ import { Builder, mergeModels, rng } from '../../render/geo.ts';
 import { bambooClump } from '../trail/jungle.ts';
 import { arecaPalm, banyan, broadleaf, coconutPalm, rubberTree } from './trees.ts';
 import { banana, chromolaena, ginger, rattan } from './plants.ts';
-import { herbs } from '../../content/plants.ts';
+import { herbs, meadowWidth } from '../../content/plants.ts';
+import { meadowPatch } from './meadow-blades.ts';
 import { shrub } from './shrubs.ts';
 import { graminoid, swordFern, climber, taro, nestFern, mimosa, leafLitter } from './understory.ts';
 import { alstonia, cashew, drumstick, fig, gulmohar, irul, laurel, papaya, screwpine, silkCotton, tamarind, teak } from './trees2.ts';
@@ -74,6 +75,9 @@ export const specimens = {
   nests: variants('plant/birds-nest', 3, 136, (b, r) => nestFern(b, r)),
   mimosas: variants('plant/mimosa', 3, 143, (b, r) => mimosa(b, r)),
   litter: variants('plant/litter', 3, 150, (b, r) => leafLitter(b, r)),
+  shortMeadow: variants('meadow/short', 2, 191, (b, r) => meadowPatch(b, r, meadowWidth, 85, 0.22, 0, 2)),
+  midMeadow: variants('meadow/mid', 3, 194, (b, r, i) => meadowPatch(b, r, meadowWidth, 85, 0.34, i === 2 ? 5 : 2, i === 1 ? 2 : 0)),
+  tallMeadow: variants('meadow/tall', 2, 198, (b, r) => meadowPatch(b, r, meadowWidth, 70, 0.6, 8, 0)),
   bamboos: variants('tree/bamboo', 3, 61, (b, r) => bambooClump(b, r, 1)),
   arecaAtlas: variants('tree/areca-atlas', 1, 71, (b, r) => arecaPalm(b, r, 11), false),
   rubberAtlas: variants('tree/rubber-atlas', 1, 72, (b, r) => rubberTree(b, r, 1.05), false),
