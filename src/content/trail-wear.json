@@ -1,0 +1,12 @@
+[
+  { "metres": 0, "wear": 1 },
+  { "metres": 95, "wear": 0.93 },
+  { "metres": 205, "wear": 0.58 },
+  { "metres": 345, "wear": 0.82 },
+  { "metres": 445, "wear": 0.40 },
+  { "metres": 535, "wear": 0.92 },
+  { "metres": 690, "wear": 0.66 },
+  { "metres": 835, "wear": 0.38 },
+  { "metres": 965, "wear": 0.62 },
+  { "metres": 1022, "wear": 0.89 }
+]

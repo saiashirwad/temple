@@ -1,3 +1,4 @@
+import { kerbPlacements } from '../../src/world/trail/footpath.ts';
 import { gzipSync } from 'node:zlib';
 import { plansClear } from '../../src/content/npc-plans.ts';
 import { buildStreet } from '../../src/world/town/street.ts';
@@ -9,12 +10,12 @@ import { FAR_KINDS, plantAll, type Planted, type FarTree } from '../../src/world
 import { meadowPlaces } from '../../src/world/vegetation/meadow.ts';
 import { CATALOG, GRASS_LENGTHS, GRASS_WORDS, HEADER_WORDS, LAYOUT_VERSION, PLANT_WORDS, type WorldLayout } from '../../src/world/layout.ts';
 
-export function encodeWorldLayout({ plans, planted, grassAt, land }: WorldLayout) {
+export function encodeWorldLayout({ plans, planted, grassAt, land, kerbs }: WorldLayout) {
   const { trees, plants, far } = planted;
   const planBytes = new TextEncoder().encode(JSON.stringify(plans));
-  const header = new Uint32Array([LAYOUT_VERSION, trees.length, plants.length, far.length, grassAt.length, land.width, land.height, planBytes.byteLength]);
+  const header = new Uint32Array([LAYOUT_VERSION, trees.length, plants.length, far.length, grassAt.length, land.width, land.height, planBytes.byteLength, kerbs.length]);
   const rowWords = (trees.length + plants.length + far.length) * PLANT_WORDS + grassAt.length * GRASS_WORDS;
-  const buffer = new ArrayBuffer((HEADER_WORDS + rowWords) * 4 + land.pixels.byteLength + planBytes.byteLength);
+  const buffer = new ArrayBuffer((HEADER_WORDS + rowWords) * 4 + kerbs.byteLength + land.pixels.byteLength + planBytes.byteLength);
   new Uint32Array(buffer, 0, HEADER_WORDS).set(header);
   const rows = new Float32Array(rowWords);
   const ids = new Map(CATALOG.map((s, i) => [s, i]));
@@ -58,7 +59,8 @@ export function encodeWorldLayout({ plans, planted, grassAt, land }: WorldLayout
 
   storeRows(trees.length + plants.length + far.length, PLANT_WORDS * 4);
   storeRows(grassAt.length, GRASS_WORDS * 4);
-  new Uint8Array(buffer, (HEADER_WORDS + rowWords) * 4).set(land.pixels);
+  new Float32Array(buffer, (HEADER_WORDS + rowWords) * 4, kerbs.length).set(kerbs);
+  new Uint8Array(buffer, (HEADER_WORDS + rowWords + kerbs.length) * 4).set(land.pixels);
   new Uint8Array(buffer, buffer.byteLength - planBytes.byteLength).set(planBytes);
 
   return buffer;
@@ -72,5 +74,5 @@ export function bakeWorldLayout(level = 9) {
   const plans = plansClear(village.tulsi, village.seats, solids);
   const grassAt = meadowPlaces(land.pixels, planted.walked);
 
-  return gzipSync(new Uint8Array(encodeWorldLayout({ plans, planted, grassAt, land })), { level });
+  return gzipSync(new Uint8Array(encodeWorldLayout({ plans, planted, grassAt, land, kerbs: kerbPlacements() })), { level });
 }

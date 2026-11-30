@@ -5,6 +5,7 @@ import type { Plan } from '../content/npc-plans.ts';
 import type { landMap } from './town/town.ts';
 
 export interface WorldLayout {
+  kerbs: Float32Array;
   plans: Plan[];
   planted: ReturnType<typeof plantAll>;
   grassAt: ReturnType<typeof meadowPlaces>;
@@ -14,18 +15,19 @@ export interface WorldLayout {
 // Header: version, tree/plant/far/meadow counts, land-map width and height, JSON plan byte count.
 // Plant rows: x, y, z, yaw, scale, three tint channels, specimen index, stiffness (or far kind).
 // Meadow rows: x, y, z, yaw, scale, length index. Each matrix stores matching bytes
-// from each row together for gzip. RGBA soil bytes and UTF-8 NPC plans follow.
-export const LAYOUT_VERSION = 1;
+// from each row together for gzip. Kerb placement rows, RGBA soil bytes and UTF-8 NPC plans follow.
+export const LAYOUT_VERSION = 2;
 export const PLANT_WORDS = 10;
 export const GRASS_WORDS = 6;
-export const HEADER_WORDS = 8;
+export const HEADER_WORDS = 9;
 export const GRASS_LENGTHS = ['short', 'mid', 'tall'] as const;
 export const CATALOG = Object.values(specimens).flat();
 
 export function decodeWorldLayout(buffer: ArrayBuffer): WorldLayout {
-  const [version, treesCount, plantsCount, farCount, grassCount, width, height, planBytes] = new Uint32Array(buffer, 0, HEADER_WORDS);
+  const [version, treesCount, plantsCount, farCount, grassCount, width, height, planBytes, kerbWords] = new Uint32Array(buffer, 0, HEADER_WORDS);
   const landOffset = 4 * (HEADER_WORDS + PLANT_WORDS * (treesCount + plantsCount + farCount) + GRASS_WORDS * grassCount);
-  const planOffset = landOffset + width * height * 4;
+  const soilOffset = landOffset + kerbWords * 4;
+  const planOffset = soilOffset + width * height * 4;
 
   if (version !== LAYOUT_VERSION || planOffset + planBytes !== buffer.byteLength) {
     throw new Error('Invalid baked world layout');
@@ -74,7 +76,7 @@ export function decodeWorldLayout(buffer: ArrayBuffer): WorldLayout {
 
   const plans: Plan[] = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, planOffset)));
 
-  return { plans, planted: { trees, plants, far, walked: tourDistance }, grassAt, land: { width, height, pixels: new Uint8Array(buffer, landOffset, width * height * 4) } };
+  return { plans, kerbs: new Float32Array(buffer, landOffset, kerbWords), planted: { trees, plants, far, walked: tourDistance }, grassAt, land: { width, height, pixels: new Uint8Array(buffer, soilOffset, width * height * 4) } };
 }
 
 export async function loadWorldLayout(url: string) {

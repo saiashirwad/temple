@@ -5,6 +5,8 @@
 
 import { CLEARING, TRAIL_POINTS } from '../../generated/trail.gen.ts';
 
+import wearProfile from '../../content/trail-wear.json';
+
 export { CLEARING };
 
 type XZ = readonly [number, number];
@@ -91,6 +93,20 @@ export function trailAt(s: number) {
 /** How wide the footpath is: a laid path of packed murram, two can walk side by side. */
 export const trailWidth = (along: number) => 2.4 - 0.2 * Math.min(1, along / 300);
 
+/** Foot traffic along the route, interpolated between authored distances in metres. */
+export function trailWear(along: number) {
+  let previous = wearProfile[0]!;
+
+  for (let i = 1; i < wearProfile.length; i++) {
+    const next = wearProfile[i]!;
+
+    if (along <= next.metres) return previous.wear + (next.wear - previous.wear) * smooth(previous.metres, next.metres, along);
+    previous = next;
+  }
+
+  return previous.wear;
+}
+
 /** The box the trail map covers, and how many texels across. */
 export const TRAIL_MAP = (() => {
   let x0 = Infinity;
@@ -114,11 +130,7 @@ export const TRAIL_MAP = (() => {
   return { lo, res, nx, nz, size: [nx * res, nz * res] satisfies XZ };
 })();
 
-/**
- * The trail map, in RGBA: the worn path (r), the forest floor of fallen leaves either side of
- * it (g), and how far along the path each texel is, as a fraction (b), for the path's colour to
- * change as it climbs.
- */
+/** Bake radial wear and the forest litter belt. The map baker adds crown cover and wet ground. */
 export function trailMap() {
   const { lo, res, nx, nz } = TRAIL_MAP;
   const px = new Uint8Array(nx * nz * 4);
@@ -138,9 +150,8 @@ export function trailMap() {
       const path = 1 - smooth(w * 0.5 - 0.12, w * 0.5 + 0.04 + rag * 0.03, near.distance);
       const deep = smooth(60, 160, near.along);
       const floor = (1 - smooth(18, 46, near.distance)) * deep;
-      px[k] = Math.round(path * 255);
+      px[k] = Math.round(path * (0.34 + 0.66 * trailWear(near.along)) * (1 - 0.48 * smooth(0.2, w * 0.52, near.distance)) * 255);
       px[k + 1] = Math.round(floor * 255);
-      px[k + 2] = Math.round(Math.min(1, near.along / TRAIL_LENGTH) * 255);
       px[k + 3] = 255;
     }
   }
