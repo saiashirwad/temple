@@ -2,9 +2,10 @@ Read node_modules/@typegpu/kit/skills/typegpu-kit/SKILL.md and node_modules/type
 
 ## Direction
 
+- The game's purpose comes first: give friends who have never been to Kerala the felt, sensory experience of a village at the edge of the Western Ghats where the owner grew up (its sounds, people, beliefs, forest and weather). Read `docs/vision.md` before any work on story, culture, wildlife, sound or atmosphere, and use `docs/research/` for sources. The vision is a proposal; ask the owner before building its larger items.
 - Use the terms in `GLOSSARY.md` (Model, World, Command, Fact, Tick, Storyline, Control surface) in code, docs and messages.
 - The visual bar is a modern AAA open-world jungle at walking height, set in Kerala (see the north star in `docs/plan.md`). Trees, foliage and textures don't compromise on quality. Get performance from LOD, streaming, instancing and baking.
-- Start from `todo.md` for what's left, in order. `docs/vision.md` and `docs/research/` hold the experience proposal and its sources; read them before adding story, culture or wildlife.
+- Start from `todo.md` for what's left, in order.
 - Read `docs/plan.md` for goals and order of work, and `docs/adr/` before changing game state, collision, loading, the workbench or assets. A task brief in `docs/tasks/` is self-contained; start from it when assigned one.
 
 ## Working on the game

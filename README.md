@@ -1,5 +1,12 @@
 # temple
 
+A night walk from a small Kerala town at the edge of the Western Ghats to a forest bungalow, on the 41st night after a grandfather's death. The aim is to let people who have never been to Kerala feel the place.
+
+- [Vision](docs/vision.md): the experience we're reaching for, with research in [docs/research](docs/research).
+- [Plan](docs/plan.md): purpose, quality bar, night art direction and goals.
+- [What's left](todo.md): open work, in order.
+- [Decisions](docs/adr) and [glossary](GLOSSARY.md).
+
 ```sh
 npm ci
 npm run dev

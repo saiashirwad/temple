@@ -1,5 +1,9 @@
 # Plan
 
+## Purpose
+
+The owner wants friends online, who have never been to Kerala, to feel what it is like to be in the village at the edge of the Western Ghats where the owner grew up: its sounds, people, customs, myths, forest and weather. Depth matters more than breadth. A few things done fully beat a checklist. `docs/vision.md` holds the experience proposal, and `docs/research/` holds its sources. Feel and tone take priority over action. Far Cry 4 below is the bar for visual fidelity only, not for story or feel.
+
 ## North star
 
 What would a AAA open-world jungle game look like set in Kerala? The bar is a modern AAA open world, the level of Far Cry 4's Himalayan jungle, but with our own world, story and assets. Visual quality and immersion come first, above all in trees, foliage and textures. We don't trade that quality for convenience. Performance comes from LOD, streaming, instancing, impostors, culling and baking, never from making the near view look worse. Judge every visual change against reference photos of Kerala, and against that AAA bar, at walking height.
