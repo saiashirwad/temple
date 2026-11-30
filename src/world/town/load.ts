@@ -21,15 +21,23 @@ export interface TownDirectory {
 }
 
 export function decodeTown(buffer: ArrayBuffer) {
-  const { directory: { render, gameplay }, take, finish } = readPack<TownDirectory>(buffer, 2);
+  const { directory: { render, gameplay }, take, finish } = readPack<TownDirectory>(buffer, 3);
 
-  const models: Geometry[] = render.models.map(records => ({ images: [], meshes: records.map(({ vertices, indices, material }) => ({
+  function indices(count: number) {
+    const faces = take(Uint32Array, count);
+
+    for (let i = 1; i < count; i++) faces[i] += faces[i - 1];
+
+    return faces;
+  }
+
+  const models: Geometry[] = render.models.map(records => ({ images: [], meshes: records.map(({ vertices, indices: count, material }) => ({
     positions: take(Float32Array, vertices * 3), normals: take(Float32Array, vertices * 3), uvs: take(Float32Array, vertices * 2),
-    extra: { pat: take(Float32Array, vertices), col: take(Float32Array, vertices * 4) }, indices: take(Uint32Array, indices), material,
+    extra: { pat: take(Float32Array, vertices), col: take(Float32Array, vertices * 4) }, indices: indices(count), material,
   })) }));
 
-  const land: WorldColliders['land'] = gameplay.land.map(m => ({ positions: take(Float32Array, m.positions), indices: take(Uint32Array, m.indices) }));
-  const staticColliders = take(Float64Array, gameplay.staticColliders, 8);
+  const land: WorldColliders['land'] = gameplay.land.map(m => ({ positions: take(Float32Array, m.positions), indices: indices(m.indices) }));
+  const staticColliders = take(Float64Array, gameplay.staticColliders);
   const placed = { groups: render.props, rows: take(Float32Array, render.propWords) };
   finish();
   const occupants = render.occupants;

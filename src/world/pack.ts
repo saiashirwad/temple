@@ -7,9 +7,9 @@ export function readPack<T>(buffer: ArrayBuffer, version: number) {
   const directory: T = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, header[1])));
   let offset = start;
 
-  function take<T>(ArrayType: new (b: ArrayBuffer, o: number, n: number) => T, count: number, bytes = 4) {
+  function take<T>(ArrayType: { new (b: ArrayBuffer, o: number, n: number): T; BYTES_PER_ELEMENT: number }, count: number) {
     const data = new ArrayType(buffer, offset, count);
-    offset += Math.ceil(count * bytes / 8) * 8;
+    offset += Math.ceil(count * ArrayType.BYTES_PER_ELEMENT / 8) * 8;
 
     return data;
   }

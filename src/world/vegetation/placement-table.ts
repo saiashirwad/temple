@@ -26,8 +26,9 @@ export function placementTable(planted: ReturnType<typeof plantAll>, meadow: Ret
   function append(at: V3, yaw: number, scale: number, specimen: Specimen, stiff: number, tint: V3 = [1, 1, 1]) {
     const x = Math.fround(at[0]), z = Math.fround(at[2]);
     const angle = Math.fround(yaw);
-    const sample = Math.hypot(x, z) <= 200 ? -1 : (((Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) + 1) % 1;
-    rows.set([...at, scale, Math.sin(angle / 2), Math.cos(angle / 2), ...tint, indices.get(specimen.id)!, stiffness.get(specimen.species) ?? stiff, Math.cos(angle), -Math.sin(angle), sample], row * ROW_WORDS);
+    const card = row < far.length + trees.length + small.length;
+    const sample = !card || Math.hypot(x, z) <= 200 ? -1 : (((Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) + 1) % 1;
+    rows.set([...at, scale, Math.sin(angle / 2), Math.cos(angle / 2), ...tint, indices.get(specimen.id)!, stiffness.get(specimen.species) ?? stiff, card ? Math.cos(angle) : 0, card ? -Math.sin(angle) : 0, sample], row * ROW_WORDS);
     row++;
   }
 
