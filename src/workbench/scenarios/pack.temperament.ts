@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { packKnobs, resolvePack, temperament } from '../../content/wildlife.ts';
+import { TICK_SECONDS } from '../../sim/model.ts';
 import { percent, secondsAt, trial } from '../wildlife-trial.ts';
 import type { ControlSurface } from '../surface.ts';
 
@@ -26,19 +27,12 @@ export const pack = {
     beam.world.torch = true;
     beam.world.fz = 1;
     let firstPress: number | null = null, giveUp: number | null = null;
-    let bites = 0, retreats = 0;
+    let retreats = 0;
 
     for (let tick = 1; tick <= 900; tick++) {
-      // Turn away, then run within contact of one watching Dhole.
-      approach.world.running = tick > 237 && tick <= 285;
-      approach.world.pace = approach.world.running ? 5 : 0;
-      approach.poses[0]!.z = approach.world.running ? 0.9 : 3;
-      const facts = approach.step();
-      const bitten = facts.some(f => f.kind === 'mark' && f.event === 'bitten');
+      approach.step();
 
-      if (bitten) bites++;
-
-      if (bitten || Object.values(approach.danger.dogs).some(d => d.intent === 'press')) firstPress ??= secondsAt(tick);
+      if (Object.values(approach.danger.dogs).some(d => d.intent === 'press')) firstPress ??= secondsAt(tick);
 
       // Repeat the confrontation facing all four with the torch from the first Tick.
       beam.step();
@@ -47,8 +41,29 @@ export const pack = {
       if (retreats === beam.poses.length) giveUp ??= secondsAt(tick);
     }
 
-    const metrics = { 'First press (s)': firstPress, Bites: bites, 'Torch retreats': retreats, 'Pack gave up (s)': giveUp };
+    // Sample successive seconds of a chase. Each runner passes two different Dholes
+    // 12 s apart, so contact recovery has elapsed before the second opportunity.
+    const passes = 12;
+    let bites = 0;
 
-    return { verdict: giveUp !== null && bites <= 1 ? 'pass' : 'fail', reason: '30 s runner pass · 30 s torch stand', metrics };
+    for (let pass = 0; pass < passes; pass++) {
+      const runner = encounter();
+      runner.world.running = true;
+      runner.world.pace = 5;
+      const firstContact = 12.5 + pass;
+
+      for (let tick = 1; tick <= 36 / TICK_SECONDS; tick++) {
+        const seconds = tick * TICK_SECONDS;
+        runner.poses[0]!.z = Math.min(3, 0.8 + 5 * Math.abs(seconds - firstContact));
+        runner.poses[1]!.z = Math.min(4, 0.8 + 5 * Math.abs(seconds - firstContact - 12));
+        const facts = runner.step();
+
+        if (facts.some(f => f.kind === 'mark' && f.event === 'bitten')) bites++;
+      }
+    }
+
+    const metrics = { 'First press (s)': firstPress, 'Bites per runner pass': Number((bites / passes).toFixed(2)), 'Torch retreats': retreats, 'Pack gave up (s)': giveUp };
+
+    return { verdict: giveUp !== null && bites <= 2 * passes ? 'pass' : 'fail', reason: '30 s observation and torch trials · 12 runner passes', metrics };
   },
 } satisfies ControlSurface<typeof schema, ReturnType<typeof resolvePack>, number>;

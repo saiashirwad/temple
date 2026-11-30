@@ -43,7 +43,9 @@ export function decideDhole(m: ReturnType<typeof dholeMind>, p: EncounterObserva
   const chase = p.running && notices;
   const outward = (p.x - m.x) * s.outX + (p.z - m.z) * s.outZ;
   const backingAway = notices && !p.running && p.pace > 0 && m.intent !== 'travel' && outward > 0.15 * dt;
-  const decay = p.aloft ? 0.13 : backingAway ? 0.09 : chase || m.intent === 'travel' ? 0.012 : 0.035;
+  const inspecting = notices && !standing && m.intent === 'circle';
+  const walkingDecay = inspecting ? drives.inspectionDecay : 0.035;
+  const decay = p.aloft ? 0.13 : backingAway ? 0.09 : chase ? drives.pursuitDecay : m.intent === 'travel' ? 0.012 : walkingDecay;
   m.curiosity = Math.max(0, m.curiosity - dt * decay);
 
   if (notices && m.intent !== 'withdraw') { m.x = p.x; m.z = p.z; }
