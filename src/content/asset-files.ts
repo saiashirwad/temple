@@ -22,7 +22,9 @@ export type Sex = 'm' | 'f';
 
 export const CLIP_NAMES = ['walk_neutral_01', 'walk_slow_01', 'idle_neutral_01', 'idle_neutral_02', 'gestic_talk_neutral_01', 'sit_chair_idle_neutral_01', 'crouch_idle', 'idle_look_around_01'] as const;
 
-export type ClipName = (typeof CLIP_NAMES)[number];
+export const localClips = { m: ['drink_drinking', 'drink_idle', 'sit_table_idle_neutral_01', 'close_shutter'], f: ['sweep'] } as const;
+
+export type ClipName = (typeof CLIP_NAMES)[number] | (typeof localClips)[Sex][number];
 
 export const AVATARS = {
   dev_m11: { file: 'dev_m11', base: 'Male_Adult_11', sex: 'm' },
@@ -41,6 +43,7 @@ export const AVATARS = {
   dev_f06: { file: 'dev_f06', base: 'Female_Adult_04', sex: 'f' },
   gate_f02: { file: 'gate_f02', base: 'Female_Adult_02', sex: 'f' },
   road_f11: { file: 'road_f11', base: 'Female_Adult_11', sex: 'f' },
+  sweep_f06: { file: 'sweep_f06', base: 'Female_Adult_06', sex: 'f' },
   home_f06: { file: 'home_f06', base: 'Female_Adult_06', sex: 'f' },
   home_f11: { file: 'home_f11', base: 'Female_Adult_11', sex: 'f' },
 } as const satisfies Record<string, { file: string; base: string; sex: Sex }>;
@@ -94,9 +97,9 @@ export const fileAssets: readonly (Asset & { file: string })[] = [
     inspectionClip: `people/clips/${sex}_idle_neutral_01.glb`,
     source: `Microsoft Rocketbox / ${base}`, budgets: { textureSize: 512 },
   })),
-  ...['m', 'f'].flatMap(sex => CLIP_NAMES.map(clip => ({
+  ...(['m', 'f'] as const).flatMap(sex => [...CLIP_NAMES, ...localClips[sex]].map(clip => ({
     ...rocketbox, id: `${sex}_${clip}`, kind: 'animation' as const, file: `people/clips/${sex}_${clip}.glb`,
-    source: `Microsoft Rocketbox / ${clip}`,
+    source: clip === 'sweep' || clip === 'close_shutter' ? 'Temple / tools/people/activity.ts on the Rocketbox rig' : `Microsoft Rocketbox / ${clip}`,
   }))),
   ...Object.entries(BEAST_FILES.herd).map(([member, file], index): Asset & { file: string } => {
     const stature = TUNING.herd.sizes[index]! / TUNING.herd.sizes[0]!;
