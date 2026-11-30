@@ -466,6 +466,11 @@ export function plantFree(x: number, z: number, margin = 0) {
     if (dist < 40 && (dx * v.d[0] + dz * v.d[1]) / dist > Math.cos((v.spread + 15) * deg)) return false;
   }
 
+  return grassFree(x, z, margin);
+}
+
+/** Grass also grows in clearings and view corridors kept free of shrubs. */
+export function grassFree(x: number, z: number, margin = 0) {
   for (const k of ROCKS) if (Math.abs(x - k.x) < k.r + 1 + margin && Math.hypot(x - k.x, z - k.z) < k.r * 0.85 + margin) return false;
 
   if (brookDistance(x, z) < BROOK_HALF + 0.2 + margin) return false;

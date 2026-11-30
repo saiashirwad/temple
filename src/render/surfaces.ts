@@ -11,7 +11,7 @@ import { P, TEXTURED } from './geo.ts';
 import { POSTER_LAYER, SIGN_LAYER, type Tex } from './tex.ts';
 import { surfaceGrowth } from './surface-growth.ts';
 import { TEX } from '../generated/textures.gen.ts';
-import { RIVER, riverLocalGpu, riffleStone, WATER_HALF } from '../world/trail/river.ts';
+import { RIVER, meanderGpu, riverLevelGpu, riverLocalGpu, riffleStone } from '../world/trail/river.ts';
 import { channel } from '../content/river.ts';
 import { breezeGpu, mainsGpu, oilGpu, sodiumBadGpu, tubeBadGpu, tubeGpu, tvGpu } from './flicker.ts';
 
@@ -47,7 +47,7 @@ const wallUv = (p: d.v3f, nrm: d.v3f) => {
  * with the chain, and the check below stops a drift at load.
  */
 const TILED = [
-  P.OUTCROP, P.LATERITE, P.WATERSTONE, P.PLASTER, P.PAINT, P.CONCRETE, P.GRANITE, P.MARBLE, P.MURAL, P.BRASS, P.GOLD, P.STEEL,
+  P.OUTCROP, P.LATERITE, P.WATERSTONE, P.PLASTER, P.PAINT, P.CONCRETE, P.GRANITE, P.RIVER_ROCK, P.MARBLE, P.MURAL, P.BRASS, P.GOLD, P.STEEL,
   P.CLOTH, P.TILE, P.MTILE, P.COPPER, P.TIN, P.WOOD, P.LACQUER, P.POSTER, P.BOARD,
 ];
 
@@ -55,7 +55,7 @@ if (TILED.length !== TEXTURED.size || !TILED.every((p) => TEXTURED.has(p))) {
   throw new Error('surfaces.ts: the tiled patterns and geo.ts TEXTURED differ');
 }
 
-export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>, tex: Tex) {
+export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>, tex: Tex, habitatAt: (xz: d.v2f) => d.v4f) {
   return instances.define('Built', {
     carry: (vertexIndex) => {
       'use gpu';
@@ -92,7 +92,7 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
         layer = TEX.gravel;
       } else if (pat === P.CONCRETE) {
         layer = TEX.concrete;
-      } else if (pat === P.GRANITE) {
+      } else if (pat === P.GRANITE || pat === P.RIVER_ROCK) {
         layer = TEX.granite;
       } else if (pat === P.MARBLE) {
         layer = TEX.marble;
@@ -130,7 +130,7 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
         useUv = true;
       }
 
-      const tx = tex.sample(std.max(layer, 0), nrm, p, uv, useUv);
+      const tx = tex.sample(std.select(std.max(layer, 0), d.f32(TEX.gravel), pat === P.RIVER), nrm, p, uv, useUv);
       const dpx = std.dpdx(p);
       const dpy = std.dpdy(p);
       let normal = d.vec3f(nrm);
@@ -184,6 +184,16 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
           m.roughness = std.mix(std.mix(m.roughness, 0.43, runoff * 0.45), growth.rough, patch);
         }
 
+        if (pat === P.RIVER_ROCK) {
+          const q = riverLocalGpu(p.xz);
+          const film = 1 - std.smoothstep(0.02, 0.48, p.y - riverLevelGpu(q.x) + big * 0.14);
+          const grit = n3(p * 4.6);
+          const moss = std.smoothstep(0.22, 0.62, nrm.y * 0.39 + big * 0.62 + grit * 0.23);
+          c = std.mix(c * 0.68, d.vec3f(0.052, 0.082, 0.031) * (0.9 + grit * 0.25), moss * (1 - film));
+          c = c * (1 - film * 0.56);
+          m.roughness = std.mix(0.82, 0.15, film);
+        }
+
         if (pat === P.WATERSTONE) {
           // Pond stone: dark and slick below the waterline, mossy just above it
           const wet = 1 - std.smoothstep(0.0, 0.25, p.y);
@@ -197,16 +207,20 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
       } else if (pat === P.RIVER) {
         // The forest stream: black water running downstream, ripples drawn along with it and
         // pale foam where it breaks, catching the moon and a torch
-        const flow = d.vec2f(RIVER.u[0], RIVER.u[1]);
-        const side = d.vec2f(-flow.y, flow.x);
         const q = riverLocalGpu(p.xz);
+        const axis = d.vec2f(RIVER.u[0], RIVER.u[1]);
+        const tangent = (meanderGpu(q.x + 0.5) - meanderGpu(q.x - 0.5));
+        const flow = std.normalize(axis + d.vec2f(-axis.y, axis.x) * tangent);
+        const side = d.vec2f(-flow.y, flow.x);
         const offset = q - riffleStone(std.round(q.x / channel.riffleSpacing));
         const lee = std.max(offset.x, 0);
 
         const wake = std.exp(-lee * 0.69 - std.abs(std.abs(offset.y) - 0.46 - lee * 0.17) * 3.6)
           * std.smoothstep(-1.0, -0.35, offset.x);
 
-        const shallows = std.smoothstep(WATER_HALF * 0.35, WATER_HALF, std.abs(q.y));
+        const bed = habitatAt(p.xz);
+        const depth = p.y - (bed.x * 255 + bed.y * (255 / 256) - 64);
+        const shallows = 1 - std.smoothstep(0.08, 0.96, depth);
         // Blend two short passes of moving water so shear never stretches a ripple indefinitely.
         const speed = 1.35 - shallows * 0.85 + wake * 0.45;
         const phase = std.fract(t * 0.25);
@@ -219,12 +233,26 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
         const g = flow * (crest * (0.045 + wake * 0.14)) + side * wav * 0.31;
         normal = std.normalize(d.vec3f(-g.x, 1, -g.y));
         const foam = std.smoothstep(0.21, 0.78, wake * (0.95 + crest * 0.35 + wav * 0.80));
-        const sky = 1 - std.saturate(std.dot(normal, pixel.point.view));
-        m.color = std.mix(d.vec3f(0.014, 0.049, 0.052), d.vec3f(0.12, 0.15, 0.115), shallows * 0.68 + wav * 0.1);
-        m.color = std.mix(m.color, d.vec3f(0.47, 0.57, 0.55), foam);
-        m.emission = d.vec3f(0.012, 0.024, 0.039) * (0.30 + sky * sky + wav * 0.21) + d.vec3f(0.046, 0.061, 0.072) * foam;
-        m.roughness = 0.12 + 0.11 * shallows + foam * 0.43;
-        m.metallic = 0.16;
+        // Trace the reflected ray against the baked banks. Gaps above the ridge
+        // reflect blue sky; a low ray into the wooded slope returns dark green.
+        const ray = std.reflect(d.vec3f(-pixel.point.view), normal);
+        let opening = d.f32(1);
+
+        for (let k = 0; k < 5; k++) {
+          const travel = 1.5 * std.exp2(d.f32(k));
+          const hit = habitatAt(p.xz + ray.xz * travel);
+          const bankY = hit.x * 255 + hit.y * (255 / 256) - 64;
+          opening = std.min(opening, std.smoothstep(-2.1, 3.8, p.y + ray.y * travel - bankY));
+        }
+
+        const fresnel = 0.13 + 0.87 * std.pow(1 - std.saturate(std.dot(normal, pixel.point.view)), 3);
+        const gravel = tx.color.xyz;
+        const bottom = std.mix(d.vec3f(0.004, 0.014, 0.012), gravel * d.vec3f(0.42, 0.54, 0.45), shallows * shallows);
+        const reflection = std.mix(d.vec3f(0.0024, 0.0053, 0.0042), d.vec3f(0.025, 0.041, 0.064), opening);
+        m.color = std.mix(bottom, d.vec3f(0.47, 0.57, 0.55), foam);
+        m.emission = reflection * fresnel + d.vec3f(0.052, 0.065, 0.072) * foam;
+        m.roughness = 0.11 + 0.07 * shallows + foam * 0.43;
+        m.metallic = 0.03;
       } else if (pat === P.BROOK) {
         // A brook running down the hill: its flow is down the sheet's own slope, quicker where
         // it's steep, broken white over the stones

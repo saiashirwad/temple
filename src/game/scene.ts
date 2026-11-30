@@ -396,7 +396,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const tex = await textures;
   tex.refine();
   stage('tex');
-  const Built = defineBuilt(pool, tex);
+  const time = root.createUniform(d.f32);
+  const nearGrass = createGrass(root, grassField, time, view);
+  const Built = defineBuilt(pool, tex, nearGrass.habitatAt);
   const built = instances.create(root, pool, { kind: Built, capacity: buildings.meshes.length + kerbs.length / KERB_WORDS + (import.meta.env.DEV && boot.get('scenario') === 'world.edit' ? 4096 : 0) });
   const townMeshes = pool.add(buildings);
   const stoneMeshes = kerbModels.map(stone => pool.add(stone));
@@ -549,7 +551,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const cardsAt = { cull: true, from: Q.lod, fade: Q.lodFade, eye: view, prepass: true } as const;
   const farCards = cardSets.map(set => set.renderer(cardsAt));
   const plants = undergrowth.renderer({ cull: true, to: Q.underTo, fade: Q.underFade, eye: view }).pipe(withTime);
-  const nearGrass = createGrass(root, grassField, time);
   const grass = meadow.renderer({ cull: true, to: Q.grassTo, fade: Q.grassFade, eye: view }).pipe(withTime);
   const things = props.renderer({ cull: true });
   const foliage = [nearTrees, ...farCards, plants, grass];
@@ -809,7 +810,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const actorSetup = addPeople(people);
   // People's skinning and every other pipeline compile side by side
   const peopleReady = people.initAsync().then(() => stage('people'));
-  const compileList = { pool, propPool, prepass, light, cells, scene, pond, air, mist };
+  const compileList = { nearGrass, pool, propPool, prepass, light, cells, scene, pond, air, mist };
 
   if (PROBE_STAGES) {
     // One at a time, to see which take longest
@@ -1086,7 +1087,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       people.guard.gone = model.guardGone;
       placePeople(0);
     },
-    requireWildlife, prepareView,
+    requireWildlife, prepareView, grassCounts: nearGrass.counts,
     get guardGone() {
       return people.guard.gone;
     },
@@ -1130,7 +1131,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         fps: +fpsNow.toFixed(0),
         boot: stages.slice(),
         bench: bench.table,
-        nearGrass: { draws: 1, tufts: nearGrass.instances, bladesPerTuft: nearGrass.blades },
+        grassCarpet: { draws: 2, candidatesPerDraw: nearGrass.candidates, nearBlades: nearGrass.blades, outerBlades: nearGrass.outerBlades },
         hiding: test.skip >= 0 ? (drawnNames[test.skip] ?? test.skip) : 'none',
         // Per-frame CPU ms by step, the GPU frame and the resolution scale, for perf at a glance
         cpu: Object.fromEntries([...cpu].map(([name, ms]) => [name, +(ms / Math.max(1, cpuFrames)).toFixed(2)])),
@@ -1276,6 +1277,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       else detail.update(frame);
       const compute = frame.encoder.beginComputePass({ timestampWrites: opening.writes() });
       cells.sort(compute);
+      nearGrass.select(compute);
       // Shadows: the lamps' never change; the moon's near cascade draws every frame (people walk,
       // leaves sway), the far one every third frame from a held place, so culling skips the rest
       shadowFrame++;

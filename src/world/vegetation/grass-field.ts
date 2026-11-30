@@ -5,7 +5,7 @@ import { BANYAN, COMPOUND, ROAD } from '../../content/world.ts';
 import { heightAt, onRoad, pondQ } from '../terrain.ts';
 import { CHURCH, MOSQUE, LAND, LAND_N } from '../town/town.ts';
 import { CLEARING, trailDistance } from '../trail/trail.ts';
-import { plantFree } from '../trail/jungle.ts';
+import { grassFree } from '../trail/jungle.ts';
 import { onBridge } from '../trail/bridge.ts';
 import { PATCH, riverLevel, riverLocal } from '../trail/river.ts';
 import type { plantAll } from './planting.ts';
@@ -46,7 +46,7 @@ export function grassField(land: Uint8Array, planted: ReturnType<typeof plantAll
       const x = i - grassExtent, z = j - grassExtent;
       const k = (j * n + i) * 4;
       const h = heightAt(x, z);
-      const height = Math.round((h + 64) * 256);
+      const height = Math.round((h + 64) * 64) * 4;
       out[k] = height >>> 8;
       out[k + 1] = height & 255;
 
@@ -63,7 +63,7 @@ export function grassField(land: Uint8Array, planted: ReturnType<typeof plantAll
 
       const trail = trailDistance(x, z, 5);
 
-      if (trail < 1.38 || !plantFree(x, z, 0.1)) continue;
+      if (trail < 1.38 || !grassFree(x, z, 0.1)) continue;
       const { s, v } = riverLocal(x, z);
       const bank = Math.abs(s) < PATCH.length && Math.abs(v) < PATCH.half;
 
@@ -71,11 +71,11 @@ export function grassField(land: Uint8Array, planted: ReturnType<typeof plantAll
       const slope = Math.hypot(heightAt(x + 0.5, z) - h, heightAt(x, z + 0.5) - h) * 2;
       const patch = 0.5 + 0.5 * Math.sin(x * 0.43 + Math.sin(z * 0.27)) * Math.sin(z * 0.38 + x * 0.12);
       const wear = saturate((trail - 1.38) / 1.4);
-      const light = saturate(1 - 0.86 * shade[j * n + i] - 0.55 * litter);
-      const growth = (0.46 + 0.5 * patch) * light * saturate(1.55 - slope * 0.56);
+      const light = saturate(1 - 0.70 * shade[j * n + i] - 0.32 * litter);
+      const growth = (0.82 + 0.18 * patch) * light * saturate(1.64 - slope * 0.43);
       const paint = masks[Math.floor(x / 2) + ',' + Math.floor(z / 2)] ?? 0;
-      out[k + 2] = Math.round(255 * saturate(growth + paint) * wear * density);
-      out[k + 3] = Math.round(255 * saturate(0.21 + 0.46 * patch + (bank ? 0.3 : 0.08) - 0.31 * (1 - light)) * wear);
+      out[k + 2] = Math.round(31 * saturate(growth + paint) * wear * density) * 8;
+      out[k + 3] = Math.round(31 * saturate(0.21 + 0.46 * patch + (bank ? 0.3 : 0.08) - 0.31 * (1 - light)) * wear) * 8;
     }
   }
 

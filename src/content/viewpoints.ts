@@ -21,7 +21,7 @@ export const SPOTS = {
   'brook-crossing': { shot: 'brook-crossing', name: 'forest brook crossing', at: [34, -153, 1.25, 0.36, 3.4] },
   'bridge-deck': { shot: 'bridge-deck', name: 'downstream from the bridge deck', at: [-180.08, -115.79, 2.12, 0.78, 10.15] },
   'meadow-edge': { shot: 'meadow-edge', name: 'meadow beside the forest road', at: [-49, -54, 1.25, 0.28, 1.62] },
-  'river-strand': { shot: 'river-strand', name: 'from the gravel bar below the bridge', at: [-175.19, -128.64, 2.977, 0.18, 1.62] },
+  'river-strand': { shot: 'river-strand', name: 'from the gravel bar below the bridge', at: [-195.455, -112.333, -1.471, 0.17, 1.62] },
   riverbank: { shot: 'riverbank', name: 'damp riverbank', at: [-175.31, -125.67, 2.14, 0.82, 1.62] },
   rickshaw: { shot: 'parked-rickshaw', name: 'auto outside the shops', at: [10.3, 31.65, 2.24, 0.14, 1.45] },
   nandi: { shot: 'nandi', name: 'Nandi in the prayer pavilion', at: [0.14, -0.26, 3.065, 0.14, 1.91] },

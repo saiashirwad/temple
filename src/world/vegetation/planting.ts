@@ -15,6 +15,7 @@ import { densityCandidates, keepPlacement, masks as authoredMasks } from './dens
 import { rng, type V3 } from '../../render/geo.ts';
 import { heightAt, onRoad, pondQ, riverCut, roadZ } from '../terrain.ts';
 import { inRiver, RIVER, riverLevel, riverPoint, WATER_HALF } from '../trail/river.ts';
+import { bridgeBamboo } from '../../content/river.ts';
 import { BRIDGE, onBridge } from '../trail/bridge.ts';
 import { BROOKS, plantFree, treeFree } from '../trail/jungle.ts';
 import { BALIKKAL, BANYAN, CLOISTER, COMPOUND, GANAPATHI, GROUND, KOOTH, POND, ROAD, TOUR } from '../../content/world.ts';
@@ -662,7 +663,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
 
     // Sedge colonies at the strand, broad leaves on benches, bamboo rooted
     // above flood level. Cluster around nurse plants with open water between.
-    for (let s = -149; s < 149; s += 1.2 + w() * 1.8) {
+    for (let s = -149; s < 149; s += 0.66 + w() * 0.92) {
       for (const side of [-1, 1]) {
         const offset = WATER_HALF + w() * 7;
         const [x, z] = riverPoint(s, side * offset);
@@ -671,8 +672,8 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
         if (rise < 0.08 || onBridge(x, z, 1.1)) continue;
         const slope = Math.hypot(heightAt(x + 0.5, z) - heightAt(x, z), heightAt(x, z + 0.5) - heightAt(x, z)) * 2;
 
-        if (rise > 2.1 && slope < 1.7 && w() < 0.14) {
-          wetEdge(x, z);
+        if (rise > 1.2 && slope < 1.6 && Math.abs(s) > 5 && w() < 0.105 && treeFree(x, z) && trailNear(x, z, 5).distance > 4) {
+          far.push({ kind: 'areca', specimen: pickW(bamboos), at: [x, heightAt(x, z) - 0.10, z], scale: 0.66 + w() * 0.37, yaw: w() * 6.28 });
           continue;
         }
 
@@ -681,9 +682,20 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
         for (let i = 0; i < 5; i++) {
           const [px, pz] = riverPoint(s + (w() - 0.5) * 3.6, side * (offset + (w() - 0.5) * 1.6));
 
-          if (heightAt(px, pz) > riverLevel(s) + 0.04) plant(pickW(colony), px, pz, 0.56 + w() * 0.68);
+          const y = heightAt(px, pz);
+          const scale = 0.76 + w() * 0.85;
+
+          if (y <= riverLevel(s) + 0.03 || trailNear(px, pz, 4).distance < 1.65 || !understory.ok(px, pz, 0.42 * scale)) continue;
+          understory.put(px, pz, 0.42 * scale);
+          plants.push({ specimen: pickW(colony), at: [px, y - 0.08, pz], yaw: w() * Math.PI * 2, scale, stiff: 0.35 });
         }
       }
+    }
+
+    for (const [s, v, scale] of bridgeBamboo) {
+      const [x, z] = riverPoint(s, v);
+
+      if (trailNear(x, z, 5).distance > 3.2) far.push({ kind: 'areca', specimen: pickW(bamboos), at: [x, heightAt(x, z) - 0.12, z], scale, yaw: w() * 6.28 });
     }
 
     const across = [Math.cos(BRIDGE.heading), -Math.sin(BRIDGE.heading)] as const;
@@ -793,7 +805,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     }
   }
 
-  const canopy = far.filter(t => keepPlacement(masks.trees, t.at) && !onBridge(t.at[0], t.at[2], 11));
+  const canopy = far.filter(t => keepPlacement(masks.trees, t.at) && !onBridge(t.at[0], t.at[2], t.specimen?.species === 'bamboo' ? 4 : 11));
   const density = options.density ?? VEGETATION.density;
 
   if (density < 1) return { trees: maskedTrees.filter(p => inPlantingDensity(p.at, density)), plants: maskedPlants.filter(p => inPlantingDensity(p.at, density)), far: canopy.filter(p => inPlantingDensity(p.at, density)), walked: tourDistance };

@@ -14,8 +14,13 @@ export function wantsCheckpoint(name: string) {
 }
 
 /** Yield until the observer has captured the painted state before issuing another command. */
-export async function checkpoint(name: string, state: Snapshot) {
+export function checkpoint(name: string, state: Snapshot) {
+  return paintedCheckpoint(name, () => state);
+}
+
+/** Read render counters only after the requested view has submitted its drawing. */
+export async function paintedCheckpoint(name: string, read: () => Snapshot | Promise<Snapshot>) {
   if (!wantsCheckpoint(name)) return;
   await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
-  await window.scenarioCapture!(name, state);
+  await window.scenarioCapture!(name, await read());
 }

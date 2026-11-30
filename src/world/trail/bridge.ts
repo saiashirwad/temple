@@ -71,7 +71,7 @@ export function buildRiver(b: Builder) {
   const rows = Math.round((len * 2) / 2);
   b.surface(WATER, 3, rows, (u, v) => {
     const s = -len + v * len * 2;
-    const [x, z] = riverPoint(s, (u - 0.5) * 2 * (WATER_HALF + 2.2));
+    const [x, z] = riverPoint(s, (u - 0.5) * 2 * (WATER_HALF + 3.2));
 
     return [x, riverLevel(s), z];
   });

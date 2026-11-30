@@ -4,7 +4,7 @@
 // ever falls downstream. The land is carved to it on the CPU and on the GPU alike.
 
 import { d, std, tgpu } from 'typegpu';
-import { channel } from '../../content/river.ts';
+import { channel, crossingBars } from '../../content/river.ts';
 import { RIVER, RIVER_LEVEL } from '../../generated/river.gen.ts';
 
 export { RIVER };
@@ -83,15 +83,25 @@ export function carve(h: number, x: number, z: number) {
   // Alternate inside bars and undercut banks. The break in slope leaves small
   // benches for sedges. Keep the crossing on its existing firm abutments.
   const bar = Math.sin(s * 0.12 + 0.8) * Math.sign(v);
-  const shore = WATER_HALF - 1.1 * bar + 0.38 * Math.sin(s * 0.56 + v * 0.14);
+  const shore = WATER_HALF - 1.9 * bar + 0.61 * Math.sin(s * 0.56 + v * 0.14);
   const rise = Math.max(a - shore, 0);
-  const shelf = ss(0.5, 2.2, rise) * (0.48 + bar * 0.30);
+  const shelf = ss(0.3, 2.5, rise) * (1.02 + bar * 0.65);
   const bed = channel.depth * (1 - Math.min(a / shore, 1) ** 2);
   const ledges = ss(0, 2.4, rise) * (0.30 * Math.sin(rise * 2.4 + s * 0.38) + 0.18 * Math.sin(s * 1.3));
-  const profile = level - 0.14 - bed + rise * (1.36 - bar * 0.23) - shelf + ledges;
+  let gravel = 0;
+
+  if (a < 7 && s > -20 && s < 32) {
+    for (const bar of crossingBars) {
+      const u = (s - bar.s) / bar.length;
+      const across = (v - bar.v - 0.38 * Math.sin(s * 0.33)) / bar.width;
+      gravel += bar.height * (1 - ss(0.04, 1.0, u * u + across * across));
+    }
+  }
+
+  const profile = level + gravel - 0.14 - bed + rise * (1.16 - bar * 0.32) - shelf + ledges;
   // Keep the old upper rim where the towers stand and the footpath meets them.
   const rim = level - 0.15 + Math.max(a - 4, 0) * 1.3 + Math.max(a - 3.2, 0) * 0.15;
-  const cut = smin(h, profile + (rim - profile) * ss(6.4, 9, a), 0.8);
+  const cut = smin(h, profile + (rim - profile) * ss(6.4, 9, a) * (1 - ss(3, 13, Math.abs(s))), 0.8);
 
   return h + (cut - h) * (1 - ss(L - 30, L, Math.abs(s)));
 }

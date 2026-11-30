@@ -2,7 +2,7 @@ import { DEPARTURE_SCRIPT, initialDeparture, departureTick, type Tick } from '..
 import { TICK_SECONDS } from '../sim/model.ts';
 import { sitting } from '../sim/story.ts';
 import { SPOTS, spotAt } from '../content/viewpoints.ts';
-import { checkpoint, wantsCheckpoint } from '../scenario/checkpoint.ts';
+import { checkpoint, paintedCheckpoint, wantsCheckpoint } from '../scenario/checkpoint.ts';
 import type { Launch } from './launch.ts';
 import { encounterFor, type Scene } from './presets.ts';
 
@@ -142,7 +142,7 @@ export function gameReplay(launch: Launch) {
           s.view.jump();
           prepared = true;
           record('view', spot.shot);
-          await checkpoint(spot.shot, s.inspect());
+          await paintedCheckpoint(spot.shot, async () => ({ ...s.inspect(), grassInstances: await s.test.grassCounts() }));
         }
       }
 
