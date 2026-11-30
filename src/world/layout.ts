@@ -41,9 +41,9 @@ export function decodeWorldLayout(buffer: ArrayBuffer): WorldLayout {
   const trunks = take(Uint32Array, directory.trunks);
   const coverCells = take(Int32Array, directory.coverCells);
   const kerbs = take(Float32Array, directory.kerbs);
-  const pixels = take(Uint8Array, width * height * 4, 1);
-  const radii = take(Float64Array, directory.trunks, 8);
-  const circles = take(Float64Array, directory.circles * 3, 8);
+  const pixels = take(Uint8Array, width * height * 4);
+  const radii = take(Float64Array, directory.trunks);
+  const circles = take(Float64Array, directory.circles * 3);
   finish();
 
   return { plans, lineup, interests, lineupInterests, kerbs, land: { width, height, pixels },

@@ -10,6 +10,10 @@ import { provisionShutter } from '../../src/world/town/street.ts';
 import { collisionLand } from './collision-land.ts';
 import { writePack } from './pack.ts';
 
+// Adjacent triangle indices differ by only a few vertices. Unsigned deltas wrap
+// at zero and sum back to the original uint32 indices in the decoded buffer.
+const indexDeltas = (indices: Uint32Array) => Uint32Array.from(indices, (v, i) => v - (indices[i - 1] ?? 0));
+
 export function bakeTown(level: number) {
   const town = buildTown();
   const arrays: ArrayBufferView[] = [];
@@ -18,7 +22,7 @@ export function bakeTown(level: number) {
   function add(model: typeof town.buildings) {
     const id = models.length;
     models.push(model.meshes.map(m => {
-      arrays.push(m.positions, m.normals, m.uvs, m.extra!.pat!, m.extra!.col!, m.indices);
+      arrays.push(m.positions, m.normals, m.uvs, m.extra!.pat!, m.extra!.col!, indexDeltas(m.indices));
 
       return { vertices: m.positions.length / 3, indices: m.indices.length, material: m.material };
     }));
@@ -45,7 +49,7 @@ export function bakeTown(level: number) {
     props, propWords: propRows.length, lamps, streetLights, models, wicks: wicksOf(lamps), farLights: [...lamps.filter(l => Math.hypot(l.position[0], l.position[2]) < 200).map(l => ({ at: l.position, color: l.color, strength: Math.min(14, Math.max(4, l.intensity * 3)) })), ...FAR_LAMPS] };
 
   const land = collisionLand().map(m => {
-    arrays.push(m.positions, m.indices);
+    arrays.push(m.positions, indexDeltas(m.indices));
 
     return { positions: m.positions.length, indices: m.indices.length };
   });
@@ -54,7 +58,7 @@ export function bakeTown(level: number) {
   arrays.push(staticColliders, propRows);
   const directory: TownDirectory = { render, gameplay: { staticColliders: staticColliders.length, feet, gaps, village, land } };
 
-  return { source: gzipSync(writePack(2, directory, arrays), { level }), assets: new Map() };
+  return { source: gzipSync(writePack(3, directory, arrays), { level }), assets: new Map() };
 }
 
 /** Where wick smoke rises: the open oil lights, thinned so no two plumes start too close. */

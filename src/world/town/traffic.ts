@@ -22,13 +22,6 @@ const [rickshaw, scooter, bus] = await Promise.all([
   load(import.meta.env.BASE_URL + 'models/bus.glb', { parts: busAxles }),
 ]);
 
-function paintedMeshes(model: Pick<ModelData, 'meshes'>) {
-  return model.meshes.map(mesh => ({
-    ...mesh,
-    extra: { col: new Float32Array(mesh.positions.length / 3 * 4).fill(1) },
-  }));
-}
-
 function occupiedVehicle<N extends string>(asset: ModelData<N>, axles: readonly [N, ...N[]], occupants: ReturnType<typeof autoOccupants>) {
   const wheels = axles.map(axle => {
     const at: V3 = [...asset.parts[axle].position];
@@ -36,9 +29,9 @@ function occupiedVehicle<N extends string>(asset: ModelData<N>, axles: readonly 
     return { at, rad: at[1] };
   });
 
-  const meshes = [...paintedMeshes(asset), ...occupants.meshes];
+  const meshes = [...asset.meshes, ...occupants.meshes];
 
-  const wheelModel = { meshes: paintedMeshes(asset.parts[axles[0]]), images: [] };
+  const wheelModel = { meshes: asset.parts[axles[0]].meshes, images: [] };
 
   return { model: { meshes, images: asset.images }, wheels, wheelModel };
 }

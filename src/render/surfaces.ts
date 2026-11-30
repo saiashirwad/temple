@@ -58,7 +58,10 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
     carry: (vertexIndex) => {
       'use gpu';
 
-      return d.vec4f(pool.extra.pat(vertexIndex), pool.extra.col(vertexIndex).xyz);
+      const color = pool.extra.col(vertexIndex);
+
+      // Meshes without vertex paint use their glTF material colour.
+      return d.vec4f(pool.extra.pat(vertexIndex), std.select(d.vec3f(1), color.xyz, color.w > 0));
     },
     surface: (pixel, base) => {
       'use gpu';
