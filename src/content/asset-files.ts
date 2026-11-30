@@ -1,3 +1,4 @@
+import { HERD_CLIPS } from './herd-clips.ts';
 import { TEX_LAYERS } from '../generated/textures.gen.ts';
 import { textureRecipes } from './texture-layers.ts';
 import { propAssets } from './props.ts';
@@ -43,7 +44,7 @@ export const AVATARS = {
 } as const satisfies Record<string, { file: string; base: string; sex: Sex }>;
 
 export const SOUND_FILES = ['bed', 'forest', 'river', 'town', 'fire', 'calls', 'steps'] as const;
-export const BEAST_FILES = { herd: 'beasts/cow.glb', pack: 'beasts/dhole.glb' } as const;
+export const BEAST_FILES = { herd: { cow: 'beasts/elephant-cow.glb', sister: 'beasts/elephant-sister.glb', calf: 'beasts/elephant-calf.glb' }, pack: 'beasts/dhole.glb' } as const;
 
 export interface InspectionFrame {
   target: [number, number, number];
@@ -65,6 +66,8 @@ export interface Asset {
   reference?: string;
   /** Optional external clip to pose the mesh for a sheet. */
   inspectionClip?: string;
+  /** Named animation clips embedded in this file. */
+  clips?: readonly string[];
 }
 
 const rocketbox = { licence: 'MIT (Microsoft Rocketbox)', budgets: null };
@@ -85,7 +88,11 @@ export const fileAssets: readonly (Asset & { file: string })[] = [
     ...rocketbox, id: `${sex}_${clip}`, kind: 'animation' as const, file: `people/clips/${sex}_${clip}.glb`,
     source: `Microsoft Rocketbox / ${clip}`,
   }))),
-  { id: 'cow', kind: 'skinned', file: BEAST_FILES.herd, source: 'tools/beasts/elephant.ts', licence: 'CC BY 4.0 (AnimalAnimator)', budgets: { textureSize: 2048 } },
+  ...Object.entries(BEAST_FILES.herd).map(([member, file]) => ({
+    id: `elephant-${member}`, kind: 'skinned' as const, file,
+    source: 'AnimalAnimator / African Elephant Bull v3.0 · adapted in tools/beasts/elephant.ts',
+    licence: 'CC BY 4.0', budgets: { textureSize: 2048 }, clips: Object.values(HERD_CLIPS),
+  })),
   { id: 'dhole', kind: 'skinned', file: BEAST_FILES.pack, closeup: { target: [0, 0.67, 0.43], span: 0.48 }, source: 'tools/beasts/dhole.ts', licence: 'Project-authored', budgets: null },
   ...materialLayers.map(layer => {
     const atlas = layer.name === 'posters' || layer.name === 'signs';

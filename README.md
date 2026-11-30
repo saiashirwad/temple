@@ -15,10 +15,10 @@ Open **asset.inspect** in the workbench, select a mesh, then choose **Turntable 
 npx playwright install chromium
 npm run assets:sheets -- --out /tmp/temple-asset-sheets
 npm run assets:sheets -- --kind skinned --out /tmp/temple-people-and-beasts
-npm run assets:sheets -- --asset monobloc --asset dev_m11 --asset cow --out /tmp/temple-samples
+npm run assets:sheets -- --asset monobloc --asset dev_m11 --asset elephant-cow --out /tmp/temple-samples
 ```
 
-The default selection includes file-backed and procedural meshes. Use `--kind mesh` for rigid geometry or `--kind skinned` for people and beasts. Each PNG contains eight angles and a close-up in both daylight and night lighting. The sample command writes `monobloc.png`, `dev_m11.png` and `cow.png` in `/tmp/temple-samples/`.
+The default selection includes file-backed and procedural meshes. Use `--kind mesh` for rigid geometry or `--kind skinned` for people and beasts. Each PNG contains eight angles and a close-up in both daylight and night lighting. The sample command writes `monobloc.png`, `dev_m11.png` and `elephant-cow.png` in `/tmp/temple-samples/`.
 
 ## Town hero assets
 
