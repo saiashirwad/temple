@@ -34,9 +34,6 @@ export interface Tex {
   /** A mesh tint relative to the tile's own colour, as a multiplier. */
   ratio: (layer: number, tint: d.v3f) => d.v3f;
   tinted: (layer: number, tint: d.v3f, c: d.v3f) => d.v3f;
-  /** Replace preview texels in place with the original assets. Safe to call more than once. */
-  refine(): void;
-  readonly detail: 'preview' | 'full' | 'error';
   destroy(): void;
 }
 
@@ -74,72 +71,23 @@ async function fullTiles(id: string, suffix: string, mimeType: string) {
   }));
 }
 
-/** Scale a real 128 px tile into its final-sized slot. All mips are populated on
- * frame one, and the shader keeps the same texture view when detail arrives. */
-function previewTiles(bytes: ArrayBuffer, offset: number, size: number) {
-  return Promise.all(LAYERS.map((_, i) => createImageBitmap(
-    new Blob([packedTile(bytes, offset + i)], { type: 'image/webp' }), {
-      resizeWidth: size, resizeHeight: size, resizeQuality: 'low', premultiplyAlpha: 'none', colorSpaceConversion: 'none',
-    })));
-}
-
 export async function loadTextures(root: TgpuRoot, sharp: boolean): Promise<Tex> {
   const size = sharp ? 1024 : 512;
-  const link = materialLink('preview');
-  const preview = link?.rel === 'preload' ? await readBytes(link.href) : null;
-  let disposed = false;
-  let refining = false;
-  let detail: Tex['detail'] = preview ? 'preview' : 'full';
 
-  function upload(pictures: ImageBitmap[], color: 'srgb' | 'linear') {
+  async function make(id: string, suffix: string, mime: string, color: 'srgb' | 'linear') {
+    const pictures = await fullTiles(id, suffix, mime);
+
     try { return images.array(root, pictures, { color }); }
     finally { for (const picture of pictures) picture.close(); }
   }
 
-  async function make(id: string, suffix: string, mime: string, width: number, color: 'srgb' | 'linear') {
-    const offset = color === 'linear' ? 0 : LAYERS.length;
-    const pictures = preview ? await previewTiles(preview, offset, width) : await fullTiles(id, suffix, mime);
-    const texture = upload(pictures, color);
-
-    const refine = async () => {
-      const full = await fullTiles(id, suffix, mime);
-
-      try {
-        if (disposed) return;
-
-        for (const [layer, picture] of full.entries()) texture.write(picture, { origin: [0, 0, layer] });
-        texture.generateMipmaps();
-      } finally { for (const picture of full) picture.close(); }
-    };
-
-    return { texture, refine };
-  }
-
-  const [scans, colors, normals] = await Promise.all([
-    loadScanArrays(root, sharp, !!preview),
-    make(`color-${size}`, `${size}_c.webp`, 'image/webp', size, 'srgb'),
-    make('data', '512_d.jpg', 'image/jpeg', 512, 'linear'),
+  const [scans, color, data] = await Promise.all([
+    loadScanArrays(root, sharp),
+    make(`color-${size}`, `${size}_c.webp`, 'image/webp', 'srgb'),
+    make('data', '512_d.jpg', 'image/jpeg', 'linear'),
   ]);
 
-  const color = colors.texture, data = normals.texture;
-
-  if (!preview) performance.mark('game:materials-ready');
-
-  const refine = () => {
-    if (!preview || refining || disposed) return;
-    refining = true;
-    void Promise.all([colors.refine(), normals.refine(), scans.refine()]).then(() => {
-      if (disposed) return;
-      detail = 'full';
-      performance.mark('game:materials-ready');
-    }).catch(error => {
-      if (disposed) return;
-      detail = 'error';
-      performance.mark('game:materials-error', { detail: String(error) });
-      console.warn('Material detail', error);
-    });
-  };
-
+  performance.mark('game:materials-ready');
   const colorView = color.createView(d.texture2dArray(d.f32));
   const dataView = data.createView(d.texture2dArray(d.f32));
   const scanColor = scans.color.createView(d.texture2dArray(d.f32));
@@ -346,10 +294,7 @@ export async function loadTextures(root: TgpuRoot, sharp: boolean): Promise<Tex>
     ground,
     ratio: ratioOf,
     tinted: tintedOf,
-    refine,
-    get detail() { return detail; },
     destroy() {
-      disposed = true;
       scans.destroy();
       color.destroy();
       data.destroy();

@@ -349,13 +349,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const interests = boot.has('lineup') ? lineupInterests : bakedInterests;
   const isWatcher = (p: typeof plans[number]) => p.kind === 'walk' && p.watcher;
   // A town capture includes all residents. Other views can stream them after the first frame.
-  const customCamera = launch.camera && !launch.forest && !launch.people;
+  const start = view.pose.target;
 
-  const cameraNearResidents = customCamera && plans.some(p => {
+  const cameraNearResidents = plans.some(p => {
     if (isWatcher(p)) return false;
     const points = p.kind === 'walk' ? p.route : [p.at];
 
-    return points.some(([x, z]) => Math.hypot(x - launch.camera![0], z - launch.camera![1]) <= 180);
+    return points.some(([x, z]) => Math.hypot(x - start[0], z - start[2]) <= 180);
   });
 
   const streamResidents = !cameraNearResidents && (launch.forest || !launch.people) && !boot.has('lineup');
@@ -369,7 +369,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   let physics: Physics | null = null;
   const collisionWorld = { staticColliders, trees: placements, heightAt, land: collisionLand };
   let framesShown = 0;
-  let drewFullMaterials = false;
   let streamingWorld = false;
   const scenarioEntry = launch.tour || launch.bungalow || !!launch.preset;
   let userPlaying = false;
@@ -444,7 +443,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   });
 
   const tex = await textures;
-  tex.refine();
   stage('tex');
   const time = root.createUniform(d.f32);
   const nearGrass = createGrass(root, grassField, time, view);
@@ -1202,7 +1200,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       present = consume;
       step(0);
     },
-    get fullMaterialFrame() { return drewFullMaterials; },
     inspect() {
       const [x, z] = walker.at;
 
@@ -1296,9 +1293,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       // A scripted walk or seated replay prepares its own resources. A real gesture resumes free play.
       const exploring = model.player.mode !== 'held' && (!scenarioEntry || userPlaying);
 
-      // Give the idle camera its full detail before fetching the rest of the village.
-      // A player's first gesture starts the residents and props immediately.
-      if (exploring && framesShown >= 2 && !streamingWorld && (userPlaying || tex.detail !== 'preview')) {
+      if (exploring && framesShown >= 2 && !streamingWorld) {
         streamingWorld = true;
         void Promise.all([residentsReady(), propsReady()]).catch(e => console.error('village assets', e));
       }
@@ -1419,7 +1414,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       eye.record(frame);
       glow.record(frame, { timestampWrites: glowTime.writes() });
       final.record(frame, surface.view(frame), { timestampWrites: closing.writes() });
-      drewFullMaterials = tex.detail === 'full';
       gpu.capture(frame);
       mark('r.post');
       cpuFrames++;
