@@ -7,7 +7,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageOps, ImageFont
 
-captures, cache, target = map(Path, sys.argv[1:])
+captures, cache, target = map(Path, sys.argv[1:4])
+previous = Path(sys.argv[4]) if len(sys.argv) > 4 else None
 target.mkdir(parents=True, exist_ok=True)
 views = {
     "town": ("Town", "hero/overlook-landmark-night.png"),
@@ -22,7 +23,7 @@ font = ImageFont.load_default(size=21)
 width, height = 720, 405
 for name, (title, original) in views.items():
     plate = Image.new("RGB", (3 * width, height + 44), "#11151b")
-    labels = ["Main", "Engine slice", "Cycles reference"]
+    labels = ["Main", "Engine slice v2", "Cycles reference"]
     paths = [captures / f"{method}-{name}.png" for method in ["main", "slice"]] + [
         cache / original
     ]
@@ -39,6 +40,21 @@ for name, (title, original) in views.items():
         )
     plate.save(target / (name + ".webp"), quality=92, method=6)
 
+if previous:
+    for name in ["tree-roots", "tree-leaves"]:
+        crop = (192, 64, 768, 448)
+        plate = Image.new("RGB", (1152, 428), "#11151b")
+        for i, (directory, label) in enumerate(
+            [(previous, "Engine slice v1"), (captures, "Engine slice v2")]
+        ):
+            plate.paste(
+                Image.open(directory / f"slice-{name}.png").crop(crop), (i * 576, 44)
+            )
+            ImageDraw.Draw(plate).text(
+                (i * 576 + 12, 9), label, font=font, fill="white"
+            )
+        plate.save(target / f"{name}-repair.webp", lossless=True, method=6)
+
 # The offline bake-off has no moving World capture. Show both archived mango distances.
 w, h = 480, 270
 still = Image.new("RGB", (w, h), "#11151b")
@@ -54,7 +70,7 @@ for i, distance in enumerate([50, 8]):
 still.save(captures / "walk-offline.png")
 header = Image.new("RGB", (3 * w, 36), "#11151b")
 for i, label in enumerate(
-    ["Main / W held", "Engine slice / W held", "Cycles / mango reference stills"]
+    ["Main / W held", "Engine slice v2 / W held", "Cycles / mango reference stills"]
 ):
     ImageDraw.Draw(header).text((w * i + 10, 4), label, font=font, fill="white")
 header.save(captures / "walk-header.png")
