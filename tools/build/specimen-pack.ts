@@ -60,7 +60,7 @@ export function bakeSpecimens(level: number) {
 
   for (const species of speciesOrder) write(pictures, barkTile(species).pixels);
 
-  function append(id: string, model: ReturnType<Builder['model']>) {
+  function append(id: string, model: ReturnType<Builder['model']> & { fallenTrunk?: [number, number] }) {
     const portrait = id.startsWith('tree/') ? treePortrait(model) : null;
     const mesh = meshFor(model);
     const crown = crownOf({ meshes: [mesh] });
@@ -96,7 +96,7 @@ export function bakeSpecimens(level: number) {
     const bytes = gzipSync(Buffer.concat(data), { level });
     const file = 'mesh-' + createHash('sha256').update(bytes).digest('hex').slice(0, 16) + '.bin';
     assets.set(file, bytes);
-    index.push({ id, file, vertices, indices: mesh.indices.length, palette, trunk, ...crown,
+    index.push({ id, file, vertices, indices: mesh.indices.length, palette, trunk, fallenTrunk: model.fallenTrunk, ...crown,
       portrait: portrait && [portrait.width, portrait.height] });
   }
 

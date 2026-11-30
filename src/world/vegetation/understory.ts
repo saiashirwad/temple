@@ -267,3 +267,21 @@ export function liana(b: Builder, r: () => number) {
 
   b.sweep(bark, nodes, nodes.map(() => 0.028), 5);
 }
+
+/** A patch of creeping aroids and newly unrolled leaves above the duff. */
+export function forestFloor(b: Builder, r: () => number) {
+  for (let shoot = 0; shoot < 13; shoot++) {
+    const root = polar(r() * 6.28, Math.sqrt(r()) * 1.05, -0.04);
+    const yaw = r() * 6.28;
+    const tall = 0.22 + r() * 0.28;
+
+    for (let k = 0; k < 4; k++) {
+      const a = yaw + k * 2.4;
+      const node = add(root, polar(a, tall * 0.39, tall * (0.58 + r() * 0.5)));
+      const mat = green[(shoot + k) % green.length]!;
+      const tip = nrm(polar(a, 1, 0.2 - r() * 0.8));
+      b.sweep(stalk, [root, node], [0.009, 0.004], 3);
+      leaf(b, mat, node, tip, [0, 1, 0], 0.27 + r() * 0.25, 0.14 + r() * 0.08);
+    }
+  }
+}

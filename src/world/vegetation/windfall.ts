@@ -1,7 +1,7 @@
 import { type Builder, type V3, P, hex } from '../../render/geo.ts';
 import { add, lerp } from './foliage.ts';
 import { T } from './trees.ts';
-import { shoots } from './tree-shoots.ts';
+import { shoots, type TreeBuilder } from './tree-shoots.ts';
 
 export function sapling(b: Builder, r: () => number) {
   const h = 1.8 + r() * 0.8;
@@ -17,8 +17,9 @@ export function sapling(b: Builder, r: () => number) {
   }
 }
 
-export function windfall(b: Builder, r: () => number) {
+export function windfall(b: TreeBuilder, r: () => number) {
   const length = 2.6 + r() * 1.8, radius = 0.17 + r() * 0.17;
+  b.fallenTrunk = [length, radius];
   const wood = { color: hex(0x9b744e), pattern: P.WOOD, roughness: 0.95 };
   const trunk: V3[] = [[0, radius * 0.7, 0], [0.06, radius * 0.84, length * 0.42], [0.18, radius * 0.62, length]];
   b.sweep(T.bark, trunk, [radius, radius * 0.85, radius * 0.61], 11);
