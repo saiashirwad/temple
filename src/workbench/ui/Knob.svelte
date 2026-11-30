@@ -3,7 +3,7 @@
 
   let { label, value, min, max, step = 1, unit, entry = false, staged = false, oninput, onchange }: {
     label: string; value: number; min?: number; max?: number; step?: number; unit?: string; entry?: boolean; staged?: boolean;
-    oninput: (value: number) => void; onchange?: (value: number) => void;
+    oninput?: (value: number) => void; onchange?: (value: number) => void;
   } = $props();
 
   const parts = $derived(splitUnit(label));
@@ -24,13 +24,13 @@
     <span class="label">{parts[0]}</span>
     <output class="value">{reading}{#if suffix}<small>{suffix}</small>{/if}</output>
     <input type="range" {min} {max} {step} {value} aria-label={parts[0]}
-      oninput={e => oninput(e.currentTarget.valueAsNumber)} onchange={e => onchange?.(e.currentTarget.valueAsNumber)} />
+      oninput={e => oninput?.(e.currentTarget.valueAsNumber)} onchange={e => onchange?.(e.currentTarget.valueAsNumber)} />
   </label>
 {:else}
   <label class="knob entry" class:staged>
     <span class="label">{parts[0]}</span>
     <input class="field" type="number" {value} {min} {max} step={step === 1 ? 1 : 'any'} required aria-label={parts[0]}
-      oninput={e => oninput(e.currentTarget.valueAsNumber)} onchange={e => onchange?.(e.currentTarget.valueAsNumber)} />
+      oninput={e => oninput?.(e.currentTarget.valueAsNumber)} onchange={e => onchange?.(e.currentTarget.valueAsNumber)} />
     {#if suffix}<small>{suffix}</small>{/if}
   </label>
 {/if}

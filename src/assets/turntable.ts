@@ -76,6 +76,7 @@ export async function renderTurntable(root: HTMLElement, asset: ManifestEntry, s
   }
 
   const save = document.createElement('a');
+  save.className = 'save';
   save.download = asset.id.replaceAll('/', '-') + '.png';
   save.href = sheet.toDataURL('image/png');
   save.textContent = 'Save PNG';
