@@ -277,7 +277,7 @@ if (!navigator.gpu) {
         canvas.dataset.ready = '';
         const pose = scene.view.pose;
         canvas.dataset.firstFrame = JSON.stringify({ at: [pose.target[0], pose.target[2]], yaw: pose.yaw, pitch: pose.pitch, mode: scene.model.player.mode,
-          readingNote: document.querySelector('#caption')?.classList.contains('on') && sitting(scene.model.story) < 0, ended: scene.model.ended, guardGone: scene.test.guardGone, sitting: sitting(scene.model.story) });
+          readingNote: scene.model.reading?.id === 'bungalow.note' && document.querySelector('#caption')?.classList.contains('on'), ended: scene.model.ended, guardGone: scene.test.guardGone, sitting: sitting(scene.model.story) });
         performance.mark('game:first-frame');
 
         dock?.open(scene.model);
