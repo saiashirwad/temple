@@ -5,6 +5,7 @@ import { bindStorySpeakers } from '../../src/world/journey.ts';
 import { surfacePlanting } from '../../src/world/vegetation/surface-placement.ts';
 import { buildTown } from '../../src/world/town/build.ts';
 import { landMap } from '../../src/world/town/town.ts';
+import { grassField } from '../../src/world/vegetation/grass-field.ts';
 import { plantAll } from '../../src/world/vegetation/planting.ts';
 import { meadowPlaces } from '../../src/world/vegetation/meadow.ts';
 import { placementTable } from '../../src/world/vegetation/placement-table.ts';
@@ -13,13 +14,13 @@ import { trunkRadius } from './specimen-pack.ts';
 import { bakeTown } from './town-pack.ts';
 import { writePack } from './pack.ts';
 
-export function encodeWorldLayout({ plans, lineup, interests, lineupInterests, placements, kerbs, land }: WorldLayout) {
+export function encodeWorldLayout({ plans, lineup, interests, lineupInterests, placements, kerbs, land, grassField: field }: WorldLayout) {
   const { counts, catalog, canopy, ground, rows, cells, members, trunks, radii, cover } = placements;
 
   const directory: LayoutDirectory = { counts, catalog, canopy, ground, plans, lineup, interests, lineupInterests, width: land.width, height: land.height,
-    kerbs: kerbs.length, cells: cells.length, trunks: trunks.length, coverCells: cover.cells.length, circles: cover.circles.length / 3 };
+    grassBytes: field.byteLength, kerbs: kerbs.length, cells: cells.length, trunks: trunks.length, coverCells: cover.cells.length, circles: cover.circles.length / 3 };
 
-  return writePack(4, directory, [rows, cells, members, trunks, cover.cells, kerbs, land.pixels, radii, cover.circles]);
+  return writePack(5, directory, [rows, cells, members, trunks, cover.cells, kerbs, land.pixels, radii, cover.circles, field]);
 }
 
 export function bakeWorldLayout(level = 9) {
@@ -40,7 +41,7 @@ export function bakeWorldLayout(level = 9) {
   const plans = plansClear(village.tulsi, village.seats, solids, feet);
   const lineup = plansClear(village.tulsi, village.seats, solids, feet, true);
 
-  const source = gzipSync(encodeWorldLayout({ plans, lineup, interests: bindStorySpeakers(plans), lineupInterests: bindStorySpeakers(lineup), placements, land, kerbs: kerbPlacements() }), { level });
+  const source = gzipSync(encodeWorldLayout({ plans, lineup, interests: bindStorySpeakers(plans), lineupInterests: bindStorySpeakers(lineup), placements, land, grassField: grassField(land.pixels, planted), kerbs: kerbPlacements() }), { level });
 
   return { source, assets: new Map([['town.bin', bakeTown(town, level)]]) };
 }

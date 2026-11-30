@@ -28,12 +28,12 @@ export interface Placements {
 
 export interface LayoutDirectory extends Pick<Placements, 'counts' | 'catalog' | 'canopy' | 'ground'> {
   width: number; height: number; kerbs: number; cells: number; trunks: number;
-  coverCells: number; circles: number;
+  coverCells: number; circles: number; grassBytes: number;
   plans: Plan[]; lineup: Plan[]; interests: Interest[]; lineupInterests: Interest[];
 }
 
 export function decodeWorldLayout(buffer: ArrayBuffer): WorldLayout {
-  const { directory, take, finish } = readPack<LayoutDirectory>(buffer, 4);
+  const { directory, take, finish } = readPack<LayoutDirectory>(buffer, 5);
   const { counts, catalog, canopy, ground, width, height, plans, lineup, interests, lineupInterests } = directory;
   const count = counts.far + counts.trees + counts.plants + counts.grass;
   const rows = take(Float32Array, count * ROW_WORDS);
@@ -44,14 +44,15 @@ export function decodeWorldLayout(buffer: ArrayBuffer): WorldLayout {
   const pixels = take(Uint8Array, width * height * 4);
   const radii = take(Float64Array, directory.trunks);
   const circles = take(Float64Array, directory.circles * 3);
+  const grassField = take(Uint8Array, directory.grassBytes);
   finish();
 
-  return { plans, lineup, interests, lineupInterests, kerbs, land: { width, height, pixels },
+  return { plans, lineup, interests, lineupInterests, grassField, kerbs, land: { width, height, pixels },
     placements: { counts, catalog, canopy, ground, rows, cells, members, trunks, radii, cover: { cells: coverCells, circles } } };
 }
 
 export interface WorldLayout extends Pick<LayoutDirectory, 'plans' | 'lineup' | 'interests' | 'lineupInterests'> {
-  placements: Placements; kerbs: Float32Array; land: { width: number; height: number; pixels: Uint8Array };
+  grassField: Uint8Array; placements: Placements; kerbs: Float32Array; land: { width: number; height: number; pixels: Uint8Array };
 }
 
 export async function loadWorldLayout(url: string) {
