@@ -20,7 +20,7 @@ type V3 = [number, number, number];
 
 type Placement = { x: number; z: number; yaw: number; speed: number };
 
-export type Observation = Omit<EncounterObservation, 'torch' | 'wx' | 'wz' | 'wild' | 'safe'> & {
+export type Observation = Omit<EncounterObservation, 'torch' | 'wild' | 'safe'> & {
   along: number; distance: number; trailLength: number; gladeDistance: number; gladeAlong: number;
   bungalowDistance: number; atSteps: boolean; atNote: boolean; crossing: boolean; shrine: boolean;
   habitat?: HabitatObservation;
@@ -60,8 +60,6 @@ export type Fact =
   | { kind: 'closed'; id?: BungalowInteraction }
   | { kind: 'placeDhole'; slot: number } & Placement
   | { kind: 'forage'; slot: number; dx: number; dz: number; wait: number }
-  | { kind: 'lunge'; slot: number; feint: boolean }
-  | { kind: 'retreat'; slot: number; seconds: number }
   | Extract<Command, { kind: 'hold' | 'move' }>;
 
 interface PlayerMode {
@@ -206,6 +204,8 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
     case 'summon': Object.assign(m.danger, { summoned: true, pack: 'away', packIn: 0 }); break;
     case 'startle': m.danger.startled = c.level; break;
     case 'showPack':
+      m.danger.dogs = {};
+      m.danger.packTime = 0;
       m.danger.pack = c.at.length ? 'searching' : 'away';
       m.danger.size = Math.min(c.at.length, TUNING.dholes.size[1]);
 

@@ -68,9 +68,8 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
   m.darkFor = m.torchOff && m.deep > 0.5 && o.pace > 0.4 ? m.darkFor + dt : 0;
 
   if (m.darkFor > 14) markStory(m.story, 'dark');
-  const a = 0.8 + Math.sin(seconds * 0.011) * 1.6 + Math.sin(seconds * 0.037 + 2) * 0.5;
-  m.wind[0] = Math.sin(a);
-  m.wind[1] = Math.cos(a);
+  m.wind[0] = o.wx;
+  m.wind[1] = o.wz;
   stepStory(m.story, dt, { along: m.furthest, moving: o.moving || o.pace > 0.3, busy: hunting(m) || m.danger.alarm > 0.45 || !!m.reading || seconds < m.alertUntil || seconds - m.arrivedAt < 9 }, facts);
 
   if (o.bridge && o.pace > 0.4 && (m.creakIn -= dt * o.pace) < 0) {
@@ -117,7 +116,7 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
   const safe = o.shrine || o.aloft || (!m.guardGone && o.guardDistance < 9) || radius < 130 || o.bungalowDistance < 30;
   m.hidden = isHidden({ ...o, safe });
 
-  if (p.mode === 'walk' && m.wakeAt < 0 && dt) stepDanger(m.danger, { ...o, safe, wild: m.huntingGround, torch: m.torch > 0.3, wx: m.wind[0], wz: m.wind[1] }, dt, facts);
+  if (p.mode === 'walk' && m.wakeAt < 0 && dt) stepDanger(m.danger, { ...o, safe, wild: m.huntingGround, torch: m.torch > 0.3 }, dt, facts);
 
   if (!m.arrived && o.atSteps) {
     m.arrived = true;

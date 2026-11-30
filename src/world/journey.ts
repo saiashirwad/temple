@@ -5,7 +5,7 @@ import { CROSSING, GLADE, INTEREST, SHRINES, type Interest } from './trail/jungl
 import { TRAIL_LENGTH, trailAt, trailNear } from './trail/trail.ts';
 import { heightAt } from './terrain.ts';
 import type { Fact, Model, Observation } from '../sim/model.ts';
-import { moving } from '../sim/model.ts';
+import { moving, TICK_SECONDS } from '../sim/model.ts';
 import type { createWildlife } from './wildlife.ts';
 import type { createWalker } from './walk.ts';
 
@@ -47,7 +47,12 @@ export function observeWorld(m: Model, t: WorldPose, walker: Pick<ReturnType<typ
 
   const fl = Math.hypot(t.fwd[0], t.fwd[2]) || 1;
 
-  return { x, z, fx: t.fwd[0] / fl, fz: t.fwd[2] / fl, pace: walker.pace, moving: moving(m.player),
+  const voice = m.reading?.label === 'Talk' && m.tick * TICK_SECONDS - m.readAt < 1.5;
+
+  const seconds = (m.tick + 1) * TICK_SECONDS;
+  const wind = 0.8 + Math.sin(seconds * 0.011) * 1.6 + Math.sin(seconds * 0.037 + 2) * 0.5;
+
+  return { x, z, wx: Math.sin(wind), wz: Math.cos(wind), voice, fx: t.fwd[0] / fl, fz: t.fwd[2] / fl, pace: walker.pace, moving: moving(m.player),
     stepHeight: walker.stepHeight, ground: walker.grounded, crouching: m.player.crouching, running: m.player.running && walker.pace > 2.6,
     along: path.along, distance: path.distance, trailLength: TRAIL_LENGTH, gladeAlong: GLADE.along,
     guardX: guard[0], guardZ: guard[2], guardDistance: Math.hypot(x - guard[0], z - guard[2]),

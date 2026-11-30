@@ -74,7 +74,7 @@ export function rehearseStory() {
 }
 
 export const player = (over: Partial<Player> = {}): Player => ({
-  x: 0, z: 0, crouching: false, running: false, pace: 0, torch: true, aloft: false, fx: 0, fz: 1, wx: 1, wz: 0, ...over,
+  x: 0, z: 0, crouching: false, running: false, pace: 0, voice: false, torch: true, aloft: false, fx: 0, fz: 1, wx: 1, wz: 0, ...over,
 });
 
 /** Steps `update` for `seconds` at 60 Hz; `each` may change the player between steps. */

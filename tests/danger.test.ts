@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { stepDanger } from '../src/sim/danger.ts';
+import { createModel, type Fact, TICK_SECONDS } from '../src/sim/model.ts';
 import { GLADE } from '../src/world/trail/jungle.ts';
 import { encounter, player, run } from './sim.ts';
 
@@ -69,28 +71,32 @@ test('going down happens once, and the night is calm after', () => {
   assert.equal(danger.debug.alarm, 0);
 });
 
-test('back to them, no torch, standing in the open: they get you, once per fall', () => {
-  const danger = encounter(11);
-  const { log } = danger;
+test('the Pack presses a visible runner and leaves an unharmed walker', () => {
+  for (const running of [false, true]) {
+    const danger = encounter(11);
+    danger.summon();
+    const p = player({ ...P, running, pace: running ? 5 : 1, torch: false, fz: -1 });
+    let pressed = false;
+    run(dt => {
+      danger.update(dt, p);
+      pressed ||= Object.values(danger.debug.dogs).some(dog => dog.intent === 'press');
+    }, running ? 3 : 45);
+
+    if (running) assert.ok(pressed);
+    else assert.equal(danger.debug.pack, 'away');
+    assert.equal(danger.health, 1);
+  }
+});
+
+test('Dholes wait below the machan before losing interest', () => {
+  const danger = encounter(3);
+  const p = player({ ...P, aloft: true });
   danger.summon();
-  const p = player({ ...P, torch: false });
-  let downsAtOnce = 0;
-  run((dt) => {
-    const before = log.downs;
-    // Always facing away from the nearest dog
-    const w = danger.wolves.find((x) => x.on);
-
-    if (w) {
-      const d = Math.hypot(w.x - p.x, w.z - p.z) || 1;
-      p.fx = -(w.x - p.x) / d;
-      p.fz = -(w.z - p.z) / d;
-    }
-
-    danger.update(dt, p);
-    downsAtOnce = Math.max(downsAtOnce, log.downs - before);
-  }, 120);
-  assert.ok(log.marks.includes('bitten'));
-  assert.ok(downsAtOnce <= 1, 'never two falls in one step');
+  run(dt => danger.update(dt, p), 2);
+  assert.ok(Object.values(danger.debug.dogs).some(dog => dog.intent === 'wait'));
+  run(dt => danger.update(dt, p), 35);
+  assert.equal(danger.debug.pack, 'away');
+  assert.equal(danger.health, 1);
 });
 
 test('a startled herd charges; far away it settles', () => {
@@ -104,4 +110,46 @@ test('a startled herd charges; far away it settles', () => {
   const far = player({ x: GLADE.x + 300, z: GLADE.z });
   run((dt) => danger.update(dt, far), 20);
   assert.ok(!danger.threat, JSON.stringify(danger.debug));
+});
+
+
+function herdEncounter(x: number, z: number, wx: number, aloft = false) {
+  const { danger } = createModel(8);
+
+  const p = { ...player({ x, z, wx, wz: 0, crouching: true, pace: 0.45, torch: false, aloft }), herdAt: [
+    { x: 0, z: 0, yaw: 0 }, { x: 2, z: -4, yaw: 0 }, { x: 0, z: -6, yaw: 0 },
+  ], packAt: [], herdDistance: Math.hypot(x, z), gladeRadius: 12, gladeDistance: 12, forageDue: 0, cover: true, safe: aloft, wild: false };
+
+  const warnings = new Set<number>();
+  const facts: Fact[] = [];
+
+  for (let tick = 0; tick < 450; tick++) {
+    stepDanger(danger, p, TICK_SECONDS, facts);
+    warnings.add(danger.warned);
+
+    if (danger.charge || facts.some(f => f.kind === 'creak')) break;
+  }
+
+  return { danger, warnings: [...warnings], facts };
+}
+
+test('a quiet approach through cover upwind elicits two warnings then a mock charge', () => {
+  const up = herdEncounter(-14, 0, 1);
+  assert.deepEqual(up.warnings, [0, 1, 2]);
+  assert.equal(up.danger.charge?.mock, true);
+  const down = herdEncounter(-14, 0, -1);
+  assert.deepEqual(down.warnings, [0]);
+  assert.equal(down.danger.alarm, 0);
+});
+
+test('crossing the calf corridor triggers defence even before a warning', () => {
+  const { danger } = herdEncounter(0, -3.8, 1);
+  assert.equal(danger.charge?.mock, false);
+});
+
+test('the startled cow can bump a platform and withdraw, leaving its occupant unharmed', () => {
+  const { danger, facts } = herdEncounter(1.8, 0, -1, true);
+  assert.ok(facts.some(f => f.kind === 'creak'));
+  assert.ok(danger.retreat > 0);
+  assert.equal(danger.health, 1);
 });
