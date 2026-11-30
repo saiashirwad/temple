@@ -2,12 +2,13 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import typegpu from 'unplugin-typegpu/vite';
 import { defineConfig } from 'vite';
 
+import { worldEdits } from './tools/build/world-edit-plugin.ts';
 import { materialTiles } from './tools/build/material-tiles.ts';
 import { worldLayout } from './tools/build/world-layout-plugin.ts';
 import { assetCatalog } from './tools/asset-catalog.ts';
 
 export default defineConfig({
-  plugins: [svelte(), typegpu(), assetCatalog(), worldLayout(), worldLayout('specimens'), worldLayout('surface'), materialTiles()],
+  plugins: [worldEdits(), svelte(), typegpu(), assetCatalog(), worldLayout(), worldLayout('specimens'), worldLayout('surface'), materialTiles()],
   build: {
     rolldownOptions: {
       input: 'index.html',

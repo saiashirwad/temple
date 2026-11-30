@@ -19,6 +19,28 @@ npm run scenario -- world.walk --game --built --shot bridge --out /tmp/temple-br
 
 Pass a complete JSON object with `--param 'knobs={"seed":42,"density":65,"region":"bridge","group":"all","grass":true}'`, or use individual URL parameters to override its fields. Forest planting defaults live in `src/content/vegetation.json` (density 0–1). Map defaults live in `src/content/forest-inspection.json`. The Control surface accepts density as a percentage. Each headless capture saves the frame, applied knobs, planting JSON, placement counts, Model and verdict in the output directory.
 
+### Edit the World
+
+Choose **Edit World** in the workbench. Alt-click the ground to stamp a brush, or enter X and Z in metres and select **Apply brush**. Collapse the dock to walk and reopen it to continue painting. **Save** writes the pending strokes to `src/content/world-edits.json` and reloads at the current viewpoint. Collision, soil cover and story props refresh with the bake.
+
+| Brush | Authored result |
+| --- | --- |
+| Terrain | Raise or lower the ground, smooth toward neighbouring heights, or flatten toward the height under the brush centre. Strength limits the change in metres per stroke. The two-metre height grid interpolates between samples. |
+| Vegetation | Paint trees, ferns, other understory, grass, or all groups. −1 excludes a group, zero restores its seeded distribution, and +1 adds the full density of seeded candidates. Positive tree and understory strokes plant teak and ginger respectively. |
+| Path wear | Set foot traffic from 0 to 1 on the nearest trail stretch. Radius is measured along the trail in both directions. The tread, missing and sunken kerbs, and moss share the resulting wear. |
+
+A JSON edit list uses the same brush operations as the dock. The brook-crossing example raises a mound, clears a glade, plants ferns and wears the trail. Preview it headlessly with the command below. Add `--save-edits` to exercise Save, or use the CLI to apply the list directly. Applying the list twice raises the mound twice.
+
+```sh
+npm run scenario -- world.edit --seed 42 \
+  --param "edits=$(cat docs/captures/world-edit/brushes.json)" \
+  --shot terrain-1 --shot vegetation-2 --shot vegetation-3 --shot path-4 --out /tmp/temple-brushes
+npm run world:edit -- docs/captures/world-edit/brushes.json
+npm run build
+npm run scenario -- world.walk --built --game --seed 42 --param preset=brook-crossing \
+  --shot brook-crossing --out /tmp/temple-brook
+```
+
 The old workbench's iframe tour and bungalow rehearsal UI now use the game viewpoints and replay. The asset inspector and turntable studio moved to the asset library. We retired the standalone bungalow placement, soil and NPC route diagrams. The authored data and simulation tests remain available.
 
 ## Storylines
@@ -82,7 +104,8 @@ The clip soundtracks use the credited recordings under their respective licences
 
 Open the development workbench and select the **torchlit laterite trail** viewpoint to inspect the same baked kerbs and ground as the game. The four direct views are `?preset=town-soil`, `?preset=trail-soil`, `?preset=forest-soil` and `?preset=riverbank`. Give the torch a few seconds to reach full brightness in the forest.
 
-Edit `src/content/trail-wear.json` to change foot traffic at distances in metres from the road. Wear ranges from zero to one and interpolates between entries. Run `npm run gen:trail` after changing the route, wear, terrain or tree placement to rebuild the ground maps. The World layout bake sets each kerb’s position from the same wear profile.
+The base foot-traffic profile in `src/content/trail-wear.json` interpolates between distances along the route. Local brush strokes blend over that profile. The build and dev server bake both terrain resolutions, the trail texture, plant placements and kerbs from the same authored World. Run `npm run gen:trail` when regenerating the route itself.
+
 
 ```sh
 npm run build

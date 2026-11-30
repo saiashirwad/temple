@@ -50,6 +50,14 @@ export async function preloadVegetation(pack: SpecimenPack, planted: Planting, x
   return pack;
 }
 
+function separatePlants(planted: Planting) {
+  const understory = planted.plants.filter(t => !t.specimen.id.startsWith('tree/'));
+  const smallTrees = planted.plants.filter(t => t.specimen.id.startsWith('tree/'));
+  const forest = [...planted.far, ...[...planted.trees, ...smallTrees].map(t => ({ ...t, kind: 'broad' as const }))];
+
+  return { understory, forest };
+}
+
 /** Upload baked vertex pools as the player approaches their placement cells. */
 export async function createVegetation(
   root: TgpuRoot, tex: Tex, planted: Planting, pack: SpecimenPack, grassAt: ReturnType<typeof meadowPlaces>, view: Parameters<typeof cameras.eyeOf>[0],
@@ -57,9 +65,7 @@ export async function createVegetation(
   const meadowIds = [...pack.metrics.keys()].filter(id => id.startsWith('meadow/'));
   const meadowVariants = (height: string) => meadowIds.filter(id => id === 'meadow/' + height || id.startsWith('meadow/' + height + '/'));
   const grass = { short: meadowVariants('short'), mid: meadowVariants('mid'), tall: meadowVariants('tall') };
-  const understory = planted.plants.filter(t => !t.specimen.id.startsWith('tree/'));
-  const smallTrees = planted.plants.filter(t => t.specimen.id.startsWith('tree/'));
-  const forest = [...planted.far, ...[...planted.trees, ...smallTrees].map(t => ({ ...t, kind: 'broad' as const }))];
+  const { understory, forest } = separatePlants(planted);
   const sprays = images.array(root, pack.sprays);
   const stiffBySpecies = new Map<string, number>(speciesOrder.map(s => [s, treeForms[s].stiffness]));
 
@@ -90,8 +96,10 @@ export async function createVegetation(
     return { pool, kind, place, mesh };
   }
 
-  const canopy = poolFor(new Set(forest.map(t => farSpecimen(t).id)));
-  const ground = poolFor(new Set([...meadowIds, ...understory.map(t => t.specimen.id)]));
+  const reserve = import.meta.env.DEV && new URLSearchParams(location.search).get('scenario') === 'world.edit' ? 16384 : 0;
+  const catalog = reserve ? [...pack.metrics.keys()] : [];
+  const canopy = poolFor(new Set([...forest.map(t => farSpecimen(t).id), ...catalog.filter(id => id.startsWith('tree/'))]));
+  const ground = poolFor(new Set([...meadowIds, ...understory.map(t => t.specimen.id), ...catalog.filter(id => id.startsWith('plant/'))]));
   // The meadow: a sparse layer out to the fade, a dense fill near the eye
   const Grass = defineGrass(ground.pool);
 
@@ -101,9 +109,10 @@ export async function createVegetation(
     return variants[i % variants.length]!;
   };
 
-  const meadow = instances.create(root, ground.pool, { kind: Grass, capacity: grassAt.length + 1 });
-  const undergrowth = instances.create(root, ground.pool, { kind: ground.kind, capacity: understory.length + 1 });
-  const near = instances.create(root, canopy.pool, { kind: canopy.kind, capacity: forest.length + 1 });
+
+  const meadow = instances.create(root, ground.pool, { kind: Grass, capacity: grassAt.length + 1 + reserve });
+  const undergrowth = instances.create(root, ground.pool, { kind: ground.kind, capacity: understory.length + 1 + reserve });
+  const near = instances.create(root, canopy.pool, { kind: canopy.kind, capacity: forest.length + 1 + reserve });
 
   type Cell = { grass: number[]; plants: Planted[]; trees: FarTree[] };
 
@@ -121,15 +130,22 @@ export async function createVegetation(
     return cell;
   };
 
-  grassAt.forEach((g, i) => cellFor(g.at).grass.push(i));
+  function fillCells(grassRows: typeof grassAt, plantRows: Planted[], treeRows: FarTree[]) {
+    grassAt = grassRows;
+    grassRows.forEach((g, i) => cellFor(g.at).grass.push(i));
 
-  for (const p of understory) cellFor(p.at).plants.push(p);
+    for (const p of plantRows) cellFor(p.at).plants.push(p);
 
-  for (const t of forest) cellFor(t.at).trees.push(t);
+    for (const t of treeRows) cellFor(t.at).trees.push(t);
+  }
+
+  fillCells(grassAt, understory, forest);
+  let generation = 0;
   const inflight = new Map<Cell, Promise<void>>();
   let disposed = false;
 
   async function loadCell(cell: Cell) {
+    const current = generation;
     const ids = new Set<string>();
 
     for (const i of cell.grass) ids.add(grassModel(grassAt[i], i));
@@ -139,7 +155,7 @@ export async function createVegetation(
     for (const t of cell.trees) ids.add(farSpecimen(t).id);
     await Promise.all([...ids].map(id => pack.load(id)));
 
-    if (disposed) return;
+    if (disposed || current !== generation) return;
 
     for (const i of cell.grass) {
       const g = grassAt[i];
@@ -186,10 +202,25 @@ export async function createVegetation(
   const eye: [number, number, number] = [0, 0, 0];
   cameras.eyeOf(view, eye);
   const firstCells = populateAround(eye[0], eye[2]);
-  const distant = distantTrees(root, pack, forest);
+  const distant = distantTrees(root, pack, forest, reserve);
   await firstCells;
 
   return {
+    refill: import.meta.env.DEV ? async (rows: Planting, grassRows: typeof grassAt, x: number, z: number) => {
+      const { understory: plants, forest: trees } = separatePlants(rows);
+
+      if (trees.length > near.capacity || plants.length > undergrowth.capacity || grassRows.length > meadow.capacity)
+        throw new Error('Preview capacity reached. Save the current strokes and reload.');
+      generation++;
+      pending.clear();
+      near.clear();
+      undergrowth.clear();
+      meadow.clear();
+      distant.fill(trees);
+      fillCells(grassRows, plants, trees);
+      lastX = NaN;
+      await populateAround(x, z);
+    } : undefined,
     meshCount: () => canopy.pool.meshes.length + ground.pool.meshes.length, near, undergrowth, meadow, cardSets: [distant.set], populateAround,
     destroy() {
       disposed = true;

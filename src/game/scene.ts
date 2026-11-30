@@ -396,17 +396,24 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   tex.refine();
   stage('tex');
   const Built = defineBuilt(pool, tex);
-  const built = instances.create(root, pool, { kind: Built, capacity: buildings.meshes.length + kerbs.length / KERB_WORDS });
-  built.add(pool.add(buildings));
+  const built = instances.create(root, pool, { kind: Built, capacity: buildings.meshes.length + kerbs.length / KERB_WORDS + (import.meta.env.DEV && boot.get('scenario') === 'world.edit' ? 4096 : 0) });
+  const townMeshes = pool.add(buildings);
   const stoneMeshes = kerbModels.map(stone => pool.add(stone));
 
-  for (let i = 0; i < kerbs.length; i += KERB_WORDS) {
-    built.add(stoneMeshes[kerbs[i + 10]], {
-      position: [kerbs[i], kerbs[i + 1], kerbs[i + 2]],
-      rotation: [kerbs[i + 3], kerbs[i + 4], kerbs[i + 5], kerbs[i + 6]],
-      scale: [kerbs[i + 7], kerbs[i + 8], kerbs[i + 9]],
-    });
+  function placeKerbs(kerbs: Float32Array) {
+    built.clear();
+    built.add(townMeshes);
+
+    for (let i = 0; i < kerbs.length; i += KERB_WORDS) {
+      built.add(stoneMeshes[kerbs[i + 10]], {
+        position: [kerbs[i], kerbs[i + 1], kerbs[i + 2]],
+        rotation: [kerbs[i + 3], kerbs[i + 4], kerbs[i + 5], kerbs[i + 6]],
+        scale: [kerbs[i + 7], kerbs[i + 8], kerbs[i + 9]],
+      });
+    }
   }
+
+  placeKerbs(kerbs);
 
   // The scanned props have a pool of their own: the scene's meshes nearly fill one
   const budget = propBudget(placed);
@@ -1107,6 +1114,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   return {
     view, walker, model, test,
+    groundPreview: import.meta.env.DEV ? { samples: ground.buffer, vegetation: vegetation.refill!, placeKerbs, trailTex, trailPicture } : undefined,
     send(c: Command) { pending.push(c); },
     attachHud(consume: (f: Fact) => void) {
       present = consume;

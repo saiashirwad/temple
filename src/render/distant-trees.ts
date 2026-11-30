@@ -16,7 +16,7 @@ const card = {
   material: { color: [1,1,1,1], roughness: 0.86, metallic: 0, emission: [0,0,0], doubleSided: true, textures: {} },
 } satisfies meshPool.MeshData;
 
-export function distantTrees(root: TgpuRoot, pack: SpecimenPack, forest: FarTree[]) {
+export function distantTrees(root: TgpuRoot, pack: SpecimenPack, forest: FarTree[], reserve = 0) {
   const atlas = images.array(root, pack.portraits);
   const tiles = atlas.createView(d.texture2dArray(d.f32));
   const smooth = images.sampler(root, { wrap: 'clamp-to-edge' });
@@ -84,15 +84,21 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, forest: FarTree
     },
   });
 
-  const set = instances.create(root, pool, { kind: Cards, capacity: Math.max(1, forest.length) });
+  const set = instances.create(root, pool, { kind: Cards, capacity: Math.max(1, forest.length + reserve) });
 
-  for (const f of forest) {
-    if (Q.farCards < 1 && Math.hypot(f.at[0], f.at[2]) > 200 && (((Math.sin(f.at[0] * 12.9898 + f.at[2] * 78.233) * 43758.5453) % 1) + 1) % 1 >= Q.farCards) continue;
-    const specimen = f.specimen ?? farSpecimens[f.kind];
-    const info = pack.metrics.get(specimen.id)!;
-    set.add(mesh, { position: f.at, rotation: yawQ(f.yaw), scale: [info.width * f.scale, info.height * f.scale, info.width * f.scale],
-      color: f.tint ?? [1, 1, 1], layer: info.layer, crownHeight: info.crown[1] / info.height, heading: [Math.cos(f.yaw), -Math.sin(f.yaw)] });
+  function fill(rows: FarTree[]) {
+    set.clear();
+
+    for (const f of rows) {
+      if (Q.farCards < 1 && Math.hypot(f.at[0], f.at[2]) > 200 && (((Math.sin(f.at[0] * 12.9898 + f.at[2] * 78.233) * 43758.5453) % 1) + 1) % 1 >= Q.farCards) continue;
+      const specimen = f.specimen ?? farSpecimens[f.kind];
+      const info = pack.metrics.get(specimen.id)!;
+      set.add(mesh, { position: f.at, rotation: yawQ(f.yaw), scale: [info.width * f.scale, info.height * f.scale, info.width * f.scale],
+        color: f.tint ?? [1, 1, 1], layer: info.layer, crownHeight: info.crown[1] / info.height, heading: [Math.cos(f.yaw), -Math.sin(f.yaw)] });
+    }
   }
 
-  return { set, destroy() { set.destroy(); pool.destroy(); atlas.destroy(); } };
+  fill(forest);
+
+  return { set, fill, destroy() { set.destroy(); pool.destroy(); atlas.destroy(); } };
 }

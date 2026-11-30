@@ -1,0 +1,6 @@
+[
+  { "tool": "terrain", "mode": "raise", "centre": [21, -151], "radius": 5, "strength": 2.4 },
+  { "tool": "vegetation", "target": "all", "centre": [25, -158], "radius": 7, "strength": -1 },
+  { "tool": "vegetation", "target": "ferns", "centre": [26, -158], "radius": 4, "strength": 1 },
+  { "tool": "path", "centre": [30, -154], "radius": 8, "strength": 1 }
+]

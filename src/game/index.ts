@@ -280,7 +280,7 @@ if (!navigator.gpu) {
           readingNote: scene.model.reading?.id === 'bungalow.note' && document.querySelector('#caption')?.classList.contains('on'), ended: scene.model.ended, guardGone: scene.test.guardGone, sitting: sitting(scene.model.story) });
         performance.mark('game:first-frame');
 
-        dock?.open(scene.model);
+        dock?.open(scene);
         delete document.body.dataset.starting;
         note.remove();
       }

@@ -1,5 +1,7 @@
 import { mount } from 'svelte';
-import type { Model } from '../sim/model.ts';
+import type { createScene } from '../game/scene.ts';
+import { heightAt } from '../world/terrain.ts';
+import { groundPreview } from './ground-preview.ts';
 import type { WorldLayout } from '../world/layout.ts';
 import type { TownData } from '../world/town/load.ts';
 import { plantAll } from '../world/vegetation/planting.ts';
@@ -41,11 +43,18 @@ function wildlifeSession(params: URLSearchParams, id: string) {
 export type WildlifeSession = NonNullable<ReturnType<typeof wildlifeSession>>;
 
 let wildlife: WildlifeSession | undefined;
+let editing: { layout: WorldLayout; town: TownData } | undefined;
 let knobs: ForestKnobs | undefined;
 let session: ForestSession | undefined;
 
 export function configure(params: URLSearchParams) {
   const id = params.get('scenario') ?? 'forest.distribution';
+
+  if (id === 'world.edit') {
+    if (!params.has('at') && !params.has('preset')) params.set('preset', 'brook-crossing');
+
+    return;
+  }
 
   if (['story.bungalow-ending', 'story.village-departure', 'world.walk'].includes(id)) return;
 
@@ -65,6 +74,8 @@ export function configure(params: URLSearchParams) {
 }
 
 export function prepare(layout: WorldLayout, town: TownData) {
+  if (new URLSearchParams(location.search).get('scenario') === 'world.edit') editing = { layout, town };
+
   if (!knobs) return layout;
   const values = forest.resolve(knobs);
   const { homes, tulsi } = town.village;
@@ -76,11 +87,19 @@ export function prepare(layout: WorldLayout, town: TownData) {
   return world;
 }
 
-export function open(model: Model) {
+export function open(scene: Awaited<ReturnType<typeof createScene>>) {
   const target = document.createElement('div');
   target.id = 'workspace';
   document.body.append(target);
   // Form editing must not move the player or fire a torch Command.
   target.addEventListener('keydown', event => event.stopPropagation());
-  mount(Dock, { target, props: { model, session, wildlife, target } });
+  const editor = editing && groundPreview(scene, editing.layout, editing.town);
+
+  const viewpoint = () => {
+    const { target: [x, y, z], yaw, pitch } = scene.view.pose;
+
+    return [x, z, yaw, pitch, Math.max(0.5, y - heightAt(x, z))].join(',');
+  };
+
+  mount(Dock, { target, props: { model: scene.model, session, wildlife, editor, viewpoint, target } });
 }

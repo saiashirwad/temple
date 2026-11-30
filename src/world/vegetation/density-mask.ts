@@ -21,6 +21,8 @@ export const masks = authored.masks;
 
 export function keepPlacement(mask: Grid, at: readonly number[]) {
   const density = mask[Math.floor(at[0] / CELL) + ',' + Math.floor(at[2] / CELL)] ?? 0;
+
+  if (density >= 0) return true;
   const hash = Math.sin(at[0] * 12.9898 + at[2] * 78.233) * 43758.5453;
 
   return hash - Math.floor(hash) < 1 + density;
