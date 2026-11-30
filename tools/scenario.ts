@@ -59,7 +59,7 @@ if (values.sheet) {
 
 const surfaces = (await readdir('src/workbench/scenarios')).filter(f => f.endsWith('.ts')).map(f => f.slice(0, -3)).sort();
 
-const gameScenarios = ['story.bungalow-ending', 'world.walk'];
+const gameScenarios = ['story.bungalow-ending', 'story.village-departure', 'world.walk'];
 const ids = [...surfaces, ...gameScenarios, 'asset.inspect'].sort();
 
 if (values.list || !positionals.length) {
@@ -72,7 +72,7 @@ const [id] = positionals;
 if (!id || positionals.length !== 1 || !ids.includes(id)) throw new Error('Expected one scenario ID. Use --list.');
 
 if (values.game && !gameScenarios.includes(id))
-  throw new Error('Full-game scenarios are story.bungalow-ending and world.walk.');
+  throw new Error('Full-game scenarios: ' + gameScenarios.join(', '));
 
 const seconds = Number(values.clip ?? 0);
 

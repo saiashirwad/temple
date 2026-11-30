@@ -6,6 +6,7 @@ import { draw, type RandomState } from '../math/random.ts';
 import type { Interest } from '../world/trail/jungle.ts';
 import { damage, initialDanger, type Danger, type EncounterObservation } from './danger.ts';
 import { chairReady, initialStory, markStory, program, seatedAt, storyInputs } from './story.ts';
+import { requestDeparture, type Command as DepartureCommand } from './departure.ts';
 import { initialUnease } from './unease.ts';
 
 export const TICK_SECONDS = 1 / 30;
@@ -30,6 +31,7 @@ export type Observation = Omit<EncounterObservation, 'torch' | 'wild' | 'safe'> 
 
 export type Command =
   | { kind: 'observe'; world: Observation }
+  | { kind: 'departure'; command: DepartureCommand }
   | { kind: 'examine' | 'close' | 'summon' | 'touch' | 'jump' | 'crouch' | 'above' | 'releaseKeys' }
   | { kind: 'lostEyes'; from: V3; to: V3 }
   | { kind: 'torch'; on?: boolean }
@@ -145,6 +147,7 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
       break;
     }
 
+    case 'departure': requestDeparture(m.story, c.command, facts); break;
     case 'torch': m.torchOff = c.on === undefined ? !m.torchOff : !c.on; break;
     case 'key': {
       const i = p.keys.indexOf(c.key);

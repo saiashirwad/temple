@@ -7,7 +7,7 @@ npm run dev
 
 ## Workbench
 
-Open [the workbench](http://localhost:5173/?workbench=1) on the Vite development server. The dock shares the game canvas. Choose a Control surface, viewpoint, encounter or the bungalow replay. Collapse the dock to play, or open **Model** to inspect the latest Tick. **Capture** downloads a JSON checkpoint in the browser and calls the same capture observer used by headless scenarios.
+Open [the workbench](http://localhost:5173/?workbench=1) on the Vite development server. The dock shares the game canvas. Choose a Control surface, viewpoint, encounter or a Storyline replay. Collapse the dock to play, or open **Model** to inspect the latest Tick. **Capture** downloads a JSON checkpoint in the browser and calls the same capture observer used by headless scenarios.
 
 For **Forest distribution**, layout seed and placement density rebuild the World when you apply changes. Map extent, placement group and meadow grass filter the survey of the installed placements. The map runs north-up. Expand **Placement breakdown** for counts by species and placement group within the displayed extent. The verdict checks the density mask across the whole World.
 
@@ -19,7 +19,7 @@ npm run scenario -- world.walk --game --built --shot bridge --out /tmp/temple-br
 
 Pass a complete JSON object with `--param 'knobs={"seed":42,"density":65,"region":"bridge","group":"all","grass":true}'`, or use individual URL parameters to override its fields. Forest planting defaults live in `src/content/vegetation.json` (density 0–1). Map defaults live in `src/content/forest-inspection.json`. The Control surface accepts density as a percentage. Each headless capture saves the frame, applied knobs, planting JSON, placement counts, Model and verdict in the output directory.
 
-The old workbench's iframe tour and bungalow rehearsal UI now use the game viewpoints and replay. The asset inspector and turntable studio moved to the asset library. We retired the standalone bungalow placement, soil and NPC route diagrams and the village departure rehearsal UI. The authored data and simulation tests remain available.
+The old workbench's iframe tour and bungalow rehearsal UI now use the game viewpoints and replay. The asset inspector and turntable studio moved to the asset library. We retired the standalone bungalow placement, soil and NPC route diagrams. The authored data and simulation tests remain available.
 
 ## Storylines
 
