@@ -1,8 +1,17 @@
+import type { V3 } from './geo.ts';
 import type { Specimen } from '../world/vegetation/specimens.ts';
 
 type Geometry = ReturnType<Specimen['build']>;
 
-export interface SpecimenMeshes {
+interface SpecimenBounds {
+  crown: V3;
+  reach: number;
+  trunk: number;
+}
+
+export type BakedSpecimen = Geometry & SpecimenBounds;
+
+export interface SpecimenMeshes extends SpecimenBounds {
   id: string;
   meshes: { vertices: number; indices: number; material: Geometry['meshes'][number]['material'] }[];
 }
@@ -26,10 +35,10 @@ export async function loadSpecimenGeometry() {
     return values;
   };
 
-  const models = new Map<string, Geometry>();
+  const models = new Map<string, BakedSpecimen>();
 
-  for (const { id, meshes } of index) {
-    models.set(id, { images: [], meshes: meshes.map(({ vertices, indices, material }) => {
+  for (const { id, meshes, crown, reach, trunk } of index) {
+    models.set(id, { images: [], crown, reach, trunk, meshes: meshes.map(({ vertices, indices, material }) => {
       const positions = floats(vertices * 3), normals = floats(vertices * 3), uvs = floats(vertices * 2);
       const extra = { pat: floats(vertices), col: floats(vertices * 4) };
       const faces = new Uint32Array(buffer, offset, indices);

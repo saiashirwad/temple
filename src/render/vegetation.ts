@@ -3,9 +3,10 @@ import { d, type TgpuRoot } from 'typegpu';
 import { yawQ } from '../math/quat.ts';
 import { FAR_KINDS, type FarKind, type FarTree, type Planted, type plantAll } from '../world/vegetation/planting.ts';
 import { farSpecimens, specimens, type Specimen } from '../world/vegetation/specimens.ts';
-import { crownOf, defineTree } from '../world/vegetation/trees.ts';
+import { defineTree } from '../world/vegetation/trees.ts';
 import { defineGrass, type meadowPlaces } from '../world/vegetation/meadow.ts';
 import { Q } from './quality.ts';
+import type { BakedSpecimen } from './specimen-pack.ts';
 import type { Tex } from './tex.ts';
 
 type Model = ReturnType<Specimen['build']>;
@@ -17,42 +18,19 @@ const farSpecimen = (tree: FarTree) => tree.specimen ?? farSpecimens[tree.kind];
 export { loadSpecimenGeometry } from './specimen-pack.ts';
 
 /** Use the same meshes for trunk colliders, visible leaves and shadows. */
-export function prepareVegetation(planted: Planting, models: Map<string, Model>) {
+export function prepareVegetation(planted: Planting, models: Map<string, BakedSpecimen>) {
   const used = new Set([...planted.trees.map(t => t.specimen), ...planted.plants.map(t => t.specimen),
     ...planted.far.map(farSpecimen), ...Object.values(farSpecimens), ...specimens.shortMeadow, ...specimens.midMeadow, ...specimens.tallMeadow]);
 
   const geometry = new Map([...used].map(specimen => [specimen, models.get(specimen.id)!]));
-  const trunks = new Map<Model, number>();
-
-  const trunkOf = (m: Model) => {
-    let r = trunks.get(m);
-
-    if (r !== undefined) return r;
-    // The trunk's radius from the model itself: how far out its points reach near the base
-    const d: number[] = [];
-
-    for (const mesh of m.meshes) {
-      const p = mesh.positions;
-
-      for (let i = 0; i < p.length; i += 3) if (p[i + 1]! > 0.4 && p[i + 1]! < 1.3) d.push(Math.hypot(p[i]!, p[i + 2]!));
-    }
-
-    d.sort((a, b) => a - b);
-    const near = d.filter((v) => v < 0.9);
-    r = near.length > 8 ? near[Math.floor(near.length * 0.9)]! : 0;
-    trunks.set(m, r);
-
-    return r;
-  };
-
-  const trees = [...planted.trees.map((t) => ({ at: t.at, scale: t.scale, trunk: trunkOf(geometry.get(t.specimen)!) })), ...planted.far.map((f) => ({ at: f.at, scale: f.scale, trunk: f.specimen ? trunkOf(geometry.get(f.specimen)!) : 0.2 }))].filter((t) => t.trunk > 0.08);
+  const trees = [...planted.trees.map((t) => ({ at: t.at, scale: t.scale, trunk: geometry.get(t.specimen)!.trunk })), ...planted.far.map((f) => ({ at: f.at, scale: f.scale, trunk: f.specimen ? geometry.get(f.specimen)!.trunk : 0.2 }))].filter((t) => t.trunk > 0.08);
 
   return { geometry, trees };
 }
 
 /** Upload the visible instances and photograph the four distant canopy models. */
 export function createVegetation(
-  root: TgpuRoot, tex: Tex, planted: Planting, geometry: Map<Specimen, Model>, grassAt: ReturnType<typeof meadowPlaces>, view: Parameters<typeof cameras.eyeOf>[0],
+  root: TgpuRoot, tex: Tex, planted: Planting, geometry: Map<Specimen, BakedSpecimen>, grassAt: ReturnType<typeof meadowPlaces>, view: Parameters<typeof cameras.eyeOf>[0],
 ) {
   const grassModels = {
     short: specimens.shortMeadow.map(s => geometry.get(s)!),
@@ -80,19 +58,10 @@ export function createVegetation(
 
   const Tree = defineTree(treePool, tex);
   const rowsOf = (list: Planted[]) => list.reduce((n, t) => n + geometry.get(t.specimen)!.meshes.length, 0) + 8;
-  const crowns = new Map<Model, ReturnType<typeof crownOf>>();
-
-  const crownFor = (m: Model) => {
-    let c = crowns.get(m);
-
-    if (!c) crowns.set(m, (c = crownOf(m)));
-
-    return c;
-  };
 
   const placePlant = (set: ReturnType<typeof instances.create<typeof Tree>>, t: Planted) => {
     const model = geometry.get(t.specimen)!;
-    const place = { position: t.at, rotation: yawQ(t.yaw), scale: t.scale, stiff: t.stiff, ...crownFor(model) };
+    const place = { position: t.at, rotation: yawQ(t.yaw), scale: t.scale, stiff: t.stiff, crown: model.crown, reach: model.reach };
     const k = t.tint;
 
     if (k) set.add(modelOf(model), mesh => ({ ...place, color: [mesh.material.color[0]! * k[0], mesh.material.color[1]! * k[1], mesh.material.color[2]! * k[2]] }));
