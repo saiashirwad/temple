@@ -1,0 +1,17 @@
+{
+  "path": "/?seed=42",
+  "frame": {
+    "at": [
+      -12,
+      27.6
+    ],
+    "yaw": -2.2,
+    "pitch": -0.05,
+    "mode": "tour",
+    "readingNote": false,
+    "ended": false,
+    "guardGone": false,
+    "sitting": -1
+  },
+  "trace": []
+}
