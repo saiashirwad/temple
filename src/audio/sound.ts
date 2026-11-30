@@ -13,7 +13,10 @@ import { heightAt } from '../world/terrain.ts';
 import { createAmbience } from './ambience.ts';
 import { footfalls } from '../content/soundscape.ts';
 
-type V3 = [number, number, number];
+import type { V3 } from '../render/geo.ts';
+import { trafficVoices, type Rider } from './traffic.ts';
+
+export type { Rider } from './traffic.ts';
 
 import { SOUND_FILES as FILES } from '../content/assets.ts';
 
@@ -28,22 +31,6 @@ const LEVEL = 0.45;
 const TICK = 0.05;
 
 type Name = (typeof FILES)[number];
-
-/** Each engine's voice: its tone, a second tone above or below, how it pulses with its firing. */
-const ENGINE = {
-  scooter: { base: 62, second: 2.01, cutoff: 900, mix: 0.25, pulse: 0.15, firing: 31, level: 0.16 },
-  auto: { base: 27, second: 0.5, cutoff: 520, mix: 0.7, pulse: 0.5, firing: 13.5, level: 0.22 },
-  // The bus's diesel: a low knock and a deep growl, heard from further off
-  bus: { base: 19, second: 1.5, cutoff: 330, mix: 0.6, pulse: 0.35, firing: 8.5, level: 0.3 },
-} as const;
-
-export interface Rider {
-  position: V3;
-  /** Velocity in metres a second, for the Doppler shift. */
-  velocity: V3;
-  kind: 'scooter' | 'auto' | 'bus';
-  on: boolean;
-}
 
 export interface SoundWorld {
   homes: V3[];
@@ -153,6 +140,7 @@ export function createSound(world: SoundWorld, random: () => number) {
         }
       }),
     );
+    traffic = trafficVoices(c, master!, panner, put);
     mix = createAmbience(c, master!, noise!, loop, panner, world.homes);
     built();
   }
@@ -395,9 +383,9 @@ export function createSound(world: SoundWorld, random: () => number) {
     return { src, g };
   };
 
+  let traffic: ReturnType<typeof trafficVoices> | undefined;
   let mix: ReturnType<typeof createAmbience> | undefined;
   let packQuiet = 0;
-  let bambooIn = 5;
   let fireLoop: ReturnType<typeof loop> = null;
   let hushUntil = 0;
   let breathIn = 0;
@@ -453,58 +441,6 @@ export function createSound(world: SoundWorld, random: () => number) {
     v.out.gain.exponentialRampToValueAtTime(0.0001, t + rand(0.006, 0.03));
     src.connect(f).connect(v.out);
     v.play(src, t, t + 0.05);
-  };
-
-  // ---- engines on the road: built when a rider is on, torn down once it has been quiet a while
-  type Engine = { osc: OscillatorNode; osc2: OscillatorNode; g: GainNode; p: PannerNode; base: number; quiet: number; parts: AudioNode[] };
-
-  const engines: (Engine | null)[] = [];
-
-  const engine = (kind: Rider['kind'], at: V3): Engine => {
-    const c = ctx!;
-    const osc = c.createOscillator();
-    const osc2 = c.createOscillator();
-    osc.type = 'sawtooth';
-    osc2.type = 'square';
-    const E = ENGINE[kind];
-    const base = E.base;
-    osc.frequency.value = base;
-    osc2.frequency.value = base * E.second;
-    const f = c.createBiquadFilter();
-    f.type = 'lowpass';
-    f.frequency.value = E.cutoff;
-    f.Q.value = 2;
-    const g = c.createGain();
-    g.gain.value = 0;
-    const g2 = c.createGain();
-    g2.gain.value = E.mix;
-    // The autorickshaw's two-stroke putter: its tone pulses at the firing rate
-    const am = c.createGain();
-    am.gain.value = 1 - E.pulse;
-    const lfo = c.createOscillator();
-    lfo.frequency.value = E.firing;
-    const depth = c.createGain();
-    depth.gain.value = E.pulse;
-    lfo.connect(depth).connect(am.gain);
-    osc.connect(am);
-    osc2.connect(g2).connect(am);
-    const p = panner(kind === 'bus' ? 6 : 3, 1.2, 300);
-    p.positionX.value = at[0];
-    p.positionY.value = at[1];
-    p.positionZ.value = at[2];
-    am.connect(f).connect(g).connect(p).connect(master!);
-    osc.start();
-    osc2.start();
-    lfo.start();
-
-    return { osc, osc2, g, p, base, quiet: 0, parts: [osc, osc2, lfo, depth, g2, am, f, g, p] };
-  };
-
-  const drop = (e: Engine) => {
-    for (const n of e.parts) {
-      if (n instanceof OscillatorNode) n.stop();
-      n.disconnect();
-    }
   };
 
   const ear: V3 = [0, 0, 0];
@@ -568,7 +504,7 @@ export function createSound(world: SoundWorld, random: () => number) {
   }
 
   /** What the last footstep fell on, for the test readout. */
-  let lastStep = '';
+  let lastStep = '', lastGait = '';
   let crackleIn = 0;
   /** Time since the last steering tick; starts full so the first frame steers. */
   let since = TICK;
@@ -576,7 +512,7 @@ export function createSound(world: SoundWorld, random: () => number) {
   return {
     /** For the profile overlay: the context's state, one-shot voices alive, engines built. */
     get stats() {
-      return { state: ctx?.state ?? 'off', live, engines: engines.filter(Boolean).length, loaded: buffers.size, under: lastStep };
+      return { state: ctx?.state ?? 'off', live, engines: traffic?.count ?? 0, loaded: buffers.size, under: lastStep, gait: lastGait, quiet: +packQuiet.toFixed(2), beds: mix?.levels() };
     },
     /** How deep in the forest the listener is, 0 to 1. */
     set forest(v: number) {
@@ -592,7 +528,9 @@ export function createSound(world: SoundWorld, random: () => number) {
     step(x: number, z: number, pace: number, y?: number, creeping = false) {
       const s = surfaceAt(x, z, y);
       lastStep = s;
-      const gait = creeping ? footfalls.sneak : pace > 2.6 ? footfalls.run : footfalls.walk;
+      const movement = creeping ? 'sneak' : pace > 2.6 ? 'run' : 'walk';
+      lastGait = movement;
+      const gait = footfalls[movement];
       sprite('steps', s === 'wetStone' ? 'stone' : s, null, gait);
 
       if (s === 'wetStone') sprite('steps', 'wet', null, { gain: gait.gain * 0.55, rate: gait.rate, low: gait.low });
@@ -837,7 +775,7 @@ export function createSound(world: SoundWorld, random: () => number) {
     },
     /** The insects all stop at once, for `seconds`, as they do when something moves near. */
     hush(seconds: number) {
-      if (ctx) hushUntil = ctx.currentTime + seconds;
+      if (ctx) hushUntil = Math.max(hushUntil, ctx.currentTime + seconds);
     },
     get hushed() {
       return !!ctx && ctx.currentTime < hushUntil;
@@ -986,13 +924,8 @@ export function createSound(world: SoundWorld, random: () => number) {
         L.setOrientation(-Math.sin(yaw), 0, -Math.cos(yaw), 0, 1, 0);
       }
 
-      mix?.(eye, deep, t < hushUntil ? 1 : packQuiet, t);
+      mix?.update(eye, deep, t < hushUntil ? 1 : packQuiet, t);
       birds(step, t);
-
-      if (deep > 0.5 && (bambooIn -= step) <= 0) {
-        bambooIn = rand(12, 34);
-        sprite('calls', 'creak', around(5, 16, 3), { gain: 0.26, ref: 5, rate: 0.77, low: 2600 });
-      }
 
       // Fire near enough to hear
       if (fire) {
@@ -1011,37 +944,7 @@ export function createSound(world: SoundWorld, random: () => number) {
         }
       }
 
-      // Engines: pitch rises coming and falls going, as they pass
-      for (let i = 0; i < riders.length; i++) {
-        const r = riders[i]!;
-        let e = engines[i] ?? null;
-
-        if (!r.on) {
-          if (!e) continue;
-          e.quiet += step;
-
-          // Faded to nothing (time constant 0.2 s): free its oscillators and panner
-          if (e.quiet > 1.5) {
-            drop(e);
-            engines[i] = null;
-          } else e.g.gain.setTargetAtTime(0, t, 0.2);
-          continue;
-        }
-
-        if (!e) e = engines[i] = engine(r.kind, r.position);
-        e.quiet = 0;
-        put(e.p, r.position, 0.05);
-        const dx = r.position[0] - eye[0];
-        const dy = r.position[1] - eye[1];
-        const dz = r.position[2] - eye[2];
-        const d = Math.max(Math.hypot(dx, dy, dz), 0.1);
-        const closing = -(r.velocity[0] * dx + r.velocity[1] * dy + r.velocity[2] * dz) / d;
-        const shift = 343 / (343 - closing);
-        const wobble = 1 + Math.sin(t * 1.3 + i) * 0.03;
-        e.osc.frequency.setTargetAtTime(e.base * shift * wobble, t, 0.05);
-        e.osc2.frequency.setTargetAtTime(e.base * shift * wobble * ENGINE[r.kind].second, t, 0.05);
-        e.g.gain.setTargetAtTime(ENGINE[r.kind].level, t, 0.4);
-      }
+      traffic?.update(riders, eye, t, step);
     },
   };
 }
