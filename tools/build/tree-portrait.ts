@@ -27,6 +27,8 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRA
 
     for (let view = 0; view < PORTRAIT_VIEWS; view++) {
       const reverse = view >= 3, plane = reverse ? view - 3 : view;
+      const horizontal = plane === 1 ? 2 : 0, vertical = plane === 2 ? 2 : 1;
+      const right = plane === 1 ? -1 : 1;
       const x = new Float32Array(p.length / 3), y = new Float32Array(x.length), z = new Float32Array(x.length);
 
       for (let i = 0; i < x.length; i++) {
@@ -75,15 +77,12 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRA
             const tile = tex ? linear[tex.pixels[t+k]!]! : 1;
             const paint = tex ? (leaf ? 0.37 + 1.04 * tile : tile * 1.68) : 1;
             pixels[4*i+k] = gamma[Math.min(2047, Math.round(2047 * paint * mat.color[k]! * tint))]!;
-            const horizontal = plane === 1 ? 2 : 0;
-            const vertical = plane === 2 ? 2 : 1;
-            const sign = plane === 1 ? -1 : 1;
-            const component = w * m.normals[3*a+k]! + u * m.normals[3*b+k]! + v * m.normals[3*c+k]!;
-
-            if (k === horizontal) relief[4*i] = Math.round(127.5 * (1 + sign * component));
-
-            if (k === vertical) relief[4*i+1] = Math.round(127.5 * (1 + component));
           }
+
+          const nx = w * m.normals[3*a+horizontal]! + u * m.normals[3*b+horizontal]! + v * m.normals[3*c+horizontal]!;
+          const ny = w * m.normals[3*a+vertical]! + u * m.normals[3*b+vertical]! + v * m.normals[3*c+vertical]!;
+          relief[4*i] = Math.round(127.5 * (1 + right * nx));
+          relief[4*i+1] = Math.round(127.5 * (1 + ny));
           pixels[4*i+3] = 255;
         }
       }
