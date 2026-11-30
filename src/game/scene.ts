@@ -1346,7 +1346,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       lamps.fields.intensity.set(torchLamp, tp.on ? 16 : 0);
       mark('people');
       // Every write above lands now: lamps, the guard's lantern and the torches this frame, not the next
-      vegetation.populateAround(eyeAt[0], eyeAt[2]);
+      vegetation.populateAround(eyeAt[0], eyeAt[2], view.pose.yaw, frame.dt);
       lamps.flush();
 
       for (const set of staticSets) set.flush();

@@ -6,6 +6,7 @@ import { scanFile, surfaceScans } from '../content/surface-scans.ts';
 export async function loadScanArrays(root: TgpuRoot, high: boolean) {
   async function array(data: boolean) {
     const side = high ? (data ? 1024 : 2048) : 512;
+
     const pictures = await Promise.all(surfaceScans.map(async ({ id }) => {
       const file = scanFile(id, side, data);
       const response = await fetch(import.meta.env.BASE_URL + file);
