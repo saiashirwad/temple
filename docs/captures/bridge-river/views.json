@@ -1,0 +1,169 @@
+{
+  "seed": 42,
+  "before": "d0a67b26b337b959980885b72f70837a70bd008d",
+  "views": [
+    {
+      "view": "pack",
+      "label": "Pack temperament at the bridge",
+      "entry": "/?scenario=pack.temperament&run=1&seed=42&workbench=1",
+      "status": "pass",
+      "at": [
+        -160.5,
+        -113.5
+      ],
+      "yaw": 1.55,
+      "torch": 0.9784481390182053,
+      "knobs": {
+        "aggression": 50,
+        "persistence": 50,
+        "torchAversion": 50
+      }
+    },
+    {
+      "view": "bridge",
+      "label": "Bridge approach",
+      "entry": "/?scenario=world.walk&run=1&shot=bridge&shot=bridge-deck&shot=river-strand&shot=meadow-edge&shot=forest-soil&seed=42",
+      "status": "pass",
+      "at": [
+        -169.7,
+        -108.9
+      ],
+      "yaw": 0.98,
+      "torch": true,
+      "grass": {
+        "near": 217,
+        "outer": 980,
+        "blades": 7070
+      },
+      "meshes": {
+        "built": 95,
+        "vegetation": 152,
+        "props": 6
+      }
+    },
+    {
+      "view": "bridge-deck",
+      "label": "Looking down from the deck",
+      "entry": "/?scenario=world.walk&run=1&shot=bridge&shot=bridge-deck&shot=river-strand&shot=meadow-edge&shot=forest-soil&seed=42",
+      "status": "pass",
+      "at": [
+        -180.1,
+        -115.8
+      ],
+      "yaw": 2.12,
+      "torch": true,
+      "grass": {
+        "near": 394,
+        "outer": 134,
+        "blades": 4610
+      },
+      "meshes": {
+        "built": 95,
+        "vegetation": 152,
+        "props": 6
+      }
+    },
+    {
+      "view": "river-strand",
+      "label": "Torchlit riverbank",
+      "entry": "/?scenario=world.walk&run=1&shot=bridge&shot=bridge-deck&shot=river-strand&shot=meadow-edge&shot=forest-soil&seed=42",
+      "status": "pass",
+      "at": [
+        -195.5,
+        -112.3
+      ],
+      "yaw": -1.47,
+      "torch": true,
+      "grass": {
+        "near": 479,
+        "outer": 532,
+        "blades": 7450
+      },
+      "meshes": {
+        "built": 95,
+        "vegetation": 155,
+        "props": 6
+      }
+    },
+    {
+      "view": "meadow-edge",
+      "label": "Meadow at the forest road",
+      "entry": "/?scenario=world.walk&run=1&shot=bridge&shot=bridge-deck&shot=river-strand&shot=meadow-edge&shot=forest-soil&seed=42",
+      "status": "pass",
+      "at": [
+        -49,
+        -54
+      ],
+      "yaw": 1.25,
+      "torch": true,
+      "grass": {
+        "near": 826,
+        "outer": 397,
+        "blades": 10245
+      },
+      "meshes": {
+        "built": 95,
+        "vegetation": 199,
+        "props": 85
+      }
+    },
+    {
+      "view": "trail-wildlife",
+      "label": "Forest verge",
+      "entry": "/?view=trail-wildlife&scenario=world.walk&run=1&shot=trail-wildlife&seed=42&preset=trail-wildlife",
+      "status": "pass",
+      "at": [
+        -162.6,
+        -110.8
+      ],
+      "yaw": 0.72,
+      "torch": true,
+      "grass": {
+        "near": 594,
+        "outer": 806,
+        "blades": 9970
+      },
+      "meshes": {
+        "built": 95,
+        "vegetation": 155,
+        "props": 6
+      }
+    },
+    {
+      "view": "forest-soil",
+      "label": "Under closed canopy",
+      "entry": "/?scenario=world.walk&run=1&shot=bridge&shot=bridge-deck&shot=river-strand&shot=meadow-edge&shot=forest-soil&seed=42",
+      "status": "pass",
+      "at": [
+        -140.4,
+        -115.2
+      ],
+      "yaw": 2.55,
+      "torch": true,
+      "grass": {
+        "near": 259,
+        "outer": 0,
+        "blades": 2590
+      },
+      "meshes": {
+        "built": 95,
+        "vegetation": 199,
+        "props": 85
+      }
+    }
+  ],
+  "phone": {
+    "view": "bridge-deck",
+    "entry": "/?phone=1&view=bridge-deck&scenario=world.walk&run=1&shot=bridge-deck&seed=42&preset=bridge-deck",
+    "grass": {
+      "near": 106,
+      "outer": 131
+    },
+    "carpet": {
+      "draws": 2,
+      "candidatesPerDraw": 5184,
+      "nearBlades": 7,
+      "outerBlades": 4
+    }
+  }
+}

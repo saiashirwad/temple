@@ -738,12 +738,13 @@ export class Builder {
   }
 
   /** A small low-poly blob (octahedron-ish sphere) for flames, fruit and finials. */
-  blob(mat: Mat, c: V3, r: [number, number, number], seg = 6, rings = 4, bump = 0) {
+  blob(mat: Mat, c: V3, r: [number, number, number], seg = 6, rings = 4, bump = 0, exposedCap = false) {
     const p = this.part(mat);
     const base = p.positions.length / 3;
 
     for (let j = 0; j <= rings; j++) {
-      const th = (j / rings) * Math.PI;
+      // A bedded pebble only exposes the upper part, down to a lip that meets the soil.
+      const th = (exposedCap ? 0.37 + 0.63 * j / rings : j / rings) * Math.PI;
 
       for (let i = 0; i <= seg; i++) {
         const ph = (i / seg) * Math.PI * 2;
@@ -763,7 +764,9 @@ export class Builder {
       for (let i = 0; i < seg; i++) {
         const a = base + j * (seg + 1) + i;
         const b2 = a + seg + 1;
-        p.indices.push(a, a + 1, b2 + 1, a, b2 + 1, b2);
+        p.indices.push(a, a + 1, b2 + 1);
+
+        if (!exposedCap || j < rings - 1) p.indices.push(a, b2 + 1, b2);
       }
     }
   }

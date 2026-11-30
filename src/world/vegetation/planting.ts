@@ -709,10 +709,14 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
         for (let k = 0; k < 7; k++) {
           const [x, z] = riverPoint(s + (bank() - 0.5) * 4.5, side * (lip + (bank() - 0.5) * 2.1));
 
-          if (onBridge(x, z, 1.2) || trailNear(x, z, 4).distance < 1.9 || !understory.ok(x, z, 0.46)) continue;
-          understory.put(x, z, 0.46);
-          plants.push({ specimen: colony[Math.floor(bank() * colony.length)]!, at: [x, heightAt(x, z) - 0.12, z],
-            yaw: bank() * Math.PI * 2, scale: (colony === ferns ? 1.4 : 0.96) + bank() * 0.64, stiff: 0.5 });
+          const path = trailNear(x, z, 10).distance;
+          const patch = colony === screwpines && path < 8 ? ferns : colony;
+          const radius = patch === screwpines ? 2.1 : 0.6;
+
+          if (onBridge(x, z, 1.3) || path < 1.95 || !understory.ok(x, z, radius)) continue;
+          understory.put(x, z, radius);
+          plants.push({ specimen: patch[Math.floor(bank() * patch.length)]!, at: [x, heightAt(x, z) - 0.12, z],
+            yaw: bank() * Math.PI * 2, scale: (patch === ferns ? 1.24 : 0.89) + bank() * 0.57, stiff: 0.5 });
         }
       }
     }
