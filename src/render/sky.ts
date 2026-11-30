@@ -1,6 +1,6 @@
 import { environment } from '@typegpu/kit';
 import { perlin2d } from '@typegpu/noise';
-import { d, std } from 'typegpu';
+import { d, std, tgpu } from 'typegpu';
 import { now } from './surfaces.ts';
 import { moon, nightSky } from '../content/night.ts';
 
@@ -20,6 +20,8 @@ const galacticLight = d.vec3f(...nightSky.galacticLight);
 const cloudDrift = d.vec2f(nightSky.cloudDrift[0], nightSky.cloudDrift[1]);
 const starAt = environment.stars({ cells: 100, chance: 0.19, size: 0.57 });
 
+export const moonRadius = tgpu.accessor(d.f32);
+
 export const sky = environment.background((look: d.v3f) => {
   'use gpu';
   const up = std.saturate(look.y);
@@ -30,13 +32,13 @@ export const sky = environment.background((look: d.v3f) => {
   const filaments = perlin2d.sample(plane * d.vec2f(1.7, 6) + vapor);
   const cover = std.smoothstep(-0.11, 0.46, vapor + filaments * 0.15) * clear;
   let c = std.mix(horizon, zenith, std.sqrt(up));
-  c += glow * std.exp(-up * 15) * std.saturate(0.5 + look.z * 0.5);
+  c += glow * std.exp(-up * 15) * std.saturate(0.77 + look.z * 0.23);
   c += cloud * cover * (0.55 + 2.2 * std.pow(facing, 8));
   const transmission = 1 - cover * 0.87;
   const star = starAt(look);
   // Sample a magnitude distribution with rising counts per magnitude bin. The
   // brightest few points carry most of the flux, even before extinction.
-  const flux = nightSky.starPeak * std.pow(std.mix(1, 680, star.seed.x), -0.86);
+  const flux = nightSky.starPeak * std.pow(std.mix(1, nightSky.starContrast, star.seed.x), -0.86);
   const tint = std.mix(d.vec3f(1, 0.83, 0.68), d.vec3f(0.84, 0.92, 1), star.seed.y);
   const airMass = 1 / std.sqrt(up * up + 0.0025);
   const stellarAir = std.exp(-dust * airMass) * transmission * clear;
@@ -55,8 +57,11 @@ export const sky = environment.background((look: d.v3f) => {
   c += galacticLight * stellarAir * (band * (0.8 + 0.5 * cloudsOfStars) * (1 - dustLane * 0.54) * (1 - facing * facing));
 
   // Project the visible lunar hemisphere onto the sky and light it from one side.
-  if (facing > 0.9998) {
-    const p = d.vec2f(std.dot(look, east), std.dot(look, north)) / nightSky.moonRadius;
+  const radius = moonRadius.$;
+  const angle2 = 2 * (1 - facing);
+
+  if (angle2 < radius * radius * 1.2) {
+    const p = d.vec2f(std.dot(look, east), std.dot(look, north)) / radius;
     const r2 = std.dot(p, p);
     const normal = d.vec3f(p, std.sqrt(std.saturate(1 - r2)));
     const phase = std.saturate(std.dot(normal, phaseLight));
@@ -66,8 +71,8 @@ export const sky = environment.background((look: d.v3f) => {
   }
 
   // Forward scatter in the first few degrees around the lunar limb.
-  const angle2 = 2 * (1 - facing);
-  c += aureole * (0.8 * std.exp(-angle2 * 2500) + 0.2 * std.exp(-angle2 * 140)) * (0.6 + cover * 0.4);
+  const r2 = angle2 / (radius * radius);
+  c += aureole * (std.exp(-r2 / (nightSky.haloCore * nightSky.haloCore)) + 0.28 * std.exp(-r2 / (nightSky.haloOuter * nightSky.haloOuter))) * (0.6 + cover * 0.4);
 
   return c;
 });

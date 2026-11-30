@@ -7,6 +7,7 @@
   import type { Model } from '../sim/model.ts';
   import type { ForestSession, WildlifeSession } from './index.ts';
   import { wildlifeSurfaces, type Judgement } from './wildlife.ts';
+  import { nightLook } from './scenarios/night.look.ts';
   import { forest } from './scenarios/forest.distribution.ts';
   import { drawPlot, survey } from './plot.ts';
   import { readKnobs, type KnobValues } from './surface.ts';
@@ -24,13 +25,26 @@
   import './ui/tokens.css';
   import './dock.css';
 
-  let { model, session, wildlife, editor, viewpoint, target }: { model: Model; session?: ForestSession; wildlife?: WildlifeSession; editor?: GroundPreview; viewpoint: () => string; target: HTMLElement } = $props();
+  let { model, session, wildlife, editor, night, applyNight, readNight, viewpoint, target }: {
+    model: Model;
+    session?: ForestSession;
+    wildlife?: WildlifeSession;
+    editor?: GroundPreview;
+    night?: typeof nightLook.defaults;
+    applyNight: (values: ReturnType<typeof nightLook.resolve>) => void;
+    readNight: () => Promise<ReturnType<typeof nightLook.resolve>>;
+    viewpoint: () => string;
+    target: HTMLElement;
+  } = $props();
+
   const params = new URLSearchParams(location.search);
   const selected = params.get('scenario') ?? 'forest.distribution';
-  let tab = $state<'surface' | 'model'>(selected === 'forest.distribution' || Object.hasOwn(wildlifeSurfaces, selected) ? 'surface' : 'model');
+  let tab = $state<'surface' | 'model'>(selected === 'night.look' || selected === 'forest.distribution' || Object.hasOwn(wildlifeSurfaces, selected) ? 'surface' : 'model');
   let closed = $state(false);
   let knobs = $state.raw(untrack(() => session?.knobs));
-  let values = $state.raw<KnobValues>(untrack(() => ({ ...(wildlife?.knobs ?? session?.knobs) })));
+  let nightKnobs = $state.raw(untrack(() => night));
+  let nightResult = $state<ReturnType<typeof nightLook.scenario>>();
+  let values = $state.raw<KnobValues>(untrack(() => ({ ...(night ?? wildlife?.knobs ?? session?.knobs) })));
   let canvas = $state<HTMLCanvasElement>();
   let snapshot = $state.raw<Model>(untrack(() => structuredClone(model)));
   let feedback = $state('');
@@ -42,10 +56,10 @@
   const distribution = $derived(session && knobs ? survey(session.layout, knobs) : undefined);
   const counts = $derived(Object.fromEntries(distribution?.plotted.map(p => [p.key, p.points.length]) ?? []));
   const total = $derived(Object.values(counts).reduce((a, b) => a + b, 0));
-  const scenario = selected === 'world.edit' ? selected : params.get('encounter') ?? params.get('preset') ?? selected;
+  const scenario = selected === 'night.look' || selected === 'world.edit' ? selected : params.get('encounter') ?? params.get('preset') ?? selected;
 
   // The seed and density decide the layout and the wildlife drives are fixed at boot. Those wait for a restart.
-  const restartKeys = untrack(() => Object.keys(wildlife?.knobs ?? { seed: 0, density: 0 }));
+  const restartKeys = untrack(() => night ? [] : Object.keys(wildlife?.knobs ?? { seed: 0, density: 0 }));
   const committed: KnobValues = $derived({ ...(wildlife?.knobs ?? knobs) });
   const staged = $derived(restartKeys.filter(key => String(values[key]) !== String(committed[key])));
   const metrics = $derived(Object.entries(judgement?.metrics ?? {}));
@@ -63,6 +77,8 @@
       return stroke;
     }
 
+    if (nightKnobs) return { scenario: selected, knobs: nightKnobs, look: nightLook.resolve(nightKnobs), ...nightResult, model: copy };
+
     if (wildlife) return { scenario: selected, knobs: wildlife.knobs, seed: wildlife.seed, ...wildlife.result, model: copy };
 
     return { scenario: selected, knobs, planting: knobs && forest.resolve(knobs).planting, counts,
@@ -71,8 +87,22 @@
 
   async function ready() {
     await tick();
+
+    if (nightKnobs) {
+      const expected = nightKnobs;
+      const installed = await readNight();
+
+      if (expected !== nightKnobs) return;
+      nightResult = nightLook.scenario(installed, nightLook.resolve(expected));
+    }
+
     const saved = captureState();
     target.dataset.state = JSON.stringify(saved);
+
+    if (nightResult) {
+      await checkpoint('night', saved);
+      target.dataset.verdict = nightResult.verdict;
+    }
 
     if (session) {
       await checkpoint('distribution', saved);
@@ -116,9 +146,9 @@
 
     if (params.has('seed')) next.set('seed', params.get('seed')!);
 
-    if (value === 'world.edit') next.set('at', viewpoint());
+    if (value === 'world.edit' || value === 'night.look') next.set('at', viewpoint());
 
-    if (value === 'world.edit' || Object.hasOwn(wildlifeSurfaces, value) || value === 'forest.distribution' || value === 'story.bungalow-ending' || value === 'story.village-departure' || value === 'world.walk') next.set('scenario', value);
+    if (value === 'night.look' || value === 'world.edit' || Object.hasOwn(wildlifeSurfaces, value) || value === 'forest.distribution' || value === 'story.bungalow-ending' || value === 'story.village-departure' || value === 'world.walk') next.set('scenario', value);
     else {
       next.set('scenario', 'world.walk');
 
@@ -136,7 +166,10 @@
   function move(key: string, value: string | number | boolean) {
     values = { ...values, [key]: value };
 
-    if (wildlife) preview?.ask(values);
+    if (nightKnobs) {
+      nightKnobs = nightLook.schema.parse(values);
+      applyNight(nightLook.resolve(nightKnobs));
+    } else if (wildlife) preview?.ask(values);
     else if (!restartKeys.includes(key)) knobs = forest.schema.parse({ ...knobs, [key]: value });
   }
 
@@ -146,10 +179,10 @@
     const url = new URL(location.href);
     url.searchParams.delete('knobs');
 
-    for (const [name, value] of Object.entries({ ...knobs })) url.searchParams.set(name, String(value));
+    for (const [name, value] of Object.entries(nightKnobs ?? { ...knobs })) url.searchParams.set(name, String(value));
     history.pushState(null, '', url);
     feedback = '';
-    void ready();
+    void ready().catch(error => { target.dataset.error = feedback = String(error); });
   }
 
   function restart() {
@@ -198,7 +231,7 @@
       <Panel label="Temple workbench">
         {#snippet header()}
           <Select variant="title" label="Scenario" value={scenario} onchange={choose}>
-            <optgroup label="Control surfaces"><option value="world.edit">Edit World</option><option value="forest.distribution">{forest.title}</option>{#each Object.entries(wildlifeSurfaces) as [id, surface]}<option value={id}>{surface.title}</option>{/each}</optgroup>
+            <optgroup label="Control surfaces"><option value="night.look">{nightLook.title}</option><option value="world.edit">Edit World</option><option value="forest.distribution">{forest.title}</option>{#each Object.entries(wildlifeSurfaces) as [id, surface]}<option value={id}>{surface.title}</option>{/each}</optgroup>
             <optgroup label="Game"><option value="world.walk">World walk</option><option value="story.bungalow-ending">Bungalow ending</option><option value="story.village-departure">Village departure</option></optgroup>
             <optgroup label="Viewpoints">{#each Object.entries(SPOTS) as [key, spot]}<option value={key}>{spot.name}</option>{/each}</optgroup>
             <optgroup label="Encounters">{#each Object.values(RUNS) as run}<option value={run.id}>{run.name}</option>{/each}</optgroup>
@@ -218,15 +251,19 @@
         {#if editor}
           <Brushes {editor} {target} active={!closed} />
         {:else}
-          {#if session || wildlife}
+          {#if session || wildlife || nightKnobs}
             <Palette label="Inspect" items={[{ id: 'surface', label: 'Control surface' }, { id: 'model', label: 'Model' }]} value={tab}
               onpick={id => { snapshot = structuredClone(model); tab = id === 'model' ? 'model' : 'surface'; }} />
           {/if}
-          {#if tab === 'surface' && ((session && knobs) || wildlife)}
-            <form class="knobs" onsubmit={e => { e.preventDefault(); restart(); }}>
-              <Knobs schema={wildlife?.schema ?? forest.schema} {values} {staged} input={move} commit={settle} />
+          {#if tab === 'surface' && ((session && knobs) || wildlife || nightKnobs)}
+            <form class="knobs" onsubmit={e => { e.preventDefault(); if (staged.length) restart(); }}>
+              <Knobs schema={nightKnobs ? nightLook.schema : wildlife?.schema ?? forest.schema} {values} {staged} input={move} commit={settle} />
               {#if staged.length}<ToolButton variant="accent" type="submit">Restart to apply</ToolButton>{/if}
             </form>
+            {#if nightResult}
+              <Metric label="Verdict"><Verdict verdict={nightResult.verdict} /></Metric>
+              {#if nightResult.verdict === 'fail'}<p class="alert">{nightResult.reason}</p>{/if}
+            {/if}
             {#if distribution && session}
               <Section title="Placements" collapsible open={false}>
                 {#snippet aside()}{total.toLocaleString()}{/snippet}

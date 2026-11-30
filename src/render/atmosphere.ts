@@ -6,7 +6,7 @@
 import { cameras, shading, passes, pipelines, type Frame, type targets } from '@typegpu/kit';
 import { memo } from '@typegpu/kit/memo';
 import { d, std, tgpu, type TgpuRoot } from 'typegpu';
-import { lampColor, moon, nightAir, torchBeam } from '../content/night.ts';
+import { nightAir, torchBeam } from '../content/night.ts';
 import { humidity } from './humidity.ts';
 import { Q } from './quality.ts';
 
@@ -20,7 +20,7 @@ export function createAtmosphere(
 ) {
   const STEPS = Q.steps;
 
-  const led = d.vec3f(...lampColor.led);
+  const torchColor = d.vec3f(...torchBeam.color);
   const outer = Math.cos(torchBeam.outer);
 
   const Air = d.struct({
@@ -101,7 +101,7 @@ export function createAtmosphere(
       const stride = (dist * 2 * u) / d.f32(STEPS);
       const w = ray.origin + ray.direction * t;
       // Height falloff leaves a little high haze. Scattered light is attenuated on its way back.
-      const thick = humidity(w.x, w.z, a.seconds) * (0.09 + 0.91 * std.exp(-std.max(w.y, 0) * moon.fogFalloff)) * std.exp(-t * moon.fogDensity);
+      const thick = humidity(w.x, w.z, a.seconds) * (0.09 + 0.91 * std.exp(-std.max(w.y, 0) * shading.settings().fogFalloff)) * std.exp(-t * shading.settings().fogDensity);
 
       if (a.torchAt.w > 0.01 && t < torchBeam.range) {
         const delta = w - a.torchAt.xyz;
@@ -116,7 +116,7 @@ export function createAtmosphere(
     // Mostly forward scattering, as in real mist: faint looking away, bright toward the moon
     const toward = std.saturate(std.dot(ray.direction, shading.towardsSun()));
     const facing = std.pow(toward, 8) * 4 + std.pow(toward, 2) * 0.8;
-    lit += led * (a.torchAt.w * torchBeam.scatter * torch);
+    lit += torchColor * (a.torchAt.w * torchBeam.scatter * torch);
     lit += a.moon * (beam * a.moonDensity * (0.25 + facing));
 
     return Seen({ color: d.vec4f(std.min(lit, d.vec3f(8)), 0) });

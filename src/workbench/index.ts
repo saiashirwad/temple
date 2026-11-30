@@ -11,6 +11,7 @@ import { plantAll } from '../world/vegetation/planting.ts';
 import { grassField } from '../world/vegetation/grass-field.ts';
 import { meadowPlaces } from '../world/vegetation/meadow.ts';
 import { forest, type ForestLayout, type ForestKnobs } from './scenarios/forest.distribution.ts';
+import { nightLook } from './scenarios/night.look.ts';
 import { readKnobs } from './surface.ts';
 import { pack } from './scenarios/pack.temperament.ts';
 import { herd } from './scenarios/herd.temperament.ts';
@@ -44,6 +45,12 @@ function wildlifeSession(params: URLSearchParams, id: string) {
 
 export type WildlifeSession = NonNullable<ReturnType<typeof wildlifeSession>>;
 
+let night: typeof nightLook.defaults | undefined;
+
+export function nightValues() {
+  return night && nightLook.resolve(night);
+}
+
 let wildlife: WildlifeSession | undefined;
 let editing: { layout: WorldLayout; town: TownData; pack: SpecimenPack } | undefined;
 let knobs: ForestKnobs | undefined;
@@ -51,6 +58,12 @@ let session: ForestSession | undefined;
 
 export function configure(params: URLSearchParams) {
   const id = params.get('scenario') ?? 'forest.distribution';
+
+  if (id === 'night.look') {
+    night = readKnobs(nightLook.schema, nightLook.defaults, params);
+
+    return;
+  }
 
   if (id === 'world.edit') {
     if (!params.has('at') && !params.has('preset')) params.set('preset', 'brook-crossing');
@@ -104,5 +117,5 @@ export function open(scene: Awaited<ReturnType<typeof createScene>>) {
     return [x, z, yaw, pitch, Math.max(0.5, y - heightAt(x, z))].join(',');
   };
 
-  mount(Dock, { target, props: { model: scene.model, session, wildlife, editor, viewpoint, target } });
+  mount(Dock, { target, props: { model: scene.model, night, applyNight: scene.applyNight, readNight: scene.readNight, session, wildlife, editor, viewpoint, target } });
 }
