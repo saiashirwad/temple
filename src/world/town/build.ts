@@ -17,7 +17,7 @@ export function buildTown() {
   return {
     buildings: mergeModels([{ meshes: meshes.filter(m => !isFlame(m)), images: [] }]),
     flames: mergeModels([{ meshes: meshes.filter(isFlame), images: [] }]),
-    placed: [...street.props, ...grounds.props, ...village.props],
+    placed: [...temple.props, ...street.props, ...grounds.props, ...village.props],
     solids, feet: footprints(solids),
     lamps: [...temple.lamps, ...grounds.lamps, ...street.lamps, ...village.lamps],
     streetLights: street.lamps.filter(l => l.spot).map(l => l.position),

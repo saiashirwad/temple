@@ -571,33 +571,8 @@ export function buildTemple() {
     b.roof(M.copper, [0, 0, 0], [1.75, 1.75], [0.07, 0.07], 2.72, 4.05, { sag: 0.2, rows: 8 });
     eaves([0, 0, 0], [1.75, 1.75], 2.72, [1.15, 1.15]);
     finial([0, 4.02, 0], 0.7);
-    // Nandi, lying down, facing the shrine
-    b.with({ at: [0, 0.59, 0.1], yaw: Math.PI }, () => {
-      const N = M.white;
-      b.box(M.granite, [0, 0.06, 0], [0.32, 0.06, 0.55]);
-      b.blob(N, [0, 0.32, -0.05], [0.28, 0.24, 0.48], 10, 7);
-      b.blob(N, [0, 0.52, 0.2], [0.18, 0.16, 0.18], 8, 5);
-      b.blob(N, [0, 0.47, 0.5], [0.12, 0.12, 0.16], 8, 6);
-      b.blob(N, [0, 0.4, 0.63], [0.08, 0.07, 0.07], 6, 4);
-
-      for (const s of [-1, 1]) {
-        b.sweep(N, [[s * 0.06, 0.58, 0.46], [s * 0.13, 0.66, 0.44], [s * 0.15, 0.74, 0.47]], [0.025, 0.018, 0.008], 5);
-        b.blob(N, [s * 0.13, 0.53, 0.44], [0.05, 0.025, 0.03], 5, 3);
-        b.blob(N, [s * 0.2, 0.12, 0.25], [0.08, 0.07, 0.2], 6, 4);
-        b.blob(N, [s * 0.22, 0.12, -0.35], [0.1, 0.08, 0.2], 6, 4);
-      }
-
-      // A garland of marigolds and a brass bell on his neck
-      const garland: V3[] = [];
-
-      for (let i = 0; i <= 12; i++) {
-        const a = Math.PI * (i / 12);
-        garland.push([Math.cos(a) * 0.16, 0.38 + Math.sin(a) * 0.08, 0.4 - Math.sin(a) * 0.02]);
-      }
-
-      b.sweep({ color: [0.9, 0.4, 0.03], roughness: 0.8, pattern: P.FLOWER }, garland, garland.map(() => 0.03), 5);
-      b.blob(M.brass, [0, 0.33, 0.43], [0.035, 0.04, 0.035], 6, 4);
-    });
+    b.prop('nandi', [0, 0.59, 0.1], Math.PI);
+    b.block([0, 0.98, 0.1], [0.39, 0.39, 0.90]);
   });
 
   // ================================================================ the great offering stone (valiya balikkallu) in its pavilion
@@ -780,5 +755,5 @@ export function buildTemple() {
     void wick;
   });
 
-  return { model: b.model(), lamps, vertices: b.vertexCount, solids: b.solids };
+  return { model: b.model(), lamps, props: b.props, vertices: b.vertexCount, solids: b.solids };
 }

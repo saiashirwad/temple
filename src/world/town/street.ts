@@ -33,7 +33,6 @@ const S = {
   pole: { color: hex(0x8c8a84), roughness: 0.9, pattern: P.CONCRETE },
   rubber: plain(0x111111, 0.8),
   chrome: plain(0xc8c8c8, 0.2, 1),
-  yellow: paint(0xe8b818, 0.5),
   black: plain(0x161616, 0.55),
   red: plain(0xb0201a, 0.45),
   blue: plain(0x1e4e9a, 0.45),
@@ -520,25 +519,8 @@ export function buildStreet() {
 
   beside(7.2, ROAD.half + 1.2, () => {
     b.with({ at: [0, 0, -0.1], yaw: Math.PI / 2 }, () => {
-      // The autorickshaw: a yellow-and-black body, a canvas top, three wheels
-      b.blob(S.yellow, [0, 0.55, 0.85], [0.42, 0.32, 0.35], 8, 5);
-      b.box(S.black, [0, 0.42, -0.2], [0.62, 0.22, 0.75]);
-      b.box(S.yellow, [0, 0.72, -0.35], [0.6, 0.12, 0.55]);
-      b.box(S.black, [0, 1.62, -0.15], [0.66, 0.05, 0.95]);
-      b.box(S.black, [0, 1.15, -1.05], [0.63, 0.5, 0.04]);
-
-      for (const s of [-1, 1]) {
-        b.box(S.black, [s * 0.64, 1.25, -0.6], [0.02, 0.38, 0.4]);
-        b.tube(M.steel, [s * 0.6, 0.65, 0.5], 0.015, 0.015, 0.98, 4);
-      }
-
-      b.box(S.glass, [0, 1.25, 0.72], [0.5, 0.3, 0.02]);
-      b.box(S.chrome, [0, 1.0, 0.9], [0.32, 0.015, 0.015]);
-      b.blob(S.chrome, [0, 0.82, 1.17], [0.06, 0.06, 0.03], 6, 3);
-      b.box(plain(0x6a2a18, 0.8), [0, 0.95, -0.55], [0.55, 0.12, 0.25]);
-      wheel([0, 0.2, 1.05], 0.2, 0.1);
-
-      for (const s of [-1, 1]) wheel([s * 0.58, 0.2, -0.55], 0.2, 0.12);
+      b.prop('rickshaw', [0, 0, 0]);
+      b.block([0, 0.57, -0.05], [0.62, 0.34, 1.03]);
     });
   });
   beside(-0.6, ROAD.half + 0.9, () => {
