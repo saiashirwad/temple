@@ -1,11 +1,12 @@
 import type { instances } from '@typegpu/kit';
 import type { TgpuRoot } from 'typegpu';
+import { windCharacter } from '../content/wind.ts';
 import { Q } from './quality.ts';
 import { heroTreeDistances, heroTreeSpots } from '../content/hero-trees.ts';
 import { yawQ } from '../math/quat.ts';
 import { ROW_WORDS, type Placements } from '../world/layout.ts';
 import type { V3 } from './geo.ts';
-import { treeFile, treeAtlas, treeMesh, type TreeAsset, type MeshTier } from './hero-tree-assets.ts';
+import { treeFile, treeAtlas, treeMesh, treeWind, type TreeAsset, type MeshTier } from './hero-tree-assets.ts';
 import { moduleSet, portraitSet } from './hero-tree-shading.ts';
 
 export function heroPlacements(p: Placements) {
@@ -117,6 +118,8 @@ export async function createHeroTrees(
       const trees = placements.filter((p) => p.species === species);
       const asset: TreeAsset = await (await treeFile(species + '.json')).json();
 
+      const rate = windCharacter('tree/' + species).rate;
+
       const [portrait, relief] = await Promise.all([
         own(acquire(species + '-portrait', true)).ready,
         own(acquire(species + '-relief', false)).ready,
@@ -158,16 +161,18 @@ export async function createHeroTrees(
         if (detailMap) resources.push(detailMap);
 
         try {
-          const [meshes, color, surface, detail] = await Promise.all([
+          const [geometry, wind, color, surface, detail] = await Promise.all([
             Promise.all(asset.parts.map((p) => treeMesh(p, tier, asset))),
+            treeWind(species, tier, asset),
             colorMap.ready,
             surfaceMap.ready,
             detailMap?.ready,
           ]);
 
           if (disposed) return;
+          const meshes = geometry.map((mesh, i) => ({ ...mesh, uvs1: mesh.uvs, uvs: Float32Array.from(wind[i]!) }));
           const count = trees.length * asset.parts.reduce((n, p) => n + p.sockets.length, 0);
-          const { pool, set, parts } = moduleSet(root, meshes, count, color.view, surface.view, detail?.view);
+          const { pool, set, parts } = moduleSet(root, meshes, count, rate, 2 * asset.centre[1], midEnd - Q.lodFade, color.view, surface.view, detail?.view);
           resources.push(pool, set);
 
           const rows = trees.map((tree) =>
@@ -175,6 +180,7 @@ export async function createHeroTrees(
               p.sockets.map(([x, y, z, sx, sy, sz, yaw]) =>
                 set.add(parts[i], {
                   position: socket(tree, x, y, z),
+                  rootAt: tree.at,
                   rotation: yawQ(tree.yaw + yaw),
                   scale: [sx, sy, sz],
                   weight: 0,

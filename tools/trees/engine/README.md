@@ -8,6 +8,7 @@ node tools/trees/engine/meshes.mjs /tmp/tree-bakeoff /tmp/tree-engine public/her
 uv venv --python 3.11 /tmp/tree-engine-env
 uv pip install --python /tmp/tree-engine-env/bin/python -r tools/trees/engine/requirements.txt
 /tmp/tree-engine-env/bin/python tools/trees/engine/textures.py /tmp/tree-engine public/hero-trees
+npx tsx tools/trees/engine/wind.ts public/hero-trees
 npm run build
 node --import tsx tools/trees/engine/capture.mjs dist /tmp/tree-evidence slice 1 2 tree-overlook tree-roots tree-leaves tree-mango tree-coconut tree-walk
 node --import tsx tools/trees/engine/capture.mjs /path/to/clean/main/dist /tmp/tree-evidence main 1 2 tree-overlook tree-roots tree-leaves tree-mango tree-coconut tree-walk

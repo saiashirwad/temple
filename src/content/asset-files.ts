@@ -112,7 +112,7 @@ export const fileAssets: readonly (Asset & { file: string })[] = [
   ...scannedTrees.map(({ species, parts, source, licence }) => ({
     id: 'scanned-' + species, kind: 'texture layer' as const, file: 'hero-trees/' + species + '-near-color-bc7.ktx2',
     source, licence, budgets: { textureSize: 2048 },
-    companions: [species + '.json', ...parts.flatMap(p => ['near','mid'].map(t => p + '-' + t + '.bin')),
+    companions: [species + '.json', species + '-near-wind.bin', species + '-mid-wind.bin', ...parts.flatMap(p => ['near','mid'].map(t => p + '-' + t + '.bin')),
       ...['near-color','near-surface','mid-color','mid-surface','portrait','relief'].flatMap(map => ['bc7','astc'].map(f => species + '-' + map + '-' + f + '.ktx2'))].map(f => 'hero-trees/' + f),
   })),
   ...propAssets,
