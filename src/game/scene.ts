@@ -1336,7 +1336,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
       time.write(seconds);
       cameras.eyeOf(view.pose, windSample);
-      windSample.w = seconds;
+      windSample.w = seconds + remainder;
       wind.write(windSample);
       wind.record(frame);
       farLantern.write(d.vec4f(...farLanternAt(sitting(model.story))));
