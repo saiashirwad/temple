@@ -376,8 +376,10 @@ export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>
     // beat, weighted by how far it hangs from the crown
     deform: (vertex, tree) => {
       'use gpu';
-      const t = now.$;
       const p = vertex.position;
+
+      if (tree.stiff < 0) return d.vec3f(p);
+      const t = now.$;
       const at = tree.position.xz;
       const h = std.max(p.y, 0);
       const foot = std.max(tree.crown.y, 0.3);

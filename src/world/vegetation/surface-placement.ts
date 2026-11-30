@@ -1,5 +1,6 @@
 import VEGETATION from '../../content/vegetation.json';
 import dressing from '../../content/surface-dressing.json';
+import { authored, CELL } from '../authored-ground.ts';
 import { COMPOUND } from '../../content/world.ts';
 import { Builder, P, rng, type V3 } from '../../render/geo.ts';
 import { heightAt, onRoad, pondQ, riverCut, roadZ } from '../terrain.ts';
@@ -10,7 +11,7 @@ import { inRiver } from '../trail/river.ts';
 import { plantFree } from '../trail/jungle.ts';
 import { trailAt, trailNear, TRAIL_LENGTH } from '../trail/trail.ts';
 import { add, crs, len, nrm, sc, sub } from './foliage.ts';
-import { inPlantingDensity, type Planted } from './planting.ts';
+import { inPlantingDensity, type plantAll, type Planted } from './planting.ts';
 import { specimens, type Specimen } from './specimens.ts';
 
 type Mesh = ReturnType<Builder['model']>['meshes'][number];
@@ -28,14 +29,14 @@ function dripHeights(meshes: readonly Mesh[]) {
   for (const mesh of meshes) {
     const patterns = mesh.extra!.pat!;
 
-    for (let i = 0;i < mesh.indices.length;i += 3) {
+    for (let i = 0; i < mesh.indices.length; i += 3) {
       const ids = mesh.indices.subarray(i, i + 3);
       const id = ids[0]!, pat = Math.round(patterns[id]!);
       const tile = roof.has(pat);
 
       if (!tile && (!masonry.has(pat) || mesh.normals[id * 3 + 1]! < 0.96)) continue;
 
-      for (let j = 0;j < 3;j++) {
+      for (let j = 0; j < 3; j++) {
         const from = ids[j]!, to = ids[(j + 1) % 3]!;
 
         if (tile && (mesh.uvs[from * 2 + 1]! > 0.02 || mesh.uvs[to * 2 + 1]! > 0.02)) continue;
@@ -44,7 +45,7 @@ function dripHeights(meshes: readonly Mesh[]) {
 
         if (span < 0.5 || span > 40 || Math.abs(a[1] - b[1]) > 0.05) continue;
 
-        for (let k = 0;k <= Math.ceil(span);k++) {
+        for (let k = 0; k <= Math.ceil(span); k++) {
           const t = k / Math.ceil(span);
           const key = cell(a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t);
           drips.set(key, Math.max(drips.get(key) ?? -Infinity, a[1]));
@@ -56,14 +57,21 @@ function dripHeights(meshes: readonly Mesh[]) {
   return drips;
 }
 
-export function surfacePlanting(meshes: readonly Mesh[], { seed, density } = VEGETATION) {
+export function surfacePlanting(meshes: readonly Mesh[], options: Parameters<typeof plantAll>[3] = {}, ground = heightAt) {
+  const { seed = VEGETATION.seed, density = VEGETATION.density, masks = authored.masks } = options;
   let r = rng(seed + 7525);
   const plants: Planted[] = [];
 
   const put = (list: Specimen[], at: V3, scale: number, yaw = r() * 2 * Math.PI) => {
     const specimen = list[Math.floor(r() * list.length)]!;
 
-    if (inPlantingDensity(at, density)) plants.push({ specimen, at, scale, yaw, stiff: 11 });
+    // A positive brush fills unused host sites, while a negative brush thins
+    // the same sites. Filtering after sampling keeps adjoining cells stable.
+    const group = list === specimens.jointFerns || list === specimens.ferns ? 'ferns' : 'understory';
+    const brush = masks[group][Math.floor(at[0] / CELL) + ',' + Math.floor(at[2] / CELL)] ?? 0;
+    const occupied = brush < 0 ? 0.8 * (1 + brush) : 0.8 + brush * 0.2;
+
+    if (list === specimens.cutBanks || inPlantingDensity(at, density * occupied)) plants.push({ specimen, at, scale, yaw, stiff: list === specimens.cutBanks ? -1 : 11 });
   };
 
   const drip = dripHeights(meshes);
@@ -77,7 +85,7 @@ export function surfacePlanting(meshes: readonly Mesh[], { seed, density } = VEG
   for (const mesh of meshes) {
     const patterns = mesh.extra!.pat!;
 
-    for (let i = 0;i < mesh.indices.length;i += 3) {
+    for (let i = 0; i < mesh.indices.length; i += 3) {
       const ia = mesh.indices[i]!, ib = mesh.indices[i + 1]!, ic = mesh.indices[i + 2]!;
       const pat = Math.round(patterns[ia]!);
       const tile = roof.has(pat);
@@ -90,7 +98,7 @@ export function surfacePlanting(meshes: readonly Mesh[], { seed, density } = VEG
 
       // Some primitive generators wind both ways. Use the authored outward face.
       if (normal[0] * mesh.normals[ia * 3]! + normal[1] * mesh.normals[ia * 3 + 1]! + normal[2] * mesh.normals[ia * 3 + 2]! < 0) {
-        for (let d = 0;d < 3;d++) normal[d] *= -1;
+        for (let d = 0; d < 3; d++) normal[d] *= -1;
       }
 
       if (normal[1] < -0.18) continue;
@@ -100,7 +108,7 @@ export function surfacePlanting(meshes: readonly Mesh[], { seed, density } = VEG
       const pores = pat === P.OUTCROP ? 9 : gateSteps ? 16 : pat === P.LATERITE ? 2 : 1;
       const count = Math.floor(area * dressing.growthPerSquareMetre * age * pores + r());
 
-      for (let k = 0;k < count;k++) {
+      for (let k = 0; k < count; k++) {
         const u = Math.sqrt(r()), v = u * r();
         const p = add(a, add(sc(ab, u - v), sc(ac, v)));
         const [x, y, z] = p, h = y - heightAt(x, z);
@@ -124,7 +132,7 @@ export function surfacePlanting(meshes: readonly Mesh[], { seed, density } = VEG
           put(list, p, list === specimens.ferns ? scale * 0.36 : scale);
         } else if (pat === P.OUTCROP || normal[1] > 0.13) {
           put(specimens.jointFerns, p, scale * 0.86, yaw);
-        } else if (h < 0.55 && r() < 0.38) {
+        } else if (h < 0.55 && Math.max(Math.abs(ab[1]), Math.abs(ac[1])) > scale * 1.45 && r() < 0.38) {
           put(specimens.pothos, p, scale * 0.65, yaw);
         } else {
           put(r() < 0.34 ? specimens.jointFerns : specimens.wallRunners, p, Math.min(scale, h + 0.12), yaw);
@@ -137,7 +145,7 @@ export function surfacePlanting(meshes: readonly Mesh[], { seed, density } = VEG
   // a rise on the downhill side must never produce a freestanding wall.
   r = rng(seed + 3577);
 
-  for (let s = 62;s < TRAIL_LENGTH - 25;s += 3.25) {
+  for (let s = 62; s < TRAIL_LENGTH - 25; s += 3.25) {
     const at = trailAt(s);
 
     for (const side of [-1, 1]) {
@@ -146,23 +154,33 @@ export function surfacePlanting(meshes: readonly Mesh[], { seed, density } = VEG
       const x = at.x + dx * offset, z = at.z + dz * offset;
 
       if (riverCut(x, z) > 0.1 || inRiver(x, z, 18) || !plantFree(x, z) || trailNear(x, z, 5).distance < 3) continue;
-      const slope = (heightAt(x + dx, z + dz) - heightAt(x - dx, z - dz)) / 2;
+      const slope = (ground(x + dx, z + dz) - ground(x - dx, z - dz)) / 2;
 
       if (slope < 0.36 || r() > dressing.groundCoverDensity) continue;
-      const y = heightAt(x, z);
+      const y = ground(x, z);
       put(specimens.cutBanks, [x, y, z], 0.8 + r() * 0.36, Math.atan2(-dx, -dz));
-      put(specimens.ferns, [x + dx * 0.45, heightAt(x + dx * 0.45, z + dz * 0.45), z + dz * 0.45], 0.39 + r() * 0.32);
+      put(specimens.ferns, [x + dx * 0.45, ground(x + dx * 0.45, z + dz * 0.45), z + dz * 0.45], 0.39 + r() * 0.32);
     }
   }
 
-  for (let i = 0;i < 2200;i++) {
+  const groundClear = (x: number, z: number) => !(onRoad(x, z, 0.8) || onLane(x, z, 0.8) || inYard(x, z, 2) || inPaddy(x, z, 1) || pondQ(x, z) < 1.18 || inRiver(x, z, 18) || trailNear(x, z, 4).distance < 2.4);
+
+  for (let i = 0; i < 3800; i++) {
     const x = r() * 280 - 140, z = r() * 210 - 148;
 
     if (r() > dressing.groundCoverDensity || Math.abs(x) < COMPOUND.x + 1 && z > COMPOUND.z0 - 1 && z < COMPOUND.z1 + 2) continue;
 
-    if (onRoad(x, z, 0.8) || onLane(x, z, 0.8) || inYard(x, z, 2) || inPaddy(x, z, 1) || pondQ(x, z) < 1.18 || inRiver(x, z, 18) || trailNear(x, z, 4).distance < 2.4) continue;
+    if (!groundClear(x, z)) continue;
     const size = 0.55 + r() * 0.65;
-    put(r() < 0.84 ? specimens.spikeMoss : specimens.peepalShoots, [x, heightAt(x, z) - 0.012, z], size);
+    put(r() < 0.84 ? specimens.spikeMoss : specimens.peepalShoots, [x, ground(x, z) - 0.012, z], size);
+    const seep = ground(x + 2, z) + ground(x - 2, z) + ground(x, z + 2) + ground(x, z - 2) - 4 * ground(x, z);
+    const shoots = seep > 0 ? 6 : 2;
+
+    for (let k = 0; k < shoots; k++) {
+      const px = x + (r() - 0.5) * 2.2, pz = z + (r() - 0.5) * 2.2;
+
+      if (groundClear(px, pz)) put(specimens.pennywort, [px, ground(px, pz), pz], size * (0.86 + r() * 0.65));
+    }
   }
 
   return plants;
