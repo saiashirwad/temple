@@ -58,6 +58,18 @@ try {
     await page.waitForSelector('#perf[data-done]', { timeout: 60000 });
     await page.addStyleTag({ content: 'body > :not(canvas){visibility:hidden!important}' });
     await page.waitForTimeout(2000);
+
+    if (method === 'slice') {
+      await page.waitForFunction(() => {
+        const line = document.querySelector('#state').textContent.split('\n').find(row => row.startsWith('heroTrees  '));
+
+        if (!line) return false;
+        const scene = JSON.parse(line.slice(line.indexOf('  ') + 2));
+
+        return scene.groups.every(group => group.pending.length === 0);
+      });
+    }
+
     await page.keyboard.press('m');
     await page.waitForFunction(() => document.querySelector('#perf')?.hasAttribute('data-done'));
 

@@ -1,270 +1,290 @@
 {
-  "hero-merged": {
+  "run1": {
     "main-bridge-path": {
-      "probe": "measured 228 frames back to back, 16.67ms of scene time apart\ngpu 3.25ms (2.87 to 4.06, max 7.23) \u00b7 a frame every 8.70ms \u00b7 cpu 1.46ms\ngpu   2.74ms  foliage depth and motion resolve\ngpu   0.52ms  air scatter\ngpu   0.07ms  downsample \u00d75\ngpu   0.03ms  upsample \u00d74\ngpu   0.02ms  exposure\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + AmbientAnimal two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  shadow 1\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0.11ms walker\ncpu 0.01ms camera\ncpu 0.06ms lamps\ncpu 0.02ms traffic\ncpu 0.03ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.05ms flush\ncpu 0.23ms compute\ncpu 0.12ms r.ao\ncpu 0.19ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.29ms r.scene\ncpu 0.14ms r.post\nscale 1, gpu frame 9.701768999999999ms\ncanvas 960x540",
+      "probe": "measured 273 frames back to back, 16.67ms of scene time apart\ngpu 2.71ms (2.67 to 3.16, max 6.10) \u00b7 a frame every 7.27ms \u00b7 cpu 0.81ms\ngpu   2.34ms  foliage depth and motion resolve\ngpu   0.45ms  air scatter\ngpu   0.05ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  shadow 1\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + AmbientAnimal two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0.08ms walker\ncpu 0.01ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0ms people\ncpu 0.04ms flush\ncpu 0.16ms compute\ncpu 0.08ms r.ao\ncpu 0.15ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.21ms r.scene\ncpu 0.09ms r.post\nscale 1, gpu frame 6.0721365ms\ncanvas 960x540",
       "counts": {
         "draws": 584,
         "submitted": 918,
-        "triangles": 4641561,
+        "triangles": 4641473,
         "passes": 20,
         "textureBytes": 495870064,
         "unknownFormats": []
       },
       "load": [
-        4.474609375,
-        5.98046875,
-        11.45263671875
+        5.11328125,
+        4.71533203125,
+        6.0517578125
       ],
       "machine": "Apple M5",
-      "firstFrame": 1472.699999988079,
+      "firstFrame": 1603.699999988079,
       "transfer": 68620694,
       "atlas": null
     },
     "main-town": {
-      "probe": "measured 132 frames back to back, 16.67ms of scene time apart\ngpu 12.08ms (11.13 to 13.01, max 14.13) \u00b7 a frame every 15.07ms \u00b7 cpu 1.31ms\ngpu   7.23ms  foliage depth and motion resolve\ngpu   4.21ms  mirror\ngpu   0.54ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  shadow 1\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0.09ms walker\ncpu 0.01ms camera\ncpu 0.06ms lamps\ncpu 0.01ms traffic\ncpu 0.01ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.04ms flush\ncpu 0.17ms compute\ncpu 0.12ms r.ao\ncpu 0.18ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.45ms r.scene\ncpu 0.1ms r.post\nscale 1, gpu frame 14.72588ms\ncanvas 960x540",
+      "probe": "measured 125 frames back to back, 17.86ms of scene time apart\ngpu 12.71ms (11.34 to 14.62, max 16.37) \u00b7 a frame every 15.95ms \u00b7 cpu 1.46ms\ngpu   7.91ms  foliage depth and motion resolve\ngpu   4.30ms  mirror\ngpu   0.54ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0.09ms walker\ncpu 0.01ms camera\ncpu 0.05ms lamps\ncpu 0.01ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.03ms flush\ncpu 0.17ms compute\ncpu 0.12ms r.ao\ncpu 0.17ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.42ms r.scene\ncpu 0.09ms r.post\nscale 1, gpu frame 15.271642499999999ms\ncanvas 960x540",
       "counts": {
         "draws": 1018,
         "submitted": 1612,
-        "triangles": 8627161,
+        "triangles": 8627073,
         "passes": 21,
         "textureBytes": 603873220,
         "unknownFormats": []
       },
       "load": [
-        3.740234375,
-        5.89501953125,
-        11.48779296875
+        5.251953125,
+        4.72412109375,
+        6.0703125
       ],
       "machine": "Apple M5",
-      "firstFrame": 2292.300000011921,
+      "firstFrame": 1678,
       "transfer": 75726151,
       "atlas": null
     },
     "slice-bridge-path": {
-      "probe": "measured 255 frames back to back, 16.67ms of scene time apart\ngpu 2.72ms (2.69 to 2.87, max 3.11) \u00b7 a frame every 7.77ms \u00b7 cpu 0.84ms\ngpu   2.24ms  foliage depth and motion resolve\ngpu   0.44ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  shadow 1\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + ScannedTreeModule two-sided + AmbientAnimal two-sided + ScannedTreePortrait two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0.08ms walker\ncpu 0.01ms camera\ncpu 0.03ms lamps\ncpu 0.01ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0ms people\ncpu 0.04ms flush\ncpu 0.19ms compute\ncpu 0.1ms r.ao\ncpu 0.17ms r.moon\ncpu 0ms r.lamps\ncpu 0.22ms r.scene\ncpu 0.09ms r.post\nscale 1, gpu frame 6.8496865ms\ncanvas 960x540",
+      "probe": "measured 226 frames back to back, 33.33ms of scene time apart\ngpu 2.74ms (2.70 to 2.93, max 3.20) \u00b7 a frame every 8.80ms \u00b7 cpu 1.15ms\ngpu   2.27ms  foliage depth and motion resolve\ngpu   0.44ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + ScannedTreeModule two-sided + AmbientAnimal two-sided + ScannedTreePortrait two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  shadow 1\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0.14ms walker\ncpu 0ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0ms people\ncpu 0.05ms flush\ncpu 0.22ms compute\ncpu 0.11ms r.ao\ncpu 0.17ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.24ms r.scene\ncpu 0.09ms r.post\nscale 1, gpu frame 7.8109435000000005ms\ncanvas 960x540",
       "counts": {
-        "draws": 589,
-        "submitted": 954,
-        "triangles": 4813969,
+        "draws": 592,
+        "submitted": 951,
+        "triangles": 6848299,
         "passes": 20,
-        "textureBytes": 505835184,
+        "textureBytes": 665743568,
         "unknownFormats": []
       },
       "load": [
-        3.4951171875,
-        6.67529296875,
-        12.33251953125
+        4.4541015625,
+        4.42431640625,
+        6.13330078125
       ],
       "machine": "Apple M5",
-      "firstFrame": 1356.699999988079,
-      "transfer": 80663764,
+      "firstFrame": 2049.399999976158,
+      "transfer": 172676507,
       "atlas": "mango-portrait-bc7.ktx2"
     },
     "slice-town": {
-      "probe": "measured 126 frames back to back, 17.86ms of scene time apart\ngpu 11.29ms (10.93 to 12.56, max 13.63) \u00b7 a frame every 15.62ms \u00b7 cpu 1.40ms\ngpu   6.91ms  foliage depth and motion resolve\ngpu   4.00ms  mirror\ngpu   0.54ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  upsample \u00d74\ngpu   0.02ms  exposure\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + ScannedTreeModule two-sided + ScannedTreePortrait two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0.09ms walker\ncpu 0.01ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.01ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.04ms flush\ncpu 0.2ms compute\ncpu 0.13ms r.ao\ncpu 0.18ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.44ms r.scene\ncpu 0.08ms r.post\nscale 1, gpu frame 14.802586999999999ms\ncanvas 960x540",
+      "probe": "measured 102 frames back to back, 33.33ms of scene time apart\ngpu 13.09ms (12.43 to 14.21, max 15.52) \u00b7 a frame every 19.38ms \u00b7 cpu 1.81ms\ngpu   8.26ms  foliage depth and motion resolve\ngpu   4.37ms  mirror\ngpu   0.55ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  shadow 1\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + ScannedTreeModule two-sided + ScannedTreePortrait two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0.17ms walker\ncpu 0.01ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.07ms flush\ncpu 0.28ms compute\ncpu 0.18ms r.ao\ncpu 0.22ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.55ms r.scene\ncpu 0.11ms r.post\nscale 1, gpu frame 18.485843000000003ms\ncanvas 960x540",
       "counts": {
         "draws": 1047,
         "submitted": 1656,
-        "triangles": 9184748,
+        "triangles": 13718107,
         "passes": 21,
-        "textureBytes": 613838324,
+        "textureBytes": 773746724,
         "unknownFormats": []
       },
       "load": [
-        3.12744140625,
-        6.23486328125,
-        11.94287109375
+        4.900390625,
+        4.50732421875,
+        6.1826171875
       ],
       "machine": "Apple M5",
-      "firstFrame": 1647.7000000476837,
-      "transfer": 87700831,
+      "firstFrame": 2432.199999988079,
+      "transfer": 179781964,
       "atlas": "mango-portrait-bc7.ktx2"
     }
   },
-  "hero-repeat2": {
+  "run2": {
     "main-bridge-path": {
-      "probe": "measured 264 frames back to back, 16.67ms of scene time apart\ngpu 2.83ms (2.76 to 3.29, max 3.81) \u00b7 a frame every 7.49ms \u00b7 cpu 0.96ms\ngpu   2.44ms  foliage depth and motion resolve\ngpu   0.46ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  shadow 1\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + AmbientAnimal two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0.09ms walker\ncpu 0.01ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.03ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.04ms flush\ncpu 0.17ms compute\ncpu 0.09ms r.ao\ncpu 0.15ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.22ms r.scene\ncpu 0.1ms r.post\nscale 1, gpu frame 6.2527795ms\ncanvas 960x540",
+      "probe": "measured 273 frames back to back, 16.67ms of scene time apart\ngpu 2.74ms (2.68 to 3.29, max 5.01) \u00b7 a frame every 7.29ms \u00b7 cpu 0.80ms\ngpu   2.38ms  foliage depth and motion resolve\ngpu   0.45ms  air scatter\ngpu   0.05ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + AmbientAnimal two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0.09ms walker\ncpu 0.01ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.04ms flush\ncpu 0.17ms compute\ncpu 0.08ms r.ao\ncpu 0.15ms r.moon\ncpu 0ms r.lamps\ncpu 0.21ms r.scene\ncpu 0.09ms r.post\nscale 1, gpu frame 6.3154245ms\ncanvas 960x540",
       "counts": {
         "draws": 584,
         "submitted": 918,
-        "triangles": 4641485,
+        "triangles": 4641535,
         "passes": 20,
         "textureBytes": 495870064,
         "unknownFormats": []
       },
       "load": [
-        5.53369140625,
-        5.658203125,
-        10.34228515625
+        4.74658203125,
+        4.71826171875,
+        5.91796875
       ],
       "machine": "Apple M5",
-      "firstFrame": 1560.699999988079,
+      "firstFrame": 1426.300000011921,
       "transfer": 68620694,
       "atlas": null
     },
     "main-town": {
-      "probe": "measured 133 frames back to back, 16.95ms of scene time apart\ngpu 11.81ms (11.17 to 13.31, max 14.02) \u00b7 a frame every 14.97ms \u00b7 cpu 1.19ms\ngpu   7.18ms  foliage depth and motion resolve\ngpu   4.20ms  mirror\ngpu   0.54ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0.08ms walker\ncpu 0.01ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.01ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.03ms flush\ncpu 0.16ms compute\ncpu 0.11ms r.ao\ncpu 0.15ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.39ms r.scene\ncpu 0.1ms r.post\nscale 1, gpu frame 15.1173945ms\ncanvas 960x540",
+      "probe": "measured 126 frames back to back, 17.86ms of scene time apart\ngpu 12.36ms (11.18 to 14.41, max 16.37) \u00b7 a frame every 15.67ms \u00b7 cpu 1.32ms\ngpu   7.67ms  foliage depth and motion resolve\ngpu   4.23ms  mirror\ngpu   0.54ms  air scatter\ngpu   0.05ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0.09ms walker\ncpu 0.01ms camera\ncpu 0.05ms lamps\ncpu 0.01ms traffic\ncpu 0.01ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.04ms flush\ncpu 0.17ms compute\ncpu 0.12ms r.ao\ncpu 0.16ms r.moon\ncpu 0ms r.lamps\ncpu 0.42ms r.scene\ncpu 0.09ms r.post\nscale 1, gpu frame 15.504972ms\ncanvas 960x540",
       "counts": {
         "draws": 1018,
         "submitted": 1612,
-        "triangles": 8627141,
+        "triangles": 8627209,
         "passes": 21,
         "textureBytes": 603873220,
         "unknownFormats": []
       },
       "load": [
-        4.49560546875,
-        5.47509765625,
-        10.3349609375
+        4.9130859375,
+        4.74462890625,
+        5.94140625
       ],
       "machine": "Apple M5",
-      "firstFrame": 1858.699999988079,
+      "firstFrame": 1780.6000000238419,
       "transfer": 75726151,
       "atlas": null
     },
     "slice-bridge-path": {
-      "probe": "measured 256 frames back to back, 16.67ms of scene time apart\ngpu 2.72ms (2.69 to 2.80, max 3.03) \u00b7 a frame every 7.76ms \u00b7 cpu 0.79ms\ngpu   2.22ms  foliage depth and motion resolve\ngpu   0.44ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + ScannedTreeModule two-sided + AmbientAnimal two-sided + ScannedTreePortrait two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0.08ms walker\ncpu 0.01ms camera\ncpu 0.03ms lamps\ncpu 0.01ms traffic\ncpu 0.02ms journey\ncpu 0ms sound\ncpu 0ms people\ncpu 0.04ms flush\ncpu 0.18ms compute\ncpu 0.09ms r.ao\ncpu 0.17ms r.moon\ncpu 0ms r.lamps\ncpu 0.22ms r.scene\ncpu 0.08ms r.post\nscale 1, gpu frame 6.859625ms\ncanvas 960x540",
+      "probe": "measured 229 frames back to back, 16.67ms of scene time apart\ngpu 2.74ms (2.71 to 2.95, max 3.49) \u00b7 a frame every 8.69ms \u00b7 cpu 0.87ms\ngpu   2.27ms  foliage depth and motion resolve\ngpu   0.44ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + ScannedTreeModule two-sided + AmbientAnimal two-sided + ScannedTreePortrait two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0.08ms walker\ncpu 0.01ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0ms people\ncpu 0.04ms flush\ncpu 0.19ms compute\ncpu 0.1ms r.ao\ncpu 0.16ms r.moon\ncpu 0ms r.lamps\ncpu 0.22ms r.scene\ncpu 0.09ms r.post\nscale 1, gpu frame 7.8805255ms\ncanvas 960x540",
       "counts": {
-        "draws": 589,
-        "submitted": 954,
-        "triangles": 4813989,
+        "draws": 592,
+        "submitted": 951,
+        "triangles": 6848243,
         "passes": 20,
-        "textureBytes": 505835184,
+        "textureBytes": 665743568,
         "unknownFormats": []
       },
       "load": [
-        4.2978515625,
-        5.3623046875,
-        10.099609375
+        4.5859375,
+        4.68603515625,
+        5.8779296875
       ],
       "machine": "Apple M5",
-      "firstFrame": 1545.5,
-      "transfer": 80663764,
-      "atlas": "coconut-portrait-bc7.ktx2"
+      "firstFrame": 1429.5,
+      "transfer": 172676507,
+      "atlas": "mango-portrait-bc7.ktx2"
     },
     "slice-town": {
-      "probe": "measured 128 frames back to back, 17.86ms of scene time apart\ngpu 11.26ms (10.96 to 12.17, max 13.65) \u00b7 a frame every 15.51ms \u00b7 cpu 1.38ms\ngpu   6.83ms  foliage depth and motion resolve\ngpu   4.00ms  mirror\ngpu   0.54ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + ScannedTreeModule two-sided + ScannedTreePortrait two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0.08ms walker\ncpu 0.01ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.01ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.04ms flush\ncpu 0.19ms compute\ncpu 0.13ms r.ao\ncpu 0.17ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.45ms r.scene\ncpu 0.09ms r.post\nscale 1, gpu frame 14.506612ms\ncanvas 960x540",
+      "probe": "measured 104 frames back to back, 20.83ms of scene time apart\ngpu 12.45ms (12.00 to 13.96, max 16.31) \u00b7 a frame every 18.76ms \u00b7 cpu 1.49ms\ngpu   7.91ms  foliage depth and motion resolve\ngpu   4.23ms  mirror\ngpu   0.54ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + ScannedTreeModule two-sided + ScannedTreePortrait two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  shadow 1\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0.11ms walker\ncpu 0.01ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.01ms journey\ncpu 0.01ms sound\ncpu 0ms people\ncpu 0.05ms flush\ncpu 0.21ms compute\ncpu 0.13ms r.ao\ncpu 0.18ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.46ms r.scene\ncpu 0.1ms r.post\nscale 1, gpu frame 18.3720115ms\ncanvas 960x540",
       "counts": {
         "draws": 1047,
         "submitted": 1656,
-        "triangles": 9184720,
+        "triangles": 13718005,
         "passes": 21,
-        "textureBytes": 613838324,
+        "textureBytes": 773746724,
         "unknownFormats": []
       },
       "load": [
-        4.984375,
-        5.52783203125,
-        10.21337890625
+        4.7724609375,
+        4.7265625,
+        5.90625
       ],
       "machine": "Apple M5",
-      "firstFrame": 1818.5,
-      "transfer": 87700831,
+      "firstFrame": 1760.300000011921,
+      "transfer": 179781964,
+      "atlas": "mango-relief-bc7.ktx2"
+    }
+  },
+  "run3": {
+    "main-bridge-path": {
+      "probe": "measured 158 frames back to back, 16.67ms of scene time apart\ngpu 3.73ms (1.52 to 6.40, max 10.75) \u00b7 a frame every 12.44ms \u00b7 cpu 1.18ms\ngpu   2.77ms  foliage depth and motion resolve\ngpu   0.67ms  air scatter\ngpu   0.32ms  downsample \u00d75\ngpu   0.21ms  upsample \u00d74\ngpu   0.03ms  exposure\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + AmbientAnimal two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0.12ms walker\ncpu 0.01ms camera\ncpu 0.06ms lamps\ncpu 0.02ms traffic\ncpu 0.03ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.06ms flush\ncpu 0.25ms compute\ncpu 0.12ms r.ao\ncpu 0.19ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.28ms r.scene\ncpu 0.14ms r.post\nscale 1, gpu frame 12.522059ms\ncanvas 960x540",
+      "counts": {
+        "draws": 805,
+        "submitted": 1228,
+        "triangles": 6453388,
+        "passes": 21,
+        "textureBytes": 495870064,
+        "unknownFormats": []
+      },
+      "load": [
+        7.8837890625,
+        5.58935546875,
+        6.138671875
+      ],
+      "machine": "Apple M5",
+      "firstFrame": 2759.600000023842,
+      "transfer": 68620694,
+      "atlas": null
+    },
+    "main-town": {
+      "probe": "measured 80 frames back to back, 28.57ms of scene time apart\ngpu 19.17ms (16.08 to 21.28, max 22.97) \u00b7 a frame every 24.42ms \u00b7 cpu 1.85ms\ngpu  12.31ms  foliage depth and motion resolve\ngpu   4.68ms  mirror\ngpu   1.02ms  air scatter\ngpu   0.58ms  downsample \u00d75\ngpu   0.06ms  upsample \u00d74\ngpu   0.04ms  exposure\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  shadow 1\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0.15ms walker\ncpu 0.01ms camera\ncpu 0.07ms lamps\ncpu 0.02ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.05ms flush\ncpu 0.24ms compute\ncpu 0.16ms r.ao\ncpu 0.21ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.57ms r.scene\ncpu 0.14ms r.post\nscale 1, gpu frame 23.693951499999997ms\ncanvas 960x540",
+      "counts": {
+        "draws": 1018,
+        "submitted": 1612,
+        "triangles": 8627165,
+        "passes": 21,
+        "textureBytes": 603873220,
+        "unknownFormats": []
+      },
+      "load": [
+        8.1474609375,
+        5.5595703125,
+        6.134765625
+      ],
+      "machine": "Apple M5",
+      "firstFrame": 2261.5,
+      "transfer": 75726151,
+      "atlas": null
+    },
+    "slice-bridge-path": {
+      "probe": "measured 212 frames back to back, 16.67ms of scene time apart\ngpu 2.84ms (2.70 to 3.32, max 4.01) \u00b7 a frame every 9.37ms \u00b7 cpu 1.07ms\ngpu   2.41ms  foliage depth and motion resolve\ngpu   0.45ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  shadow 1\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + ScannedTreeModule two-sided + AmbientAnimal two-sided + ScannedTreePortrait two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0.09ms walker\ncpu 0.01ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.05ms flush\ncpu 0.21ms compute\ncpu 0.11ms r.ao\ncpu 0.17ms r.moon\ncpu 0ms r.lamps\ncpu 0.23ms r.scene\ncpu 0.1ms r.post\nscale 1, gpu frame 8.53837ms\ncanvas 960x540",
+      "counts": {
+        "draws": 592,
+        "submitted": 951,
+        "triangles": 6848247,
+        "passes": 20,
+        "textureBytes": 665743568,
+        "unknownFormats": []
+      },
+      "load": [
+        5.75439453125,
+        5.0146484375,
+        5.96484375
+      ],
+      "machine": "Apple M5",
+      "firstFrame": 1471.0999999642372,
+      "transfer": 172676507,
       "atlas": "coconut-relief-bc7.ktx2"
-    }
-  },
-  "hero-repeat3": {
-    "main-bridge-path": {
-      "probe": "measured 277 frames back to back, 16.67ms of scene time apart\ngpu 2.74ms (2.67 to 3.08, max 3.34) \u00b7 a frame every 7.19ms \u00b7 cpu 0.78ms\ngpu   2.33ms  foliage depth and motion resolve\ngpu   0.44ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + AmbientAnimal two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0.09ms walker\ncpu 0.01ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0ms people\ncpu 0.04ms flush\ncpu 0.16ms compute\ncpu 0.09ms r.ao\ncpu 0.17ms r.moon\ncpu 0ms r.lamps\ncpu 0.23ms r.scene\ncpu 0.1ms r.post\nscale 1, gpu frame 6.135115000000001ms\ncanvas 960x540",
-      "counts": {
-        "draws": 584,
-        "submitted": 918,
-        "triangles": 4641483,
-        "passes": 20,
-        "textureBytes": 495870064,
-        "unknownFormats": []
-      },
-      "load": [
-        4.00927734375,
-        5.13720703125,
-        9.77197265625
-      ],
-      "machine": "Apple M5",
-      "firstFrame": 1437.800000011921,
-      "transfer": 68620694,
-      "atlas": null
-    },
-    "main-town": {
-      "probe": "measured 132 frames back to back, 16.67ms of scene time apart\ngpu 11.68ms (11.19 to 13.02, max 14.80) \u00b7 a frame every 14.94ms \u00b7 cpu 1.31ms\ngpu   7.14ms  foliage depth and motion resolve\ngpu   4.20ms  mirror\ngpu   0.53ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0.08ms walker\ncpu 0.01ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.01ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.03ms flush\ncpu 0.15ms compute\ncpu 0.12ms r.ao\ncpu 0.17ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.43ms r.scene\ncpu 0.09ms r.post\nscale 1, gpu frame 13.685311500000001ms\ncanvas 960x540",
-      "counts": {
-        "draws": 1018,
-        "submitted": 1612,
-        "triangles": 8627117,
-        "passes": 21,
-        "textureBytes": 603873220,
-        "unknownFormats": []
-      },
-      "load": [
-        4.185546875,
-        5.21044921875,
-        9.8525390625
-      ],
-      "machine": "Apple M5",
-      "firstFrame": 1729.5,
-      "transfer": 75726151,
-      "atlas": null
-    },
-    "slice-bridge-path": {
-      "probe": "measured 256 frames back to back, 16.67ms of scene time apart\ngpu 2.73ms (2.70 to 2.81, max 3.07) \u00b7 a frame every 7.76ms \u00b7 cpu 0.83ms\ngpu   2.23ms  foliage depth and motion resolve\ngpu   0.44ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + ScannedTreeModule two-sided + AmbientAnimal two-sided + ScannedTreePortrait two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  shadow 1\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0.08ms walker\ncpu 0.01ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.04ms flush\ncpu 0.18ms compute\ncpu 0.1ms r.ao\ncpu 0.17ms r.moon\ncpu 0ms r.lamps\ncpu 0.22ms r.scene\ncpu 0.09ms r.post\nscale 1, gpu frame 7.054287ms\ncanvas 960x540",
-      "counts": {
-        "draws": 589,
-        "submitted": 954,
-        "triangles": 4814023,
-        "passes": 20,
-        "textureBytes": 505835184,
-        "unknownFormats": []
-      },
-      "load": [
-        4.14013671875,
-        5.23583984375,
-        9.916015625
-      ],
-      "machine": "Apple M5",
-      "firstFrame": 1497.5,
-      "transfer": 80663764,
-      "atlas": "mango-portrait-bc7.ktx2"
     },
     "slice-town": {
-      "probe": "measured 124 frames back to back, 17.86ms of scene time apart\ngpu 11.49ms (11.12 to 12.61, max 13.71) \u00b7 a frame every 15.79ms \u00b7 cpu 1.35ms\ngpu   7.09ms  foliage depth and motion resolve\ngpu   3.98ms  mirror\ngpu   0.54ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  shadow 1\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + ScannedTreeModule two-sided + ScannedTreePortrait two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0.09ms walker\ncpu 0.01ms camera\ncpu 0.05ms lamps\ncpu 0.01ms traffic\ncpu 0.01ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.04ms flush\ncpu 0.21ms compute\ncpu 0.12ms r.ao\ncpu 0.18ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.44ms r.scene\ncpu 0.09ms r.post\nscale 1, gpu frame 14.545778ms\ncanvas 960x540",
+      "probe": "measured 103 frames back to back, 20.83ms of scene time apart\ngpu 12.65ms (12.14 to 15.98, max 18.40) \u00b7 a frame every 19.31ms \u00b7 cpu 1.45ms\ngpu   8.27ms  foliage depth and motion resolve\ngpu   4.36ms  mirror\ngpu   0.57ms  air scatter\ngpu   0.06ms  downsample \u00d75\ngpu   0.02ms  upsample \u00d74\ngpu   0.02ms  exposure\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + ScannedTreeModule two-sided + ScannedTreePortrait two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  shadow 1\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ncpu 0.11ms walker\ncpu 0.01ms camera\ncpu 0.04ms lamps\ncpu 0.01ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.05ms flush\ncpu 0.21ms compute\ncpu 0.14ms r.ao\ncpu 0.18ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.45ms r.scene\ncpu 0.09ms r.post\nscale 1, gpu frame 20.1159225ms\ncanvas 960x540",
       "counts": {
-        "draws": 1275,
-        "submitted": 2071,
-        "triangles": 11453537,
-        "passes": 22,
-        "textureBytes": 613838324,
+        "draws": 1047,
+        "submitted": 1656,
+        "triangles": 13718075,
+        "passes": 21,
+        "textureBytes": 773746724,
         "unknownFormats": []
       },
       "load": [
-        4.23828125,
-        5.294921875,
-        9.9921875
+        6.4443359375,
+        5.1181640625,
+        6.01220703125
       ],
       "machine": "Apple M5",
-      "firstFrame": 1993.2000000476837,
-      "transfer": 87700831,
+      "firstFrame": 1728.300000011921,
+      "transfer": 179781964,
       "atlas": "mango-portrait-bc7.ktx2"
     }
   },
-  "hero-merged-astc": {
+  "astc": {
     "slice-bridge-path": {
-      "probe": "measured 245 frames back to back, 16.67ms of scene time apart\ngpu 2.70ms (2.67 to 3.07, max 3.90) \u00b7 a frame every 8.13ms \u00b7 cpu 1.07ms\ngpu   2.24ms  foliage depth and motion resolve\ngpu   0.44ms  air scatter\ngpu   0.05ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + ScannedTreeModule two-sided + AmbientAnimal two-sided + ScannedTreePortrait two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0.09ms walker\ncpu 0.01ms camera\ncpu 0.05ms lamps\ncpu 0.01ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.05ms flush\ncpu 0.21ms compute\ncpu 0.12ms r.ao\ncpu 0.18ms r.moon\ncpu 0ms r.lamps\ncpu 0.24ms r.scene\ncpu 0.1ms r.post\nscale 1, gpu frame 6.818875500000001ms\ncanvas 960x540",
+      "probe": "measured 218 frames back to back, 16.67ms of scene time apart\ngpu 2.76ms (2.72 to 3.29, max 4.81) \u00b7 a frame every 9.06ms \u00b7 cpu 1.08ms\ngpu   2.34ms  foliage depth and motion resolve\ngpu   0.45ms  air scatter\ngpu   0.05ms  downsample \u00d75\ngpu   0.02ms  upsample \u00d74\ngpu   0.02ms  exposure\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + ScannedTreeModule two-sided + AmbientAnimal two-sided + ScannedTreePortrait two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0.08ms walker\ncpu 0.01ms camera\ncpu 0.05ms lamps\ncpu 0.01ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0.01ms people\ncpu 0.05ms flush\ncpu 0.21ms compute\ncpu 0.1ms r.ao\ncpu 0.16ms r.moon\ncpu 0ms r.lamps\ncpu 0.23ms r.scene\ncpu 0.1ms r.post\nscale 1, gpu frame 7.641716499999999ms\ncanvas 960x540",
       "counts": {
-        "draws": 589,
-        "submitted": 954,
-        "triangles": 4814009,
+        "draws": 592,
+        "submitted": 951,
+        "triangles": 6848293,
         "passes": 20,
-        "textureBytes": 505835184,
+        "textureBytes": 665743568,
         "unknownFormats": []
       },
       "load": [
-        4.76611328125,
-        5.619140625,
-        10.53076171875
+        4.248046875,
+        4.59912109375,
+        5.91162109375
       ],
       "machine": "Apple M5",
-      "firstFrame": 1465.6000000238419,
-      "transfer": 80663764,
-      "atlas": "coconut-relief-astc.ktx2"
+      "firstFrame": 1444.0999999642372,
+      "transfer": 179254238,
+      "atlas": "mango-portrait-astc.ktx2"
+    },
+    "slice-tree-roots": {
+      "probe": "measured 178 frames back to back, 16.67ms of scene time apart\ngpu 2.62ms (2.59 to 3.17, max 3.80) \u00b7 a frame every 11.12ms \u00b7 cpu 1.08ms\ngpu   2.21ms  foliage depth and motion resolve\ngpu   0.45ms  air scatter\ngpu   0.04ms  downsample \u00d75\ngpu   0.02ms  exposure\ngpu   0.02ms  upsample \u00d74\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + spawnPipeline + stepPipeline + live_compact + live_finish\ngpu  untimed  prepass\ngpu  untimed  traced\ngpu  untimed  denoised\ngpu  untimed  shadow 0\ngpu  untimed  compute pass\ngpu  untimed  ground + river ground + Built + Built two-sided + Person + Person two-sided masked + Person two-sided + ScannedTreeModule two-sided + AmbientAnimal two-sided + ScannedTreePortrait two-sided + Tree two-sided + DistantTrees cover two-sided + DistantTrees two-sided + Grass two-sided + grass carpet + Prop two-sided + Prop two-sided masked + water + far lights + eyes + Flame + environment background + night mist + smoke + kitchen smoke + fireflies + moths\ngpu  untimed  taa\ngpu  untimed  prefilter\ngpu  untimed  upsample\ngpu  untimed  finish\ngpu  untimed  clearPipeline + counter + sizer + reserver + scatterer + boundPipeline + copyPipeline + selection + visible grass_finish + marking + placing + finding + stepPipeline + live_compact + live_finish\ngpu  untimed  shadow 1\ncpu 0.08ms walker\ncpu 0.01ms camera\ncpu 0.05ms lamps\ncpu 0.01ms traffic\ncpu 0.02ms journey\ncpu 0.01ms sound\ncpu 0ms people\ncpu 0.05ms flush\ncpu 0.21ms compute\ncpu 0.1ms r.ao\ncpu 0.16ms r.moon\ncpu 0.01ms r.lamps\ncpu 0.22ms r.scene\ncpu 0.1ms r.post\nscale 1, gpu frame 10.633817ms\ncanvas 960x540",
+      "counts": {
+        "draws": 882,
+        "submitted": 1264,
+        "triangles": 14695350,
+        "passes": 21,
+        "textureBytes": 721667904,
+        "unknownFormats": []
+      },
+      "load": [
+        4.2861328125,
+        4.6201171875,
+        5.93505859375
+      ],
+      "machine": "Apple M5",
+      "firstFrame": 1391,
+      "transfer": 225523301,
+      "atlas": "mango-portrait-astc.ktx2"
     }
   }
 }
