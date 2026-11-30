@@ -10,7 +10,7 @@ export function worldEdits(): Plugin {
     configureServer(server) {
       server.middlewares.use('/@temple/world-edits', async (req, res) => {
         if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json' ||
-            !req.headers.origin || new URL(req.headers.origin).host !== req.headers.host) {
+            !req.headers.host || !['http://' + req.headers.host, 'https://' + req.headers.host].includes(req.headers.origin ?? '')) {
           res.writeHead(403).end();
 
           return;

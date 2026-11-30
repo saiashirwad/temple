@@ -1,0 +1,146 @@
+{
+  "seed": 42,
+  "viewpoint": "brook-crossing",
+  "brushes": [
+    {
+      "scenario": "world.edit",
+      "brush": {
+        "mode": "raise",
+        "radius": 5,
+        "strength": 2.4,
+        "tool": "terrain",
+        "centre": [
+          21,
+          -151
+        ]
+      },
+      "stroke": 1,
+      "result": {
+        "trees": 10364,
+        "plants": 7670,
+        "grass": 27032
+      },
+      "centreHeight": 4.6930698462491005,
+      "heightSamples": 16,
+      "maskCells": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "scenario": "world.edit",
+      "brush": {
+        "target": "all",
+        "radius": 7,
+        "strength": -1,
+        "tool": "vegetation",
+        "centre": [
+          25,
+          -158
+        ]
+      },
+      "stroke": 2,
+      "result": {
+        "trees": 10362,
+        "plants": 7651,
+        "grass": 26998
+      },
+      "centreHeight": 4.2048770852452915,
+      "heightSamples": 16,
+      "maskCells": [
+        38,
+        38,
+        38,
+        38
+      ]
+    },
+    {
+      "scenario": "world.edit",
+      "brush": {
+        "target": "ferns",
+        "radius": 4,
+        "strength": 1,
+        "tool": "vegetation",
+        "centre": [
+          26,
+          -158
+        ]
+      },
+      "stroke": 3,
+      "result": {
+        "trees": 10362,
+        "plants": 7661,
+        "grass": 26998
+      },
+      "centreHeight": 4.1148456454821165,
+      "heightSamples": 16,
+      "maskCells": [
+        38,
+        38,
+        38,
+        38
+      ]
+    },
+    {
+      "scenario": "world.edit",
+      "brush": {
+        "radius": 8,
+        "strength": 1,
+        "tool": "path",
+        "centre": [
+          30,
+          -154
+        ]
+      },
+      "stroke": 4,
+      "result": {
+        "metres": 301.39437046248827,
+        "wear": 1
+      },
+      "centreHeight": 3.356947758248482,
+      "heightSamples": 16,
+      "maskCells": [
+        38,
+        38,
+        38,
+        38
+      ]
+    }
+  ],
+  "before": {
+    "assets": [
+      "ground-phone-142e8a1e6436.bin",
+      "surface-3fc89228eea8.bin",
+      "ground-desktop-693328c6d661.bin",
+      "layout-476d82f3535d.bin"
+    ],
+    "camera": {
+      "at": [
+        34,
+        -153
+      ],
+      "yaw": 1.25,
+      "pitch": 0.36,
+      "mode": "held"
+    }
+  },
+  "after": {
+    "assets": [
+      "ground-phone-4fb376314f78.bin",
+      "surface-dd8d84ba263c.bin",
+      "ground-desktop-1ddebc0406f2.bin",
+      "layout-e0041668cef3.bin"
+    ],
+    "camera": {
+      "at": [
+        34,
+        -153
+      ],
+      "yaw": 1.25,
+      "pitch": 0.36,
+      "mode": "held"
+    }
+  }
+}

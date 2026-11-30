@@ -98,6 +98,8 @@ const params = new URLSearchParams(values.param?.map(pair => {
   return [pair.slice(0, eq), pair.slice(eq + 1)];
 }));
 
+if (values['save-edits'] && !params.has('edits')) throw new Error('--save-edits requires a JSON edit list in --param edits=…');
+
 params.set('scenario', id);
 
 params.set('run', '1');
