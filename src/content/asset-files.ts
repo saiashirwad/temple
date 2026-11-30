@@ -100,7 +100,19 @@ const soundLicence = {
   calls: 'Per recording, see sound/CREDITS.txt', steps: 'CC0',
 };
 
+const scannedTrees = [
+  { species: 'banyan', parts: ['base', 'scaffold', 'crown'], source: 'BANYAN TREE by Jimmy Gunawan, Chinese Banyan by Valery.Li, Island Tree 01 by Rob Tuytel and Rico Cilliers', licence: 'CC BY 4.0 (scan and scaffold), CC0 (crown)' },
+  { species: 'mango', parts: ['mango'], source: 'Mango Tree by stealth86', licence: 'CC BY 4.0' },
+  { species: 'coconut', parts: ['coconut'], source: 'Coconut Palm by evolveduk', licence: 'CC BY 4.0' },
+];
+
 export const fileAssets: readonly (Asset & { file: string })[] = [
+  ...scannedTrees.map(({ species, parts, source, licence }) => ({
+    id: 'scanned-' + species, kind: 'texture layer' as const, file: 'hero-trees/' + species + '-color-bc7.ktx2',
+    source, licence, budgets: { textureSize: 512 },
+    companions: [species + '.json', ...parts.flatMap(p => ['near','mid'].map(t => p + '-' + t + '.bin')),
+      ...['color','normal','portrait','relief'].flatMap(map => ['bc7','astc'].map(f => species + '-' + map + '-' + f + '.ktx2'))].map(f => 'hero-trees/' + f),
+  })),
   ...propAssets,
   ...wildlifeSites.flatMap(({ species }) => [false, true].map(second => ({
     id: species + (second ? '-b' : ''), kind: 'skinned' as const, file: skinFile(species, second),
