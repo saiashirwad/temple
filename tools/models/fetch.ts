@@ -5,10 +5,11 @@
 import { z } from 'zod';
 import sharp from 'sharp';
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { dirname } from 'node:path';
 import { NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
-import { dedup, prune, weld, simplify, join, flatten } from '@gltf-transform/functions';
+import { dedup, prune, weld, simplify, simplifyPrimitive, join, flatten } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { MODELS } from './list.ts';
 import { writeSharedModel } from './shared-images.ts';
@@ -45,36 +46,45 @@ for (const m of MODELS) {
   if (only.length && !only.includes(m.name)) continue;
   const t0 = Date.now();
 
-  const response = await fetch(`https://api.polyhaven.com/files/${m.id}`);
-
-  if (!response.ok) throw new Error(`${m.id}: Poly Haven returned ${response.status}`);
-  const files = downloadManifest.parse(await response.json());
-  const g = files.gltf['1k'].gltf;
-  const dir = `${CACHE}${m.id}/`;
-  const main = `${dir}${m.id}.gltf`;
-  await get(g.url, main);
-  await Promise.all(Object.entries(g.include).map(([rel, f]) => get(f.url, dir + rel)));
+  const main = m.authored ? sculpt(m.name) : await download(m.id);
   const doc = await io.read(main);
-  await doc.transform(flatten());
   const root = doc.getRoot();
   const scene = root.listScenes()[0]!;
 
-  if (m.keep) for (const n of root.listNodes()) if (n.getMesh() && !n.getName().startsWith(m.keep)) n.dispose();
-  await doc.transform(prune());
-  // Stand the model on the ground at the origin
-  const box = getBounds(scene);
-  const shift = [-(box.min[0] + box.max[0]) / 2, -box.min[1], -(box.min[2] + box.max[2]) / 2];
+  if (!m.authored) {
+    await doc.transform(flatten());
 
-  for (const n of scene.listChildren()) {
-    const t = n.getTranslation();
-    n.setTranslation([t[0] + shift[0]!, t[1] + shift[1]!, t[2] + shift[2]!]);
+    if (m.keep) for (const n of root.listNodes()) if (n.getMesh() && !n.getName().startsWith(m.keep)) n.dispose();
+    await doc.transform(prune());
+    const box = getBounds(scene);
+    const shift = [-(box.min[0] + box.max[0]) / 2, -box.min[1], -(box.min[2] + box.max[2]) / 2];
+
+    for (const n of scene.listChildren()) {
+      const t = n.getTranslation();
+      n.setTranslation([t[0] + shift[0]!, t[1] + shift[1]!, t[2] + shift[2]!]);
+    }
   }
 
   const before = tris(doc);
-  await doc.transform(dedup(), join(), weld());
+  await doc.transform(dedup(), join({ keepNamed: m.authored }), weld());
 
-  if (before > m.tris) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: m.tris / before, error: 0.004, lockBorder: false }));
-  doc.createExtension(EXTTextureWebP).setRequired(true);
+  // Reduce dense sculpted surfaces first, so small details such as flowers and lettering
+  // retain their silhouette when we fit the assembled object to its budget.
+  if (m.authored) {
+    for (const mesh of root.listMeshes()) for (const prim of mesh.listPrimitives()) {
+      const count = prim.getIndices()!.getCount() / 3;
+
+      if (count > m.tris) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: m.tris / count, error: 0.012 });
+    }
+  }
+
+  const count = m.authored ? sceneTriangles(doc) : before;
+
+  if (count > m.tris) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: (m.authored ? 0.98 : 1) * m.tris / count, error: m.authored ? 0.04 : 0.004, lockBorder: false }));
+
+  if (m.authored && sceneTriangles(doc) > m.tris) throw new Error(`${m.name} exceeds its ${m.tris}-triangle budget`);
+
+  if (root.listTextures().length) doc.createExtension(EXTTextureWebP).setRequired(true);
 
   for (const t of doc.getRoot().listTextures()) {
     const isColour = doc.getRoot().listMaterials().some((mat) => mat.getBaseColorTexture() === t);
@@ -106,7 +116,7 @@ for (const m of MODELS) {
 
   const b = getBounds(doc.getRoot().listScenes()[0]!);
   const dims = [0, 1, 2].map((k) => (b.max[k]! - b.min[k]!).toFixed(2)).join('×');
-  console.log(`${m.name.padEnd(14)} ${dims} m, ${before} → ${tris(doc)} tris, ${(statSync(out).size / 1024).toFixed(0)} KB, ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  console.log(`${m.name.padEnd(14)} ${dims} m, ${before} → ${m.authored ? sceneTriangles(doc) : tris(doc)} tris, ${(statSync(out).size / 1024).toFixed(0)} KB, ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 }
 
 function tris(doc: Awaited<ReturnType<NodeIO['read']>>) {
@@ -116,4 +126,36 @@ function tris(doc: Awaited<ReturnType<NodeIO['read']>>) {
     for (const p of mesh.listPrimitives()) n += (p.getIndices()?.getCount() ?? p.getAttribute('POSITION')!.getCount()) / 3;
 
   return n;
+}
+
+function sceneTriangles(doc: Awaited<ReturnType<NodeIO['read']>>) {
+  let total = 0;
+  doc.getRoot().listScenes()[0]!.traverse(node => {
+    for (const prim of node.getMesh()?.listPrimitives() ?? []) total += prim.getIndices()!.getCount() / 3;
+  });
+
+  return total;
+}
+
+function sculpt(name: string) {
+  mkdirSync(CACHE, { recursive: true });
+  const script = new URL(`./hero/${name}.py`, import.meta.url).pathname;
+  const main = `${CACHE}${name}-source.glb`;
+  execFileSync(process.env.HERO_PYTHON ?? 'python3', ['-B', script, main], { stdio: 'inherit' });
+
+  return main;
+}
+
+async function download(id: string) {
+  const response = await fetch(`https://api.polyhaven.com/files/${id}`);
+
+  if (!response.ok) throw new Error(`${id}: Poly Haven returned ${response.status}`);
+  const files = downloadManifest.parse(await response.json());
+  const g = files.gltf['1k'].gltf;
+  const dir = `${CACHE}${id}/`;
+  const main = `${dir}${id}.gltf`;
+  await get(g.url, main);
+  await Promise.all(Object.entries(g.include).map(([rel, f]) => get(f.url, dir + rel)));
+
+  return main;
 }
