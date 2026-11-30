@@ -33,7 +33,7 @@ import { TUNING } from '../content/tuning.ts';
 import { RIDERS, rideAt } from '../world/town/traffic.ts';
 import { kerbStone } from '../render/kerbs.ts';
 import { KERB_WORDS } from '../world/trail/footpath.ts';
-import { createGround } from '../render/ground.ts';
+import { createGround, loadGroundGrid } from '../render/ground.ts';
 import { sky } from '../render/sky.ts';
 import { moon, lampColor, nightPost, torchBeam } from '../content/night.ts';
 import { torchCookie } from '../render/torch.ts';
@@ -124,6 +124,7 @@ const PROBE_STAGES = boot.has('probe');
 type SceneInputs = { bakedLayout: Promise<WorldLayout>; launch: Launch; engine: ReturnType<typeof loadPhysics>; specimensReady: ReturnType<typeof loadSpecimenGeometry>; town: Promise<TownData> };
 
 export async function createScene(root: TgpuRoot, surface: Surface, { launch, specimensReady, town, engine, bakedLayout }: SceneInputs) {
+  const groundGrid = loadGroundGrid();
   const random = randomStreams(boot.get('seed'));
   // GPU time decides how many pixels to draw: below the budget, full size; over it, fewer,
   // which TAA builds back up to the canvas
@@ -617,7 +618,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const trailTex = images.create(root, await trailPicture, { color: 'linear' });
   const trailView = trailTex.createView(d.texture2d(d.f32));
 
-  const ground = createGround(root, tex, {
+  const ground = createGround(root, tex, await groundGrid, {
     at: (p: d.v2f) => {
       'use gpu';
 

@@ -114,17 +114,3 @@ export const riverLevelGpu = (s: number) => {
 
   return std.mix(levels.$[i], levels.$[i + 1], f - std.floor(f));
 };
-
-export const carveGpu = (h: number, p: d.v2f) => {
-  'use gpu';
-  const q = riverLocalGpu(p);
-  const a = std.abs(q.y);
-  const level = riverLevelGpu(q.x);
-  const t = std.min(a / WATER_HALF, 1);
-  const profile = level - 0.15 - BED * (1 - t * t) + std.max(a - WATER_HALF - 0.8, 0) * BANK + std.max(a - WATER_HALF, 0) * 0.15;
-  const k = d.f32(0.8);
-  const w = std.max(k - std.abs(h - profile), 0) / k;
-  const cut = std.min(h, profile) - w * w * k * 0.25;
-
-  return h + (cut - h) * (1 - std.smoothstep(L - 30, L, std.abs(q.x)));
-};

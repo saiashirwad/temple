@@ -7,15 +7,18 @@ import { perlin2d } from '@typegpu/noise';
 import { d, std, tgpu, type TgpuRoot } from 'typegpu';
 import { COMPOUND, PADDY, ROAD } from '../content/world.ts';
 import { hex } from './geo.ts';
-import { acrossRoad, heightGpu } from '../world/terrain.ts';
+import { groundCoordinate } from '../world/ground-grid.ts';
+import terrainDesktop from '../generated/ground-desktop.bin?url';
+import terrainPhone from '../generated/ground-phone.bin?url';
+import { acrossRoad } from '../world/terrain.ts';
 import { mirrored } from './surfaces.ts';
 import { meanderGpu, PATCH, RIVER, riverLevelGpu, riverLocalGpu, WATER_HALF } from '../world/trail/river.ts';
 import type { Tex } from './tex.ts';
 import { TEX } from '../generated/textures.gen.ts';
-import { Q } from './quality.ts';
+import { phone, Q } from './quality.ts';
 
 const N = Q.groundN;
-const HALF = 480;
+
 const Corner = d.struct({ position: d.vec4f, world: d.vec3f, normal: d.vec3f });
 const Seen = d.struct({ color: d.vec4f });
 
@@ -47,45 +50,49 @@ const inside = (p: d.v2f, lo: d.v2f, hi: d.v2f) => {
   return a.x * a.y * b.x * b.y;
 };
 
-/** Denser grid near the middle: the map from 0..1 across the grid to metres. */
-const warp = (g: number) => {
-  'use gpu';
-  const s = g * 2 - 1;
-  const a = std.abs(s);
+/** Unpack the baked land and river samples directly into upload order. */
+export async function loadGroundGrid() {
+  const response = await fetch(phone ? terrainPhone : terrainDesktop);
 
-  return std.sign(s) * (0.22 * a + 0.78 * a * a * a) * HALF;
-};
+  if (!response.ok || !response.body) throw new Error('Could not load terrain samples');
+  const raw = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const bytes = new Uint8Array(raw);
+  const count = (N + 1) ** 2 + (PATCH.length * 2 / PATCH.step + 1) * (PATCH.half * 2 / PATCH.step + 1);
 
-/** The land's shape where it's sampled: its normal in xyz, its height in w. */
-const terrainSample = (p: d.v2f) => {
-  'use gpu';
-  const e = 0.35;
-  const hx = heightGpu(p + d.vec2f(e, 0)) - heightGpu(p - d.vec2f(e, 0));
-  const hz = heightGpu(p + d.vec2f(0, e)) - heightGpu(p - d.vec2f(0, e));
-  const normal = std.normalize(d.vec3f(-hx, 2 * e, -hz));
+  if (bytes.length !== count * 4) throw new Error('Unexpected terrain grid size');
 
-  return d.vec4f(normal, heightGpu(p));
-};
+  for (let i = 1; i < bytes.length; i++) bytes[i] += bytes[i - 1];
+  const words = new Uint32Array(count);
 
-export function createGround(root: TgpuRoot, tex: Tex, land: { at: (p: d.v2f) => d.v4f; trail: (p: d.v2f) => d.v4f }) {
-  // The terrain never changes, so its height and normal at every grid corner are worked out once,
-  // here, instead of five noisy height lookups per vertex in every pass of every frame.
+  for (let i = 0; i < count; i++) {
+    words[i] = bytes[i] | (bytes[count + i] << 8) | (bytes[2 * count + i] << 16) | (bytes[3 * count + i] << 24);
+  }
+
+  return words;
+}
+
+export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: { at: (p: d.v2f) => d.v4f; trail: (p: d.v2f) => d.v4f }) {
   const V = N + 1;
   const cols = (PATCH.length * 2) / PATCH.step;
   const rows = (PATCH.half * 2) / PATCH.step;
   const RV = cols + 1;
-  const landSamples = root.createBuffer(d.arrayOf(d.vec4f, V * V)).$usage('storage');
-  const riverSamples = root.createBuffer(d.arrayOf(d.vec4f, RV * (rows + 1))).$usage('storage');
-  const landOut = landSamples.as('mutable');
-  const riverOut = riverSamples.as('mutable');
-  const landIn = landSamples.as('readonly');
-  const riverIn = riverSamples.as('readonly');
+  const samples = root.createBuffer(d.arrayOf(d.u32, grid.length), mapped => mapped.write(grid)).$usage('storage').as('readonly');
+
+  const gridSample = (index: number) => {
+    'use gpu';
+    const word = samples.$[d.u32(index)];
+    const h = (d.f32(word & 65535) - 32768) / 256;
+    const nx = (d.f32((word >>> 16) & 255) - 128) / 127;
+    const nz = (d.f32(word >>> 24) - 128) / 127;
+
+    return d.vec4f(nx, std.sqrt(std.max(0, 1 - nx * nx - nz * nz)), nz, h);
+  };
 
   /** Where the land grid's corner (ix, iz) sits, in metres. */
   const landPoint = (ix: number, iz: number) => {
     'use gpu';
 
-    return d.vec2f(warp(ix / N), warp(iz / N));
+    return d.vec2f(groundCoordinate(ix / N), groundCoordinate(iz / N));
   };
 
   /** Where the river strip's corner (column, row) sits, following the bends. */
@@ -96,42 +103,6 @@ export function createGround(root: TgpuRoot, tex: Tex, land: { at: (p: d.v2f) =>
 
     return d.vec2f(RIVER.c[0] + RIVER.u[0] * s - RIVER.u[1] * o, RIVER.c[1] + RIVER.u[1] * s + RIVER.u[0] * o);
   };
-
-  const bakeLand = tgpu.computeFn({ workgroupSize: [64], in: { gid: d.builtin.globalInvocationId } })(({ gid }) => {
-    'use gpu';
-
-    if (gid.x >= d.u32(V * V)) {
-      return;
-    }
-
-    const f = d.f32(gid.x);
-    const iz = std.floor(f / V);
-    const p = landPoint(f - iz * V, iz);
-    const sample = terrainSample(p);
-    // Along the river the finer strip draws the land: this coarse grid sinks under it
-    const rq = riverLocalGpu(p);
-
-    if (std.abs(rq.x) < PATCH.length - 3 && std.abs(rq.y) < PATCH.half - 5) {
-      sample.w = sample.w - 40;
-    }
-
-    landOut.$[gid.x] = d.vec4f(sample);
-  });
-
-  const bakeRiver = tgpu.computeFn({ workgroupSize: [64], in: { gid: d.builtin.globalInvocationId } })(({ gid }) => {
-    'use gpu';
-
-    if (gid.x >= d.u32(RV * (rows + 1))) {
-      return;
-    }
-
-    const f = d.f32(gid.x);
-    const r = std.floor(f / RV);
-    riverOut.$[gid.x] = terrainSample(riverPoint(f - r * RV, r));
-  });
-
-  root.createComputePipeline({ compute: bakeLand }).dispatchWorkgroups(Math.ceil((V * V) / 64));
-  root.createComputePipeline({ compute: bakeRiver }).dispatchWorkgroups(Math.ceil((RV * (rows + 1)) / 64));
 
   const drawing: passes.Drawing<typeof Corner, d.Infer<typeof Seen>> = {
     label: 'ground',
@@ -146,7 +117,7 @@ export function createGround(root: TgpuRoot, tex: Tex, land: { at: (p: d.v2f) =>
       const ix = cell - row * N + corner.x;
       const iz = row + corner.y;
       const p = landPoint(ix, iz);
-      const sample = landIn.$[d.u32(iz * V + ix)];
+      const sample = gridSample(iz * V + ix);
       const world = d.vec3f(p.x, sample.w, p.y);
 
       return Corner({ position: cameras.toClip(world), world, normal: sample.xyz });
@@ -322,7 +293,7 @@ export function createGround(root: TgpuRoot, tex: Tex, land: { at: (p: d.v2f) =>
       const c = cell - row * cols + corner.x;
       const r = row + corner.y;
       const p = riverPoint(c, r);
-      const sample = riverIn.$[d.u32(r * RV + c)];
+      const sample = gridSample(V * V + r * RV + c);
       const world = d.vec3f(p.x, sample.w, p.y);
 
       return Corner({ position: cameras.toClip(world), world, normal: sample.xyz });

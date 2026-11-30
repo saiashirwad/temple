@@ -3,6 +3,7 @@
 // desktop keeps everything as it was tuned. `desktop` forces the desktop tier on a touch device.
 // None of the knobs costs mesh-pool slots or changes the forest layout (RNG order).
 
+import { GROUND_GRID } from '../world/ground-grid.ts';
 import { boot } from '../game/boot.ts';
 
 const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
@@ -10,7 +11,7 @@ export const phone = boot.has('phone') || (!boot.has('desktop') && coarse);
 
 const DESKTOP = {
   /** ground.ts: cells across the terrain grid. */
-  groundN: 384,
+  groundN: GROUND_GRID.desktop,
   /** scene.ts: grass reach and its fade, metres. */
   grassTo: 38,
   grassFade: 10,
@@ -36,7 +37,7 @@ const DESKTOP = {
 };
 
 const PHONE: typeof DESKTOP = {
-  groundN: 256,
+  groundN: GROUND_GRID.phone,
   grassTo: 24,
   grassFade: 6,
   underTo: 32,

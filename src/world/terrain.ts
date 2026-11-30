@@ -1,10 +1,10 @@
 // The shape of the land: flat where the temple, the road and the pond were laid out, gently
 // rolling between them and rising into wooded hills all round so the horizon is land, not sea.
-// The same formulas run on the CPU, to place things, and on the GPU, to draw the ground.
+// The terrain grid baker and World placement both use heightAt.
 
 import { d, std } from 'typegpu';
 import { BANYAN, COMPOUND, GROUND, PADDY, POND, ROAD } from '../content/world.ts';
-import { carve, carveGpu, RIVER } from './trail/river.ts';
+import { carve } from './trail/river.ts';
 
 const PONDS = [2, 0.7, 0.16, 3, 2.1, 0.09, 5, 0.4, 0.05] as const;
 
@@ -101,12 +101,6 @@ const roadZGpu = (x: number) => {
   return ROAD.z + std.smoothstep(18, 55, std.abs(x)) * (7 * std.sin(x / 38) + 3 * std.sin(x / 15 + 1));
 };
 
-const roadYGpu = (x: number) => {
-  'use gpu';
-
-  return GROUND + std.smoothstep(40, 110, std.abs(x)) * (2.5 + 2.5 * std.sin(x / 45 + 0.6));
-};
-
 export const pondQGpu = (p: d.v2f) => {
   'use gpu';
   const o = p - d.vec2f(POND.x, POND.z);
@@ -119,56 +113,9 @@ export const pondQGpu = (p: d.v2f) => {
   return std.length(o) / r;
 };
 
-const hillsGpu = (x: number, z: number) => {
-  'use gpu';
-
-  return (
-    0.5 +
-    0.5 *
-      (0.5 * std.sin(x * 0.031 + z * 0.017) +
-        0.35 * std.sin(x * 0.013 - z * 0.029 + 1.3) +
-        0.25 * std.sin(x * 0.071 + 0.5) * std.sin(z * 0.063) +
-        0.15 * std.sin((x + z) * 0.11))
-  );
-};
-
 /** How far the road's centre line is, across it. */
 export const acrossRoad = (p: d.v2f) => {
   'use gpu';
 
   return std.abs(p.y - roadZGpu(p.x));
-};
-
-export const heightGpu = (p: d.v2f) => {
-  'use gpu';
-  const x = p.x;
-  const z = p.y;
-  const across = acrossRoad(p);
-  const q = pondQGpu(p);
-  const dx = std.max(std.max(-COMPOUND.x - 4 - x, x - COMPOUND.x - 4), 0);
-  const dz = std.max(std.max(COMPOUND.z0 - 4 - z, z - COMPOUND.z1 - 6), 0);
-
-  const flat = std.max(
-    std.max(1 - std.smoothstep(0, 14, std.length(d.vec2f(dx, dz))), 1 - std.smoothstep(1.0, 1.6, q)),
-    std.max(1 - std.smoothstep(ROAD.half + 6, ROAD.half + 18, across), 1 - std.smoothstep(5, 12, std.length(p - d.vec2f(BANYAN[0], BANYAN[2])))),
-  );
-
-  const r = std.length(d.vec2f(x, z * 1.1));
-  const amp = 1.2 + std.smoothstep(30, 120, r) * 7 + std.smoothstep(110, 330, r) * 28;
-  const base = GROUND + (roadYGpu(x) - GROUND) * (1 - std.smoothstep(ROAD.half + 1, ROAD.half + 25, across));
-  const hilly = base + (1 - flat) * amp * hillsGpu(x, z);
-  const pq = std.length(d.vec2f((x - PADDY.x) / PADDY.rx, (z - PADDY.z) / PADDY.rz));
-  const paddy = (1 - std.smoothstep(0.86, 1.08, pq)) * std.smoothstep(ROAD.half + 0.8, ROAD.half + 4, across);
-  const h = hilly + (PADDY.y - hilly) * paddy;
-  const pondBed = POND_FLOOR + (h - POND_FLOOR) * std.smoothstep(0.72, 1.06, q);
-  const ghat = x > GHAT.x0 - 0.5 && x < GHAT.x0 + GHAT.step * GHAT.count + 1 && std.abs(z - POND.z) < GHAT.half + 0.6;
-  const land = std.select(pondBed, std.min(pondBed, GROUND - std.max(x - GHAT.x0, 0) * 0.75 - 0.08), ghat);
-  // The river's ravine, only out where it runs
-  let cut = d.f32(land);
-
-  if (std.length(p - d.vec2f(RIVER.c[0], RIVER.c[1])) < RIVER.length + 40) {
-    cut = carveGpu(land, p);
-  }
-
-  return cut;
 };
