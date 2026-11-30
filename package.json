@@ -14,7 +14,7 @@
     "lint": "npm run -s lint:anti-slop && node tools/lint-leftovers.mjs",
     "check": "npm run -s lint && npm run -s test && npm run -s assets && npm run -s typecheck && echo CHECK OK",
     "assets": "tsx tools/check/assets.ts",
-    "gen:trail": "tsx tools/trail/make.ts && tsx tools/river/make.ts && tsx tools/trail/map.ts",
+    "gen:trail": "tsx tools/trail/make.ts && tsx tools/river/make.ts && tsx tools/trail/map.ts && tsx tools/trail/terrain.ts",
     "gen:tex": "tsx tools/tex/bake.ts && tsx tools/tex/photo.ts && tsx tools/posters/make.ts && tsx tools/posters/signs.ts",
     "gen:models": "tsx tools/models/fetch.ts",
     "gen:beasts": "nice npx tsx tools/beasts/elephant.ts && nice npx tsx tools/beasts/dhole.ts",
