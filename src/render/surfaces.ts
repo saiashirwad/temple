@@ -151,7 +151,7 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
         }
 
         c = c * (0.86 + big * 0.28);
-        const masonry = pat === P.LATERITE || pat === P.PLASTER || pat === P.PAINT || pat === P.CONCRETE || pat === P.GRANITE;
+        const masonry = pat === P.LATERITE || pat === P.PLASTER || pat === P.PAINT || pat === P.CONCRETE || pat === P.GRANITE || pat === P.MARBLE;
         const grime = std.saturate(1 - (p.y - 0.9) / 1.3) * std.smoothstep(-0.3, 0.4, big + n3(p * 1.7) * 0.4);
 
         if (masonry) c = std.mix(c, c * d.vec3f(0.22, 0.24, 0.18), grime * 0.6);

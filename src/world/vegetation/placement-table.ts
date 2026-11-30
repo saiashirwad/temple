@@ -72,7 +72,7 @@ export function placementTable(planted: ReturnType<typeof plantAll>, meadow: Ret
 
   trees.forEach((p, i) => collider(far.length + i, trunkOf(p.specimen)));
   far.forEach((p, i) => collider(i, p.specimen ? trunkOf(p.specimen) : 0.2));
-  const cover = bakeCover(colliderTrees, plants.map(p => ({ at: [Math.fround(p.at[0]), Math.fround(p.at[1]), Math.fround(p.at[2])], scale: Math.fround(p.scale) })));
+  const cover = bakeCover(colliderTrees, plants.filter(p => p.cover !== false).map(p => ({ at: [Math.fround(p.at[0]), Math.fround(p.at[1]), Math.fround(p.at[2])], scale: Math.fround(p.scale) })));
 
   return { counts, catalog, canopy: [...canopy], ground: [...ground], rows, ...groupCells(groups), trunks: Uint32Array.from(trunks), radii: Float64Array.from(radii), cover };
 }
