@@ -225,7 +225,7 @@
           {#if tab === 'surface' && ((session && knobs) || wildlife)}
             <form class="knobs" onsubmit={e => { e.preventDefault(); restart(); }}>
               <Knobs schema={wildlife?.schema ?? forest.schema} {values} {staged} input={move} commit={settle} />
-              {#if staged.length}<ToolButton variant="primary" type="submit">Restart to apply</ToolButton>{/if}
+              {#if staged.length}<ToolButton variant="accent" type="submit">Restart to apply</ToolButton>{/if}
             </form>
             {#if distribution && session}
               <Section title="Placements" collapsible open={false}>

@@ -25,7 +25,7 @@
   .row:hover { background: var(--wash-hi); color: var(--ink) }
   .row span { flex: 1 }
   .row select { height: var(--row); padding: 0 24px 0 var(--sp-2); text-align: right; text-align-last: right; text-transform: capitalize; font: var(--fs-md) var(--font-num) }
-  .staged::after { content: ""; position: absolute; top: 5px; right: 4px; width: 4px; height: 4px; border-radius: 50%; background: var(--torch) }
+  .staged::after { content: ""; position: absolute; top: calc(50% - 2px); left: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--torch) }
   .title { flex: 1; width: 100%; height: 30px; padding: 0 26px 0 var(--sp-2); font-size: var(--fs-lg); font-weight: 600; text-overflow: ellipsis; transition: background var(--dur) var(--ease) }
   .title:hover { background-color: var(--wash) }
   .plain { height: var(--row); padding: 0 24px 0 var(--sp-2); background-color: var(--wash); color: var(--ink-2); transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease) }

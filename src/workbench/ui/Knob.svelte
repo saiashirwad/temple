@@ -50,7 +50,7 @@
   .knob:active .value { color: var(--torch-ink) }
   small { color: var(--ink-3); font: var(--fs-sm) var(--font-num); margin-left: 2px }
   input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize }
-  .staged::after { content: ""; position: absolute; top: 5px; right: 4px; width: 4px; height: 4px; border-radius: 50%; background: var(--torch) }
+  .staged::after { content: ""; position: absolute; top: calc(50% - 2px); left: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--torch) }
   .entry { cursor: text }
   .field { width: 84px; height: 20px; padding: 0; border: 0; background: transparent; color: var(--ink); font: var(--fs-md) var(--font-num); font-variant-numeric: tabular-nums; text-align: right; appearance: textfield; outline: 0 }
   .field::-webkit-inner-spin-button { appearance: none }
