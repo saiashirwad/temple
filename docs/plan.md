@@ -40,6 +40,8 @@ The hot-path allocation fixes from the audit are part of `model-world-slice` (si
 
 ## Queued
 
+- Load-time pass, once the current visual work merges. Target: with assets already downloaded (warm HTTP cache), every entry (the town start, presets and the bungalow ending) reaches a playable first frame in under 10 seconds, every time. Measure on a quiet machine with `npm run startup`, then cut whatever stands in the way: shader compiles, decoding, uploads and anything still generated at load.
+
 - `workbench-redesign`: start once `world-edit-tools` and other open workbench panel work merge. The owner asked for a Sonnet agent to do it, with a `/clean-copy` pass.
 
 - Cleanup: reference photos used only by the asset library are in `public/beasts/references/` (PR #23) and `public/beasts/dhole-reference.webp` (PR #24), so they ship with the game. Move them, and any similar dev-only reference images, out of `public/` into a dev-only path.
