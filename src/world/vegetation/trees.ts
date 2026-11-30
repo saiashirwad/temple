@@ -376,7 +376,7 @@ export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>
       const above = delta.y - std.clamp(delta.y, 0, tree.fullHeight);
       const distance = std.length(d.vec3f(delta.x, above, delta.z));
       // The portrait is a still bake. Reach its rest pose at the first covered sample.
-      const handoff = Q.lod - Q.lodFade * 0.5;
+      const handoff = Q.midTo - Q.lodFade * 0.5;
       const weight = std.select(1, 1 - std.smoothstep(handoff * 0.52, handoff, distance), tree.fullHeight > 0);
 
       return canopyWind(vertex.position, vertex.uv, tree.position, tree.rotation, tree.rate, weight);
