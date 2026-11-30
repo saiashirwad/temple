@@ -19,14 +19,18 @@ function heart(b: Builder, mat: Mat, node: V3, yaw: number, length: number, slop
   const normal = nrm(polar(yaw, slope, 1));
 
   for (const s of [-1, 1]) {
-    const lobe = point(-0.25, 0.21 * s, 0.14);
-    const rim = point(0.06, 0.4 * s, 0.1);
-    const shoulder = point(0.46, 0.32 * s, -0.025);
+    const notch = point(-0.18, 0.07 * s, 0.082);
+    const lobe = point(-0.27, 0.25 * s, 0.13);
+    const arc = point(-0.13, 0.41 * s, 0.12);
+    const rim = point(0.13, 0.46 * s, 0.086);
+    const shoulder = point(0.52, 0.34 * s, -0.04);
+    const taper = point(0.76, 0.165 * s, -0.11);
     const spine = point(0.4, 0, -0.018);
     const tip = point(1, 0, -0.19);
-    b.tri(mat, node, lobe, rim, normal);
+    b.tri(mat, node, notch, lobe, normal);
+    b.card(mat, node, lobe, arc, rim, normal);
     b.card(mat, node, rim, shoulder, spine, normal);
-    b.tri(mat, spine, shoulder, tip, normal);
+    b.card(mat, spine, shoulder, taper, tip, normal);
   }
 
   b.sweep(stalk, [node, point(0.4, 0, -0.012), point(0.96, 0, -0.17)], [length * 0.01, length * 0.006, 0.001], 3);
@@ -172,12 +176,21 @@ export function climber(b: Builder, r: () => number, kind: 'pepper' | 'pothos') 
       }
 
       nodes.push(node);
-      const yaw = pepper ? a + (k % 2 ? 0.8 : -0.8) : k % 2 ? 0.44 : 2.68;
+      const yaw = pepper ? a + (k % 2 ? 0.8 : -0.8) : k % 2 ? 0.8 + r() * 0.52 : 1.9 + r() * 0.5;
       const end = add(node, polar(yaw, 0.055 + t * 0.057, 0.037));
       b.sweep(stalk, [node, end], [0.005, 0.003], 3);
       heart(b, green[(j + k) % 3]!, end, yaw, (pepper ? 0.12 : 0.21) * (0.8 + t * 0.5), 0.5 + r() * 0.43);
 
       if (pepper && k % 3 === 2) {
+        const axis = polar(a + (j ? 0.62 : -0.46), (0.19 + r() * 0.16) * (1.1 - t * 0.36), 0.06);
+        const tip = add(node, axis);
+        b.sweep(stalk, [node, tip], [0.005, 0.002], 3);
+
+        for (let n = 1; n <= 3; n++) {
+          const direction = a + (n % 2 ? 0.91 : -1.1);
+          heart(b, green[(n + k) % 3]!, add(node, sc(axis, n / 3)), direction, 0.13 + r() * 0.075, 0.47 + r() * 0.28);
+        }
+
         for (let n = 1; n <= 7; n++) b.blob(green[1]!, add(end, [0.003 * Math.sin(n), -n * 0.009, 0]), [0.007, 0.007, 0.007], 4, 2);
       }
     }
