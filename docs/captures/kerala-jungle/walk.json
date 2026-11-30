@@ -1,0 +1,134 @@
+{
+  "seed": 42,
+  "input": "W",
+  "chapters": [
+    {
+      "view": "town",
+      "preset": "1",
+      "start": {
+        "t": 4,
+        "mode": "held",
+        "solid": true,
+        "at": [
+          122.8,
+          -128.1
+        ],
+        "yaw": 2.41,
+        "along": 200,
+        "torch": true
+      },
+      "end": {
+        "t": 7.7,
+        "mode": "walk",
+        "solid": true,
+        "at": [
+          119.5,
+          -124.4
+        ],
+        "yaw": 2.41,
+        "along": 200,
+        "torch": true
+      },
+      "displacementMetres": 4.96,
+      "errors": [],
+      "durationSeconds": 3.613,
+      "frames": 85
+    },
+    {
+      "view": "bridge",
+      "preset": "2",
+      "start": {
+        "t": 4,
+        "mode": "held",
+        "solid": true,
+        "at": [
+          -160.5,
+          -113.5
+        ],
+        "yaw": 1.55,
+        "along": 500,
+        "torch": true
+      },
+      "end": {
+        "t": 8.7,
+        "mode": "walk",
+        "solid": true,
+        "at": [
+          -166.6,
+          -113.6
+        ],
+        "yaw": 1.55,
+        "along": 506,
+        "torch": true
+      },
+      "displacementMetres": 6.1,
+      "errors": [],
+      "durationSeconds": 2.606,
+      "frames": 63
+    },
+    {
+      "view": "forest",
+      "preset": "forest-trail",
+      "start": {
+        "t": 4,
+        "mode": "held",
+        "solid": true,
+        "at": [
+          -8.5,
+          -154.4
+        ],
+        "yaw": 1.73,
+        "along": 340,
+        "torch": true
+      },
+      "end": {
+        "t": 7.9,
+        "mode": "walk",
+        "solid": true,
+        "at": [
+          -14,
+          -153.5
+        ],
+        "yaw": 1.73,
+        "along": 345,
+        "torch": true
+      },
+      "displacementMetres": 5.57,
+      "errors": [],
+      "durationSeconds": 3.735,
+      "frames": 81
+    },
+    {
+      "view": "hills",
+      "preset": "forest-hills",
+      "start": {
+        "t": 4.1,
+        "mode": "held",
+        "solid": true,
+        "at": [
+          122.8,
+          -128.1
+        ],
+        "yaw": 2.41,
+        "along": 200,
+        "torch": true
+      },
+      "end": {
+        "t": 6.2,
+        "mode": "walk",
+        "solid": true,
+        "at": [
+          121.8,
+          -127
+        ],
+        "yaw": 2.41,
+        "along": 200,
+        "torch": true
+      },
+      "displacementMetres": 1.49,
+      "errors": [],
+      "durationSeconds": 2.154,
+      "frames": 48
+    }
+  ]
+}

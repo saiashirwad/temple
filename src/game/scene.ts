@@ -28,7 +28,8 @@ import {
   type post,
   type Surface,
 } from '@typegpu/kit';
-import { d, std, type TgpuRoot } from 'typegpu';
+import { memo } from '@typegpu/kit/memo';
+import { d, std, tgpu, type TgpuRoot } from 'typegpu';
 import { defineBuilt, defineFlame, now } from '../render/surfaces.ts';
 import { lampAt } from '../render/flicker.ts';
 import { loadTextures } from '../render/tex.ts';
@@ -162,12 +163,61 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     root,
     surface,
     {
+      colorSamples: { format: 'rgba16float', samples: 4 },
+      motionSamples: { format: 'rg16float', samples: 4, sampled: true },
+      depthSamples: { format: 'depth24plus', samples: 4, sampled: true },
       hdr: { format: 'rgba16float', sampled: true },
       motion: { format: 'rg16float', sampled: true },
       depth: { format: 'depth24plus', sampled: true },
     },
     { resolution: () => detail.scale },
   );
+
+  // Resolve colour in hardware. At a leaf edge the background has different
+  // motion: use the velocity of the same, nearest sample whose depth goes to
+  // the fog and to TAA's reprojection.
+  const samples = tgpu.bindGroupLayout({
+    depth: { texture: d.textureDepthMultisampled2d() },
+    velocity: { texture: d.textureMultisampled2d(d.f32), sampleType: 'unfilterable-float' },
+  });
+
+  const sampleGroup = memo((depth: typeof screen.textures.depthSamples, velocity: typeof screen.textures.motionSamples) =>
+    root.createBindGroup(samples, { depth, velocity }));
+
+  const resolved = passes.create(root, screen, { depth: passes.depth, motion: passes.color }, { label: 'foliage depth and motion resolve' });
+  const Sample = d.struct({ depth: d.f32, color: d.vec4f });
+
+  const resolveSurface = resolved.add({
+    ...passes.fullScreen,
+    pixelOf: vertex => {
+      'use gpu';
+      const xy = d.vec2i(vertex.position.xy);
+      let depth = std.textureLoad(samples.$.depth, xy, 0);
+      let closest = d.i32(0);
+
+      for (let i = 1; i < 4; i++) {
+        const other = std.textureLoad(samples.$.depth, xy, i);
+
+        if (other < depth) {
+          depth = other;
+          closest = i;
+        }
+      }
+
+      return Sample({ depth, color: std.textureLoad(samples.$.velocity, xy, closest) });
+    },
+    color: passes.shaded,
+    depthOf: value => {
+      'use gpu';
+
+      return value.depth;
+    },
+    depthStencil: { depthCompare: 'always', depthWriteEnabled: true },
+    draw(pass) {
+      pass.setBindGroup(sampleGroup(screen.textures.depthSamples, screen.textures.motionSamples));
+      pass.draw(3);
+    },
+  });
 
   /** Stages that can be switched off while comparing: `o` toggles the occlusion. */
   const look = { occlusion: !boot.has('noao'), props: true };
@@ -534,7 +584,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const shared = bindings.share(root, { shadow: light.shadow.part, pointShadow: light.pointShadow.part, ao: occlusion.part });
 
   const scene = passes
-    .create(root, screen, { hdr: passes.color, motion: taa.motion, depth: passes.depth }, { jitter: aa.jitter, shared })
+    .create(root, screen, { colorSamples: passes.color, motionSamples: taa.motion, depthSamples: passes.depth },
+      { resolve: { colorSamples: 'hdr' }, jitter: aa.jitter, shared })
     .pipe(view.inject())
     .beneath(light.inject())
     .pipe(cfg => cfg.with(shading.fog, humidFog).with(now, time));
@@ -568,7 +619,12 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const nearTrees = near.renderer({ cull: true, to: nearTo, fade: Q.lodFade, eye: view }).pipe(withTime);
 
-  const farCards = cardSets.map(set => {
+  // Single-sample reflection and AO passes use a solid cutout at the same LOD
+  // boundary. Only the multisampled colour pass hands coverage between LODs.
+  const solidTrees = near.renderer({ cull: true, to: nearTo, eye: view }).pipe(withTime);
+  const solidPlants = undergrowth.renderer({ cull: true, to: Q.underTo, eye: view }).pipe(withTime);
+
+  const cardBands = cardSets.map(set => {
     const cards = set.gpu;
 
     const from = (i: number) => {
@@ -577,14 +633,16 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       return meshBand(cards.position(i), cards.scale(i).y);
     };
 
-    return set.renderer({ cull: true, from, fade: Q.lodFade, eye: view, prepass: true });
+    return { set, from };
   });
 
+  const farCards = cardBands.map(({ set, from }) => set.renderer({ cull: true, from, fade: Q.lodFade, eye: view, prepass: true }));
+  const reflectedCards = cardBands.map(({ set, from }) => set.renderer({ cull: true, from, eye: view, prepass: true }));
   const plants = undergrowth.renderer({ cull: true, to: Q.underTo, fade: Q.underFade, eye: view }).pipe(withTime);
   const grass = meadow.renderer({ cull: true, to: Q.grassTo, fade: Q.grassFade, eye: view }).pipe(withTime);
   const things = props.renderer({ cull: true });
   const foliage = [nearTrees, ...farCards, plants, grass];
-  const culled = [...foliage, things];
+  const culled = [...foliage, solidTrees, solidPlants, ...reflectedCards, things];
   const people = createPeople(root, folk, initialPlans, feet, random.people);
   const population = [people];
   let residents: typeof people | undefined;
@@ -705,12 +763,12 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     pond.reflection.add(things),
     pond.reflection.add(ground.land),
     pond.reflection.pipe(cfg => cfg.with(moonRadius, discRadius)).add(sky),
-    ...[solid, passing, nearTrees, ...farCards, flaming].map((c) => pond.reflection.add(c)),
+    ...[solid, passing, solidTrees, ...reflectedCards, flaming].map((c) => pond.reflection.add(c)),
   ];
 
   // What occludes: everything solid near enough for its creases to show
-  const early_ = [prepass.add(things), ...ground.normals.map(g => prepass.add(g)), ...[solid, nearTrees, plants].map((c) => prepass.add(c))];
-  const moonCast = [light.shadow.add(things), ...[solid, nearTrees, plants].map((c) => light.shadow.add(c))];
+  const early_ = [prepass.add(things), ...ground.normals.map(g => prepass.add(g)), ...[solid, solidTrees, solidPlants].map((c) => prepass.add(c))];
+  const moonCast = [light.shadow.add(things), ...[solid, solidTrees, solidPlants].map((c) => light.shadow.add(c))];
   const lampCast = [light.pointShadow.add(things), light.pointShadow.add(solid)];
 
   // Start after the first submitted picture. Each species can succeed independently; no late
@@ -842,7 +900,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const actorSetup = addPeople(people);
   // People's skinning and every other pipeline compile side by side
   const peopleReady = people.initAsync().then(() => stage('people'));
-  const compileList = { nearGrass, pool, propPool, prepass, light, cells, scene, pond, air, mist };
+  const compileList = { nearGrass, resolved, pool, propPool, prepass, light, cells, scene, pond, air, mist };
 
   if (PROBE_STAGES) {
     // One at a time, to see which take longest
@@ -1353,6 +1411,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       mark('r.lamps');
       pond.record(frame, keep(mirrored));
       scene.record(frame, test.skip >= 0 ? drawn.filter((_, i) => i !== test.skip) : look.props ? drawn : drawn.filter((x) => x !== thingsDrawn), { timestampWrites: sceneTime.writes() });
+      resolved.record(frame, resolveSurface);
       mark('r.scene');
       chooseHalos();
       mist.record(frame, seconds);
@@ -1373,7 +1432,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       herd?.destroy();
       dholes?.destroy();
 
-      for (const made of [tex, gpu, screen, early, occlusion, lamps, cells, light, aa, built, props, flames, moving, vegetation, nearGrass, landTex, trailTex, ...population, discRadius.buffer, pool, propPool, pond, air, glow, mist, eye]) made.destroy();
+      for (const made of [tex, gpu, resolved, screen, early, occlusion, lamps, cells, light, aa, built, props, flames, moving, vegetation, nearGrass, landTex, trailTex, ...population, discRadius.buffer, pool, propPool, pond, air, glow, mist, eye]) made.destroy();
     },
   };
 }

@@ -899,7 +899,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     return along < -crown || along > 55 || across > crown + 1.8 + Math.max(along, 0) * 0.08;
   };
 
-  const unmaskedCanopy = far.filter(t => !onBridge(t.at[0], t.at[2], 11));
+  const unmaskedCanopy = far.filter(t => !onBridge(t.at[0], t.at[2], t.specimen?.species === 'bamboo' ? 4 : 11));
   const canopy = unmaskedCanopy.filter(t => framesTown(t) && keep('trees', t.at));
   const floor = plants.filter(p => keep(p.specimen.id.startsWith('tree/') ? 'trees' : p.specimen.species === 'fern' ? 'ferns' : 'understory', p.at));
 
