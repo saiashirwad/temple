@@ -32,7 +32,7 @@ export function moduleSet(
       };
 
   const kind = instances.define('ScannedTreeModule', {
-    host: { weight: d.f32, rootAt: d.vec3f },
+    host: { start: d.f32, weight: d.f32, rootAt: d.vec3f },
     carry: (i) => {
       'use gpu';
 
@@ -62,7 +62,7 @@ export function moduleSet(
       'use gpu';
       const rgba = std.textureSample(color.$, sampler.$, p.point.uv1, d.i32(std.round(std.abs(p.carried.x))) - 1);
 
-      return rgba.w * p.instance.weight;
+      return rgba.w;
     },
     surface: (p, base) => {
       'use gpu';
@@ -158,7 +158,7 @@ export function portraitSet(root: TgpuRoot, count: number, color: Atlas, relief:
   const geometry = portrait(relief);
 
   const kind = instances.define('ScannedTreePortrait', {
-    host: { weight: d.f32, yaw: d.f32 },
+    host: { start: d.f32, weight: d.f32, yaw: d.f32 },
     bounds: (_row, base) => {
       'use gpu';
 
@@ -186,7 +186,7 @@ export function portraitSet(root: TgpuRoot, count: number, color: Atlas, relief:
     coverage: (p) => {
       'use gpu';
 
-      return pigment(p.point.uv, p.carried.xy).w * p.instance.weight;
+      return pigment(p.point.uv, p.carried.xy).w;
     },
     surface: (p, base) => {
       'use gpu';

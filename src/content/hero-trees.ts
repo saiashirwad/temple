@@ -7,7 +7,3 @@ export const heroTreeSpots = [
   { species: 'mango', x: -181, z: -112 },
   { species: 'coconut', x: -158, z: -99 },
 ] as const;
-
-// The 2K material trial only requests its close inspection tier inside this distance.
-// The mesh-to-portrait band also follows the World's quality settings.
-export const heroTreeDistances = { nearEnd: 16, nearFade: 4, midMinimum: 40 };

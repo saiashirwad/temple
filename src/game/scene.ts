@@ -745,6 +745,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     const [x, z, yaw, pitch, height] = spot.at;
     await Promise.all([
       vegetation.populateAround(x, z),
+      heroTrees?.prepare([x, heightAt(x, z) + height, z]),
       pond.inView(x, heightAt(x, z) + height, z, yaw, pitch) && pond.prepare(),
       prepareAmbient(x, z),
       propsReady(spot.shot.startsWith('town') ? undefined : spot.at),
@@ -818,7 +819,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const moonCast = [light.shadow.add(things), ...[solid, ...(canopyCaster ? [canopyCaster] : treeDrawings), plants].map((c) => light.shadow.add(c))];
   const lampCast = [light.pointShadow.add(things), light.pointShadow.add(solid)];
 
-  const heroTrees = heroModule && trial && await heroModule.createHeroTrees(root, trial.trees, async renderer => {
+  const heroTrees = heroModule && trial && await heroModule.createHeroTrees(root, trial.trees, view, async renderer => {
     const r = renderer.pipe(withTime);
     const main = scene.add(r), reflection = pond.reflection.add(r), shadow = light.shadow.add(r), depth = prepass.add(r);
     const drawings = [main, reflection, shadow, depth];
@@ -851,6 +852,12 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       for (const drawing of drawings) drawing.destroy();
     };
   });
+
+  if (heroTrees) {
+    const eye: V3 = [0, 0, 0];
+    cameras.eyeOf(view.pose, eye);
+    await heroTrees.prepare(eye);
+  }
 
   // Start after the first submitted picture. Each species can succeed independently; no late
   // completion may register drawings or retain resources after the scene has been destroyed.
