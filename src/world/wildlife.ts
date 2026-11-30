@@ -1,3 +1,4 @@
+import type { DholeClip } from '../content/dholes.ts';
 import { TUNING } from '../content/tuning.ts';
 import { approach, wrap } from '../math/math.ts';
 import { rng } from '../math/random.ts';
@@ -7,8 +8,8 @@ import { GLADE } from './trail/jungle.ts';
 
 const D = TUNING.dholes, H = TUNING.herd;
 
-/** Optional authored clips. The original body selects its available gait from ground speed. */
-function dholeClip(m: Danger, slot: number, speed: number) {
+/** Project a Model decision onto the pose. The clip renderer matches its gait to ground speed. */
+function dholeClip(m: Danger, slot: number, speed: number): DholeClip | undefined {
   const dog = m.dogs[slot];
 
   if (!dog) return undefined;
@@ -20,12 +21,12 @@ function dholeClip(m: Danger, slot: number, speed: number) {
     case 'withdraw': return speed > 3.7 ? 'flee' : 'trot';
     case 'circle': return speed < 0.12 ? 'look' : 'circle';
     case 'press': return speed > 3.7 ? 'gallop' : 'trot';
-    case 'travel': return undefined;
+    case 'travel': return speed < 0.12 ? 'alert' : speed < 1.55 ? 'walk' : 'trot';
   }
 }
 
 /** Columns used by steering, with stable read-only rows for the renderers. */
-function bodies(count: number, clip?: (slot: number, speed: number) => ReturnType<typeof dholeClip>) {
+function bodies(count: number, clip?: (slot: number, speed: number) => DholeClip | undefined) {
   const column = () => new Float64Array(count);
   const x = column(), z = column(), yaw = column(), speed = column(), phase = column(), alert = column(), size = column();
   const on = new Uint8Array(count);

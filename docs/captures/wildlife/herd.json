@@ -7,32 +7,32 @@
       "event": "loading"
     },
     {
-      "at": 7.02,
+      "at": 6.35,
       "event": "reaction",
       "detail": "feed"
     },
     {
-      "at": 9.43,
+      "at": 8.74,
       "event": "reaction",
       "detail": "alert"
     },
     {
-      "at": 11.37,
+      "at": 10.68,
       "event": "reaction",
       "detail": "display"
     },
     {
-      "at": 12.45,
+      "at": 11.8,
       "event": "reaction",
       "detail": "mock"
     },
     {
-      "at": 12.45,
+      "at": 11.8,
       "event": "encounter",
       "detail": "wind across the glade"
     },
     {
-      "at": 13.12,
+      "at": 13.09,
       "event": "pass"
     }
   ],
