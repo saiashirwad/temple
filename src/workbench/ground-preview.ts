@@ -1,6 +1,8 @@
 import { placementTable } from '../world/vegetation/placement-table.ts';
 import type { SpecimenPack } from '../render/specimen-pack.ts';
 import type { createScene } from '../game/scene.ts';
+import { grassExtent, grassSamples } from '../content/grass.ts';
+import { grassField } from '../world/vegetation/grass-field.ts';
 import { Q } from '../render/quality.ts';
 import { authored, stretchWear, type GroundData } from '../world/authored-ground.ts';
 import { groundSamples } from '../world/ground-samples.ts';
@@ -18,6 +20,7 @@ type Scene = Awaited<ReturnType<typeof createScene>>;
 
 export function groundPreview(scene: Scene, layout: WorldLayout, town: TownData, pack: SpecimenPack) {
   const output = scene.groundPreview!;
+  let canopy: ReturnType<typeof plantAll> | undefined;
   let trailPixels: Uint8ClampedArray | undefined;
 
   async function pathPicture(data: GroundData, brush: Brush) {
@@ -62,6 +65,24 @@ export function groundPreview(scene: Scene, layout: WorldLayout, town: TownData,
     async apply(data: GroundData, brush: Brush) {
       const height = (x: number, z: number) => editedHeight(data, x, z);
 
+      const { homes, tulsi } = town.village;
+      const options = { masks: data.masks };
+
+      if (!canopy || brush.tool !== 'path') canopy = plantAll(homes, town.gaps, tulsi, options);
+      const planted = canopy;
+      // Crown shade extends beyond the painted tree cells. Limit the upload to the affected ground.
+      const margin = Math.ceil(brush.radius) + 18;
+      const centre = brush.tool === 'path' ? trailAt(trailNear(...brush.centre, brush.radius).along) : { x: brush.centre[0], z: brush.centre[1] };
+      const left = Math.max(0, Math.floor(centre.x + grassExtent - margin));
+      const top = Math.max(0, Math.floor(centre.z + grassExtent - margin));
+      const width = Math.min(grassSamples, Math.ceil(centre.x + grassExtent + margin + 1)) - left;
+      const depth = Math.min(grassSamples, Math.ceil(centre.z + grassExtent + margin + 1)) - top;
+
+      if (width > 0 && depth > 0) {
+        const field = grassField(layout.land.pixels, planted, undefined, data, height, { x: left, z: top, width, height: depth });
+        output.updateGrass(field, left, top, width, depth);
+      }
+
       if (brush.tool === 'terrain') output.samples.write(groundSamples(Q.groundN, height).buffer);
 
       if (brush.tool !== 'vegetation') {
@@ -71,9 +92,6 @@ export function groundPreview(scene: Scene, layout: WorldLayout, town: TownData,
       if (brush.tool === 'path') await pathPicture(data, brush);
 
       if (brush.tool !== 'path') {
-        const { homes, tulsi } = town.village;
-        const options = { masks: data.masks };
-        const planted = plantAll(homes, town.gaps, tulsi, options);
         const grass = meadowPlaces(layout.land.pixels, planted.walked, options);
 
         if (data.heights !== authored.heights) {

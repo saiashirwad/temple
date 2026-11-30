@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import type { GroundData } from '../src/world/authored-ground.ts';
 import { stretchWear } from '../src/world/authored-ground.ts';
 import { densityCandidates, keepPlacement } from '../src/world/vegetation/density-mask.ts';
+import { LAND_N } from '../src/world/town/town.ts';
+import { grassExtent } from '../src/content/grass.ts';
+import { grassField } from '../src/world/vegetation/grass-field.ts';
 import { trailAt } from '../src/world/trail/trail.ts';
 import { applyBrush, edits, editedHeight, type Brush } from '../src/workbench/scenarios/world.edit.ts';
 
@@ -44,4 +47,21 @@ test('path wear has a bounded reach along the route and a brush off the trail fa
   assert.equal(stretchWear(0.1, 315, stretches), 0.1);
   assert.throws(() => applyBrush(blank, { ...brush, centre: [470, 470] }));
   assert.equal(edits.safeParse([{ ...brush, radius: -1 }]).success, false);
+});
+
+test('grass paint and exclusion change the GPU habitat bytes in the brushed cells', () => {
+  const brush: Brush = { tool: 'vegetation', target: 'grass', centre: [-49, -54], radius: 6, strength: -1 };
+  const cleared = applyBrush(blank, brush);
+  const filled = applyBrush(cleared, { ...brush, strength: 1 });
+  const area = { x: grassExtent - 49, z: grassExtent - 54, width: 12, height: 1 };
+  const planted = { trees: [], plants: [], far: [], walked: () => 100 };
+  const soil = new Uint8Array(LAND_N * LAND_N * 4);
+  const sample = (data: GroundData) => grassField(soil, planted, 1, data, () => 5, area);
+  const initial = sample(blank);
+  const empty = sample(cleared);
+  const dense = sample(filled);
+  assert.ok(initial[2] > 0);
+  assert.equal(empty[2], 0);
+  assert.ok(dense[2] > initial[2]);
+  assert.deepEqual(dense.slice(-4), initial.slice(-4));
 });

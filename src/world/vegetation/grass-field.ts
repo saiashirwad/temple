@@ -1,16 +1,15 @@
 import { grassExtent, grassSamples } from '../../content/grass.ts';
-import edits from '../../content/world-edits.json';
+import { authored, CELL, stretchWear, type GroundData } from '../authored-ground.ts';
 import vegetation from '../../content/vegetation.json';
 import { BANYAN, COMPOUND, ROAD } from '../../content/world.ts';
 import { heightAt, onRoad, pondQ } from '../terrain.ts';
 import { CHURCH, MOSQUE, LAND, LAND_N } from '../town/town.ts';
-import { CLEARING, trailDistance } from '../trail/trail.ts';
+import { baseTrailWear, CLEARING, trailNear } from '../trail/trail.ts';
 import { grassFree } from '../trail/jungle.ts';
 import { onBridge } from '../trail/bridge.ts';
 import { PATCH, riverLevel, riverLocal } from '../trail/river.ts';
 import type { plantAll } from './planting.ts';
 
-const masks: Record<string, number> = edits.masks.grass;
 const saturate = (value: number) => Math.max(0, Math.min(1, value));
 
 function swept(x: number, z: number) {
@@ -23,32 +22,33 @@ function swept(x: number, z: number) {
     || Math.hypot(x - CLEARING.x, z - CLEARING.z) < 12;
 }
 
-/** RG is terrain height in 1/256 m steps, B is tuft cover, A is blade length.
+/** RG stores terrain height quantized to 1/64 m, B is tuft cover, A is blade length.
  * Bake under actual crowns so thinning or repainting trees also changes the ground below. */
-export function grassField(land: Uint8Array, planted: ReturnType<typeof plantAll>, density = vegetation.density) {
-  const n = grassSamples;
-  const out = new Uint8Array(n * n * 4);
-  const shade = new Float32Array(n * n);
+export function grassField(land: Uint8Array, planted: ReturnType<typeof plantAll>, density = vegetation.density,
+  data: GroundData = authored, groundAt = heightAt, area = { x: 0, z: 0, width: grassSamples, height: grassSamples }) {
+  const { width, height } = area;
+  const out = new Uint8Array(width * height * 4);
+  const shade = new Float32Array(width * height);
 
   for (const tree of [...planted.trees, ...planted.far]) {
-    const x = tree.at[0] + grassExtent, z = tree.at[2] + grassExtent;
+    const x = tree.at[0] + grassExtent - area.x, z = tree.at[2] + grassExtent - area.z;
     const r = (tree.specimen?.species === 'areca' ? 1.6 : 3.7) * tree.scale;
 
-    for (let j = Math.max(0, Math.floor(z - r)); j <= Math.min(n - 1, z + r); j++) {
-      for (let i = Math.max(0, Math.floor(x - r)); i <= Math.min(n - 1, x + r); i++) {
-        shade[j * n + i] += Math.max(0, 1 - ((i - x) ** 2 + (j - z) ** 2) / (r * r));
+    for (let j = Math.max(0, Math.floor(z - r)); j <= Math.min(height - 1, z + r); j++) {
+      for (let i = Math.max(0, Math.floor(x - r)); i <= Math.min(width - 1, x + r); i++) {
+        shade[j * width + i] += Math.max(0, 1 - ((i - x) ** 2 + (j - z) ** 2) / (r * r));
       }
     }
   }
 
-  for (let j = 0; j < n; j++) {
-    for (let i = 0; i < n; i++) {
-      const x = i - grassExtent, z = j - grassExtent;
-      const k = (j * n + i) * 4;
-      const h = heightAt(x, z);
-      const height = Math.round((h + 64) * 64) * 4;
-      out[k] = height >>> 8;
-      out[k + 1] = height & 255;
+  for (let j = 0; j < height; j++) {
+    for (let i = 0; i < width; i++) {
+      const x = area.x + i - grassExtent, z = area.z + j - grassExtent;
+      const k = (j * width + i) * 4;
+      const h = groundAt(x, z);
+      const encoded = Math.round((h + 64) * 64) * 4;
+      out[k] = encoded >>> 8;
+      out[k + 1] = encoded & 255;
 
       if (Math.hypot(x, z) >= grassExtent - 1 || swept(x, z) || onRoad(x, z, 0.6) || pondQ(x, z) < 1.05 || onBridge(x, z, 0.65)) continue;
       const soilX = Math.floor((x + LAND) * LAND_N / (2 * LAND));
@@ -61,19 +61,20 @@ export function grassField(land: Uint8Array, planted: ReturnType<typeof plantAll
         litter = land[soil + 2] / 255;
       }
 
-      const trail = trailDistance(x, z, 5);
+      const trail = trailNear(x, z, 5);
 
-      if (trail < 1.38 || !grassFree(x, z, 0.1)) continue;
+      if (trail.distance < 1.15 || !grassFree(x, z, 0.1)) continue;
       const { s, v } = riverLocal(x, z);
       const bank = Math.abs(s) < PATCH.length && Math.abs(v) < PATCH.half;
 
       if (bank && h <= riverLevel(s) + 0.18) continue;
-      const slope = Math.hypot(heightAt(x + 0.5, z) - h, heightAt(x, z + 0.5) - h) * 2;
+      const slope = Math.hypot(groundAt(x + 0.5, z) - h, groundAt(x, z + 0.5) - h) * 2;
       const patch = 0.5 + 0.5 * Math.sin(x * 0.43 + Math.sin(z * 0.27)) * Math.sin(z * 0.38 + x * 0.12);
-      const wear = saturate((trail - 1.38) / 1.4);
-      const light = saturate(1 - 0.70 * shade[j * n + i] - 0.32 * litter);
+      const traffic = trail.distance < 3 ? stretchWear(baseTrailWear(trail.along), trail.along, data.stretches) : 0;
+      const wear = saturate((trail.distance - 1.15 - traffic * 0.32) / (0.74 + traffic * 0.92));
+      const light = saturate(1 - 0.70 * shade[j * width + i] - 0.32 * litter);
       const growth = (0.82 + 0.18 * patch) * light * saturate(1.64 - slope * 0.43);
-      const paint = masks[Math.floor(x / 2) + ',' + Math.floor(z / 2)] ?? 0;
+      const paint = data.masks.grass[Math.floor(x / CELL) + ',' + Math.floor(z / CELL)] ?? 0;
       out[k + 2] = Math.round(31 * saturate(growth + paint) * wear * density) * 8;
       out[k + 3] = Math.round(31 * saturate(0.21 + 0.46 * patch + (bank ? 0.3 : 0.08) - 0.31 * (1 - light)) * wear) * 8;
     }
