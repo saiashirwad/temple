@@ -6,7 +6,7 @@ import { createServer } from 'vite';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { meshAssets } from '../../src/content/asset-manifest.ts';
-import type { inspectModel } from '../../src/workbench/model.ts';
+import type { inspectModel } from '../../src/assets/model.ts';
 
 const [id, directory] = process.argv.slice(2);
 const asset = meshAssets.find((a) => a.id === id);
@@ -34,7 +34,7 @@ try {
 
     const png = await page.evaluate(
       async ({ name, duration, file }) => {
-        const modulePath = '/src/workbench/model.ts';
+        const modulePath = '/src/assets/model.ts';
         const studio: { inspectModel: typeof inspectModel } = await import(modulePath);
         const canvas = document.createElement('canvas');
         canvas.style.width = '256px';

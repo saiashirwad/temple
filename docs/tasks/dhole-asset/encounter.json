@@ -1,0 +1,80 @@
+{
+  "before": {
+    "entry": "/?encounter=dholes-up-close&scenario=world.walk&run=1&shot=encounter&seed=42",
+    "status": "pass",
+    "trace": [
+      {
+        "at": 0,
+        "event": "loading"
+      },
+      {
+        "at": 1.24,
+        "event": "encounter",
+        "detail": "dholes up close"
+      },
+      {
+        "at": 9.59,
+        "event": "pass"
+      }
+    ],
+    "errors": [],
+    "checkpoint": {
+      "at": [
+        -160.5,
+        -113.5
+      ],
+      "mode": "held",
+      "yaw": 1.55,
+      "torch": true,
+      "danger": {
+        "pack": "searching",
+        "size": 3,
+        "nerve": 0,
+        "packIn": 50.2,
+        "alarm": 0,
+        "charge": null,
+        "health": 1
+      }
+    },
+    "recordedSeconds": 2
+  },
+  "after": {
+    "entry": "/?encounter=dholes-up-close&scenario=world.walk&run=1&shot=encounter&seed=42",
+    "status": "pass",
+    "trace": [
+      {
+        "at": 0,
+        "event": "loading"
+      },
+      {
+        "at": 0.96,
+        "event": "encounter",
+        "detail": "dholes up close"
+      },
+      {
+        "at": 4.4,
+        "event": "pass"
+      }
+    ],
+    "errors": [],
+    "checkpoint": {
+      "at": [
+        -160.5,
+        -113.5
+      ],
+      "mode": "held",
+      "yaw": 1.55,
+      "torch": true,
+      "danger": {
+        "pack": "searching",
+        "size": 4,
+        "nerve": 0,
+        "packIn": 63,
+        "alarm": 0,
+        "charge": null,
+        "health": 1
+      }
+    },
+    "recordedSeconds": 3
+  }
+}
