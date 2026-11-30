@@ -1,8 +1,8 @@
 /**
- * The Poly Haven models the scene uses (all CC0), what each is called here, the texture size
+ * The models the scene uses, what each is called here, the texture size
  * it keeps and the triangles it may have.
  */
-const recipes: { name: string; id: string; size: number; tris: number; keep?: string }[] = [
+const recipes: { name: string; id: string; size: number; tris: number; keep?: string; authored?: boolean }[] = [
   // the tea shop and the stalls
   { name: 'monobloc', id: 'plastic_monobloc_chair_01', size: 512, tris: 2500 },
   { name: 'stool', id: 'wooden_stool_02', size: 512, tris: 2000 },
@@ -24,6 +24,8 @@ const recipes: { name: string; id: string; size: number; tris: number; keep?: st
   { name: 'brassvase', id: 'brass_vase_03', size: 512, tris: 2000 },
   { name: 'claypot', id: 'ceramic_pot', size: 512, tris: 2500 },
   { name: 'bucket', id: 'wooden_bucket_01', size: 512, tris: 2500 },
+  { name: 'rickshaw', id: 'rickshaw', size: 256, tris: 6000, authored: true },
+  { name: 'nandi', id: 'nandi', size: 256, tris: 6000, authored: true },
   // the street
   { name: 'pole1', id: 'modular_electricity_poles', size: 1024, tris: 5000, keep: 'preset_01' },
   { name: 'pole2', id: 'modular_electricity_poles', size: 1024, tris: 4000, keep: 'preset_02' },
@@ -42,8 +44,8 @@ export const propAssets = recipes.map(recipe => ({
   id: recipe.name,
   kind: 'mesh' as const,
   file: `models/${recipe.name}.${recipes.some(other => other !== recipe && other.id === recipe.id) ? 'gltf' : 'glb'}`,
-  source: `Poly Haven / ${recipe.id}`,
-  licence: 'CC0',
+  source: recipe.authored ? `tools/models/hero/${recipe.name}.py` : `Poly Haven / ${recipe.id}`,
+  licence: recipe.authored ? 'Project-authored (see models/CREDITS.txt)' : 'CC0',
   budgets: { textureSize: recipe.size, triangles: recipe.tris },
   recipe,
 }));

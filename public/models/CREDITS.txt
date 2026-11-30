@@ -1,0 +1,5 @@
+rickshaw.glb and nandi.glb were modelled for Temple. The geometry, granite grain,
+marigolds, sign artwork and lamp lens are authored in tools/models/hero.
+The rickshaw lettering uses Pillow's rasterization of Aileron Regular by
+Sora Sagano (dot colon), published as No Rights Reserved.
+https://dotcolon.net/fonts/aileron/
