@@ -9,7 +9,7 @@ import { worldLayout } from './tools/build/world-layout-plugin.ts';
 import { assetCatalog } from './tools/asset-catalog.ts';
 
 export default defineConfig({
-  plugins: [worldValues(), svelte(), typegpu(), assetCatalog(), worldLayout(), worldLayout('specimens'), materialTiles()],
+  plugins: [worldEdits(), worldValues(), svelte(), typegpu(), assetCatalog(), worldLayout(), worldLayout('specimens'), worldLayout('surface'), materialTiles()],
   build: {
     rolldownOptions: {
       input: 'index.html',

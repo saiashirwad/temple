@@ -17,13 +17,16 @@ export interface GroundData {
 export const authored: GroundData = data;
 export const CELL = 2;
 
-export function heightDelta(grid: Grid, x: number, z: number) {
+export function interpolateHeight(x: number, z: number, sample: (i: number, j: number) => number) {
   const i = Math.floor(x / CELL), j = Math.floor(z / CELL);
   const u = x / CELL - i, v = z / CELL - j;
-  const sample = (a: number, b: number) => grid[a + ',' + b] ?? 0;
 
   return (1 - v) * ((1 - u) * sample(i, j) + u * sample(i + 1, j))
     + v * ((1 - u) * sample(i, j + 1) + u * sample(i + 1, j + 1));
+}
+
+export function heightDelta(grid: Grid, x: number, z: number) {
+  return interpolateHeight(x, z, (i, j) => grid[i + ',' + j] ?? 0);
 }
 
 export function stretchWear(base: number, along: number, stretches: readonly Stretch[]) {

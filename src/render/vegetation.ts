@@ -40,9 +40,9 @@ export async function preloadVegetation(pack: SpecimenPack, p: Placements, x: nu
 export async function createVegetation(
   root: TgpuRoot, tex: Tex, p: Placements, pack: SpecimenPack, view: Parameters<typeof cameras.eyeOf>[0],
 ) {
-  const { counts, rows } = p;
-  const forest = counts.far + counts.trees + counts.smallTrees;
-  const under = counts.plants - counts.smallTrees;
+  const { counts } = p;
+  let forest = counts.far + counts.trees + counts.smallTrees;
+  let under = counts.plants - counts.smallTrees;
   const sprays = images.array(root, pack.sprays);
 
   const sampler = images.sampler(root);
@@ -67,24 +67,28 @@ export async function createVegetation(
     return { pool, kind, mesh };
   }
 
-  const canopy = poolFor(new Set(p.canopy)), ground = poolFor(new Set(p.ground));
+  const reserve = import.meta.env.DEV && new URLSearchParams(location.search).get('scenario') === 'world.edit' ? 16384 : 0;
+  const canopy = poolFor(new Set(reserve ? p.catalog.filter(id => id.startsWith('tree/')) : p.canopy));
+  const ground = poolFor(new Set(reserve ? p.catalog.filter(id => !id.startsWith('tree/')) : p.ground));
   const Grass = defineGrass(ground.pool);
-  const meadow = instances.create(root, ground.pool, { kind: Grass, capacity: counts.grass + 1 });
-  const undergrowth = instances.create(root, ground.pool, { kind: ground.kind, capacity: under + 1 });
-  const near = instances.create(root, canopy.pool, { kind: canopy.kind, capacity: forest + 1 });
-  const loaded = new Uint8Array(p.cells.length / 3);
-  const inflight = new Map<number, Promise<void>>();
+  const meadow = instances.create(root, ground.pool, { kind: Grass, capacity: counts.grass + 1 + reserve });
+  const undergrowth = instances.create(root, ground.pool, { kind: ground.kind, capacity: under + 1 + reserve });
+  const near = instances.create(root, canopy.pool, { kind: canopy.kind, capacity: forest + 1 + reserve });
+  let loaded = new Uint8Array(p.cells.length / 3);
+  let inflight = new Map<number, Promise<void>>();
   const position: V3 = [0, 0, 0], color: V3 = [1, 1, 1], rotation: Quat = [0, 0, 0, 1];
   const scale: V3 = [1, 1, 1];
   const placement = { position, rotation, scale, color, stiff: 1, crown: position, reach: 0 };
   let disposed = false;
 
-  async function loadCell(cell: number) {
+  async function loadCell(cell: number, table: Placements) {
     const ids = new Set<string>();
-    cellMeshes(p, cell, ids);
+    cellMeshes(table, cell, ids);
     await Promise.all([...ids].map(id => pack.load(id)));
 
-    if (disposed || current !== generation) return;
+    if (disposed || table !== p) return;
+
+    const { rows } = table;
 
     for (let i = p.cells[cell + 1]; i < p.cells[cell + 2]; i++) {
       const id = p.members[i], r = id * ROW_WORDS;
@@ -117,13 +121,14 @@ export async function createVegetation(
     lastX = cx; lastZ = cz;
     const waits: Promise<void>[] = [];
 
+    const pending = inflight, done = loaded;
     nearbyCells(p, cx, cz, cell => {
-      if (loaded[cell / 3]) return;
-      let task = inflight.get(cell);
+      if (done[cell / 3]) return;
+      let task = pending.get(cell);
 
       if (!task) {
-        task = loadCell(cell).then(() => { loaded[cell / 3] = 1; }).finally(() => { inflight.delete(cell); });
-        inflight.set(cell, task);
+        task = loadCell(cell, p).then(() => { done[cell / 3] = 1; }).finally(() => { pending.delete(cell); });
+        pending.set(cell, task);
       }
 
       waits.push(task);
@@ -139,22 +144,25 @@ export async function createVegetation(
   const eye: [number, number, number] = [0, 0, 0];
   cameras.eyeOf(view, eye);
   const firstCells = populateAround(eye[0], eye[2]);
-  const distant = distantTrees(root, pack, p, forest);
+  const distant = distantTrees(root, pack, p, forest, reserve);
   await firstCells;
 
   return {
-    refill: import.meta.env.DEV ? async (rows: Planting, grassRows: typeof grassAt, x: number, z: number) => {
-      const { understory: plants, forest: trees } = separatePlants(rows);
+    refill: import.meta.env.DEV ? async (table: Placements, x: number, z: number) => {
+      const { counts } = table;
+      const trees = counts.far + counts.trees + counts.smallTrees, plants = counts.plants - counts.smallTrees;
 
-      if (trees.length > near.capacity || plants.length > undergrowth.capacity || grassRows.length > meadow.capacity)
+      if (trees > near.capacity || plants > undergrowth.capacity || counts.grass > meadow.capacity)
         throw new Error('Preview capacity reached. Save the current strokes and reload.');
-      generation++;
-      pending.clear();
+      p = table;
+      forest = trees;
+      under = plants;
+      loaded = new Uint8Array(table.cells.length / 3);
+      inflight = new Map();
       near.clear();
       undergrowth.clear();
       meadow.clear();
-      distant.fill(trees);
-      fillCells(grassRows, plants, trees);
+      distant.fill(table, forest);
       lastX = NaN;
       await populateAround(x, z);
     } : undefined,

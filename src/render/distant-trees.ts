@@ -16,7 +16,7 @@ const card = {
   material: { color: [1,1,1,1], roughness: 0.86, metallic: 0, emission: [0,0,0], doubleSided: true, textures: {} },
 } satisfies meshPool.MeshData;
 
-export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, forest: number) {
+export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, forest: number, reserve: number) {
   const atlas = images.array(root, pack.portraits);
   const tiles = atlas.createView(d.texture2dArray(d.f32));
   const smooth = images.sampler(root, { wrap: 'clamp-to-edge' });
@@ -84,28 +84,32 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, 
     },
   });
 
-  const set = instances.create(root, pool, { kind: Cards, capacity: Math.max(1, forest) });
+  const set = instances.create(root, pool, { kind: Cards, capacity: Math.max(1, forest + reserve) });
 
   const position: V3 = [0, 0, 0], scale: V3 = [1, 1, 1], color: V3 = [1, 1, 1];
   const rotation: Quat = [0, 0, 0, 1], heading: [number, number] = [0, 0];
   const placement = { position, rotation, scale, color, layer: 0, crownHeight: 0, heading };
-  const rows = p.rows;
 
-  for (let id = 0; id < forest; id++) {
-    const r = id * ROW_WORDS;
+  function fill(p: Placements, forest: number) {
+    set.clear();
+    const rows = p.rows;
 
-    if (Q.farCards < 1 && rows[r + 13] >= Q.farCards) continue;
-    const info = pack.metrics.get(p.catalog[rows[r + 9]])!;
-    position[0] = rows[r]; position[1] = rows[r + 1]; position[2] = rows[r + 2];
-    scale[0] = scale[2] = info.width * rows[r + 3]; scale[1] = info.height * rows[r + 3];
-    rotation[1] = rows[r + 4]; rotation[3] = rows[r + 5];
-    color[0] = rows[r + 6]; color[1] = rows[r + 7]; color[2] = rows[r + 8];
-    heading[0] = rows[r + 11]; heading[1] = rows[r + 12]; placement.layer = info.layer;
-    placement.crownHeight = info.crown[1] / info.height;
-    set.add(mesh, placement);
+    for (let id = 0; id < forest; id++) {
+      const r = id * ROW_WORDS;
+
+      if (Q.farCards < 1 && rows[r + 13] >= Q.farCards) continue;
+      const info = pack.metrics.get(p.catalog[rows[r + 9]])!;
+      position[0] = rows[r]; position[1] = rows[r + 1]; position[2] = rows[r + 2];
+      scale[0] = scale[2] = info.width * rows[r + 3]; scale[1] = info.height * rows[r + 3];
+      rotation[1] = rows[r + 4]; rotation[3] = rows[r + 5];
+      color[0] = rows[r + 6]; color[1] = rows[r + 7]; color[2] = rows[r + 8];
+      heading[0] = rows[r + 11]; heading[1] = rows[r + 12]; placement.layer = info.layer;
+      placement.crownHeight = info.crown[1] / info.height;
+      set.add(mesh, placement);
+    }
   }
 
-  fill(forest);
+  fill(p, forest);
 
   return { set, fill, destroy() { set.destroy(); pool.destroy(); atlas.destroy(); } };
 }

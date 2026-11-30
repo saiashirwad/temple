@@ -6,9 +6,32 @@ import { d, std } from 'typegpu';
 import { BANYAN, COMPOUND, GROUND, PADDY, POND, ROAD } from '../content/world.ts';
 import { carve } from './trail/river.ts';
 
-import { authored, heightDelta } from './authored-ground.ts';
+import { authored, interpolateHeight } from './authored-ground.ts';
 
-const edited = Object.keys(authored.heights).length > 0;
+// Sorted x, z, height triples let gameplay sample the same heights the ground and collision bakes used.
+/** @bakeWorldValue */
+export const HEIGHT_EDITS = Object.entries(authored.heights).map(([key, height]) => {
+  const [x, z] = key.split(',').map(Number);
+
+  return [x, z, height];
+}).sort((a, b) => a[0] - b[0] || a[1] - b[1]).flat();
+
+function sampleEdit(x: number, z: number) {
+  let lo = 0, hi = HEIGHT_EDITS.length / 3;
+
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1, at = mid * 3;
+    const order = HEIGHT_EDITS[at] - x || HEIGHT_EDITS[at + 1] - z;
+
+    if (order === 0) return HEIGHT_EDITS[at + 2];
+
+    if (order < 0) lo = mid + 1;
+    else hi = mid;
+  }
+
+  return 0;
+}
+
 const PONDS = [2, 0.7, 0.16, 3, 2.1, 0.09, 5, 0.4, 0.05] as const;
 
 /** The temple's bathing ghat: a flight of steps down the pond's west bank. */
@@ -53,7 +76,7 @@ const boxDistance = (x: number, z: number) => {
 
 /** The height of the land at x, z, with the river's ravine cut through it. */
 export function heightAt(x: number, z: number) {
-  return baseHeight(x, z) + (edited ? heightDelta(authored.heights, x, z) : 0);
+  return baseHeight(x, z) + (HEIGHT_EDITS.length ? interpolateHeight(x, z, sampleEdit) : 0);
 }
 
 export function baseHeight(x: number, z: number) {

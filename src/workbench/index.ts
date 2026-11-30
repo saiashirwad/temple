@@ -45,7 +45,7 @@ function wildlifeSession(params: URLSearchParams, id: string) {
 export type WildlifeSession = NonNullable<ReturnType<typeof wildlifeSession>>;
 
 let wildlife: WildlifeSession | undefined;
-let editing: { layout: WorldLayout; town: TownData } | undefined;
+let editing: { layout: WorldLayout; town: TownData; pack: SpecimenPack } | undefined;
 let knobs: ForestKnobs | undefined;
 let session: ForestSession | undefined;
 
@@ -76,6 +76,8 @@ export function configure(params: URLSearchParams) {
 }
 
 export function prepare(layout: WorldLayout, town: TownData, pack: SpecimenPack) {
+  if (new URLSearchParams(location.search).get('scenario') === 'world.edit') editing = { layout, town, pack };
+
   if (!knobs) return layout;
   const values = forest.resolve(knobs);
   const { homes, tulsi } = town.village;
@@ -93,7 +95,7 @@ export function open(scene: Awaited<ReturnType<typeof createScene>>) {
   document.body.append(target);
   // Form editing must not move the player or fire a torch Command.
   target.addEventListener('keydown', event => event.stopPropagation());
-  const editor = editing && groundPreview(scene, editing.layout, editing.town);
+  const editor = editing && groundPreview(scene, editing.layout, editing.town, editing.pack);
 
   const viewpoint = () => {
     const { target: [x, y, z], yaw, pitch } = scene.view.pose;

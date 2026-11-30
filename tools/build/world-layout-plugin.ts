@@ -4,7 +4,7 @@ import type { Plugin } from 'vite';
 
 interface Bake { source: Uint8Array; files: string[]; assets: Map<string, Uint8Array> }
 
-type Pack = 'layout' | 'specimens';
+type Pack = 'layout' | 'specimens' | 'surface';
 
 function bake(pack: Pack, level: number): Promise<Bake> {
   return new Promise((resolve, reject) => {
@@ -37,6 +37,10 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
         if (name === 'town.bin') {
           townFile = 'assets/town-' + digest(bytes) + '.bin';
           fileName = townFile;
+        } else if (pack === 'surface') {
+          const key = name.split('.')[0];
+          fileName = 'assets/' + key + '-' + digest(bytes) + '.bin';
+          groundFiles.set(key, fileName);
         }
 
         this.emitFile({ type: 'asset', fileName, source: bytes });
@@ -123,6 +127,10 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
     },
     transformIndexHtml(_html, context) {
       if (context.path !== '/index.html') return;
+
+      if (pack === 'surface') return [...groundFiles, ['trail-picture', file]].map(([id, href]) => ({
+        tag: 'link', attrs: { id, href: base + href }, injectTo: 'head-prepend' as const,
+      }));
 
       const files = pack === 'layout' ? [[pack, file], ['town', townFile]] : [[pack, file]];
 

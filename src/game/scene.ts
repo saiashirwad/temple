@@ -397,14 +397,19 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const kerb = { position: d.vec3f(), rotation: d.vec4f(), scale: d.vec3f() };
 
-  for (let i = 0; i < kerbs.length; i += KERB_WORDS) {
-    for (let j = 0; j < 3; j++) {
-      kerb.position[j] = kerbs[i + j];
-      kerb.scale[j] = kerbs[i + 7 + j];
-    }
+  function placeKerbs(kerbs: Float32Array) {
+    built.clear();
+    built.add(townMeshes);
 
-    for (let j = 0; j < 4; j++) kerb.rotation[j] = kerbs[i + 3 + j];
-    built.add(stoneMeshes[kerbs[i + 10]], kerb);
+    for (let i = 0; i < kerbs.length; i += KERB_WORDS) {
+      for (let j = 0; j < 3; j++) {
+        kerb.position[j] = kerbs[i + j];
+        kerb.scale[j] = kerbs[i + 7 + j];
+      }
+
+      for (let j = 0; j < 4; j++) kerb.rotation[j] = kerbs[i + 3 + j];
+      built.add(stoneMeshes[kerbs[i + 10]], kerb);
+    }
   }
 
   placeKerbs(kerbs);
