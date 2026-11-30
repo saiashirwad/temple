@@ -40,6 +40,7 @@ export const M = {
   lateriteDark: { color: hex(0x6e3220), roughness: 0.95, pattern: P.LATERITE },
   plaster: { color: hex(0xe8e0cf), roughness: 0.85, pattern: P.PLASTER },
   ochre: { color: hex(0xc98f45), roughness: 0.85, pattern: P.PLASTER },
+  marble: { color: hex(0xebe8dd), roughness: 0.36, pattern: P.MARBLE },
   granite: { color: hex(0x6c6862), roughness: 0.7, pattern: P.GRANITE },
   tile: { color: hex(0x8e3b22), roughness: 0.75, pattern: P.TILE },
   copper: { color: hex(0x6f4a30), roughness: 0.45, metallic: 0.6, pattern: P.COPPER },

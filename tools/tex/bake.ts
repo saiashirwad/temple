@@ -115,8 +115,7 @@ for (const layer of LAYERS) {
 if (only.length > 0) {
   // Update just the layers baked now in the index, keeping the rest (and the photo layers)
   const { TEX_LAYERS } = await import('../../src/generated/textures.gen.ts');
-  const updates = new Map(meta.map(layer => [layer.name, layer]));
-  writeTextureIndex(TEX_LAYERS.map(layer => only.includes(layer.name) ? updates.get(layer.name) ?? layer : layer));
+  writeTextureIndex([...meta.filter(layer => only.includes(layer.name)), ...TEX_LAYERS]);
 } else {
   writeTextureIndex(meta);
 }
