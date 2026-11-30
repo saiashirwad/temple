@@ -1,0 +1,786 @@
+[
+  {
+    "t": 3.1,
+    "at": [
+      -160.5,
+      -113.5
+    ],
+    "deep": 0.79,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 63,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 0,
+      "engines": 0,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.129,
+        "forest": 0.222,
+        "town": 0.025,
+        "bamboo": 0.09,
+        "river": 0.606,
+        "frogs": 0.329,
+        "drops": 0.189,
+        "temple": 0.06,
+        "dogs": 0.049,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 6.1,
+    "at": [
+      -160.5,
+      -113.5
+    ],
+    "deep": 0.95,
+    "danger": {
+      "pack": "attack",
+      "intents": [
+        "circle",
+        "circle",
+        "circle"
+      ],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0.1,
+      "packIn": 0,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": {
+      "kind": "wildlifeCall",
+      "species": "muntjac",
+      "cause": "pack",
+      "distance": 10.187481080711501,
+      "tick": 166,
+      "heard": true
+    },
+    "sound": {
+      "state": "running",
+      "live": 2,
+      "engines": 1,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 1,
+      "beds": {
+        "bed": 0.022,
+        "forest": 0.066,
+        "town": 0.005,
+        "bamboo": 0.208,
+        "river": 0.725,
+        "frogs": 0.074,
+        "drops": 0.289,
+        "temple": 0.012,
+        "dogs": 0.01,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 7.1,
+    "at": [
+      -160.5,
+      -113.5
+    ],
+    "deep": 0.97,
+    "danger": {
+      "pack": "attack",
+      "intents": [
+        "circle",
+        "circle",
+        "circle"
+      ],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0.2,
+      "packIn": 0,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": {
+      "kind": "wildlifeCall",
+      "species": "lapwing",
+      "cause": "contact",
+      "distance": 0,
+      "tick": 192,
+      "heard": true
+    },
+    "sound": {
+      "state": "running",
+      "live": 3,
+      "engines": 1,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 1,
+      "beds": {
+        "bed": 0.004,
+        "forest": 0.014,
+        "town": 0.003,
+        "bamboo": 0.243,
+        "river": 0.734,
+        "frogs": 0.014,
+        "drops": 0.299,
+        "temple": 0.006,
+        "dogs": 0.005,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 7.8,
+    "at": [
+      -160.5,
+      -113.5
+    ],
+    "deep": 0.98,
+    "danger": {
+      "pack": "attack",
+      "intents": [
+        "circle",
+        "circle",
+        "circle"
+      ],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0.3,
+      "packIn": 0,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": {
+      "kind": "wildlifeCall",
+      "species": "lapwing",
+      "cause": "contact",
+      "distance": 0,
+      "tick": 192,
+      "heard": true
+    },
+    "sound": {
+      "state": "running",
+      "live": 1,
+      "engines": 1,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 1,
+      "beds": {
+        "bed": 0.003,
+        "forest": 0.011,
+        "town": 0.002,
+        "bamboo": 0.267,
+        "river": 0.738,
+        "frogs": 0.011,
+        "drops": 0.302,
+        "temple": 0.004,
+        "dogs": 0.003,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 8.8,
+    "at": [
+      -160.5,
+      -113.5
+    ],
+    "deep": 0.99,
+    "danger": {
+      "pack": "leaving",
+      "intents": [
+        "withdraw",
+        "withdraw",
+        "withdraw"
+      ],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0.4,
+      "packIn": 0,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": {
+      "kind": "wildlifeCall",
+      "species": "langur",
+      "cause": "pack",
+      "distance": 16.874299701108,
+      "tick": 245,
+      "heard": true
+    },
+    "sound": {
+      "state": "running",
+      "live": 1,
+      "engines": 1,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.013,
+        "forest": 0.059,
+        "town": 0.001,
+        "bamboo": 0.297,
+        "river": 0.74,
+        "frogs": 0.055,
+        "drops": 0.303,
+        "temple": 0.002,
+        "dogs": 0.002,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 9.8,
+    "at": [
+      -160.5,
+      -113.5
+    ],
+    "deep": 0.99,
+    "danger": {
+      "pack": "leaving",
+      "intents": [
+        "withdraw",
+        "withdraw",
+        "withdraw"
+      ],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0.4,
+      "packIn": 0,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": {
+      "kind": "wildlifeCall",
+      "species": "langur",
+      "cause": "pack",
+      "distance": 16.874299701108,
+      "tick": 245,
+      "heard": true
+    },
+    "sound": {
+      "state": "running",
+      "live": 0,
+      "engines": 1,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.049,
+        "forest": 0.222,
+        "town": 0,
+        "bamboo": 0.323,
+        "river": 0.741,
+        "frogs": 0.207,
+        "drops": 0.302,
+        "temple": 0.001,
+        "dogs": 0.001,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 10.6,
+    "at": [
+      -160.5,
+      -113.5
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "leaving",
+      "intents": [
+        "withdraw",
+        "withdraw",
+        "withdraw"
+      ],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0.3,
+      "packIn": 0,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": {
+      "kind": "wildlifeCall",
+      "species": "langur",
+      "cause": "pack",
+      "distance": 16.874299701108,
+      "tick": 245,
+      "heard": true
+    },
+    "sound": {
+      "state": "running",
+      "live": 0,
+      "engines": 1,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.068,
+        "forest": 0.311,
+        "town": 0,
+        "bamboo": 0.341,
+        "river": 0.741,
+        "frogs": 0.289,
+        "drops": 0.3,
+        "temple": 0.001,
+        "dogs": 0.001,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 11.6,
+    "at": [
+      -160.5,
+      -113.5
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "leaving",
+      "intents": [
+        "withdraw",
+        "withdraw",
+        "withdraw"
+      ],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0.3,
+      "packIn": 0,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": {
+      "kind": "wildlifeCall",
+      "species": "langur",
+      "cause": "pack",
+      "distance": 16.874299701108,
+      "tick": 245,
+      "heard": true
+    },
+    "sound": {
+      "state": "running",
+      "live": 0,
+      "engines": 1,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.085,
+        "forest": 0.392,
+        "town": 0,
+        "bamboo": 0.36,
+        "river": 0.741,
+        "frogs": 0.364,
+        "drops": 0.298,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 12.6,
+    "at": [
+      -160.5,
+      -113.5
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "leaving",
+      "intents": [
+        "withdraw",
+        "withdraw",
+        "withdraw"
+      ],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0.3,
+      "packIn": 0,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": {
+      "kind": "wildlifeCall",
+      "species": "langur",
+      "cause": "pack",
+      "distance": 16.874299701108,
+      "tick": 245,
+      "heard": true
+    },
+    "sound": {
+      "state": "running",
+      "live": 2,
+      "engines": 1,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.096,
+        "forest": 0.447,
+        "town": 0,
+        "bamboo": 0.375,
+        "river": 0.741,
+        "frogs": 0.415,
+        "drops": 0.296,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 13.3,
+    "at": [
+      -160.5,
+      -113.5
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "leaving",
+      "intents": [
+        "withdraw",
+        "withdraw",
+        "withdraw"
+      ],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0.3,
+      "packIn": 0,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": {
+      "kind": "wildlifeCall",
+      "species": "langur",
+      "cause": "pack",
+      "distance": 16.874299701108,
+      "tick": 245,
+      "heard": true
+    },
+    "sound": {
+      "state": "running",
+      "live": 2,
+      "engines": 1,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.102,
+        "forest": 0.476,
+        "town": 0,
+        "bamboo": 0.382,
+        "river": 0.741,
+        "frogs": 0.441,
+        "drops": 0.295,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 14.3,
+    "at": [
+      -160.5,
+      -113.5
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "leaving",
+      "intents": [
+        "withdraw",
+        "withdraw",
+        "withdraw"
+      ],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0.3,
+      "packIn": 0,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": {
+      "kind": "wildlifeCall",
+      "species": "langur",
+      "cause": "pack",
+      "distance": 16.874299701108,
+      "tick": 245,
+      "heard": true
+    },
+    "sound": {
+      "state": "running",
+      "live": 2,
+      "engines": 1,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.108,
+        "forest": 0.503,
+        "town": 0,
+        "bamboo": 0.388,
+        "river": 0.741,
+        "frogs": 0.466,
+        "drops": 0.295,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 15.1,
+    "at": [
+      -160.5,
+      -113.5
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "leaving",
+      "intents": [
+        "withdraw",
+        "withdraw",
+        "withdraw"
+      ],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0.3,
+      "packIn": 0,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": {
+      "kind": "wildlifeCall",
+      "species": "langur",
+      "cause": "pack",
+      "distance": 16.874299701108,
+      "tick": 245,
+      "heard": true
+    },
+    "sound": {
+      "state": "running",
+      "live": 2,
+      "engines": 1,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.111,
+        "forest": 0.518,
+        "town": 0,
+        "bamboo": 0.389,
+        "river": 0.741,
+        "frogs": 0.479,
+        "drops": 0.295,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 16.1,
+    "at": [
+      -160.5,
+      -113.5
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "leaving",
+      "intents": [
+        "withdraw",
+        "withdraw",
+        "withdraw"
+      ],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0.2,
+      "packIn": 0,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": {
+      "kind": "wildlifeCall",
+      "species": "langur",
+      "cause": "pack",
+      "distance": 16.874299701108,
+      "tick": 245,
+      "heard": true
+    },
+    "sound": {
+      "state": "running",
+      "live": 1,
+      "engines": 2,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.113,
+        "forest": 0.532,
+        "town": 0,
+        "bamboo": 0.386,
+        "river": 0.741,
+        "frogs": 0.492,
+        "drops": 0.296,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 17.1,
+    "at": [
+      -160.5,
+      -113.5
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "leaving",
+      "intents": [
+        "withdraw",
+        "withdraw",
+        "withdraw"
+      ],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0.2,
+      "packIn": 0,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": {
+      "kind": "wildlifeCall",
+      "species": "langur",
+      "cause": "pack",
+      "distance": 16.874299701108,
+      "tick": 245,
+      "heard": true
+    },
+    "sound": {
+      "state": "running",
+      "live": 1,
+      "engines": 2,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.115,
+        "forest": 0.541,
+        "town": 0,
+        "bamboo": 0.378,
+        "river": 0.741,
+        "frogs": 0.5,
+        "drops": 0.298,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 17.8,
+    "at": [
+      -160.5,
+      -113.5
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "leaving",
+      "intents": [
+        "withdraw",
+        "withdraw",
+        "withdraw"
+      ],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0.2,
+      "packIn": 0,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": {
+      "kind": "wildlifeCall",
+      "species": "langur",
+      "cause": "pack",
+      "distance": 16.874299701108,
+      "tick": 245,
+      "heard": true
+    },
+    "sound": {
+      "state": "running",
+      "live": 1,
+      "engines": 2,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.116,
+        "forest": 0.546,
+        "town": 0,
+        "bamboo": 0.37,
+        "river": 0.741,
+        "frogs": 0.504,
+        "drops": 0.3,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  }
+]
