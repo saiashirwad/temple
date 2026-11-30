@@ -382,33 +382,32 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
     }
 
     if (m.charge) {
-        const e = cow;
-        m.charge.t += dt;
-        const d = ed;
+      const e = cow;
+      m.charge.t += dt;
+      const d = ed;
 
-        if (p.aloft) m.charge.mock = true;
-        m.thudIn -= dt;
+      if (p.aloft) m.charge.mock = true;
+      m.thudIn -= dt;
 
-        if (m.thudIn < 0) {
-          m.thudIn = HC.thudEvery;
-          sound('thud', at(e, 0.1), 1);
-        }
+      if (m.thudIn < 0) {
+        m.thudIn = HC.thudEvery;
+        sound('thud', at(e, 0.1), 1);
+      }
 
-        const far = hypot2(e.x - m.charge.from[0], e.z - m.charge.from[1]);
+      const far = hypot2(e.x - m.charge.from[0], e.z - m.charge.from[1]);
 
-        if (d < HC.hitDist && !m.charge.mock) {
-          hit(HC.dmg, e.x, e.z, HC.push);
-          mark('trampled');
-          m.charge = null;
+      if (d < HC.hitDist && !m.charge.mock) {
+        hit(HC.dmg, e.x, e.z, HC.push);
+        mark('trampled');
+        m.charge = null;
 
-          if (!downed) m.alarm = HC.afterHit;
-        } else if ((m.charge.mock && (far > HC.mockRun || d < HC.mockStop)) || far > HC.maxRun || m.charge.t > HC.maxT) {
-          // She stops short, shakes her head, and goes back to the others
-          m.charge = null;
-          m.alarm = HC.afterStop;
-          sound('trumpet', at(e, 3), 0);
-        }
-
+        if (!downed) m.alarm = HC.afterHit;
+      } else if ((m.charge.mock && (far > HC.mockRun || d < HC.mockStop)) || far > HC.maxRun || m.charge.t > HC.maxT) {
+        // She stops short, shakes her head, and goes back to the others
+        m.charge = null;
+        m.alarm = HC.afterStop;
+        sound('trumpet', at(e, 3), 0);
+      }
     }
   } else {
     // Far away (you went on, or woke at a shrine): they settle, and forget you

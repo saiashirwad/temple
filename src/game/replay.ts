@@ -179,11 +179,7 @@ export function gameReplay(launch: Launch) {
       if (seated) s.view.jump();
 
       if (from === 'guard-gone' || from === 'ending') {
-        // Only the narrative clock needs to advance. Deliver its normal HUD and guard effects.
-        for (let i = 0; i < 1200; i++) {
-          if (from === 'ending' ? s.model.ended : s.test.guardGone) break;
-          s.test.stepJourney(0.1);
-        }
+        s.test.rehearseSeated(from);
 
         if (from === 'ending' ? !s.model.ended : !s.test.guardGone) throw new Error('Finale checkpoint unavailable');
       }

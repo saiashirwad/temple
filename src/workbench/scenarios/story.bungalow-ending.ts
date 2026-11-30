@@ -21,8 +21,8 @@ export function rehearseBungalow() {
   const m = createModel(42);
   const world = createWildlife(42);
   const cover = createCover([], []);
-  const pose: WorldPose = { seconds: 0, dt: 0, x: NOTE_AT.x, z: NOTE_AT.z, eye: [NOTE_AT.x, 0, NOTE_AT.z], fwd: [0, 0, -1], yaw: 0 };
-  const observe = (tick: number) => send({ kind: 'observe', world: observeWorld(m, pose, { grounded: true, pace: 0 }, cover, [0, 0, 0], world) }, tick);
+  const pose: WorldPose = { x: NOTE_AT.x, z: NOTE_AT.z, eye: [NOTE_AT.x, 0, NOTE_AT.z], fwd: [0, 0, -1], yaw: 0 };
+  const observe = (tick: number) => send({ kind: 'observe', world: observeWorld(m, pose, { grounded: true, pace: 0, stepHeight: null }, cover, [0, 0, 0], world) }, tick);
 
   function send(c: Command, tick = m.tick) {
     for (const fact of update(m, c, tick)) {
@@ -56,7 +56,6 @@ export function rehearseBungalow() {
   };
 
   return { trace, step, examine, get interaction() { return bungalowInteraction(m); }, get sitting() { return m.story.finaleAt >= 0; } };
-
 }
 
 /** Replays the same deterministic sequence each time, without WebGPU. */
