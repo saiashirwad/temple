@@ -21,9 +21,9 @@ type V3 = [number, number, number];
 type Placement = { x: number; z: number; yaw: number; speed: number };
 
 export type Observation = Omit<EncounterObservation, 'torch' | 'wx' | 'wz' | 'wild' | 'safe'> & {
-  habitat?: HabitatObservation;
   along: number; distance: number; trailLength: number; gladeDistance: number; gladeAlong: number;
   bungalowDistance: number; atSteps: boolean; atNote: boolean; crossing: boolean; shrine: boolean;
+  habitat?: HabitatObservation;
   guardDistance: number; guardX: number; guardZ: number; spot: Interest | null;
   moving: boolean; bridge: boolean; ground: boolean; stepHeight: number | null;
 };

@@ -977,6 +977,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   function showWorld(dt: number) {
     const { x, z, yaw, eye, fwd: [fx, fy, fz] } = tick;
+    ambient.pose(model, seconds, x, z, placeAnimal);
     const sway = Math.sin(seconds * 1.7) * 0.015;
     lamps.fields.position.set(ownTorch, eye[0] + fx * 0.3 + Math.cos(yaw) * 0.22, eye[1] - 0.45, eye[2] + fz * 0.3 - Math.sin(yaw) * 0.22);
     lamps.fields.aim.set(ownTorch, fx + sway, fy - 0.12, fz - sway);
@@ -999,7 +1000,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     const p = model.player;
     sound.body(dt, p.winded ? 1 : Math.max(0, Math.min(1, (0.7 - p.stamina) * 1.6)), danger.health < 0.4 ? (0.4 - danger.health) / 0.4 : hunting(model) ? 0.25 : 0);
     updateDholeEyes(eyes, wildlifeWorld.packPose, eyeAt, tick.fwd, model.torch);
-    ambient.pose(model, seconds, x, z, placeAnimal);
     herd?.update(wildlifeWorld.herdPose, seconds);
     dholes?.update(wildlifeWorld.packPose, danger.pack, seconds);
 
@@ -1075,7 +1075,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         downs: model.downs,
         guardGone: people.guard.gone,
         danger: { pack: danger.pack, size: danger.size, nerve: +danger.nerve.toFixed(1), packIn: +danger.packIn.toFixed(1), alarm: +danger.alarm.toFixed(2), charge: danger.charge ? (danger.charge.mock ? 'mock' : 'real') : null, health: +danger.health.toFixed(2) },
-        wildlife: ambient.inspect(model), lastWildlifeCall,
         story: storyDebug(model.story),
         fps: +fpsNow.toFixed(0),
         boot: stages.slice(),
@@ -1086,6 +1085,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         gpuMs: gpu.frame.ms ?? null,
         gpu: Object.fromEntries(gpu.timers.map(t => [t.name, t.ms ?? null])),
         scale: +detail.scale.toFixed(2),
+        wildlife: ambient.inspect(model), lastWildlifeCall,
         sound: sound.stats,
         meshes: { built: pool.meshes.length, vegetation: treePool.meshes.length, props: propPool.meshes.length },
       };
