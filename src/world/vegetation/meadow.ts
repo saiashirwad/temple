@@ -1,3 +1,4 @@
+import { densityCandidates, keepPlacement, masks } from './density-mask.ts';
 import { inPlantingDensity } from './planting.ts';
 import { meadowWidth } from '../../content/plants.ts';
 import VEGETATION from '../../content/vegetation.json';
@@ -91,7 +92,11 @@ export function meadowPlaces(land: Uint8Array, walked: (x: number, z: number) =>
 
   const density = options.density ?? VEGETATION.density;
 
-  return density < 1 ? out.filter(p => inPlantingDensity(p.at, density)) : out;
+  for (const p of densityCandidates(masks.grass, seed + 11, 1)) {
+    out.push({ at: [p.x, heightAt(p.x, p.z), p.z], yaw: p.yaw, scale: 1, length: 'mid' });
+  }
+
+  return out.filter(p => keepPlacement(masks.grass, p.at) && (density >= 1 || inPlantingDensity(p.at, density)));
 }
 
 /** The grass's own kind: tinted per vertex, bent from the root by rolling waves of wind. */

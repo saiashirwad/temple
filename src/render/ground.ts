@@ -8,8 +8,6 @@ import { d, std, tgpu, type TgpuRoot } from 'typegpu';
 import { COMPOUND, PADDY, ROAD } from '../content/world.ts';
 import { hex } from './geo.ts';
 import { groundCoordinate } from '../world/ground-grid.ts';
-import terrainDesktop from '../generated/ground-desktop.bin?url';
-import terrainPhone from '../generated/ground-phone.bin?url';
 import { acrossRoad } from '../world/terrain.ts';
 import { mirrored } from './surfaces.ts';
 import { meanderGpu, PATCH, RIVER, riverLevelGpu, riverLocalGpu, WATER_HALF } from '../world/trail/river.ts';
@@ -52,7 +50,7 @@ const inside = (p: d.v2f, lo: d.v2f, hi: d.v2f) => {
 
 /** Unpack the baked land and river samples directly into upload order. */
 export async function loadGroundGrid() {
-  const response = await fetch(phone ? terrainPhone : terrainDesktop);
+  const response = await fetch(document.querySelector<HTMLLinkElement>(phone ? '#ground-phone' : '#ground-desktop')!.href);
 
   if (!response.ok || !response.body) throw new Error('Could not load terrain samples');
   const raw = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

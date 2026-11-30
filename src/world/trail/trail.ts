@@ -5,6 +5,7 @@
 
 import { CLEARING, TRAIL_POINTS } from '../../generated/trail.gen.ts';
 
+import { authored, stretchWear } from '../authored-ground.ts';
 import wearProfile from '../../content/trail-wear.json';
 
 export { CLEARING };
@@ -95,6 +96,10 @@ export const trailWidth = (along: number) => 2.4 - 0.2 * Math.min(1, along / 300
 
 /** Foot traffic along the route, interpolated between authored distances in metres. */
 export function trailWear(along: number) {
+  return stretchWear(baseTrailWear(along), along, authored.stretches);
+}
+
+export function baseTrailWear(along: number) {
   let previous = wearProfile[0]!;
 
   for (let i = 1; i < wearProfile.length; i++) {
