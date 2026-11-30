@@ -1,7 +1,7 @@
 import type { V3 } from '../render/geo.ts';
 import { clamp, hypot2 } from '../math/math.ts';
 import { TUNING } from '../content/tuning.ts';
-import { ELEPHANT } from '../content/wildlife.ts';
+import { temperament } from '../content/wildlife.ts';
 import { betweenCalf, decideDhole, dholeMind, perceive, type AnimalPose } from './perception.ts';
 import { draw, type RandomState } from '../math/random.ts';
 import type { Fact, Call } from './model.ts';
@@ -60,6 +60,7 @@ export interface EncounterObservation extends Player {
 }
 
 export interface Danger {
+  temperament: typeof temperament;
   stream: RandomState; said: string[]; pack: PackPhase; summoned: boolean; health: number; hurtAt: number; clock: number;
   packIn: number; size: number; packTime: number; whistleIn: number;
   nerve: number; answer: { in: number; at: V3 } | null; alarm: number;
@@ -81,8 +82,8 @@ export function herdIntent(m: Danger, slot: number) {
   return m.warned ? 'alert' : 'feed';
 }
 
-export function initialDanger(stream: RandomState): Danger {
-  return { stream, said: [], pack: 'away', summoned: false, health: 1, hurtAt: -99, clock: 0,
+export function initialDanger(stream: RandomState, drives = temperament): Danger {
+  return { temperament: drives, stream, said: [], pack: 'away', summoned: false, health: 1, hurtAt: -99, clock: 0,
     packIn: D.firstIn[0] + draw(stream) * (D.firstIn[1] - D.firstIn[0]), size: Number(D.size[0]),
     packTime: 0, whistleIn: 0, nerve: 0,
     dogs: {}, herdX: 0, herdZ: 0, retreat: 0, answer: null, alarm: 0, displayedAt: 0, warned: 0, startled: 0,
@@ -105,6 +106,7 @@ export function damage(m: Danger, amount: number, vx: number, vz: number, facts:
 export const isHidden = (p: Pick<EncounterObservation, 'safe' | 'cover' | 'crouching' | 'running'>) => p.safe || (p.cover && p.crouching && !p.running);
 
 export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts: Fact[]) {
+  const { pack, herd } = m.temperament;
   const random = () => draw(m.stream);
   const rand = (lo: number, hi: number) => lo + random() * (hi - lo);
   const randIn = (range: readonly [number, number]) => rand(...range);
@@ -151,7 +153,7 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
       for (let i = 0; i < m.size; i++) {
         const x = cx + rand(-D.scatter, D.scatter) + i;
         const z = cz + rand(-D.scatter, D.scatter);
-        m.dogs[i] = { ...dholeMind(), x: p.x + (p.x - cx) * 0.5, z: p.z + (p.z - cz) * 0.5 };
+        m.dogs[i] = { ...dholeMind(pack), x: p.x + (p.x - cx) * 0.5, z: p.z + (p.z - cz) * 0.5 };
         facts.push({ kind: 'placeDhole', slot: i, x, z, yaw: Math.atan2(p.x - x, p.z - z), speed: 0 });
       }
 
@@ -170,9 +172,9 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
 
     for (let i = 0; i < m.size; i++) {
       const pose = packAt[i]!;
-      const dog = m.dogs[i] ??= { ...dholeMind(), x: pose.x, z: pose.z };
+      const dog = m.dogs[i] ??= { ...dholeMind(pack), x: pose.x, z: pose.z };
       const senses = perceive(p, pose, false);
-      decideDhole(dog, p, senses, m.size, dt);
+      decideDhole(dog, p, senses, m.size, dt, pack);
       nearest = Math.min(nearest, senses.distance);
       fear = Math.max(fear, dog.fear);
 
@@ -221,14 +223,14 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
 
   if (p.gladeDistance < H.range) {
     const cow = p.herdAt[0]!;
-    const cowSenses = perceive(p, cow, true);
+    const cowSenses = perceive(p, cow, true, herd.disturbanceGain);
     const ed = cowSenses.distance;
     let evidence = cowSenses.evidence;
 
-    for (let i = 1; i < p.herdAt.length; i++) evidence = Math.max(evidence, perceive(p, p.herdAt[i]!, true).evidence * 0.8);
+    for (let i = 1; i < p.herdAt.length; i++) evidence = Math.max(evidence, perceive(p, p.herdAt[i]!, true, herd.disturbanceGain).evidence * 0.8);
 
     const closeSurprise = ed < 3.5 && m.warned === 0;
-    const defensive = closeSurprise || betweenCalf(p);
+    const defensive = closeSurprise || betweenCalf(p, herd.protectiveness);
     const located = defensive || evidence > 0.12 || m.startled > 0;
 
     if (located && !m.charge) { m.herdX = p.x; m.herdZ = p.z; }
@@ -236,11 +238,11 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
     if (p.gladeDistance < H.warnDist) once('herd', 'Elephants feeding. There is a calf beside the second cow.', 6);
 
     if (!m.charge && m.retreat <= 0) {
-      const rise = located ? evidence * ELEPHANT.vigilance * 0.32 : -H.settleRate;
+      const rise = located ? evidence * herd.vigilance * 0.32 * (m.warned === 2 ? herd.displayGain : 1) : -H.settleRate;
       m.alarm = clamp(Math.max(m.startled, defensive ? 1 : 0, m.alarm + dt * rise), 0, 1);
 
       // A faint, persistent scent can merit attention without bringing the cow across the glade.
-      if (!m.startled && !defensive && ed > 12 + 12 * ELEPHANT.protectiveness) m.alarm = Math.min(m.alarm, HA.rumble + 0.05);
+      if (!m.startled && !defensive && ed > 12 + 12 * herd.protectiveness) m.alarm = Math.min(m.alarm, HA.rumble + 0.05);
       m.startled = 0;
 
       if (cowSenses.scent > 0.3 && m.alarm > HA.alert && !m.said.includes('scent')) {
@@ -261,7 +263,7 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
         sound('trumpet', at(cow, 3), 0);
       }
 
-      if (!located && m.warned && m.alarm < HA.rumble) m.retreat = 4 * ELEPHANT.patience;
+      if (!located && m.warned && m.alarm < HA.rumble) m.retreat = 4 * herd.patience;
 
       if (m.alarm < HA.calm) m.warned = 0;
 
@@ -305,7 +307,7 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
         sound('thud', at(cow, 1));
         m.charge = null;
         m.alarm = HC.afterStop;
-        m.retreat = 8 * ELEPHANT.patience;
+        m.retreat = 8 * herd.patience;
       } else if (d < HC.hitDist && !m.charge.mock) {
         hit(HC.dmg, e.x, e.z, HC.push);
         mark('trampled');
@@ -313,13 +315,13 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
 
         if (!downed) {
           m.alarm = HC.afterHit;
-          m.retreat = 8 * ELEPHANT.patience;
+          m.retreat = 8 * herd.patience;
         }
       } else if ((m.charge.mock && (far > HC.mockRun || (!p.aloft && d < HC.mockStop))) || far > HC.maxRun || m.charge.t > HC.maxT) {
         // She stops short, shakes her head, and goes back to the others
         m.charge = null;
         m.alarm = HC.afterStop;
-        m.retreat = 8 * ELEPHANT.patience;
+        m.retreat = 8 * herd.patience;
         sound('trumpet', at(e, 3), 0);
       }
     }
