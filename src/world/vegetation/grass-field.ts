@@ -1,0 +1,83 @@
+import { grassExtent, grassSamples } from '../../content/grass.ts';
+import edits from '../../content/world-edits.json';
+import vegetation from '../../content/vegetation.json';
+import { BANYAN, COMPOUND, ROAD } from '../../content/world.ts';
+import { heightAt, onRoad, pondQ } from '../terrain.ts';
+import { CHURCH, MOSQUE, LAND, LAND_N } from '../town/town.ts';
+import { CLEARING, trailDistance } from '../trail/trail.ts';
+import { plantFree } from '../trail/jungle.ts';
+import { onBridge } from '../trail/bridge.ts';
+import { PATCH, riverLevel, riverLocal } from '../trail/river.ts';
+import type { plantAll } from './planting.ts';
+
+const masks: Record<string, number> = edits.masks.grass;
+const saturate = (value: number) => Math.max(0, Math.min(1, value));
+
+function swept(x: number, z: number) {
+  return (Math.abs(x) < COMPOUND.x + 0.6 && z > COMPOUND.z0 - 0.6 && z < COMPOUND.z1 + 0.6)
+    || (Math.abs(x) < 2.2 && z > COMPOUND.z1 && z < ROAD.z)
+    || (x > -22 && x < 14 && z > ROAD.z + ROAD.half - 0.5 && z < ROAD.z + ROAD.half + 12)
+    || (Math.abs(x - CHURCH.x) < CHURCH.hx && Math.abs(z - CHURCH.z) < CHURCH.hz)
+    || (Math.abs(x - MOSQUE.x) < MOSQUE.hx && Math.abs(z - MOSQUE.z) < MOSQUE.hz)
+    || Math.hypot(x - BANYAN[0], z - BANYAN[2]) < 4.4
+    || Math.hypot(x - CLEARING.x, z - CLEARING.z) < 12;
+}
+
+/** RG is terrain height in 1/256 m steps, B is tuft cover, A is blade length.
+ * Bake under actual crowns so thinning or repainting trees also changes the ground below. */
+export function grassField(land: Uint8Array, planted: ReturnType<typeof plantAll>, density = vegetation.density) {
+  const n = grassSamples;
+  const out = new Uint8Array(n * n * 4);
+  const shade = new Float32Array(n * n);
+
+  for (const tree of [...planted.trees, ...planted.far]) {
+    const x = tree.at[0] + grassExtent, z = tree.at[2] + grassExtent;
+    const r = (tree.specimen?.species === 'areca' ? 1.6 : 3.7) * tree.scale;
+
+    for (let j = Math.max(0, Math.floor(z - r)); j <= Math.min(n - 1, z + r); j++) {
+      for (let i = Math.max(0, Math.floor(x - r)); i <= Math.min(n - 1, x + r); i++) {
+        shade[j * n + i] += Math.max(0, 1 - ((i - x) ** 2 + (j - z) ** 2) / (r * r));
+      }
+    }
+  }
+
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const x = i - grassExtent, z = j - grassExtent;
+      const k = (j * n + i) * 4;
+      const h = heightAt(x, z);
+      const height = Math.round((h + 64) * 256);
+      out[k] = height >>> 8;
+      out[k + 1] = height & 255;
+
+      if (Math.hypot(x, z) >= grassExtent - 1 || swept(x, z) || onRoad(x, z, 0.6) || pondQ(x, z) < 1.05 || onBridge(x, z, 0.65)) continue;
+      const soilX = Math.floor((x + LAND) * LAND_N / (2 * LAND));
+      const soilZ = Math.floor((z + LAND) * LAND_N / (2 * LAND));
+      const soil = (soilZ * LAND_N + soilX) * 4;
+      let litter = 0;
+
+      if (soilX >= 0 && soilZ >= 0 && soilX < LAND_N && soilZ < LAND_N) {
+        if (Math.max(land[soil], land[soil + 1], land[soil + 3]) > 77) continue;
+        litter = land[soil + 2] / 255;
+      }
+
+      const trail = trailDistance(x, z, 5);
+
+      if (trail < 1.38 || !plantFree(x, z, 0.1)) continue;
+      const { s, v } = riverLocal(x, z);
+      const bank = Math.abs(s) < PATCH.length && Math.abs(v) < PATCH.half;
+
+      if (bank && h <= riverLevel(s) + 0.18) continue;
+      const slope = Math.hypot(heightAt(x + 0.5, z) - h, heightAt(x, z + 0.5) - h) * 2;
+      const patch = 0.5 + 0.5 * Math.sin(x * 0.43 + Math.sin(z * 0.27)) * Math.sin(z * 0.38 + x * 0.12);
+      const wear = saturate((trail - 1.38) / 1.4);
+      const light = saturate(1 - 0.86 * shade[j * n + i] - 0.55 * litter);
+      const growth = (0.46 + 0.5 * patch) * light * saturate(1.55 - slope * 0.56);
+      const paint = masks[Math.floor(x / 2) + ',' + Math.floor(z / 2)] ?? 0;
+      out[k + 2] = Math.round(255 * saturate(growth + paint) * wear * density);
+      out[k + 3] = Math.round(255 * saturate(0.21 + 0.46 * patch + (bank ? 0.3 : 0.08) - 0.31 * (1 - light)) * wear);
+    }
+  }
+
+  return out;
+}

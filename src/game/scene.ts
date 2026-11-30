@@ -45,6 +45,7 @@ import { torchCookie } from '../render/torch.ts';
 import { grade } from '../render/look.ts';
 import { createVegetation, preloadVegetation, type loadSpecimenGeometry } from '../render/vegetation.ts';
 import { createPond } from '../render/pond.ts';
+import { createGrass } from '../render/grass.ts';
 import { createAir } from '../render/air.ts';
 import { PROP_WORDS } from '../world/town/props.ts';
 import { KERB_WORDS, type WorldLayout } from '../world/layout.ts';
@@ -292,7 +293,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   stage('built');
   const propGroups = splitProps(placed, launch.forest || !launch.people ? launch.camera : undefined);
   const propFiles = loadProps(propGroups.first);
-  const { plans: bakedPlans, lineup, interests: bakedInterests, lineupInterests, placements, land, kerbs } = await bakedLayout;
+  const { plans: bakedPlans, lineup, interests: bakedInterests, lineupInterests, placements, land, kerbs, grassField } = await bakedLayout;
   stage('layout');
   const plans = boot.has('lineup') ? lineup : bakedPlans;
   const interests = boot.has('lineup') ? lineupInterests : bakedInterests;
@@ -548,6 +549,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const cardsAt = { cull: true, from: Q.lod, fade: Q.lodFade, eye: view, prepass: true } as const;
   const farCards = cardSets.map(set => set.renderer(cardsAt));
   const plants = undergrowth.renderer({ cull: true, to: Q.underTo, fade: Q.underFade, eye: view }).pipe(withTime);
+  const nearGrass = createGrass(root, grassField, time);
   const grass = meadow.renderer({ cull: true, to: Q.grassTo, fade: Q.grassFade, eye: view }).pipe(withTime);
   const things = props.renderer({ cull: true });
   const foliage = [nearTrees, ...farCards, plants, grass];
@@ -647,9 +649,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const sim = clock.fixedStep({ step: 1 / 60 });
   const air = createAir(root, view, sim.step, streetLights, wicks, village.chimneys);
   const thingsDrawn = scene.add(things);
-  const drawnNames = ['land', 'river', 'built', 'moving', 'nearTrees', 'canopyCards', 'plants', 'grass', 'props', 'pond', 'farLights', 'eyes', 'flames', 'sky', 'mist', 'smoke', 'kitchen', 'flies', 'moths'];
+  const drawnNames = ['land', 'river', 'built', 'moving', 'nearTrees', 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'pond', 'farLights', 'eyes', 'flames', 'sky', 'mist', 'smoke', 'kitchen', 'flies', 'moths'];
   /** The groups the bench times: the big ones, so a run fits in one short check. */
-  const BENCHED = ['land', 'built', 'nearTrees', 'canopyCards', 'plants', 'grass', 'props', 'sky', 'mist'];
+  const BENCHED = ['land', 'built', 'nearTrees', 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'sky', 'mist'];
 
   const drawn = [
     scene.add(ground.land),
@@ -657,6 +659,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     scene.add(solid),
     scene.add(passing),
     ...foliage.map((c) => scene.add(c)),
+    scene.add(nearGrass.drawing),
     thingsDrawn,
     scene.add(pond.water),
     scene.add(farLights),
@@ -1127,6 +1130,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         fps: +fpsNow.toFixed(0),
         boot: stages.slice(),
         bench: bench.table,
+        nearGrass: { draws: 1, tufts: nearGrass.instances, bladesPerTuft: nearGrass.blades },
         hiding: test.skip >= 0 ? (drawnNames[test.skip] ?? test.skip) : 'none',
         // Per-frame CPU ms by step, the GPU frame and the resolution scale, for perf at a glance
         cpu: Object.fromEntries([...cpu].map(([name, ms]) => [name, +(ms / Math.max(1, cpuFrames)).toFixed(2)])),
@@ -1324,7 +1328,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       herd?.destroy();
       dholes?.destroy();
 
-      for (const made of [tex, gpu, screen, early, occlusion, lamps, cells, light, aa, built, props, flames, moving, vegetation, landTex, trailTex, ...population, pool, propPool, pond, air, glow, mist, eye]) made.destroy();
+      for (const made of [tex, gpu, screen, early, occlusion, lamps, cells, light, aa, built, props, flames, moving, vegetation, nearGrass, landTex, trailTex, ...population, pool, propPool, pond, air, glow, mist, eye]) made.destroy();
     },
   };
 }

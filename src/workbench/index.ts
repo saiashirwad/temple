@@ -8,6 +8,7 @@ import type { WorldLayout } from '../world/layout.ts';
 import type { TownData } from '../world/town/load.ts';
 import { surfacePlanting } from '../world/vegetation/surface-placement.ts';
 import { plantAll } from '../world/vegetation/planting.ts';
+import { grassField } from '../world/vegetation/grass-field.ts';
 import { meadowPlaces } from '../world/vegetation/meadow.ts';
 import { forest, type ForestLayout, type ForestKnobs } from './scenarios/forest.distribution.ts';
 import { readKnobs } from './surface.ts';
@@ -88,7 +89,7 @@ export function prepare(layout: WorldLayout, town: TownData, pack: SpecimenPack)
   const world = { planted, grassAt };
   session = { knobs, layout: world, result: forest.scenario(world, values) };
 
-  return { ...layout, placements: placementTable(planted, grassAt, s => pack.metrics.get(s.id)!.trunk) };
+  return { ...layout, grassField: grassField(layout.land.pixels, planted, values.planting.density), placements: placementTable(planted, grassAt, s => pack.metrics.get(s.id)!.trunk) };
 }
 
 export function open(scene: Awaited<ReturnType<typeof createScene>>) {
