@@ -1,0 +1,23 @@
+# Task: make the Herd Asian elephants
+
+Read `AGENTS.md`, `GLOSSARY.md` and `docs/adr/0007-hero-assets-as-meshes.md` first.
+
+## Goal
+
+The Herd in the glade reads as Asian elephants (*Elephas maximus*) of the Western Ghats. Today `public/beasts/cow.glb`, built by `tools/beasts/elephant.ts` from an AnimalAnimator rig, has an African silhouette: large ears, a sloped back and a two-lobed trunk tip. The turntable sheet (`npm run assets:sheets -- --asset cow`) shows it clearly.
+
+## Scope
+
+1. Give the Herd Asian anatomy: small rounded ears, a twin-domed head, a convex or level back that peaks mid-body, a single-finger trunk tip, small or absent tusks on cows, depigmented pink mottling on the ears and trunk base, and darker grey skin.
+2. Provide three distinct bodies (cow, sister, calf) with different size, age and pigmentation.
+3. Keep the existing clips working (idle, walk, feed, alert, charge) and keep the rig compatible with `src/render/actors/herd.ts`. If you rebuild the mesh, retarget the clips.
+4. Rename the asset from `cow` to `elephant-cow` and so on, and update the manifest and the code that loads it.
+5. Record the source and licence of anything you use in the manifest.
+
+Stay out of `src/sim/` and `src/game/`. Another task is rewriting them, so keep any change in `herd.ts` to loading and asset names.
+
+## Done when
+
+- `npm run check` and `npm run build` pass.
+- Turntable sheets for all three bodies are compared with reference photos of Kerala elephants and read as Asian.
+- A capture of the glade encounter (`/?preset=` for the Herd, see `src/game/presets.ts`) shows the Herd animating as before.
