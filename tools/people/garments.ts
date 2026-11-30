@@ -9,21 +9,7 @@
 
 import type { Document, Primitive } from '@gltf-transform/core';
 
-export type Skirt = { kind: 'mundu' | 'lungi' | 'sari' | 'nightie'; color: number; border?: number; check?: number; folded?: boolean };
-
-export type Top = { kind: 'bare' | 'shirt' | 'half' | 'banian' | 'blouse' | 'nightie'; color: number; check?: number; floral?: number };
-
-export interface Outfit {
-  top: Top;
-  skirt: Skirt;
-  pallu?: { color: number; border: number };
-  thorthu?: number;
-  cap?: boolean;
-  jasmine?: boolean;
-  barefoot?: boolean;
-  /** Something carried in one hand. */
-  carry?: { kind: 'umbrella' | 'bag' | 'tiffin' | 'basket' | 'torch'; side: 'L' | 'R'; color?: number };
-}
+import type { Outfit } from '../../src/content/outfits.ts';
 
 /** A solid-coloured part of a carried thing, drawn with a material of its own. */
 export interface Part {
@@ -197,8 +183,11 @@ export function paintAtlas(o: Outfit): Buffer {
           else if (Math.abs(b - 0.085) < 0.005 || Math.abs(b - 0.1) < 0.003) c = border;
 
           // and along the front edge where it folds, for the mundu
-          if (s.kind === 'mundu' && a > 0.47 && a < 0.53) c = border;
+          if ((s.kind === 'mundu' || s.kind === 'set-mundu') && a > 0.71 && a < 0.735) c = border;
         }
+
+        if (s.folded && t > 0.88 && s.kind !== 'kurta') c = mul(c, t < 0.90 ? 0.66 : 1.12);
+        c = mul(c, 0.94 + 0.06 * Math.cos(a * Math.PI * 18 + t * 0.9));
 
         // A darker fold where the waist is tucked
         if (t < 0.04) c = mul(c, 0.82);
@@ -225,13 +214,14 @@ export function paintAtlas(o: Outfit): Buffer {
       } else if (u < 0.75) {
         // The cap's crochet: white, its rounds of holes faintly dark
         const k = Math.sin(x * 0.9) * Math.sin(y * 0.9);
-        c = mul([0.93, 0.92, 0.88], 0.9 + 0.1 * k);
+        c = o.scarf ? mul(rgb(0xc79876), 0.94 + 0.05 * k) : mul([0.93, 0.92, 0.88], 0.9 + 0.1 * k);
       } else {
         // Jasmine: white petals, a touch of green at the heart
         const k = hash(Math.floor(x / 6), Math.floor(y / 6));
         c = k > 0.85 ? [0.7, 0.8, 0.55] : [0.97, 0.96, 0.9];
       }
 
+      if (u > 0.72 && u < 0.78 && v > 0.75) c = [0.15, 0.14, 0.13];
       put(x, y, mul(c, w));
     }
   }
@@ -263,9 +253,9 @@ export function buildGarments(body: Body, o: Outfit, female: boolean) {
   // The skirt: rings from the waist to the hem
   const s = o.skirt;
   const waist = s.kind === 'nightie' ? pelvis[2] + 0.12 : pelvis[2] + (female ? 0.07 : 0.1);
-  const hem = s.folded ? knee[2] + 0.03 : 0.06;
+  const hem = s.folded ? knee[2] + (s.kind === 'kurta' ? -0.06 : 0.045) : 0.075;
   const RINGS = 22;
-  const SEG = 36;
+  const SEG = 72;
   const flare = s.kind === 'sari' ? 0.1 : s.kind === 'nightie' ? 0.13 : 0.05;
   let prev: number[] | null = null;
   const ringStart: number[] = [];
@@ -283,12 +273,6 @@ export function buildGarments(body: Body, o: Outfit, female: boolean) {
       // Hanging straight from the hips: never tighter than just above
       if (prev) rr = z < 0.3 ? prev[j]! : Math.max(rr, prev[j]! * 0.985);
 
-      // A sari's pleats, gathered at the front
-      if (s.kind === 'sari' && t > 0.15) {
-        const front = Math.max(0, -Math.sin(a));
-        rr += 0.012 * Math.sin(a * 22) * front * front * t;
-      }
-
       r.push(rr);
     }
 
@@ -301,8 +285,12 @@ export function buildGarments(body: Body, o: Outfit, female: boolean) {
 
     for (let j = 0; j <= SEG; j++) {
       const a = (j / SEG) * Math.PI * 2;
-      const rr = r[j % SEG]!;
-      const p: V3 = [centre[0] + Math.cos(a) * rr, centre[1] + Math.sin(a) * rr, z];
+      const front = Math.max(0, -Math.sin(a));
+      const fullness = (s.kind === 'sari' ? 0.021 : 0.011) * (0.45 + front * front);
+      const crease = Math.cos(a * 9 + 0.65 * Math.sin(3 * a) + 0.9 * t);
+      const rr = r[j % SEG]! + fullness * (1 + crease) * Math.sqrt(t);
+      const tuck = s.folded && s.kind !== 'kurta' ? 0.065 * front ** 4 * t ** 2 : 0;
+      const p: V3 = [centre[0] + Math.cos(a) * rr, centre[1] + Math.sin(a) * rr, z + tuck + 0.007 * crease * t];
       const side = smooth(-0.6, 0.6, Math.cos(a));
       const leg = 1 - hip;
       g.vertex(p, [Math.cos(a), Math.sin(a), 0.05], inR(R.skirt, j / SEG, t), [
@@ -397,14 +385,18 @@ export function buildGarments(body: Body, o: Outfit, female: boolean) {
       const tangent = norm(sub(mid[Math.min(steps, i + 1)]!.c, mid[Math.max(0, i - 1)]!.c));
       const across = norm(cross(tangent, k.dir));
 
-      for (const e of [-0.5, 0.5]) {
+      for (let column = 0; column <= 8; column++) {
+        const e = column / 8 - 0.5;
         // The edges fall a little away from the body, as cloth does
-        const p = add(add(c, mul(across, k.width * e)), mul(k.dir, -0.006));
+        const p = add(add(c, mul(across, k.width * e)), mul(k.dir, 0.004 + 0.009 * Math.cos(e * 6 * Math.PI + i / steps)));
         g.vertex(p, k.dir, inR(R.drape, e + 0.5, i / steps), along(p));
       }
     });
 
-    for (let i = 0; i < steps; i++) g.quad(first + i * 2, first + i * 2 + 1, first + i * 2 + 3, first + i * 2 + 2);
+    for (let i = 0; i < steps; i++) for (let col = 0; col < 8; col++) {
+      const v = first + i * 9 + col;
+      g.quad(v, v + 1, v + 10, v + 9);
+    }
   };
 
   const F: V3 = [0, -1, 0];
@@ -414,12 +406,14 @@ export function buildGarments(body: Body, o: Outfit, female: boolean) {
   const sz = body.joint('Bip01 L Clavicle')[2] - 0.08;
 
   if (o.pallu) {
+    // The separate neriyathu of a set-mundu opens out over the blouse.
+    const panel = s.kind === 'set-mundu' ? 0.255 : 0.17;
     // From the right hip across the front, over the left shoulder, and down the back
     strip(
       [
         { from: at(-0.07, waist - 0.03), dir: norm([-0.3, -1, 0]), width: 0.13 },
-        { from: at(-0.02, waist + 0.1), dir: F, width: 0.17 },
-        { from: at(0.05, sz - 0.12), dir: norm([0.2, -1, 0.1]), width: 0.17 },
+        { from: at(-0.02, waist + 0.1), dir: F, width: panel },
+        { from: at(0.05, sz - 0.12), dir: norm([0.2, -1, 0.1]), width: panel },
         { from: at(0.11, sz), dir: norm([0, -1, 0.6]), width: 0.12 },
         { from: at(0.12, sz), dir: up, width: 0.1 },
         { from: at(0.11, sz), dir: norm([0, 1, 0.5]), width: 0.13 },
@@ -462,6 +456,39 @@ export function buildGarments(body: Body, o: Outfit, female: boolean) {
   const hc: V3 = [0, (hy0 + hy1) / 2, top - 0.1];
   const headW: [string, number][] = [['Bip01 Head', 1]];
 
+  if (o.scarf) {
+    // A rounded crown with a separate fall behind the ears. Keeping a full ring at
+    // the widest part carries the scarf over the bun before it drops to the shoulders.
+    const start = g.pos.length / 3;
+    const rows = 14, sides = 36;
+
+    for (let row = 0; row <= rows; row++) {
+      const latitude = Math.min(1, row / 8) * Math.PI / 2;
+      const fall = Math.max(0, (row - 8) / (rows - 8));
+
+      for (let col = 0; col <= sides; col++) {
+        const az = 2 * Math.PI * col / sides;
+        const back = smooth(-0.90, -0.28, Math.sin(az));
+        const spread = fall * back;
+        const radius = Math.sin(latitude);
+        const pleat = spread * (0.008 * Math.cos(az * 8) + 0.003);
+
+        const p: V3 = [
+          Math.cos(az) * (radius * 0.112 + 0.064 * spread + pleat),
+          hc[1] + Math.sin(az) * (radius * ((hy1 - hy0) / 2 + 0.025) + 0.015 * spread + pleat),
+          top - 0.075 + 0.088 * Math.cos(latitude) - spread * 0.27,
+        ];
+
+        g.vertex(p, [Math.cos(az), Math.sin(az), Math.cos(latitude)], inR(R.cap, col / sides, row / rows), headW);
+
+        if (row && col) {
+          const v = start + row * (sides + 1) + col;
+          g.quad(v - sides - 2, v - 1, v, v - sides - 1);
+        }
+      }
+    }
+  }
+
   if (o.cap) {
     // A crochet thoppi over the crown, the hair under it
     const ELEV = 6;
@@ -475,6 +502,7 @@ export function buildGarments(body: Body, o: Outfit, female: boolean) {
         const az = (a / AZ) * Math.PI * 2;
         const dir: V3 = [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)];
         const p = add(hc, mul(dir, reach(H, hc, dir, 0.97) + 0.006));
+
         g.vertex(p, dir, inR(R.cap, a / AZ, e / ELEV), headW);
       }
     }
@@ -512,23 +540,55 @@ export function buildGarments(body: Body, o: Outfit, female: boolean) {
     }
   }
 
+  if (!o.barefoot) {
+    // The sole follows the footprint of this scan, including its toe angle.
+    for (const side of ['L', 'R']) {
+      const ankle = body.joint('Bip01 ' + side + ' Foot');
+      const toe = body.joint('Bip01 ' + side + ' Toe0');
+      const forward = norm([toe[0] - ankle[0], toe[1] - ankle[1], 0]);
+      const across: V3 = [-forward[1], forward[0], 0];
+      const weights: [string, number][] = [['Bip01 ' + side + ' Foot', 1]];
+      const first = g.pos.length / 3;
+      const segments = 32;
+
+      for (const z of [0.004, 0.023]) {
+        for (let k = 0; k < segments; k++) {
+          const a = k / segments * 2 * Math.PI;
+          const along = Math.cos(a);
+          const width = along > 0 ? 0.054 : 0.043;
+          const p = add(ankle, add(mul(forward, 0.058 + 0.132 * along), mul(across, width * Math.sin(a))));
+          p[2] = z;
+          g.vertex(p, [0, 0, 1], [0.75, 0.86], weights);
+        }
+      }
+
+      for (let k = 0; k < segments; k++) {
+        const a = first + k, b = first + (k + 1) % segments;
+        g.quad(a, b, b + segments, a + segments);
+
+        if (k > 0 && k < segments - 1) g.idx.push(first + segments, a + segments, b + segments, first, b, a);
+      }
+    }
+  }
+
   return g;
 }
 
 /** The thing carried in the hand, laid down the arm's line from the grip so it hangs as the arm does. */
-export function buildCarry(body: Body, o: Outfit): Part[] {
+export function buildCarry(body: Body, o: Outfit, glassAxis: V3): Part[] {
   const c = o.carry;
 
   if (!c) return [];
   const sign = c.side === 'L' ? 1 : -1;
   const hand = body.joint(`Bip01 ${c.side} Hand`);
   const fore = body.joint(`Bip01 ${c.side} Forearm`);
-  const down = norm(sub(hand, fore));
+  const arm = norm(sub(hand, fore));
+  const down = c.kind === 'glass' ? norm(glassAxis) : arm;
   const out = mul(norm(cross([0, -1, 0], down)), sign);
   const front = norm(cross(down, out));
   // Held a little away from the leg, so a basket or tin swings clear of the skirt
-  const clear = { umbrella: 0, bag: 0.03, tiffin: 0.05, basket: 0.07, torch: 0.0 }[c.kind];
-  const grip = add(add(hand, mul(down, 0.075)), mul(out, clear));
+  const clear = { umbrella: 0, bag: 0.03, tiffin: 0.05, basket: 0.07, torch: 0.0, glass: 0.014, broom: 0 }[c.kind];
+  const grip = add(add(hand, mul(arm, 0.075)), mul(out, clear));
   const w: [string, number][] = [[`Bip01 ${c.side} Hand`, 1]];
   const parts: Part[] = [];
 
@@ -573,7 +633,20 @@ export function buildCarry(body: Body, o: Outfit): Part[] {
     }
   };
 
-  if (c.kind === 'umbrella') {
+  if (c.kind === 'glass') {
+    const rim = part(0xcad7cc, 0.28, 0.18);
+    const tea = part(0xb96932, 0, 0.24);
+    tube(tea, -0.062, 0.042, 0.034, 0.025, 12);
+    tube(rim, -0.069, -0.062, 0.035, 0.034, 12, [0, 0], false);
+    tube(rim, 0.042, 0.053, 0.025, 0.024, 12);
+  } else if (c.kind === 'broom') {
+    const reed = part(0xa58451);
+    tube(reed, -0.12, 0.39, 0.012, 0.023);
+    tube(part(0x853e27), 0.35, 0.42, 0.024, 0.026);
+    tube(reed, 0.42, 0.79, 0.024, 0.085, 12, [0, 0], false, 0.5);
+
+    for (let k = -4; k <= 4; k++) tube(reed, 0.75, 0.82 - Math.abs(k) * 0.008, 0.008, 0.003, 5, [0, k * 0.017]);
+  } else if (c.kind === 'umbrella') {
     // A folded black umbrella: a crook in the hand, the furled canopy hanging past the knee
     const cloth = part(0x141416, 0, 0.7);
     const wood = part(0x5a3a22, 0, 0.55);
@@ -704,9 +777,9 @@ function normalsOf(g: Geo) {
 }
 
 // ---- repainting the scan's own clothes beneath
-export type Label = 0 | 1 | 2 | 3 | 4 | 5;
+export type Label = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-export const L = { none: 0, leg: 1, foot: 2, torso: 3, arm: 4, scalp: 5 } as const;
+export const L = { none: 0, leg: 1, foot: 2, torso: 3, arm: 4, scalp: 5, trouser: 6, hand: 7 } as const;
 
 /** Paints each texel with the part of the body its triangle covers. */
 export function labelMap(size: number, pos: Float32Array, uv: Float32Array, idx: Uint8Array | Uint16Array | Uint32Array, label: (centroid: V3) => number) {
@@ -747,14 +820,8 @@ export function labelMap(size: number, pos: Float32Array, uv: Float32Array, idx:
   return map;
 }
 
-export interface Repaint {
-  /** 1 where the scan's texel is skin. */
-  mask: Uint8Array;
-  outfit: Outfit;
-}
-
 /** Repaints the body's texture by label: legs to the skirt's cloth, the top to its colour or to skin. */
-export function repaintBody(px: Buffer, size: number, labels: Uint8Array, o: Repaint) {
+export function repaintBody(px: Buffer, size: number, labels: Uint8Array, out: Outfit) {
   // The figure's own skin, averaged, to paint bare skin with
   let sk: V3 = [0, 0, 0];
   let n = 0;
@@ -767,7 +834,7 @@ export function repaintBody(px: Buffer, size: number, labels: Uint8Array, o: Rep
     const g = px[i + 1]! / 255;
     const b = px[i + 2]! / 255;
 
-    if (o.mask[p]) {
+    if (labels[p] === L.hand) {
       sk = add(sk, [r, g, b]);
       n++;
     } else {
@@ -777,13 +844,13 @@ export function repaintBody(px: Buffer, size: number, labels: Uint8Array, o: Rep
     }
   }
 
-  sk = mul(sk, 1 / Math.max(1, n));
-  const out = o.outfit;
+  if (!n) throw new Error('No palm texels found for the exposed skin');
+  sk = mul(sk, 1 / n);
   const top = rgb(out.top.color);
   const skirt = rgb(out.skirt.color);
 
   for (let i = 0, p = 0; i < px.length; i += 3, p++) {
-    if (o.mask[p]) continue;
+    if (labels[p] === L.hand) continue;
     const lab = labels[p]!;
 
     if (lab === L.none || lab === L.scalp) continue;
@@ -794,15 +861,16 @@ export function repaintBody(px: Buffer, size: number, labels: Uint8Array, o: Rep
     const bare = (k: number) => mul(sk, Math.min(1.15, Math.max(0.7, 1 + (rel - 1) * k)));
     const cloth = (col: V3) => mul(col, Math.min(1.3, Math.max(0.5, 1 + (rel - 1) * 0.55)));
 
-    if (lab === L.foot) c = out.barefoot ? bare(0.25) : mul([0.28, 0.18, 0.12], Math.min(1.3, Math.max(0.6, rel)));
+    if (lab === L.trouser) c = cloth(rgb(0xd5c5a4));
+    else if (lab === L.foot) c = mul([0.15, 0.14, 0.13], Math.min(1.3, Math.max(0.6, rel)));
     else if (lab === L.leg) {
       // The same cloth as the skirt above it, its checks and border, so a knee through it reads as it
       c = cloth(skirt);
 
       if (out.skirt.check !== undefined) {
         const ch = rgb(out.skirt.check);
-        const sx = Math.floor(x / 12) % 2;
-        const sy = Math.floor(y / 12) % 2;
+        const sx = Math.floor(x / 6) % 2;
+        const sy = Math.floor(y / 6) % 2;
         c = cloth(sx && sy ? ch : sx || sy ? lerp3(skirt, ch, 0.5) : skirt);
       }
     }
@@ -812,8 +880,8 @@ export function repaintBody(px: Buffer, size: number, labels: Uint8Array, o: Rep
 
       if (out.top.check !== undefined) {
         const ch = rgb(out.top.check);
-        const sx = Math.floor(x / 14) % 2;
-        const sy = Math.floor(y / 14) % 2;
+        const sx = Math.floor(x / 6) % 2;
+        const sy = Math.floor(y / 7) % 2;
         c = cloth(sx && sy ? ch : sx || sy ? lerp3(top, ch, 0.45) : top);
       }
 
@@ -829,14 +897,14 @@ export function repaintBody(px: Buffer, size: number, labels: Uint8Array, o: Rep
 }
 
 /** Darkens hair to the near-black of Kerala hair, keeping its strands' shading. */
-export function blackenHair(px: Buffer, channels: 3 | 4, only?: (p: number) => boolean) {
+export function blackenHair(px: Buffer, channels: 3 | 4, only?: (p: number) => boolean, silver = false) {
   for (let i = 0, p = 0; i < px.length; i += channels, p++) {
     if (only && !only(p)) continue;
     const r = px[i]! / 255;
     const g = px[i + 1]! / 255;
     const b = px[i + 2]! / 255;
     const l = r * 0.3 + g * 0.55 + b * 0.15;
-    const k = 0.12 + l * 0.35;
+    const k = silver ? 0.22 + l * 0.7 : 0.065 + l * 0.29;
     px[i] = Math.round(255 * k * 0.95);
     px[i + 1] = Math.round(255 * k * 0.82);
     px[i + 2] = Math.round(255 * k * 0.72);

@@ -18,7 +18,7 @@
     "gen:tex": "tsx tools/tex/bake.ts && tsx tools/tex/photo.ts && tsx tools/posters/make.ts && tsx tools/posters/signs.ts",
     "gen:models": "tsx tools/models/fetch.ts",
     "gen:beasts": "nice npx tsx tools/beasts/elephant.ts && nice npx tsx tools/beasts/dhole.ts",
-    "gen:people": "tsx tools/people/build.ts && tsx tools/people/shrink.ts",
+    "gen:people": "tsx tools/people/build.ts",
     "scenario": "tsx tools/scenario.ts",
     "startup": "tsx tools/startup.ts",
     "lint:anti-slop": "oxlint --deny-warnings .",

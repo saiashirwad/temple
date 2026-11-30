@@ -3,4 +3,5 @@ The townsfolk are avatars and animations from the Microsoft Rocketbox Avatar Lib
 Converted to glTF with FBX2glTF; skin tones warmed, clothes repainted, textures resized.
 Each avatar is dressed in Kerala clothes made for this scene: the scans' own clothes repainted,
 and a skinned mundu, lungi, sari, pallu, thorthu, thoppi or jasmine string added to the model.
-home_m12: Microsoft Rocketbox Male_Adult_12 (MIT), re-dressed in a white mundu and thorthu
+The tea glass, coconut-rib broom, headscarf and kurta over churidar are authored for Temple.
+The sweep and shutter clips are authored on the Rocketbox neutral stance in tools/people/activity.ts.

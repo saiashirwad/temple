@@ -10,48 +10,18 @@ import { AVATARS as bodies, CLIP_NAMES } from '../../src/content/assets.ts';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { buildActivity } from './activity.ts';
+import { localClips } from '../../src/content/asset-files.ts';
+import { outfits } from '../../src/content/outfits.ts';
 import { z } from 'zod';
 import { NodeIO } from '@gltf-transform/core';
-import { prune, dedup } from '@gltf-transform/functions';
-import { ATLAS, attach, blackenHair, buildCarry, buildGarments, L, labelMap, paintAtlas, repaintBody, type Outfit } from './garments.ts';
+import { prune, dedup, resample } from '@gltf-transform/functions';
+import { ATLAS, attach, blackenHair, buildCarry, buildGarments, L, labelMap, paintAtlas, repaintBody } from './garments.ts';
 
 const REPO = 'https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets';
 const CACHE = '/tmp/rbcache';
 const OUT = 'public/people';
 const FBX2GLTF = process.env.FBX2GLTF ?? `${homedir()}/tools/FBX2glTF`;
-
-const KASAVU = 0xeee3c8;
-const GOLD = 0xc9993f;
-const WHITE = 0xf0ede4;
-
-/** Each townsperson's look: which scan, how deep the skin, and what they wear. */
-const outfits: { name: keyof typeof bodies; skin: number; outfit: Outfit }[] = [
-  // Devotees: bare-chested in a kasavu mundu, a thorthu over the shoulder, barefoot
-  { name: 'dev_m11', skin: 0.65, outfit: { top: { kind: 'bare', color: 0 }, skirt: { kind: 'mundu', color: KASAVU, border: GOLD }, thorthu: 0xe9e2cf, barefoot: true } },
-  { name: 'lamp_m08', skin: 0.7, outfit: { top: { kind: 'bare', color: 0 }, skirt: { kind: 'mundu', color: WHITE, border: GOLD }, thorthu: 0xd9cfb4, barefoot: true } },
-  // The tea shop
-  { name: 'tea_m15', skin: 0.85, outfit: { top: { kind: 'half', color: 0xd8d2c0, check: 0x9a8a6a }, skirt: { kind: 'lungi', color: 0x2a3e6a, check: 0x6a8ab0, folded: true } } },
-  { name: 'home_m12', skin: 0.9, outfit: { top: { kind: 'bare', color: 0 }, skirt: { kind: 'mundu', color: WHITE, border: 0x9a8a5a }, thorthu: 0xe9e2cf, barefoot: true } },
-  { name: 'tea_m09', skin: 0.9, outfit: { top: { kind: 'half', color: 0xa9c4dc }, skirt: { kind: 'mundu', color: WHITE, border: 0x9a8a5a } } },
-  { name: 'tea_m01', skin: 0.65, outfit: { top: { kind: 'half', color: 0xc9a77a, check: 0x7a5a3a }, skirt: { kind: 'lungi', color: 0x2f5a3a, check: 0x88a070 } } },
-  { name: 'tea_m17', skin: 0.85, outfit: { top: { kind: 'shirt', color: 0xeeeeea }, skirt: { kind: 'mundu', color: WHITE, border: GOLD } } },
-  // Walking home
-  { name: 'lane_m01', skin: 0.65, outfit: { top: { kind: 'half', color: 0x5a6a4a }, skirt: { kind: 'lungi', color: 0x4a2a3a, check: 0x9a6a5a, folded: true }, carry: { kind: 'torch', side: 'R' } } },
-  { name: 'road_m08', skin: 0.7, outfit: { top: { kind: 'shirt', color: 0x7a3038 }, skirt: { kind: 'mundu', color: WHITE, border: 0x9a8a5a }, carry: { kind: 'bag', side: 'L', color: 0x2a6ab0 } } },
-  // At the mosque: white, with a crochet thoppi
-  { name: 'mosque_m15', skin: 0.85, outfit: { top: { kind: 'shirt', color: 0xf2f0ea }, skirt: { kind: 'mundu', color: WHITE }, cap: true } },
-  { name: 'mosque_m11', skin: 0.65, outfit: { top: { kind: 'shirt', color: 0xe6e8ea }, skirt: { kind: 'lungi', color: 0x6a2a2a, check: 0x3a2a4a }, cap: true } },
-  // At his gate, in a half-sleeve shirt and lungi
-  { name: 'home_m09', skin: 0.7, outfit: { top: { kind: 'half', color: 0x8aa0b0 }, skirt: { kind: 'lungi', color: 0x3a4a7a, check: 0xa0a8c0 }, carry: { kind: 'umbrella', side: 'R' } } },
-  // Women at the temple: the cream and gold set-sari, jasmine in the hair
-  { name: 'dev_f15', skin: 0.65, outfit: { top: { kind: 'blouse', color: 0x2f6a3a }, skirt: { kind: 'sari', color: KASAVU, border: GOLD }, pallu: { color: KASAVU, border: GOLD }, jasmine: true, barefoot: true, carry: { kind: 'basket', side: 'L' } } },
-  { name: 'dev_f06', skin: 0.7, outfit: { top: { kind: 'blouse', color: 0x7a1f2a }, skirt: { kind: 'sari', color: KASAVU, border: GOLD }, pallu: { color: KASAVU, border: GOLD }, jasmine: true, barefoot: true } },
-  { name: 'gate_f02', skin: 0.65, outfit: { top: { kind: 'blouse', color: 0xa02a2a }, skirt: { kind: 'sari', color: KASAVU, border: 0xa02a2a }, pallu: { color: KASAVU, border: 0xa02a2a }, jasmine: true, carry: { kind: 'basket', side: 'L' } } },
-  { name: 'road_f11', skin: 0.78, outfit: { top: { kind: 'blouse', color: 0x2a3f8a }, skirt: { kind: 'sari', color: 0x2a3a7a, border: GOLD }, pallu: { color: 0x2a3a7a, border: GOLD }, carry: { kind: 'tiffin', side: 'L' } } },
-  // At home, lighting the tulsi lamp in a nightie, one with her head covered
-  { name: 'home_f06', skin: 0.72, outfit: { top: { kind: 'nightie', color: 0x7a2e4a, floral: 0xd8b060 }, skirt: { kind: 'nightie', color: 0x7a2e4a }, barefoot: true } },
-  { name: 'home_f11', skin: 0.78, outfit: { top: { kind: 'nightie', color: 0x3a5a8a, floral: 0xe8e0c0 }, skirt: { kind: 'nightie', color: 0x3a5a8a }, barefoot: true } },
-];
 
 /** Where each top's sleeves end, as |x| in bind space. */
 const SLEEVE = { bare: 0, shirt: 9, half: 0.36, banian: 0.2, blouse: 0.27, nightie: 0.33 } as const;
@@ -62,7 +32,11 @@ mkdirSync(CACHE, { recursive: true });
 mkdirSync(`${OUT}/clips`, { recursive: true });
 
 const repoTree = z.object({ tree: z.array(z.object({ path: z.string() })) });
-const { tree } = repoTree.parse(JSON.parse(readFileSync('/tmp/rb.json', 'utf8')));
+const index = '/tmp/rb.json';
+
+if (!existsSync(index)) execFileSync('curl', ['-fsSL', 'https://api.github.com/repos/microsoft/Microsoft-Rocketbox/git/trees/master?recursive=1', '-o', index]);
+
+const { tree } = repoTree.parse(JSON.parse(readFileSync(index, 'utf8')));
 const find = (test: (p: string) => boolean) => tree.find((t) => test(t.path))?.path;
 
 const fetchTo = (path: string, file: string) => {
@@ -92,25 +66,13 @@ function recolour(px: Buffer, deepen: number) {
     const max = Math.max(r, g, b);
     const min = Math.min(r, g, b);
     const sat = max > 0 ? (max - min) / max : 0;
-    let hue = 0;
-
-    if (max !== min) {
-      if (max === r) hue = ((g - b) / (max - min)) * 60;
-      else if (max === g) hue = (2 + (b - r) / (max - min)) * 60;
-      else hue = (4 + (r - g) / (max - min)) * 60;
-    }
-
-    if (hue < 0) hue += 360;
-    const skin = max === r && hue > 4 && hue < 40 && sat > 0.12 && sat < 0.62 && max > 0.3;
-
-    if (skin) {
-      // Toward a warm Kerala brown, keeping the texture's light and shade
-      mask[i / 3] = 1;
-      const k = 1 - deepen * 0.55;
-      px[i] = Math.round(255 * Math.min(1, r * k * 0.96));
-      px[i + 1] = Math.round(255 * Math.min(1, g * k * 0.8));
-      px[i + 2] = Math.round(255 * Math.min(1, b * k * 0.68));
-    }
+    // A continuous grade keeps the highlights and deep creases on a face connected.
+    const warmth = Math.max(0, Math.min(1, (r - b) * 11, (r - g + 0.03) * 16));
+    const weight = deepen * warmth;
+    mask[i / 3] = Number(warmth > 0.54 && sat < 0.72 && max > 0.18);
+    px[i] = Math.round(255 * r * (1 - weight * 0.39));
+    px[i + 1] = Math.round(255 * g * (1 - weight * 0.46));
+    px[i + 2] = Math.round(255 * b * (1 - weight * 0.50));
   }
 
   return mask;
@@ -122,7 +84,7 @@ for (const outfit of outfits) {
   const a = { ...outfit, ...bodies[outfit.name] };
   const out = `${OUT}/${a.name}.glb`;
 
-  if (existsSync(out)) continue;
+  if (existsSync(out) && !process.argv.includes('--force')) continue;
   const dir = `${CACHE}/${a.base}`;
   mkdirSync(dir, { recursive: true });
   const fbx = find((p) => p.startsWith('Assets/Avatars/') && p.endsWith(`/Export/${a.base}.fbx`))!;
@@ -188,17 +150,18 @@ for (const outfit of outfits) {
     return o;
   };
 
-  const headPts = hairP ? cat(attributeValues(headP, 'POSITION'), attributeValues(hairP, 'POSITION')) : attributeValues(headP, 'POSITION');
+  const headPts = hairP && !a.outfit.scarf ? cat(attributeValues(headP, 'POSITION'), attributeValues(hairP, 'POSITION')) : attributeValues(headP, 'POSITION');
   const female = a.base.startsWith('Female');
   const o = a.outfit;
   const pelvis = joint('Bip01 Pelvis');
   const headJ = joint('Bip01 Head');
 
   // The scan's clothes repainted: legs to the skirt's cloth, the top to its colour or to skin
-  const SIZE = 1024;
+  const SIZE = 512;
   const bodyPx = raw(`${dir}/body_color.tga`, SIZE, false);
-  const mask = recolour(bodyPx, a.skin);
-  const sleeve = SLEEVE[o.top.kind];
+  recolour(bodyPx, a.skin);
+  const wrist = joint('Bip01 L Hand')[0];
+  const sleeve = Math.min(SLEEVE[o.top.kind], wrist - 0.012);
   const clav = joint('Bip01 L Clavicle')[2];
   const neck = joint('Bip01 Neck');
 
@@ -216,11 +179,35 @@ for (const outfit of outfits) {
     return z > pelvis[2] + 0.08 && z < pelvis[2] + 0.17;
   };
 
+  const knee = joint('Bip01 L Calf')[2];
+  const ankle = joint('Bip01 L Foot');
+  const shin = joint('Bip01 L Calf');
+  const position = attributeValues(bodyP, 'POSITION');
+
+  // Take in the trouser cuffs below a raised wrap; keep the knee and ankle joint centres.
+  if (o.skirt.folded) {
+    for (let i = 0; i < position.length; i += 3) {
+      const z = position[i + 2]!;
+
+      if (z <= ankle[2] || z >= knee) continue;
+      const t = (z - ankle[2]) / (knee - ankle[2]);
+      const inset = (o.skirt.kind === 'kurta' ? 0.28 : 0.43) * (1 - t * t);
+      const x = Math.sign(position[i]!) * (ankle[0] + (shin[0] - ankle[0]) * t);
+      const y = ankle[1] + (shin[1] - ankle[1]) * t;
+      position[i] += (x - position[i]!) * inset;
+      position[i + 1] += (y - position[i + 1]!) * inset;
+    }
+  }
+
   const labels = labelMap(SIZE, attributeValues(bodyP, 'POSITION'), attributeValues(bodyP, 'TEXCOORD_0'), indices(bodyP), ([x, y, z]) =>
-    z < 0.13 ? L.foot : z < pelvis[2] + (o.skirt.kind === 'nightie' ? 0.15 : 0.06) ? L.leg : Math.abs(x) > sleeve || blouseBare(x, y, z) ? L.arm : L.torso,
+    Math.abs(x) > wrist + 0.006 ? L.hand :
+    z < 0.03 && !o.barefoot ? L.foot :
+    z < 0.13 ? (!o.barefoot && Math.abs(y - ankle[1] + 0.115 - 1.25 * Math.abs(Math.abs(x) - ankle[0])) < 0.015 ? L.foot : L.arm) :
+    o.skirt.folded && z < knee + 0.04 ? (o.skirt.kind === 'kurta' ? L.trouser : L.arm) :
+    z < pelvis[2] + (o.skirt.kind === 'nightie' ? 0.15 : 0.06) ? L.leg : Math.abs(x) > sleeve || blouseBare(x, y, z) || (o.top.kind === 'banian' && z > clav - 0.12 + Math.abs(x) * 0.7) ? L.arm : L.torso,
   );
 
-  repaintBody(bodyPx, SIZE, labels, { mask, outfit: o });
+  repaintBody(bodyPx, SIZE, labels, o);
   const body = image(encode(bodyPx, SIZE, false, `${dir}/body-${a.name}.jpg`), 'image/jpeg', 'body');
 
   // Hair to near black: the scalp of the head's texture, and all of the hair cards
@@ -232,9 +219,9 @@ for (const outfit of outfits) {
     z > headJ[2] + 0.1 || (y > headJ[1] + 0.03 && z > headJ[2] - 0.03) ? L.scalp : L.none,
   );
 
-  blackenHair(headPx, 3, (p) => scalp[p] === L.scalp && !headMask[p]);
+  blackenHair(headPx, 3, (p) => scalp[p] === L.scalp && !headMask[p], o.silver);
   const head = image(encode(headPx, HS, false, `${dir}/head-${a.name}.jpg`), 'image/jpeg', 'head');
-  const hair = !tex('opacity_color') ? body : image(encode(blackenHair(raw(`${dir}/opacity_color.tga`, HS, true), 4), HS, true, `${dir}/hair-${a.name}.png`), 'image/png', 'hair');
+  const hair = !tex('opacity_color') ? body : image(encode(blackenHair(raw(`${dir}/opacity_color.tga`, HS, true), 4, undefined, o.silver), HS, true, `${dir}/hair-${a.name}.png`), 'image/png', 'hair');
 
   for (const t of root.listTextures()) if (![body, head, hair].includes(t)) t.dispose();
 
@@ -248,12 +235,21 @@ for (const outfit of outfits) {
   }
 
   // The clothes themselves
-  const g = buildGarments({ points: cat(attributeValues(bodyP, 'POSITION'), headPts), torso: attributeValues(bodyP, 'POSITION'), head: headPts, joint, jointIndex }, o, female);
+  const figure = { points: cat(position, headPts), torso: position, head: headPts, joint, jointIndex };
+  const g = buildGarments(figure, o, female);
+
+  // The bun and loose hair cards sit inside the headscarf.
+  if (o.scarf && hairP) mesh.removePrimitive(hairP);
   const cloth = image(encode(paintAtlas(o), ATLAS, false, `${dir}/cloth-${a.name}.jpg`), 'image/jpeg', 'cloth');
   const clothMat = doc.createMaterial('garment').setBaseColorTexture(cloth).setMetallicFactor(0).setRoughnessFactor(0.9).setDoubleSided(true);
   mesh.addPrimitive(attach(doc, bodyP, g, clothMat));
 
-  for (const part of buildCarry({ points: cat(attributeValues(bodyP, 'POSITION'), headPts), torso: attributeValues(bodyP, 'POSITION'), head: headPts, joint, jointIndex }, o)) {
+  // Down in the right palm's coordinates in Rocketbox drink_idle. Bake that direction
+  // into the glass so it stands upright at rest and follows the wrist during the sip.
+  const h = joints[jointIndex('Bip01 R Hand')]!.getWorldMatrix();
+  const palmDown = (row: number) => h[row]! * 0.03953 + h[row + 4]! * 0.28169 - h[row + 8]! * 0.95869;
+
+  for (const part of buildCarry(figure, o, [palmDown(0), -palmDown(2), palmDown(1)])) {
     const c = part.color;
     const lin = (v: number) => Math.pow(v / 255, 2.2);
     const mat = doc.createMaterial('carried').setBaseColorFactor([lin((c >> 16) & 255), lin((c >> 8) & 255), lin(c & 255), 1]).setMetallicFactor(part.metal).setRoughnessFactor(part.rough);
@@ -267,11 +263,17 @@ for (const outfit of outfits) {
   console.log(a.name, (readFileSync(out).length / 1e6).toFixed(2), 'MB', g.idx.length / 3, 'cloth triangles');
 }
 
-for (const sex of ['m', 'f']) {
-  for (const c of CLIP_NAMES) {
+for (const sex of ['m', 'f'] as const) {
+  for (const c of [...CLIP_NAMES, ...localClips[sex]]) {
     const out = `${OUT}/clips/${sex}_${c}.glb`;
 
-    if (existsSync(out)) continue;
+    if (existsSync(out) && !(process.argv.includes('--force') && localClips[sex].some(name => name === c))) continue;
+
+    if (c === 'sweep' || c === 'close_shutter') {
+      await buildActivity(`${OUT}/clips`, c);
+      continue;
+    }
+
     const path = find((p) => p.startsWith('Assets/Animations/') && p.endsWith(`/${sex}_${c}.max.fbx`));
 
     if (!path) {
@@ -288,7 +290,7 @@ for (const sex of ['m', 'f']) {
 
     // The clip needs only its skeleton's nodes and keys
     for (const m of doc.getRoot().listMeshes()) m.dispose();
-    await doc.transform(prune());
+    await doc.transform(resample({ cleanup: false }), prune());
     await io.write(out, doc);
     console.log(sex, c, (readFileSync(out).length / 1e3).toFixed(0), 'kB');
   }
