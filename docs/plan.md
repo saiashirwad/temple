@@ -63,6 +63,7 @@ The hot-path allocation fixes from the audit are part of `model-world-slice` (si
   - Fix the measurement first. `npm run startup` reported a 1.07 s cold first frame on 2026-12-01, but a plain Playwright load of the same build measured 11.9 s cold and 1.7–2.1 s warm. Make the tool measure time to playable as defined above, in both cold and warm modes.
   - Then cut whatever stands in the way: shader compiles, decoding, uploads, streaming of the near world, and anything still generated at load.
   - The Vite dev server didn't reach a first frame within 3 minutes. Dev loads should also become usable.
+  - Compress GPU textures (KTX2 with BC7, ASTC or ETC2, chosen per device). The surface-dressing scan arrays from PR #29 alone take 106.67 MiB on the large tier.
 
 - `workbench-redesign`: start once `world-edit-tools` and other open workbench panel work merge. The owner asked for a Sonnet agent to do it, with a `/clean-copy` pass.
 
