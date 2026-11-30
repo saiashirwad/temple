@@ -18,7 +18,7 @@ import { trailDistance } from '../trail/trail.ts';
 import { plantFree } from '../trail/jungle.ts';
 import { CHURCH, LAND, LAND_N, MOSQUE } from '../town/town.ts';
 import { BANYAN, COMPOUND, ROAD } from '../../content/world.ts';
-import { now } from '../../render/surfaces.ts';
+import { grassWind } from '../../render/vegetation-wind.ts';
 
 const seeded = (s: number) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 
@@ -110,19 +110,15 @@ export function defineGrass(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
     },
     deform: (vertex, patch) => {
       'use gpu';
-      const t = now.$;
       const p = vertex.position;
-      const w = patch.position.xz + p.xz;
-      const h = std.max(p.y, 0);
-      // Long waves of wind rolling over the land, and the shiver of each blade
-      const wave = std.sin(w.x * 0.21 + w.y * 0.13 - t * 1.4) * 0.5 + 0.5;
-      const gust = wave * wave * (std.sin(t * 0.23 + w.x * 0.02) * 0.4 + 0.75);
-      const shiver = std.sin(t * 5.3 + w.x * 3.1 + w.y * 2.3) * 0.12;
-      const push = (gust + shiver + 0.15) * h * h * 1.6;
+      const at = patch.position.xz + instances.rotate(patch.rotation, p * patch.scale).xz;
+      const tip = (vertex.uv.y % 32) / 31;
+      const push = grassWind(at, tip * std.max(p.y, 0));
+      const wind = d.vec3f(push.x, -std.length(push) * 0.18, push.y);
 
-      return p + d.vec3f(push * 0.85, -push * h * 0.6, push * 0.5);
+      return p + instances.rotate(d.vec4f(patch.rotation.xyz * -1, patch.rotation.w), wind);
     },
-    deformShadow: false,
+    deformShadow: true,
     bounds: (_patch, base) => {
       'use gpu';
 
@@ -132,7 +128,7 @@ export function defineGrass(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
       'use gpu';
       const m = shading.Material(base);
       const tint = base.color * pixel.carried.yzw;
-      const uv = pixel.point.uv;
+      const uv = pixel.point.uv1;
       const p = pixel.point.position;
       // Dark at the root, where the blades shade each other; brighter and yellower at the tips;
       // great slow patches of greener and paler across the field

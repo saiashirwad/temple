@@ -6,6 +6,7 @@ import { crownOf } from '../../src/world/vegetation/trees.ts';
 import { leafSpray, speciesOrder } from '../../src/world/vegetation/leaf-spray.ts';
 import type { SpecimenMesh } from '../../src/render/specimen-pack.ts';
 import { barkTile } from '../../src/world/vegetation/bark.ts';
+import { specimenWind } from './specimen-wind.ts';
 import { treePortrait } from './tree-portrait.ts';
 
 /** The 90th percentile of vertices in the collision band around the base. */
@@ -95,6 +96,7 @@ export function bakeSpecimens(level: number) {
     write(data, Int16Array.from(mesh.positions, x => Math.round(x * 1000)));
     write(data, Int8Array.from(mesh.normals, x => Math.round(x * 127)));
     write(data, Int16Array.from(mesh.uvs, x => Math.round(x * 1024)));
+    write(data, specimenWind(id, mesh, crown.crown, crown.reach, trunk));
     write(data, palette.length <= 256 ? Uint8Array.from(paints) : paints);
     write(data, Uint32Array.from(mesh.indices, (v, i) => v - (mesh.indices[i - 1] ?? 0)));
     const bytes = gzipSync(Buffer.concat(data), { level });

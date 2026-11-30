@@ -1,6 +1,7 @@
 import type { images } from '@typegpu/kit';
 import type { Specimen } from '../world/vegetation/specimens.ts';
 import type { V3 } from './geo.ts';
+import { windCharacter } from '../content/wind.ts';
 import { speciesOrder } from '../world/vegetation/leaf-spray.ts';
 
 export const PORTRAIT_SIZE = 96;
@@ -50,11 +51,11 @@ export async function loadSpecimenGeometry() {
   const models = new Map<string, Geometry>();
   const loading = new Map<string, Promise<Geometry>>();
   const entries = new Map(index.map(entry => [entry.id, entry]));
-  const metrics = new Map<string, { trunk: number; crown: V3; reach: number; layer: number; width: number; height: number }>();
+  const metrics = new Map<string, { trunk: number; crown: V3; reach: number; rate: number; layer: number; width: number; height: number }>();
   const material = { color: [1, 1, 1, 1], roughness: 0.85, metallic: 0, emission: [0, 0, 0], textures: {}, doubleSided: true } as const;
 
   for (const { id, trunk, crown, reach, portrait } of index) {
-    metrics.set(id, { trunk, crown, reach, layer: portraits.length, width: portrait?.[0] ?? 0, height: portrait?.[1] ?? 0 });
+    metrics.set(id, { trunk, crown, reach, rate: windCharacter(id).rate, layer: portraits.length, width: portrait?.[0] ?? 0, height: portrait?.[1] ?? 0 });
 
     if (portrait) {
       portraits.push(picture(PORTRAIT_VIEWS * PORTRAIT_SIZE, PORTRAIT_SIZE));
@@ -89,6 +90,7 @@ export async function loadSpecimenGeometry() {
     }
 
     for (let i = 0; i < uvs.length; i++) uvs[i] = texcoords[i]! / 1024;
+    const wind = new Uint16Array(buffer, block(vertices * 4), vertices * 2);
     const paints = palette.length <= 256 ? new Uint8Array(buffer, block(vertices), vertices) : new Uint32Array(buffer, block(vertices * 4), vertices);
     const pat = new Float32Array(vertices), col = new Float32Array(4 * vertices);
 
@@ -103,7 +105,7 @@ export async function loadSpecimenGeometry() {
 
     if (offset !== buffer.byteLength) throw new Error('Invalid baked mesh ' + file);
 
-    return { images: [], meshes: [{ positions, normals, uvs, extra: { pat, col }, indices: faces, material }] };
+    return { images: [], meshes: [{ positions, normals, uvs: Float32Array.from(wind), uvs1: uvs, extra: { pat, col }, indices: faces, material }] };
   }
 
   function load(id: string) {

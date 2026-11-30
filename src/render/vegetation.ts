@@ -61,7 +61,7 @@ export async function createVegetation(
   const sprayView = sprays.createView(d.texture2dArray(d.f32));
 
   function poolFor(ids: Set<string>) {
-    const pool = meshPool.create(root, { ...pack.roomFor(ids), extra: { pat: d.f32, col: d.vec4f } });
+    const pool = meshPool.create(root, { ...pack.roomFor(ids), uvs1: true, extra: { pat: d.f32, col: d.vec4f } });
     const added = new Map<string, ReturnType<typeof pool.add>>();
     const kind = defineTree(pool, tex, sprayView, sampler);
 
@@ -90,7 +90,7 @@ export async function createVegetation(
   let inflight = new Map<number, Promise<void>>();
   const position: V3 = [0, 0, 0], color: V3 = [1, 1, 1], rotation: Quat = [0, 0, 0, 1];
   const scale: V3 = [1, 1, 1];
-  const placement = { position, rotation, scale, color, stiff: 1, crown: position, reach: 0, fullHeight: 0 };
+  const placement = { position, rotation, scale, color, stiff: 1, rate: 0, fullHeight: 0 };
   let disposed = false;
 
   async function loadCell(cell: number, table: Placements, grass: boolean) {
@@ -118,7 +118,7 @@ export async function createVegetation(
       }
 
       const metrics = pack.metrics.get(specimen)!;
-      placement.stiff = rows[r + 10]; placement.crown = metrics.crown; placement.reach = metrics.reach;
+      placement.stiff = rows[r + 10]; placement.rate = metrics.rate;
       placement.fullHeight = metrics.height * rows[r + 3];
 
       if (id < forest) near.add(canopy.mesh(specimen), placement);
