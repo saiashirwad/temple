@@ -1,0 +1,632 @@
+[
+  {
+    "t": 3.1,
+    "at": [
+      -69.7,
+      -139.9
+    ],
+    "deep": 0.79,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 63,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 0,
+      "engines": 0,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.128,
+        "forest": 0.216,
+        "town": 0.026,
+        "bamboo": 0.087,
+        "river": 0.248,
+        "frogs": 0.134,
+        "drops": 0.185,
+        "temple": 0.062,
+        "dogs": 0.051,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 6.1,
+    "at": [
+      -70,
+      -139.4
+    ],
+    "deep": 0.95,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 62.3,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 0,
+      "engines": 1,
+      "loaded": 13,
+      "under": "",
+      "gait": "",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.137,
+        "forest": 0.419,
+        "town": 0.005,
+        "bamboo": 0.205,
+        "river": 0.299,
+        "frogs": 0.19,
+        "drops": 0.288,
+        "temple": 0.012,
+        "dogs": 0.01,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 7.1,
+    "at": [
+      -70.6,
+      -138.7
+    ],
+    "deep": 0.97,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 61.3,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 2,
+      "engines": 1,
+      "loaded": 13,
+      "under": "dirt",
+      "gait": "sneak",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.133,
+        "forest": 0.459,
+        "town": 0.003,
+        "bamboo": 0.241,
+        "river": 0.303,
+        "frogs": 0.198,
+        "drops": 0.298,
+        "temple": 0.007,
+        "dogs": 0.005,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 7.8,
+    "at": [
+      -71.1,
+      -138.1
+    ],
+    "deep": 0.98,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 60.5,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 1,
+      "engines": 1,
+      "loaded": 13,
+      "under": "leaves",
+      "gait": "sneak",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.131,
+        "forest": 0.482,
+        "town": 0.002,
+        "bamboo": 0.266,
+        "river": 0.304,
+        "frogs": 0.202,
+        "drops": 0.302,
+        "temple": 0.004,
+        "dogs": 0.003,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 8.8,
+    "at": [
+      -72.1,
+      -136.9
+    ],
+    "deep": 0.99,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 59.5,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 1,
+      "engines": 1,
+      "loaded": 13,
+      "under": "leaves",
+      "gait": "walk",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.128,
+        "forest": 0.505,
+        "town": 0.001,
+        "bamboo": 0.296,
+        "river": 0.305,
+        "frogs": 0.206,
+        "drops": 0.303,
+        "temple": 0.002,
+        "dogs": 0.002,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 9.6,
+    "at": [
+      -73.1,
+      -135.7
+    ],
+    "deep": 0.99,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 58.8,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 1,
+      "engines": 1,
+      "loaded": 13,
+      "under": "leaves",
+      "gait": "walk",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.126,
+        "forest": 0.517,
+        "town": 0.001,
+        "bamboo": 0.316,
+        "river": 0.305,
+        "frogs": 0.207,
+        "drops": 0.302,
+        "temple": 0.001,
+        "dogs": 0.001,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 10.5,
+    "at": [
+      -75.1,
+      -133.1
+    ],
+    "deep": 0.99,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 57.8,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 3,
+      "engines": 1,
+      "loaded": 13,
+      "under": "leaves",
+      "gait": "run",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.124,
+        "forest": 0.53,
+        "town": 0,
+        "bamboo": 0.339,
+        "river": 0.305,
+        "frogs": 0.209,
+        "drops": 0.301,
+        "temple": 0.001,
+        "dogs": 0.001,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 11.5,
+    "at": [
+      -78,
+      -129.6
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 56.8,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 1,
+      "engines": 1,
+      "loaded": 13,
+      "under": "leaves",
+      "gait": "run",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.123,
+        "forest": 0.539,
+        "town": 0,
+        "bamboo": 0.359,
+        "river": 0.305,
+        "frogs": 0.21,
+        "drops": 0.298,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 12.3,
+    "at": [
+      -78.4,
+      -129.2
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 56.1,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 0,
+      "engines": 1,
+      "loaded": 13,
+      "under": "leaves",
+      "gait": "run",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.122,
+        "forest": 0.544,
+        "town": 0,
+        "bamboo": 0.371,
+        "river": 0.304,
+        "frogs": 0.21,
+        "drops": 0.297,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 13.3,
+    "at": [
+      -78.4,
+      -129.2
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 55.1,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 0,
+      "engines": 1,
+      "loaded": 13,
+      "under": "leaves",
+      "gait": "run",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.121,
+        "forest": 0.549,
+        "town": 0,
+        "bamboo": 0.382,
+        "river": 0.304,
+        "frogs": 0.21,
+        "drops": 0.296,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 14,
+    "at": [
+      -78.4,
+      -129.2
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 54.3,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 0,
+      "engines": 1,
+      "loaded": 13,
+      "under": "leaves",
+      "gait": "run",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.121,
+        "forest": 0.551,
+        "town": 0,
+        "bamboo": 0.387,
+        "river": 0.304,
+        "frogs": 0.21,
+        "drops": 0.295,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 15,
+    "at": [
+      -78.4,
+      -129.2
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 53.3,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 0,
+      "engines": 1,
+      "loaded": 13,
+      "under": "leaves",
+      "gait": "run",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.12,
+        "forest": 0.554,
+        "town": 0,
+        "bamboo": 0.389,
+        "river": 0.304,
+        "frogs": 0.21,
+        "drops": 0.295,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 16,
+    "at": [
+      -78.4,
+      -129.2
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 52.3,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 0,
+      "engines": 1,
+      "loaded": 13,
+      "under": "leaves",
+      "gait": "run",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.12,
+        "forest": 0.557,
+        "town": 0,
+        "bamboo": 0.386,
+        "river": 0.304,
+        "frogs": 0.21,
+        "drops": 0.296,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 16.8,
+    "at": [
+      -78.4,
+      -129.2
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 51.6,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 0,
+      "engines": 2,
+      "loaded": 13,
+      "under": "leaves",
+      "gait": "run",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.12,
+        "forest": 0.557,
+        "town": 0,
+        "bamboo": 0.381,
+        "river": 0.304,
+        "frogs": 0.21,
+        "drops": 0.297,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  },
+  {
+    "t": 17.8,
+    "at": [
+      -78.4,
+      -129.2
+    ],
+    "deep": 1,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 50.6,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "running",
+      "live": 0,
+      "engines": 2,
+      "loaded": 13,
+      "under": "leaves",
+      "gait": "run",
+      "quiet": 0,
+      "beds": {
+        "bed": 0.119,
+        "forest": 0.557,
+        "town": 0,
+        "bamboo": 0.371,
+        "river": 0.304,
+        "frogs": 0.21,
+        "drops": 0.3,
+        "temple": 0,
+        "dogs": 0,
+        "window": 0
+      }
+    }
+  }
+]

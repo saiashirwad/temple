@@ -62,3 +62,18 @@ npm run scenario -- asset.inspect --param asset=models/rickshaw.glb --param ligh
 npm run scenario -- asset.inspect --param asset=models/nandi.glb --param light=night --target canvas --out /tmp/nandi
 npm run scenario -- world.walk --game --seed 42 --shot parked-rickshaw --shot nandi --out /tmp/town-heroes
 ```
+
+## Listen to the night walk
+
+Play the clips in stereo. Each uses the game mix and seed 42.
+
+| Clip | Listen for |
+| --- | --- |
+| [Town](docs/captures/night-soundscape/town.webm) | Thakil and nadaswaram from the temple gate, dogs farther along the street, and muffled Malayalam speech near a house. |
+| [River](docs/captures/night-soundscape/river.webm) | Water below the bridge, frogs at the bank and hard footfalls on the deck. |
+| [Forest trail](docs/captures/night-soundscape/forest.webm) | Sandals change from laterite to leaf litter. Sneaking, walking and running change the attack against insects, bamboo, drips and canopy wind. |
+| [Pack approach](docs/captures/night-soundscape/pack.webm) | The Dhole whistle comes from ahead, with an answer across the trail. Insects and frogs recede as the Pack closes. Water keeps running. |
+
+To reproduce the clips and their JSON traces, run `npm run build`, then `node tools/sound/capture.mjs /tmp/night-walk`. For a live approach, open `/?preset=2&seed=42`, click Sound, then press backquote followed by lowercase **w**.
+
+The clip soundtracks use the credited recordings under their respective licences. The mixed audio is available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [Recording credits](public/sound/CREDITS.txt)
