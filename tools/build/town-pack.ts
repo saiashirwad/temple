@@ -73,4 +73,3 @@ function wicksOf(list: ReturnType<typeof buildTown>['lamps']) {
 
   return out;
 }
-

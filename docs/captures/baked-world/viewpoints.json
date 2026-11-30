@@ -1,0 +1,84 @@
+{
+  "main": "3f6041a",
+  "seed": 42,
+  "width": 1280,
+  "height": 800,
+  "method": "Headless Chromium, first presented World frame, fixed animation timestamp, HUD hidden for canvas comparison.",
+  "views": [
+    {
+      "view": "Town",
+      "preset": "1",
+      "changedPixels": 8,
+      "maximumChannelDifference": 2,
+      "rgbSha256": {
+        "main": "c52856b43c4f25e55b8055f2e0f8bf0ac52662816c12c646f8eeda9cb6087842",
+        "baked": "f93d9fad413b11f2ffbad36d5295ac6cd63a2c4e6afb76f774c85fb5edeca34d",
+        "mainRepeat": "f93d9fad413b11f2ffbad36d5295ac6cd63a2c4e6afb76f774c85fb5edeca34d"
+      },
+      "firstFrame": {
+        "at": [
+          122.8,
+          -128.1
+        ],
+        "yaw": 2.41,
+        "pitch": 0.06,
+        "mode": "held",
+        "readingNote": false,
+        "ended": false,
+        "guardGone": false,
+        "sitting": -1
+      },
+      "traceWithoutBootTimingsSha256": "b356f0dc9a4ce20e030b8fc597d4e7014154b13db6072c479cb47987feceb5e7"
+    },
+    {
+      "view": "Temple",
+      "preset": "nandi",
+      "changedPixels": 0,
+      "maximumChannelDifference": 0,
+      "rgbSha256": {
+        "main": "3852a2ac5ccddf0107a93d70e93916dca94de0460d6abf3c873c35e1b5768223",
+        "baked": "3852a2ac5ccddf0107a93d70e93916dca94de0460d6abf3c873c35e1b5768223",
+        "mainRepeat": "3852a2ac5ccddf0107a93d70e93916dca94de0460d6abf3c873c35e1b5768223"
+      },
+      "firstFrame": {
+        "at": [
+          0.14,
+          -0.26
+        ],
+        "yaw": 3.065,
+        "pitch": 0.14,
+        "mode": "held",
+        "readingNote": false,
+        "ended": false,
+        "guardGone": false,
+        "sitting": -1
+      },
+      "traceWithoutBootTimingsSha256": "974f0cdbe283f8240b8e8301f71d59634892743f07c7a2d11a023c511f4583dc"
+    },
+    {
+      "view": "Bungalow",
+      "preset": "8",
+      "changedPixels": 0,
+      "maximumChannelDifference": 0,
+      "rgbSha256": {
+        "main": "20068c9a66834c01e5e666b3970d49ed064fd5d3e9efccc3d06dda6a51e4c694",
+        "baked": "20068c9a66834c01e5e666b3970d49ed064fd5d3e9efccc3d06dda6a51e4c694",
+        "mainRepeat": "20068c9a66834c01e5e666b3970d49ed064fd5d3e9efccc3d06dda6a51e4c694"
+      },
+      "firstFrame": {
+        "at": [
+          20.605516908220842,
+          -395.13346867107447
+        ],
+        "yaw": 0.186,
+        "pitch": 0.75,
+        "mode": "held",
+        "readingNote": false,
+        "ended": false,
+        "guardGone": false,
+        "sitting": -1
+      },
+      "traceWithoutBootTimingsSha256": "ec94ea6955aa1c9f26bf64587973b4b70f42b600e1ec2b728604fd99f5889942"
+    }
+  ]
+}
