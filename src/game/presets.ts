@@ -1,3 +1,4 @@
+import { TICK_SECONDS } from '../sim/model.ts';
 import type { createScene } from './scene.ts';
 import { SPOTS, type Spot } from '../content/viewpoints.ts';
 
@@ -51,6 +52,7 @@ export const RUNS = {
 
       if (s.model.player.mode === 'held' || Math.hypot(...s.walker.at) < 150) standAt(s, SPOTS['2']!.at);
       s.send({ kind: 'summon' });
+      s.test.stepJourney(TICK_SECONDS);
     },
     judge: (st, t) => (['coming', 'searching', 'attack'].includes(st.danger.pack) ? 'PASS' : t > 6 ? 'FAIL: no pack' : null),
   },
@@ -63,6 +65,7 @@ export const RUNS = {
       s.send({ kind: 'torch', on: true });
       s.test.timeScale = 2;
       s.send({ kind: 'summon' });
+      s.test.stepJourney(TICK_SECONDS);
     },
     judge: (st, t) => (st.danger.pack === 'leaving' || st.danger.pack === 'away' && t > 4 ? 'PASS' : t > 14 ? `FAIL: still ${st.danger.pack}, nerve ${st.danger.nerve}` : null),
   },
@@ -73,6 +76,7 @@ export const RUNS = {
       await s.test.requireWildlife('herd');
       standAt(s, SPOTS['6']!.at);
       s.send({ kind: 'startle', level: 1 });
+      s.test.stepJourney(TICK_SECONDS);
     },
     judge: (st, t) => (st.danger.charge ? 'PASS' : t > 5 ? 'FAIL: no charge' : null),
   },
@@ -117,6 +121,7 @@ export const RUNS = {
     start(s) {
       s.send({ kind: 'touch' });
       s.send({ kind: 'hurt', amount: 2 });
+      s.test.stepJourney(TICK_SECONDS);
     },
     judge: (st, t) => (st.downs > 0 && st.danger.health > 0.5 ? 'PASS' : t > 3 ? 'FAIL: not down' : null),
   },
@@ -125,6 +130,7 @@ export const RUNS = {
     name: 'walk forward 3 s',
     start(s) {
       s.send({ kind: 'walkForward', seconds: 3 });
+      s.test.stepJourney(TICK_SECONDS);
     },
   },
 } satisfies Record<string, Encounter>;

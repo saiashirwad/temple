@@ -179,7 +179,7 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
       facts.push(c);
       break;
     case 'examine':
-      if (m.near) {
+      if (m.near && (!m.near.id || m.near.id === bungalowInteraction(m))) {
         touch();
         const spot = m.near;
         m.reading = spot;
