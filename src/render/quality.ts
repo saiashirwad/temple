@@ -25,7 +25,7 @@ const DESKTOP = {
   /** scene.ts: moon shadow cascade reach. */
   shadowFar: 70,
   /** atmosphere.ts: moon-shaft march steps and lamp halos. */
-  steps: 16,
+  steps: 12,
   halos: 12,
   /** pond.ts: the mirror pass's resolution scale. */
   mirrorScale: 0.4,
@@ -45,7 +45,7 @@ const PHONE: typeof DESKTOP = {
   lodFade: 8,
   farCards: 0.65,
   shadowFar: 50,
-  steps: 6,
+  steps: 5,
   halos: 6,
   mirrorScale: 0.25,
   anisotropy: 4,

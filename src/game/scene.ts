@@ -34,7 +34,9 @@ import { CLOISTER, COMPOUND, GROUND } from '../content/world.ts';
 import { TUNING } from '../content/tuning.ts';
 import { RIDERS, rideAt } from '../world/town/traffic.ts';
 import { createGround } from '../render/ground.ts';
-import { sky, MOON_ARRAY } from '../render/sky.ts';
+import { sky } from '../render/sky.ts';
+import { moon, lampColor, nightPost, torchBeam } from '../content/night.ts';
+import { torchCookie } from '../render/torch.ts';
 import { grade } from '../render/look.ts';
 import { createVegetation, preloadVegetation, prepareVegetation, type loadSpecimenGeometry } from '../render/vegetation.ts';
 import { createPond } from '../render/pond.ts';
@@ -73,19 +75,6 @@ import { randomStreams, randomSeed, rng } from '../math/random.ts';
 import { Q } from '../render/quality.ts';
 
 type V3 = [number, number, number];
-
-const MOON = {
-  sunDirection: MOON_ARRAY,
-  sunColor: [0.55, 0.68, 1],
-  sunIntensity: 0.22,
-  skyTop: [0.02, 0.035, 0.09],
-  skyBottom: [0.02, 0.014, 0.01],
-  skyIntensity: 0.9,
-  skyReflection: 1,
-  fogColor: [0.022, 0.034, 0.07],
-  fogDensity: 0.016,
-  fogFalloff: 0.06,
-} satisfies lighting.Options['settings'];
 
 /**
  * Moonlit sky dimmed where nearby surfaces hide it, and a little of the lamplight too: an
@@ -228,7 +217,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     temporal: true,
     slices: 2,
     enabled: () => look.occlusion,
-    settings: { radius: 0.7, power: 3 },
+    settings: nightPost.occlusion,
   });
 
   const prepass = passes.create(root, early, { depth: passes.depth }, { label: 'prepass' }).pipe(view.inject());
@@ -273,10 +262,10 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     camera: view,
   });
 
-  const glow = bloom.create(root, { source: () => aa.output, settings: { threshold: 1.1, knee: 0.5 } });
+  const glow = bloom.create(root, { source: () => aa.output, settings: nightPost.bloom });
   // The eye adapts: opening a little in a dark lane, closing before a blaze of lamps, held to a
   // narrow range so the night always stays night
-  const eye = exposure.create(root, { source: aa, settings: { key: 0.035, lowest: 1.0, highest: 2.3, rise: 0.45, fall: 1.4 } });
+  const eye = exposure.create(root, { source: aa, settings: nightPost.exposure });
 
   const final = finish.create(root, {
     format: surface.format,
@@ -285,7 +274,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     glow,
     grade,
     exposure: eye,
-    settings: { exposure: 1.0, glowIntensity: 0.24, vignette: 0.4 },
+    settings: nightPost.finish,
   });
 
   // These passes depend only on the surface and camera. Compile while workers and downloads run.
@@ -463,10 +452,10 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const heads = riders.map(() => lamps.add({ position: [0, -50, 0], color: [1, 0.9, 0.75], intensity: 0, range: 26, aim: [0, -0.15, 1], cone: lighting.cone(0.22, 0.5) }));
   const tails = riders.map(() => lamps.add({ position: [0, -50, 0], color: [1, 0.08, 0.03], intensity: 0, range: 3 }));
   // A hand torch: a cool LED beam, tight, reaching a good way down the lane
-  const torchLamp = lamps.add({ position: [0, -50, 0], color: [0.92, 0.95, 1], intensity: 0, range: 20, aim: [0, -0.2, 1], cone: lighting.cone(0.14, 0.3) });
-  // Your own torch, switched on as the trees close in: warm white, wide and soft
-  const ownTorch = lamps.add({ position: [0, -50, 0], color: [1, 0.92, 0.8], intensity: 0, range: 22, aim: [0, -0.3, -1], cone: lighting.cone(0.2, 0.62) });
-  const guardLamp = lamps.add({ position: [0, -50, 0], color: [1, 0.6, 0.28], intensity: 0, range: 10 });
+  const torchLamp = lamps.add({ position: [0, -50, 0], color: lampColor.led, intensity: 0, range: 20, aim: [0, -0.2, 1], cone: lighting.cone(0.14, 0.3) });
+  // Your own torch, switched on as the trees close in: a neutral LED with a bright core inside the spill
+  const ownTorch = lamps.add({ position: [0, -50, 0], color: lampColor.led, intensity: 0, range: torchBeam.range, aim: [0, -0.3, -1], cone: lighting.cone(torchBeam.inner, torchBeam.outer) });
+  const guardLamp = lamps.add({ position: [0, -50, 0], color: lampColor.lantern, intensity: 0, range: 10 });
   const glows = riders.map((r) => (r.glow ? lamps.add({ position: [0, -50, 0], color: r.glow.color, intensity: 0, range: r.glow.range }) : null));
 
   const cells = grid.create(root, {
@@ -496,9 +485,26 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   let shadowFrame = 0;
 
+  const torchSlot = lamps.slotOf(ownTorch);
+
+  const attenuation = (point: shading.Point, toLight: d.v3f, distance: number, range: number, slot: number) => {
+    'use gpu';
+    const share = occludedLamp(point, toLight, distance, range, slot);
+
+    if (slot === torchSlot && share > 0) {
+      const axis = lamps.gpu.aim(slot);
+      const d2 = distance * distance;
+      const near = d2 / (d2 + torchBeam.nearRadius * torchBeam.nearRadius);
+
+      return share * near * torchCookie(-std.dot(toLight, axis));
+    }
+
+    return share;
+  };
+
   const light = lighting.create(root, {
-    settings: MOON,
-    shading: { ambient: occludedSky, attenuation: occludedLamp, reflect: leafLit },
+    settings: moon,
+    shading: { ambient: occludedSky, attenuation, reflect: leafLit },
     points: { table: lamps, candidates: cells.candidates() },
     shadow: { eye: view, cascades: 2, far: Q.shadowFar, size: 1024, fit: heldFar },
     pointShadow: pointShadow.define({ count: 3, filter: 9 }),
@@ -885,7 +891,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const pending: Command[] = [];
   let present: ((f: Fact) => void) | undefined;
   let remainder = 0;
-  let fogNow = Number(MOON.fogDensity);
+  let fogNow = Number(moon.fogDensity);
   const { danger } = model;
 
   let lastWildlifeCall: (WildlifeCall & { heard: boolean }) | null = null;
@@ -991,10 +997,20 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     const { x, z, yaw, eye, fwd: [fx, fy, fz] } = tick;
     ambient.pose(model, seconds, x, z, placeAnimal);
     const sway = Math.sin(seconds * 1.7) * 0.015;
-    lamps.fields.position.set(ownTorch, eye[0] + fx * 0.3 + Math.cos(yaw) * 0.22, eye[1] - 0.45, eye[2] + fz * 0.3 - Math.sin(yaw) * 0.22);
-    lamps.fields.aim.set(ownTorch, fx + sway, fy - 0.12, fz - sway);
-    lamps.fields.intensity.set(ownTorch, model.torch * 4.5 * model.unease.falter);
-    const fog = MOON.fogDensity * (1 - model.deep * 0.6);
+    const source = mist.values.torchAt;
+    source.x = eye[0] + fx * 0.3 + Math.cos(yaw) * 0.22;
+    source.y = eye[1] - 0.45;
+    source.z = eye[2] + fz * 0.3 - Math.sin(yaw) * 0.22;
+    source.w = model.torch * torchBeam.intensity * model.unease.falter;
+    const aim = mist.values.torchAim;
+    const length = Math.hypot(fx + sway, fy - 0.12, fz - sway);
+    aim.x = (fx + sway) / length;
+    aim.y = (fy - 0.12) / length;
+    aim.z = (fz - sway) / length;
+    lamps.fields.position.set(ownTorch, source.x, source.y, source.z);
+    lamps.fields.aim.set(ownTorch, aim.x, aim.y, aim.z);
+    lamps.fields.intensity.set(ownTorch, source.w);
+    const fog = moon.fogDensity * (1 - model.deep * 0.6);
 
     if (Math.abs(fog - fogNow) > 0.0002) {
       fogNow = fog;

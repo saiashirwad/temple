@@ -4,6 +4,7 @@
 // tall windows with green shutters. Someone's here: the hurricane lantern is lit on the veranda,
 // two windows glow, and a lamp post at the edge of the clearing shows the way in from the dark.
 
+import { lampColor } from '../../content/night.ts';
 import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { M } from '../../content/world.ts';
@@ -200,7 +201,7 @@ export function buildBungalow(b: Builder, building = BUNGALOW) {
     b.blob(LANTERN, [-1.4, 2.8, front0 - 0.5], [0.07, 0.11, 0.07], 8, 5);
 
     for (const u of [-1, 1]) b.box(IRON, [-1.4 + u * 0.07, 2.8, front0 - 0.5], [0.006, 0.17, 0.006]);
-    lamps.push({ position: world(-1.4, 2.7, front0 - 0.7), color: [1, 0.6, 0.28], intensity: 3.2, range: 13, kind: 'oil', seed: 0.27 });
+    lamps.push({ position: world(-1.4, 2.7, front0 - 0.7), color: lampColor.lantern, intensity: 3.2, range: 13, kind: 'oil', seed: 0.27 });
     b.prop('monobloc', [-3.4, 0.09, D + 1.2], 0.3, 1, [0.55, 0.36, 0.18]);
     b.prop('monobloc', [-4.4, 0.09, D + 1.0], -0.2, 1, [0.55, 0.36, 0.18]);
     b.prop('bench', [3.6, 0.09, D + 0.55], 0, 1);
@@ -229,7 +230,7 @@ export function buildBungalow(b: Builder, building = BUNGALOW) {
     b.box(IRON, [px, g + 2.62, pz], [0.13, 0.02, 0.13]);
     b.box(LANTERN, [px, g + 2.45, pz], [0.09, 0.14, 0.09]);
     b.box(IRON, [px, g + 2.28, pz], [0.12, 0.02, 0.12]);
-    lamps.push({ position: [px, g + 2.4, pz], color: [1, 0.62, 0.3], intensity: 2.6, range: 14, kind: 'oil', seed: 0.33 });
+    lamps.push({ position: [px, g + 2.4, pz], color: lampColor.lantern, intensity: 2.6, range: 14, kind: 'oil', seed: 0.33 });
   }
 
   // ---- the way there: the Forest Department's board where the path leaves the road, a stone
@@ -252,7 +253,7 @@ export function buildBungalow(b: Builder, building = BUNGALOW) {
     const lz = bz + right[2] * 0.75 + n[2] * 0.15;
     b.box(IRON, [lx, g + 2.42, lz], [0.006, 0.08, 0.006]);
     b.box(LANTERN, [lx, g + 2.26, lz], [0.06, 0.09, 0.06]);
-    lamps.push({ position: [lx + n[0] * 0.3, g + 2.2, lz + n[2] * 0.3], color: [1, 0.62, 0.3], intensity: 1.4, range: 6, kind: 'oil', seed: 0.29 });
+    lamps.push({ position: [lx + n[0] * 0.3, g + 2.2, lz + n[2] * 0.3], color: lampColor.lantern, intensity: 1.4, range: 6, kind: 'oil', seed: 0.29 });
   }
 
   const stoneAt = (along: number, which: number, side: number, tall = 0.55, wide = 0.36) => {

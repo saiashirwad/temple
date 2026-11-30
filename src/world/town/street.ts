@@ -6,13 +6,14 @@
 // the provision store has its shutter half up; the others are shut, a signboard or a medical
 // cross still lit. A bus shelter with a flickering tube, a parked auto, a scooter, a bicycle.
 
+import { lampColor } from '../../content/night.ts';
 import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp, LampKind } from '../../render/flicker.ts';
 import { M, ROAD } from '../../content/world.ts';
 import { heightAt, roadZ } from '../terrain.ts';
 
-const SODIUM: V3 = [1, 0.46, 0.1];
-const TUBE: V3 = [0.78, 0.96, 1];
+const SODIUM = lampColor.sodium;
+const TUBE = lampColor.tube;
 const WARM: V3 = [1, 0.72, 0.42];
 
 const lit = (pattern: number, emission: V3): Mat => ({ color: [0, 0, 0], roughness: 1, emission, pattern });

@@ -6,13 +6,14 @@
 // pavilion with Nandi; a small Ganapathi shrine; and the brass lamp tower. Returns the model and
 // every lit flame's light.
 
+import { lampColor } from '../../content/night.ts';
 import { Builder, P, rng, type V3 } from '../../render/geo.ts';
 import { BALIKKAL, CLOISTER, COMPOUND, GANAPATHI, GATE, GROUND, KOOTH, LAMP_TOWER, M, MANDAPAM, SHRINE } from '../../content/world.ts';
 import type { Lamp } from '../../render/flicker.ts';
 
 export type { Lamp } from '../../render/flicker.ts';
 
-const OIL: V3 = [1, 0.5, 0.16];
+const OIL = lampColor.oil;
 const TAU = Math.PI * 2;
 
 export function buildTemple() {
