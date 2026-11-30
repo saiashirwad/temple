@@ -4,9 +4,9 @@ import { fetchPack, readPack } from './pack.ts';
 import type { CoverData } from '../sim/cover.ts';
 
 export const KERB_WORDS = 11;
-export const CELL_SIZE = 24;
+export const CELL_SIZE = 12;
 
-// xyz, scale, yaw quaternion y/w, tint RGB, specimen ID, stiffness, heading x/z, distant card sample.
+// xyz, scale, yaw quaternion y/w, tint RGB, specimen ID, stiffness, heading x/z, distant canopy width.
 export const ROW_WORDS = 14;
 
 export interface PlacementCounts {
@@ -33,7 +33,7 @@ export interface LayoutDirectory extends Pick<Placements, 'counts' | 'catalog' |
 }
 
 export function decodeWorldLayout(buffer: ArrayBuffer): WorldLayout {
-  const { directory, take, finish } = readPack<LayoutDirectory>(buffer, 5);
+  const { directory, take, finish } = readPack<LayoutDirectory>(buffer, 6);
   const { counts, catalog, canopy, ground, width, height, plans, lineup, interests, lineupInterests } = directory;
   const count = counts.far + counts.trees + counts.plants + counts.grass;
   const rows = take(Float32Array, count * ROW_WORDS);

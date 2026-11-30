@@ -1,9 +1,9 @@
+import { PORTRAIT_SIZE } from '../../src/render/specimen-pack.ts';
 import type { Specimen } from '../../src/world/vegetation/specimens.ts';
 import { SPRAY } from '../../src/world/vegetation/leaf-spray.ts';
 
-/** Two orthographic cutouts share an image. Preserve negative space between
- * leaves with the same shoot alpha as the mesh, including the far side. */
-export function treePortrait(model: ReturnType<Specimen['build']>, size = 96) {
+/** Two side elevations and a plan view share the same mesh, leaf cutouts and depth bake. */
+export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRAIT_SIZE) {
   let half = 0, height = 0;
 
   for (const m of model.meshes) for (let i = 0; i < m.positions.length; i += 3) {
@@ -13,8 +13,8 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = 96) {
 
   const width = 2 * half * 1.04;
   height *= 1.02;
-  const pixels = new Uint8Array(size * size * 8);
-  const depth = new Float32Array(size * size * 2).fill(-Infinity);
+  const pixels = new Uint8Array(size * size * 12);
+  const depth = new Float32Array(size * size * 3).fill(-Infinity);
   const gamma = Array.from({ length: 2048 }, (_, i) => Math.round(255 * Math.min(1, (i / 2047) ** (1 / 2.2))));
 
   for (const m of model.meshes) {
@@ -22,13 +22,14 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = 96) {
     const picture = model.images[0];
     const tex = m.extra!.pat![0]! >= SPRAY && picture && 'pixels' in picture ? picture : null;
 
-    for (let plane = 0; plane < 2; plane++) {
+    for (let plane = 0; plane < 3; plane++) {
       const x = new Float32Array(p.length / 3), y = new Float32Array(x.length), z = new Float32Array(x.length);
 
       for (let i = 0; i < x.length; i++) {
-        x[i] = size * (0.5 + (plane ? -p[3 * i + 2]! : p[3 * i]!) / width);
-        y[i] = size * (1 - p[3 * i + 1]! / height);
-        z[i] = p[3 * i + (plane ? 0 : 2)]!;
+        const px = p[3*i]!, py = p[3*i+1]!, pz = p[3*i+2]!;
+        x[i] = size * (0.5 + (plane === 1 ? -pz : px) / width);
+        y[i] = size * (plane === 2 ? 0.5 - pz / width : 1 - py / height);
+        z[i] = plane === 2 ? py : plane === 1 ? px : pz;
       }
 
       for (let j = 0; j < m.indices.length; j += 3) {
@@ -48,7 +49,7 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = 96) {
 
           if (Math.min(u, v, w) < 0) continue;
           const d = w * z[a]! + u * z[b]! + v * z[c]!;
-          const i = iy * size * 2 + ix + plane * size;
+          const i = iy * size * 3 + ix + plane * size;
 
           if (d < depth[i]!) continue;
           let shade = 0.87 + 0.18 * m.normals[a * 3 + 1]!;
@@ -69,6 +70,40 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = 96) {
         }
       }
     }
+  }
+
+  // The plan-view depth is the actual canopy roof. A leaf in the hollow
+  // between two boughs receives less skylight than their exposed leaders.
+  const pixelMetres = width / size;
+
+  const roofAt = (x: number, z: number) => {
+    const col = Math.floor(size * (0.5 + x / width)), row = Math.floor(size * (0.5 - z / width));
+
+    return col < 0 || col >= size || row < 0 || row >= size ? -Infinity : depth[(3 * row + 2) * size + col]!;
+  };
+
+  const skyRay = (x: number, y: number, z: number, radius: number) =>
+    Math.min(1, Math.max(0, (roofAt(x, z) - y - radius * 0.45) / (radius + 0.3)));
+
+  for (let plane = 0; plane < 3; plane++) for (let row = 0; row < size; row++) for (let col = 0; col < size; col++) {
+    const index = (row * 3 + plane) * size + col, front = depth[index]!;
+
+    if (!Number.isFinite(front)) continue;
+    const horizontal = (col + 0.5 - size * 0.5) * pixelMetres;
+    const x = plane === 1 ? front : horizontal;
+    const z = plane === 2 ? (size * 0.5 - row - 0.5) * pixelMetres : plane === 1 ? -horizontal : front;
+    const y = plane === 2 ? front : (1 - (row + 0.5) / size) * height;
+    let occlusion = 0;
+
+    for (const radius of [2 * pixelMetres, 6 * pixelMetres, 14 * pixelMetres]) {
+      occlusion += skyRay(x - radius, y, z, radius) + skyRay(x + radius, y, z, radius)
+        + skyRay(x, y, z - radius, radius) + skyRay(x, y, z + radius, radius);
+    }
+
+    // Interpolate in linear light before returning to the atlas colour space.
+    const skylight = (1.18 - occlusion * 0.075) ** (1 / 2.2);
+
+    for (let k = 0; k < 3; k++) pixels[4*index+k] = Math.min(255, Math.round(pixels[4*index+k]! * skylight));
   }
 
   return { width, height, pixels };

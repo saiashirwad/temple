@@ -7,14 +7,16 @@ import type { Quat } from '../math/quat.ts';
 import { Q } from './quality.ts';
 
 /** Two intersecting axial cutouts retain parallax just outside the mesh radius.
- * Beyond the second transition one camera-facing impostor carries the silhouette. */
+ * A roof cutout connects crowns seen from above. At the horizon one facing cutout remains. */
 const card = {
-  positions: new Float32Array([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0, 0,0,.5,0,0,-.5,0,1,-.5,0,1,.5]),
-  normals: new Float32Array([0,.8,.6,0,.8,.6,0,.8,.6,0,.8,.6,.6,.8,0,.6,.8,0,.6,.8,0,.6,.8,0]),
-  uvs: new Float32Array([0,1,1,1,1,0,0,0, 0,1,1,1,1,0,0,0]),
-  indices: new Uint32Array([0,1,2,0,2,3,4,5,6,4,6,7]),
+  positions: new Float32Array([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0, 0,0,.5,0,0,-.5,0,1,-.5,0,1,.5,  -.5,.8,-.5,.5,.8,-.5,.5,.8,.5,-.5,.8,.5]),
+  normals: new Float32Array([0,.8,.6,0,.8,.6,0,.8,.6,0,.8,.6,.6,.8,0,.6,.8,0,.6,.8,0,.6,.8,0, 0,1,0,0,1,0,0,1,0,0,1,0]),
+  uvs: new Float32Array([0,1,1,1,1,0,0,0, 0,1,1,1,1,0,0,0, 0,1,1,1,1,0,0,0]),
+  indices: new Uint32Array([0,1,2,0,2,3,4,5,6,4,6,7,8,10,9,8,11,10]),
   material: { color: [1,1,1,1], roughness: 0.86, metallic: 0, emission: [0,0,0], doubleSided: true, textures: {} },
 } satisfies meshPool.MeshData;
+
+const clusterTo = Q.clusterTo;
 
 export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, forest: number, reserve: number) {
   const atlas = images.array(root, pack.portraits);
@@ -24,11 +26,28 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, 
   const mesh = pool.add({ meshes: [card], images: [] });
 
   const Cards = instances.define('DistantTrees', {
-    host: { layer: d.f32, heading: d.vec2f, crownHeight: d.f32 },
+    host: { layer: d.f32, heading: d.vec2f, crownHeight: d.f32, canopyWidth: d.f32 },
+    visible: row => {
+      'use gpu';
+
+      return row.canopyWidth > 0 || std.distance(cameras.current.$.position, row.position) < clusterTo;
+    },
     deform: (vertex, row) => {
       'use gpu';
       const eye = cameras.current.$.position - row.position;
-      const t = std.smoothstep(68, 96, std.length(eye));
+      const distance = std.length(eye);
+      const merge = std.smoothstep(clusterTo * 0.72, clusterTo, distance);
+      const width = std.mix(1, row.canopyWidth, merge);
+
+      if (vertex.normal.y > 0.95) {
+        const roof = std.clamp(row.crownHeight + (1 - row.crownHeight) * 0.53, 0.5, 0.9);
+        const slope = (eye.y - row.scale.y * roof) / std.max(1, std.length(eye.xz));
+        const footprint = width * std.smoothstep(0.04, 0.32, slope);
+
+        return d.vec3f(vertex.position.x * footprint, roof, vertex.position.z * footprint);
+      }
+
+      const t = std.smoothstep(68, 96, distance);
       const dx = std.dot(eye.xz, row.heading);
       const dz = std.dot(eye.xz, d.vec2f(-row.heading.y, row.heading.x));
       const direction = d.vec2f(dz, -dx) / std.max(std.length(eye.xz), 0.001);
@@ -38,29 +57,29 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, 
       const offset = std.select(-vertex.position.z, vertex.position.x, front);
       const turned = direction * sign * offset;
       const target = std.select(d.vec2f(0), turned, chosen);
-      const xz = std.mix(vertex.position.xz, target, t);
+      const xz = std.mix(vertex.position.xz, target, t) * width;
 
       return d.vec3f(xz.x, vertex.position.y, xz.y);
     },
-    bounds: (_row, base) => {
+    bounds: (row, base) => {
       'use gpu';
 
-      return instances.Sphere(base);
+      return instances.Sphere({ center: base.center, radius: base.radius * std.max(1, row.canopyWidth) });
     },
     carry: (i, row) => {
       'use gpu';
 
-      return d.vec4f(d.f32(i >= 4), row.layer, row.crownHeight, 0);
+      return d.vec4f(d.f32(i >= 4) + d.f32(i >= 8), row.layer, row.crownHeight, 0);
     },
     coverage: pixel => {
       'use gpu';
-      const uv = d.vec2f((std.clamp(pixel.point.uv.x, 0.006, 0.994) + pixel.carried.x) * 0.5, pixel.point.uv.y);
+      const uv = d.vec2f((std.clamp(pixel.point.uv.x, 0.006, 0.994) + pixel.carried.x) / 3, pixel.point.uv.y);
 
       return std.saturate(std.textureSample(tiles.$, smooth.$, uv, d.i32(pixel.carried.y)).w * 1.8);
     },
     surface: (pixel, base) => {
       'use gpu';
-      const uv = d.vec2f((std.clamp(pixel.point.uv.x, 0.006, 0.994) + pixel.carried.x) * 0.5, pixel.point.uv.y);
+      const uv = d.vec2f((std.clamp(pixel.point.uv.x, 0.006, 0.994) + pixel.carried.x) / 3, pixel.point.uv.y);
       const rgba = std.textureSample(tiles.$, smooth.$, uv, d.i32(pixel.carried.y));
       const material = shading.Material(base);
       material.color = base.color * rgba.xyz / std.max(rgba.w, 0.15);
@@ -77,7 +96,10 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, 
       const rise = std.clamp((1 - uv.y - crown) / std.max(0.05, 1-crown), -0.48, 1);
       const facing = std.normalize(d.vec3f(point.view.x, 0.01, point.view.z));
       const outward = side * across + facing * std.sqrt(std.max(.04, 1-across*across));
-      point.normal = std.normalize(outward + d.vec3f(0, rise + .26, 0));
+      const shoulder = std.normalize(outward + d.vec3f(0, rise + .26, 0));
+      const forward = std.cross(side, d.vec3f(0, 1, 0));
+      const roof = std.normalize(d.vec3f(0, 1.2, 0) + side * across + forward * (1 - 2 * uv.y));
+      point.normal = std.select(shoulder, roof, pixel.carried.x > 1.5);
       material.metallic = std.select(0, -.38, rgba.g > rgba.r * 1.12);
 
       return instances.Shaded({ point, material });
@@ -88,7 +110,7 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, 
 
   const position: V3 = [0, 0, 0], scale: V3 = [1, 1, 1], color: V3 = [1, 1, 1];
   const rotation: Quat = [0, 0, 0, 1], heading: [number, number] = [0, 0];
-  const placement = { position, rotation, scale, color, layer: 0, crownHeight: 0, heading };
+  const placement = { position, rotation, scale, color, layer: 0, crownHeight: 0, canopyWidth: 1, heading };
 
   function fill(p: Placements, forest: number) {
     set.clear();
@@ -97,7 +119,7 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, 
     for (let id = 0; id < forest; id++) {
       const r = id * ROW_WORDS;
 
-      if (Q.farCards < 1 && rows[r + 13] >= Q.farCards) continue;
+      placement.canopyWidth = rows[r + 13];
       const info = pack.metrics.get(p.catalog[rows[r + 9]])!;
       position[0] = rows[r]; position[1] = rows[r + 1]; position[2] = rows[r + 2];
       scale[0] = scale[2] = info.width * rows[r + 3]; scale[1] = info.height * rows[r + 3];
