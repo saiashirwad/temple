@@ -76,6 +76,21 @@ const laterite: Layer = {
   },
 };
 
+// Honed white marble in 60 x 30 cm running-bond slabs. Each cut offsets the veins.
+const marble: Layer = {
+  name: 'marble', metres: 1.8, metal: false, cavity: 0.48, reach: 0.008,
+  fn(u, v, o) {
+    const slab = blocks(u, v, 3, 6, row => (row % 2) * 0.5);
+    const joint = Math.min(Math.min(slab.fu, 1 - slab.fu) * 0.6, Math.min(slab.fv, 1 - slab.fv) * 0.3);
+    const face = smooth(0.0015, 0.004, joint);
+    const wave = fbm(u + slab.id, v, 4, 6, 4, 31);
+    const seam = Math.abs(Math.sin(TAU * (2 * u + v + slab.id + wave * 0.6)));
+    const vein = Math.exp(-seam * 18) * 0.22 + Math.exp(-seam * 4) * 0.17;
+    const stone = lerp3(hex(0xebe8dd), hex(0x747b7a), clamp(vein + wave * 0.18 + slab.id * 0.12));
+    set(o, lerp3(hex(0xaaa79d), stone, face), face * 0.0018, mix(0.76, 0.33 + slab.id * 0.08, face), 0);
+  },
+};
+
 const plaster: Layer = {
   name: 'plaster',
   metres: 2,
@@ -762,5 +777,5 @@ const palmBark: Layer = {
 /** In the order of the texture array's layers; `textures.gen.ts` names them for the shaders. */
 export const LAYERS: Layer[] = [
   laterite, plaster, paint, concrete, granite, countryTile, mangaloreTile, copper, tin,
-  teak, lacquer, brass, steel, cloth, mural, sand, earth, grass, asphalt, gravel, bark, palmBark,
+  teak, lacquer, brass, steel, cloth, mural, sand, earth, grass, asphalt, gravel, bark, palmBark, marble,
 ];

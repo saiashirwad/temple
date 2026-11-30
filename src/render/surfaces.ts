@@ -45,7 +45,7 @@ const wallUv = (p: d.v3f, nrm: d.v3f) => {
  * with the chain, and the check below stops a drift at load.
  */
 const TILED = [
-  P.LATERITE, P.WATERSTONE, P.PLASTER, P.PAINT, P.CONCRETE, P.GRANITE, P.MURAL, P.BRASS, P.GOLD, P.STEEL,
+  P.LATERITE, P.WATERSTONE, P.PLASTER, P.PAINT, P.CONCRETE, P.GRANITE, P.MARBLE, P.MURAL, P.BRASS, P.GOLD, P.STEEL,
   P.CLOTH, P.TILE, P.MTILE, P.COPPER, P.TIN, P.WOOD, P.LACQUER, P.POSTER, P.BOARD,
 ];
 
@@ -87,6 +87,8 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
         layer = TEX.concrete;
       } else if (pat === P.GRANITE) {
         layer = TEX.granite;
+      } else if (pat === P.MARBLE) {
+        layer = TEX.marble;
       } else if (pat === P.MURAL) {
         layer = TEX.mural;
       } else if (pat === P.BRASS || pat === P.GOLD) {

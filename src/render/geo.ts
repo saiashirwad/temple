@@ -61,6 +61,7 @@ export const P = {
   BOARD: 42,
   RIVER: 43,
   BROOK: 44,
+  MARBLE: 45,
 } as const;
 
 /**
@@ -69,7 +70,7 @@ export const P = {
  * merged meshes. surfaces.ts checks its tile chain against this list.
  */
 export const TEXTURED: ReadonlySet<number> = new Set<number>([
-  P.LATERITE, P.WATERSTONE, P.PLASTER, P.PAINT, P.CONCRETE, P.GRANITE, P.MURAL, P.BRASS, P.GOLD, P.STEEL,
+  P.LATERITE, P.WATERSTONE, P.PLASTER, P.PAINT, P.CONCRETE, P.GRANITE, P.MARBLE, P.MURAL, P.BRASS, P.GOLD, P.STEEL,
   P.CLOTH, P.TILE, P.MTILE, P.COPPER, P.TIN, P.WOOD, P.LACQUER, P.POSTER, P.BOARD,
 ]);
 

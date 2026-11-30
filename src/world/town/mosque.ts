@@ -135,7 +135,7 @@ export function buildMosque(b: Builder) {
     for (let i = 0; i < 3; i++) b.box(M.granite, [0, (-i * 0.2 - 1.4) / 2, HD + 4.5 + i * 0.32 + 0.0], [3, (1.4 - i * 0.2) / 2, 0.16], 'y-');
 
     // ---- the old prayer hall, two tiers of tiles, a wooden upper storey
-    b.box(WHITE, [0, 2.4, hzc], [HW, 2.4, HD], 'y-');
+    b.box(M.marble, [0, 2.4, hzc], [HW, 2.4, HD], 'y-');
 
     for (const sx of [-1, 1]) {
       for (const lz of [-4.5, -1.5, 1.5]) {
@@ -163,11 +163,11 @@ export function buildMosque(b: Builder) {
     const span = (HW * 2) / n;
     const spring = 2.5;
     const apex = spring + span * 0.866 * 0.85;
-    b.box(WHITE, [0, 2.4, fz + 0.05], [HW - 0.02, 2.4, 0.05]);
+    b.box(M.marble, [0, 2.4, fz + 0.05], [HW - 0.02, 2.4, 0.05]);
 
     for (let i = 0; i <= n; i++) {
       const x = -HW + i * span;
-      b.box(WHITE, [x, spring / 2, vz], [0.28, spring / 2, 0.28]);
+      b.box(M.marble, [x, spring / 2, vz], [0.28, spring / 2, 0.28]);
       b.box(GREEN, [x, spring - 0.05, vz], [0.32, 0.06, 0.32]);
       b.box(GREEN, [x, 0.08, vz], [0.34, 0.08, 0.34]);
       // The wall over the pillar, between the feet of its two arches
@@ -202,6 +202,15 @@ export function buildMosque(b: Builder) {
     // The doors to the hall
     for (const x of [-3.4, 0, 3.4]) {
       archPaneZ(b, M.teak, x, 0.05, fz + 0.11, 1.4, 2.0);
+
+      for (const side of [-1, 1]) {
+        const leaf = x + side * 0.33;
+        b.box(M.wood, [leaf, 1.05, fz + 0.15], [0.31, 0.98, 0.025]);
+
+        for (const y of [0.51, 1.39]) b.box(M.teak, [leaf, y, fz + 0.183], [0.235, 0.36, 0.024]);
+        b.bar(M.brass, [x + side * 0.095, 0.88, fz + 0.23], [x + side * 0.095, 1.06, fz + 0.23], 0.018);
+      }
+
       b.box(GREEN, [x, 2.05, fz + 0.14], [0.8, 0.05, 0.04]);
     }
 
@@ -246,7 +255,7 @@ export function buildMosque(b: Builder) {
         const gg = gy(mx, mzz);
         const along = Math.abs(bx - ax) > Math.abs(bz - az);
         const half = len / k / 2 + 0.02;
-        b.box(WHITE, [mx, gg + 0.4, mzz], [along ? half : 0.14, 0.8, along ? 0.14 : half]);
+        b.box(M.marble, [mx, gg + 0.4, mzz], [along ? half : 0.14, 0.8, along ? 0.14 : half]);
         b.box(GREEN, [mx, gg + 1.24, mzz], [along ? half + 0.03 : 0.18, 0.04, along ? 0.18 : half + 0.03]);
       }
     };
@@ -258,14 +267,29 @@ export function buildMosque(b: Builder) {
     const gg = gy(0, hz);
 
     for (const sx of [-1, 1]) {
-      b.box(WHITE, [sx * 2.1, gg + 2.6, hz], [0.32, 2.6, 0.32]);
+      const post = sx * 2.1;
+      b.box(M.granite, [post, gg + 0.16, hz], [0.40, 0.16, 0.40]);
+      b.box(M.marble, [post, gg + 0.63, hz], [0.37, 0.31, 0.37]);
+      b.box(M.marble, [post, gg + 1.0, hz], [0.40, 0.06, 0.40]);
+      b.box(M.marble, [post, gg + 3.01, hz], [0.41, 0.085, 0.41]);
+      b.box(M.marble, [post, gg + 5.17, hz], [0.41, 0.09, 0.41]);
+      b.box(M.marble, [sx * 2.1, gg + 2.6, hz], [0.32, 2.6, 0.32]);
       b.lathe(DOME, [sx * 2.1, gg + 5.2, hz], [[0.32, 0], [0.34, 0.15], [0.22, 0.4], [0.05, 0.6], [0, 0.65]], 10);
     }
 
     const gate = arch(0, gg + 3.0, hz, 3.6 * 0.6);
-    b.sweep(GREEN, gate.map(([x, y, z]): V3 => [x * (1.8 / 1.08), y, z]), gate.map(() => 0.16), 6);
-    b.box(WHITE, [0, gg + 4.98, hz], [1.8, 0.2, 0.24]);
-    b.seeded(0.2, () => b.box(GLOW, [0, gg + 4.98, hz + 0.26], [1.6, 0.03, 0.02]));
+    const opening = gate.map(([x, y, z]): V3 => [x * (1.8 / 1.08), y, z + 0.23]);
+
+    for (let i = 1; i < opening.length; i++) {
+      const a = opening[i - 1]!;
+      const c = opening[i]!;
+      b.plane(M.marble, a, c, [c[0], gg + 5.0, c[2]], [a[0], gg + 5.0, a[2]], [0, 0, 1]);
+    }
+
+    b.sweep(M.marble, opening, opening.map(() => 0.17), 8);
+    b.sweep(GREEN, opening.map(([x, y, z]): V3 => [x, y + 0.02, z + 0.13]), opening.map(() => 0.055), 8);
+    b.box(M.marble, [0, gg + 5.04, hz], [1.86, 0.11, 0.34]);
+    b.seeded(0.2, () => b.box(GLOW, [0, gg + 5.04, hz + 0.35], [1.6, 0.03, 0.02]));
     // A brass lantern hung on a chain under the gate arch, its bulb warm through frosted glass:
     // the light the men at the gate stand and talk in
     const ly = gg + 3.55;
