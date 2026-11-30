@@ -4,3 +4,10 @@ https://github.com/animalanimator/african-elephant-rig-blender/releases/tag/v3.0
 CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), including these adaptations.
 Changed body, head, ears, tusks and trunk tip for three Asian elephants. Repainted
 the hide and added display and locomotion clips. See tools/beasts/elephant.ts.
+
+Turntable reference photographs (resized, Periyar also cropped), CC BY-SA 4.0
+https://creativecommons.org/licenses/by-sa/4.0/
+Mudumalai: "Elephant Female and Calf Mudumalai Mar21 DSC01384", Timothy A. Gonsalves
+https://commons.wikimedia.org/wiki/File:Elephant_Female_and_Calf_Mudumalai_Mar21_DSC01384.jpg
+Periyar: "Elephant female", Sanchaykumarg
+https://commons.wikimedia.org/wiki/File:Elephant_female.jpg
