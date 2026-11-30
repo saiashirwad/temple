@@ -6,6 +6,8 @@ import { moon, nightSky } from '../content/night.ts';
 const axis = std.normalize(d.vec3f(...moon.sunDirection));
 const east = std.normalize(std.cross(d.vec3f(0, 1, 0), axis));
 const phaseLight = d.vec3f(...nightSky.phaseLight);
+const radiance = d.vec3f(...nightSky.moonRadiance);
+const aureole = d.vec3f(...nightSky.aureole);
 const north = std.cross(axis, east);
 const zenith = d.vec3f(...nightSky.zenith);
 const horizon = d.vec3f(...nightSky.horizon);
@@ -36,10 +38,13 @@ export const sky = environment.background((look: d.v3f) => {
     const normal = d.vec3f(p, std.sqrt(std.saturate(1 - r2)));
     const phase = std.saturate(std.dot(normal, phaseLight));
     const disc = 1 - std.smoothstep(0.84, 1.16, r2);
-    c += d.vec3f(2.4, 2.45, 2.5) * disc * (0.012 + phase) * transmission;
+    const albedo = 0.85 + 0.22 * perlin2d.sample(p * 2.8);
+    c += radiance * disc * albedo * (0.025 + phase) * transmission;
   }
 
-  c += cloud * (std.pow(facing, 320) * 2 + std.pow(facing, 16) * 0.38);
+  // Forward scatter in the first few degrees around the lunar limb.
+  const angle2 = 2 * (1 - facing);
+  c += aureole * (0.8 * std.exp(-angle2 * 2500) + 0.2 * std.exp(-angle2 * 140)) * (0.6 + cover * 0.4);
 
   return c;
 });

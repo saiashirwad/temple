@@ -178,7 +178,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const early = targets.create(
     root,
     surface,
-    { depth: { format: 'depth32float', scale: 0.5, sampled: true } },
+    { depth: { format: 'depth32float', scale: 0.5, sampled: true }, normal: { format: 'rg16float', scale: 0.5, sampled: true } },
     { resolution: () => detail.scale },
   );
 
@@ -216,6 +216,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const occlusion = ao.create(root, view, {
     depth: () => early.textures.depth,
+    normal: () => early.textures.normal,
     region: early.regions.depth,
     temporal: true,
     slices: 2,
@@ -223,7 +224,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     settings: nightPost.occlusion,
   });
 
-  const prepass = passes.create(root, early, { depth: passes.depth }, { label: 'prepass' }).pipe(view.inject());
+  const prepass = passes.create(root, early, { depth: passes.depth, normal: ao.normal }, { label: 'prepass' }).pipe(view.inject());
 
   // ---- what is built, and what grows
   const t0 = performance.now();
@@ -667,7 +668,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   ];
 
   // What occludes: everything solid near enough for its creases to show
-  const early_ = [prepass.add(things), prepass.add(ground.land), prepass.add(ground.river), ...[solid, nearTrees, plants].map((c) => prepass.add(c))];
+  const early_ = [prepass.add(things), ...ground.normals.map(g => prepass.add(g)), ...[solid, nearTrees, plants].map((c) => prepass.add(c))];
   const moonCast = [light.shadow.add(things), ...[solid, nearTrees, plants].map((c) => light.shadow.add(c))];
   const lampCast = [light.pointShadow.add(things), light.pointShadow.add(solid)];
 

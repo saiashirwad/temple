@@ -304,5 +304,15 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
     draw: (pass) => pass.draw(cols * rows * 6),
   };
 
-  return { land: drawing, river, buffer };
+  // The normal prepass uses the same vertices without sampling terrain materials.
+  const normals = [drawing, river].map(({ Vertex, at, draw }) => passes.drawing({
+    Vertex, at, draw,
+    pixelOf: () => {
+      'use gpu';
+
+      return d.f32(0);
+    },
+  }));
+
+  return { land: drawing, river, buffer, normals };
 }
