@@ -2,6 +2,7 @@
 // slopes are cut, a laterite path to the gate, the winding tarred road and the pond's muddy
 // banks. One grid, fine near the temple and coarse on the far hills, shaped by the terrain.
 
+import { SCAN } from '../content/surface-scans.ts';
 import { cameras, materials, passes, shading } from '@typegpu/kit';
 import { perlin2d } from '@typegpu/noise';
 import { d, std, tgpu, type TgpuRoot } from 'typegpu';
@@ -144,6 +145,10 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
       const gTar = tex.ground(TEX.asphalt, p);
       const gPath = tex.ground(TEX.gravel, p * 1.12 + d.vec2f(mid * 0.09, big));
       const gLitter = tex.ground(TEX.litter, q * 0.87 + d.vec2f(1.7, -0.6));
+      const mould = tex.scanFloor(SCAN.litter, q);
+      gLitter.color = std.mix(gLitter.color, mould.color, 0.79);
+      gLitter.rough = std.mix(gLitter.rough, mould.rough, 0.79);
+      gLitter.slope = std.mix(gLitter.slope, mould.slope, 0.79);
       gLitter.slope = d.vec2f(0.96 * gLitter.slope.x - 0.28 * gLitter.slope.y, 0.28 * gLitter.slope.x + 0.96 * gLitter.slope.y);
       const vary = 0.82 + big * 0.2 + mid * 0.12;
 

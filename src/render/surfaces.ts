@@ -3,6 +3,7 @@
 // for masonry and metal, tinted to the mesh's colour and varied over metres. Lights stay
 // procedural, so they flicker.
 
+import { SCAN } from '../content/surface-scans.ts';
 import { instances, shading, type meshPool } from '@typegpu/kit';
 import { perlin3d } from '@typegpu/noise';
 import { d, std, tgpu } from 'typegpu';
@@ -129,9 +130,12 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
       }
 
       const tx = tex.sample(std.max(layer, 0), nrm, p, uv, useUv);
+      const dpx = std.dpdx(p);
+      const dpy = std.dpdy(p);
       let normal = d.vec3f(nrm);
 
       if (layer >= 0) {
+        normal = d.vec3f(tx.normal);
         // The tile, tinted to this mesh's colour where its mask allows, varied over metres so
         // repeats don't show, damp and algae rising from the ground on masonry
         const big = n3(p * 0.31);
@@ -168,9 +172,15 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
           const runoff = std.smoothstep(0.09, 0.46, flow + grime * 0.46);
           c = c * (1 - runoff * (1 - std.abs(nrm.y)) * 0.36);
 
-          if (pat === P.OUTCROP) c = tint * (0.68 + std.dot(own, d.vec3f(1.6)));
           c = surfaceGrowth(c, nrm, moisture, grain);
-          m.roughness = std.select(std.mix(m.roughness, 0.43, runoff * 0.45), 0.78 + grain * 0.09, pat === P.OUTCROP);
+          const outcrop = pat === P.OUTCROP;
+          const scanLayer = std.select(d.f32(SCAN.wall), d.f32(SCAN.rock), stone);
+          const growth = tex.scan(scanLayer, nrm, p, dpx, dpy);
+          const patch = std.select(std.smoothstep(0.04, 0.52, moisture + grain * 0.4), 1.0, outcrop);
+          const coat = std.select(growth.color.xyz * (0.36 + runoff * 0.18), growth.color.xyz * 0.61, stone);
+          c = std.mix(c, coat, patch * std.select(0.83, 1.0, outcrop));
+          normal = std.normalize(std.mix(tx.normal, growth.normal, patch));
+          m.roughness = std.mix(std.mix(m.roughness, 0.43, runoff * 0.45), growth.rough, patch);
         }
 
         if (pat === P.WATERSTONE) {
@@ -183,7 +193,6 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
 
         if (pat === P.GOLD) m.roughness = m.roughness * 0.7;
         m.color = d.vec3f(c);
-        normal = d.vec3f(tx.normal);
       } else if (pat === P.RIVER) {
         // The forest stream: black water running downstream, ripples drawn along with it and
         // pale foam where it breaks, catching the moon and a torch
