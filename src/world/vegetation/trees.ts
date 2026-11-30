@@ -2,6 +2,7 @@
 // on its stone platform by the road, and dark mango and jackfruit trees. The palms have individual leaflets,
 // and broadleaf shoots carry folded cutout cards. Every tree is its own instance, swayed from the base up.
 
+import { SCAN } from '../../content/surface-scans.ts';
 import { instances, shading, type meshPool } from '@typegpu/kit';
 import { perlin3d } from '@typegpu/noise';
 import { d, std, type TgpuTextureView, type TgpuSampler } from 'typegpu';
@@ -471,10 +472,10 @@ export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>
         m.roughness = tx.rough;
         normal = d.vec3f(tx.normal);
       } else if (pat === P.LATERITE) {
-        const rock = tex.sampleGrad(TEX.gravel, normal, p, dpx, dpy);
+        const rock = tex.scan(SCAN.laterite, normal, p, dpx, dpy);
         const pore = std.dot(rock.color.xyz, d.vec3f(0.7, 1.5, 0.8));
-        m.color = tint * (0.68 + pore * 2.4 + fine * 0.18);
-        m.roughness = 0.74;
+        m.color = std.mix(rock.color.xyz * 0.68, tint * (0.68 + pore * 2.4 + fine * 0.18), 0.34);
+        m.roughness = rock.rough;
         normal = d.vec3f(rock.normal);
       } else if (pat === P.LEAF_MOULD) {
         m.roughness = 0.44 + fine * 0.12;

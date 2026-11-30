@@ -2,6 +2,8 @@
 // and data with the normal's x, y and roughness. Every surface samples them once per pixel, by
 // world projection for masonry and ground, or by the mesh's metre UVs for roofs and wood.
 
+import { surfaceScans } from '../content/surface-scans.ts';
+import { loadScanArrays } from './scan-arrays.ts';
 import { images } from '@typegpu/kit';
 import { d, std, tgpu, type TgpuRoot } from 'typegpu';
 import { TEX, TEX_LAYERS } from '../generated/textures.gen.ts';
@@ -25,6 +27,8 @@ export interface Tex {
    * without UVs.
    */
   sampleGrad: (layer: number, nrm: d.v3f, p: d.v3f, dpx: d.v3f, dpy: d.v3f) => d.Infer<typeof Sampled>;
+  scan: Tex['sampleGrad'];
+  scanFloor: Tex['ground'];
   /** Ground sampling: one layer projected from above. */
   ground: (layer: number, xz: d.v2f) => d.Infer<typeof Flat>;
   /** A mesh tint relative to the tile's own colour, as a multiplier. */
@@ -111,7 +115,8 @@ export async function loadTextures(root: TgpuRoot, sharp: boolean): Promise<Tex>
     return { texture, refine };
   }
 
-  const [colors, normals] = await Promise.all([
+  const [scans, colors, normals] = await Promise.all([
+    loadScanArrays(root, sharp, !!preview),
     make(`color-${size}`, `${size}_c.webp`, 'image/webp', size, 'srgb'),
     make('data', '512_d.jpg', 'image/jpeg', 512, 'linear'),
   ]);
@@ -123,7 +128,7 @@ export async function loadTextures(root: TgpuRoot, sharp: boolean): Promise<Tex>
   const refine = () => {
     if (!preview || refining || disposed) return;
     refining = true;
-    void Promise.all([colors.refine(), normals.refine()]).then(() => {
+    void Promise.all([colors.refine(), normals.refine(), scans.refine()]).then(() => {
       if (disposed) return;
       detail = 'full';
       performance.mark('game:materials-ready');
@@ -137,6 +142,9 @@ export async function loadTextures(root: TgpuRoot, sharp: boolean): Promise<Tex>
 
   const colorView = color.createView(d.texture2dArray(d.f32));
   const dataView = data.createView(d.texture2dArray(d.f32));
+  const scanColor = scans.color.createView(d.texture2dArray(d.f32));
+  const scanData = scans.data.createView(d.texture2dArray(d.f32));
+  const scanScales = tgpu.const(d.arrayOf(d.f32, surfaceScans.length), surfaceScans.map(layer => 1 / layer.metres));
   const smooth = images.sampler(root, { anisotropy: Q.anisotropy });
 
   const scales = tgpu.const(d.arrayOf(d.f32, LAYERS.length), LAYERS.map((l) => 1 / l.metres));
@@ -240,10 +248,9 @@ export async function loadTextures(root: TgpuRoot, sharp: boolean): Promise<Tex>
     return Sampled({ color, normal: bent, rough, metal: metals.$[L], ratioOn: refs.$[L].w });
   };
 
-  const sampleGrad = (layer: number, nrm: d.v3f, p: d.v3f, dpx: d.v3f, dpy: d.v3f) => {
+  const project = (colors: typeof colorView, normals: typeof dataView) => (layer: number, s: number, nrm: d.v3f, p: d.v3f, dpx: d.v3f, dpy: d.v3f) => {
     'use gpu';
     const L = d.i32(layer);
-    const s = scales.$[L];
     const w = weightsOf(nrm);
     const qx = d.vec2f(p.z, -p.y) * s;
     const qy = d.vec2f(p.x, p.z) * s;
@@ -254,18 +261,37 @@ export async function loadTextures(root: TgpuRoot, sharp: boolean): Promise<Tex>
     const gy2 = d.vec2f(dpy.x, dpy.z) * s;
     const gz1 = d.vec2f(dpx.x, -dpx.y) * s;
     const gz2 = d.vec2f(dpy.x, -dpy.y) * s;
-    const cx = std.textureSampleGrad(colorView.$, smooth.$, qx, L, gx1, gx2);
-    const cy = std.textureSampleGrad(colorView.$, smooth.$, qy, L, gy1, gy2);
-    const cz = std.textureSampleGrad(colorView.$, smooth.$, qz, L, gz1, gz2);
-    const nx = std.textureSampleGrad(dataView.$, smooth.$, qx, L, gx1, gx2);
-    const ny = std.textureSampleGrad(dataView.$, smooth.$, qy, L, gy1, gy2);
-    const nz = std.textureSampleGrad(dataView.$, smooth.$, qz, L, gz1, gz2);
+    const cx = std.textureSampleGrad(colors.$, smooth.$, qx, L, gx1, gx2);
+    const cy = std.textureSampleGrad(colors.$, smooth.$, qy, L, gy1, gy2);
+    const cz = std.textureSampleGrad(colors.$, smooth.$, qz, L, gz1, gz2);
+    const nx = std.textureSampleGrad(normals.$, smooth.$, qx, L, gx1, gx2);
+    const ny = std.textureSampleGrad(normals.$, smooth.$, qy, L, gy1, gy2);
+    const nz = std.textureSampleGrad(normals.$, smooth.$, qz, L, gz1, gz2);
     const color = cx * w.x + cy * w.y + cz * w.z;
     const rough = nx.z * w.x + ny.z * w.y + nz.z * w.z;
     const bend = bendOf(w, unpack(nx), unpack(ny), unpack(nz));
     const bent = std.normalize(nrm + bend - nrm * std.dot(nrm, bend));
 
-    return Sampled({ color, normal: bent, rough, metal: metals.$[L], ratioOn: refs.$[L].w });
+    return Sampled({ color, normal: bent, rough, metal: 0, ratioOn: 0 });
+  };
+
+  const baseProjection = project(colorView, dataView);
+  const scanProjection = project(scanColor, scanData);
+
+  const sampleGrad: Tex['sampleGrad'] = (layer, nrm, p, dpx, dpy) => {
+    'use gpu';
+    const i = d.i32(layer);
+    const sample = baseProjection(layer, scales.$[i], nrm, p, dpx, dpy);
+    sample.metal = metals.$[i];
+    sample.ratioOn = refs.$[i].w;
+
+    return Sampled(sample);
+  };
+
+  const scan: Tex['scan'] = (layer, nrm, p, dpx, dpy) => {
+    'use gpu';
+
+    return scanProjection(layer, scanScales.$[d.i32(layer)], nrm, p, dpx, dpy);
   };
 
   /** The tint of a mesh relative to the tile's own colour, as a multiplier. */
@@ -302,7 +328,19 @@ export async function loadTextures(root: TgpuRoot, sharp: boolean): Promise<Tex>
     return Flat({ color: c, slope: n.xy / n.z, rough: t.z });
   };
 
+  const scanFloor: Tex['ground'] = (layer, xz) => {
+    'use gpu';
+    const i = d.i32(layer);
+    const uv = xz * scanScales.$[i];
+    const c = std.textureSample(scanColor.$, smooth.$, uv, i);
+    const t = std.textureSample(scanData.$, smooth.$, uv, i);
+    const n = unpack(t);
+
+    return Flat({ color: c, slope: n.xy / n.z, rough: t.z });
+  };
+
   return {
+    scan, scanFloor,
     sample,
     sampleGrad,
     ground,
@@ -312,6 +350,7 @@ export async function loadTextures(root: TgpuRoot, sharp: boolean): Promise<Tex>
     get detail() { return detail; },
     destroy() {
       disposed = true;
+      scans.destroy();
       color.destroy();
       data.destroy();
     },

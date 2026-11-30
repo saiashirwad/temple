@@ -1,3 +1,4 @@
+import { surfaceScans, scanFile } from './surface-scans.ts';
 import { dholeClips } from './dholes.ts';
 import { wildlifeSites } from './ambient-wildlife.ts';
 import { ambientSkins, skinFile } from './ambient-skins.ts';
@@ -131,6 +132,11 @@ export const fileAssets: readonly (Asset & { file: string })[] = [
   ...dholeCoats.map(({ id, file, clips }) => ({
     id, file, clips, kind: 'skinned' as const, closeup: { target: [0, 0.542, 0.368] satisfies [number, number, number], span: 0.37 },
     source: 'tools/beasts/dhole.ts', reference: 'beasts/dhole-reference.webp', licence: 'Project-authored mesh · CC BY-SA 4.0 fur atlas', budgets: null,
+  })),
+  ...surfaceScans.map(({ id, source }) => ({
+    id: 'scan-' + id, kind: 'texture layer' as const, file: scanFile(id, 2048, false),
+    companions: [scanFile(id, 512, false), scanFile(id, 1024, true), scanFile(id, 512, true)],
+    source: 'Poly Haven / ' + source, licence: 'CC0', budgets: { textureSize: 2048 },
   })),
   ...materialLayers.map(layer => {
     const atlas = layer.name === 'posters' || layer.name === 'signs';
