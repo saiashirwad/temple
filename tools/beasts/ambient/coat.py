@@ -38,6 +38,26 @@ def paint(species, variant, pigment, size):
             (0.77, 0.82, 0.85),
         ]
         return Image.fromarray(np.uint8(colors * (tints[cell] if variant else 0.97)))
+    if pigment == "ear" and species in ("muntjac", "civet"):
+        # Place the concha inside the pinna and wrap dark guard hairs over its rim.
+        with Image.open(Path(__file__).with_name("head-studies.jpg")) as study:
+            source = np.array(study.crop((cell * 512, 0, (cell + 1) * 512, 512)))
+        v, u = np.mgrid[0 : 1 : complex(size), 0 : 1 : complex(size)]
+        levels = np.array([0, 0.24, 0.52, 0.77, 1])
+        if species == "muntjac":
+            left = [38, 20, 11, 10, 19]
+            right = [60, 69, 66, 53, 27]
+            base, tip = 105, 8
+        else:
+            left = [94, 79, 82, 94, 107]
+            right = [115, 124, 125, 121, 112]
+            base, tip = 112, 13
+        across = 0.5 + 0.49 * np.sin(v * np.pi * 2)
+        px = np.interp(u, levels, left) * (1 - across) + np.interp(u, levels, right) * across
+        py = base + (tip - base) * u
+        sample = source[(py * 512 / 300).astype(int), (px * 512 / 300).astype(int)]
+        back = 0.76 + 0.13 * (1 - np.cos(v * np.pi * 2))
+        return Image.fromarray(np.uint8(sample * back[..., None] * [0.79, 0.74, 0.71]))
     if pigment == "portrait":
         with Image.open(Path(__file__).with_name("head-studies.jpg")) as study:
             x, y = cell % 3 * 512, cell // 3 * 512
@@ -63,11 +83,6 @@ def paint(species, variant, pigment, size):
 
     if pigment.startswith("#"):
         color = rgb(pigment[1:])
-    elif pigment == "ear":
-        # Hair-lined concave pinna with a dark rim and deeper proximal pocket.
-        rim = np.clip((-dorsal - 0.16) * 2, 0, 1) * np.sin(np.pi * u) ** 0.4
-        color = mix(rgb("755343"), rgb("ba9984"), rim)
-        color = mix(color, rgb("594439"), np.exp(-(((u - 0.27) / 0.22) ** 2)) * rim * 0.9)
     elif species == "muntjac":
         color = mix(
             rgb(["785244", "6d463a"][variant]), rgb(["996948", "8f624c"][variant]), (1 - dorsal) * 0.65
