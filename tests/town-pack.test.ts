@@ -8,9 +8,9 @@ import { collisionLand } from '../tools/build/collision-land.ts';
 import { PROP_WORDS } from '../src/world/town/props.ts';
 
 test('baked town meshes, terrain triangles and render placement IDs match the builders', () => {
-  const buffer = Uint8Array.from(gunzipSync(bakeTown(1).source)).buffer;
-  const town = decodeTown(buffer);
   const original = buildTown();
+  const buffer = Uint8Array.from(gunzipSync(bakeTown(original, 1))).buffer;
+  const town = decodeTown(buffer);
   assert.deepEqual(town.buildings, original.buildings);
   assert.deepEqual(town.flames, original.flames);
   assert.deepEqual(town.land, collisionLand());

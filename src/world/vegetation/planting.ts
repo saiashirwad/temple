@@ -28,8 +28,6 @@ import { GROVES, groveAt, groveTrees, inPaddy, inYard, onLane, PADDY, PLOTS, plo
 /** The kinds of tree that go on as cards in the distance, each with its own atlas. */
 export type FarKind = 'palm' | 'broad' | 'areca' | 'rubber';
 
-export const FAR_KINDS: FarKind[] = ['palm', 'broad', 'areca', 'rubber'];
-
 export interface Planted {
   specimen: Specimen;
   at: V3;

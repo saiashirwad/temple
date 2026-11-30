@@ -9,6 +9,7 @@ import { meadowPlaces } from '../../src/world/vegetation/meadow.ts';
 import { placementTable } from '../../src/world/vegetation/placement-table.ts';
 import type { LayoutDirectory, WorldLayout } from '../../src/world/layout.ts';
 import { trunkRadius } from './specimen-pack.ts';
+import { bakeTown } from './town-pack.ts';
 import { writePack } from './pack.ts';
 
 export function encodeWorldLayout({ plans, lineup, interests, lineupInterests, placements, kerbs, land }: WorldLayout) {
@@ -21,7 +22,8 @@ export function encodeWorldLayout({ plans, lineup, interests, lineupInterests, p
 }
 
 export function bakeWorldLayout(level = 9) {
-  const { village, gaps, solids, feet } = buildTown();
+  const town = buildTown();
+  const { village, gaps, solids, feet } = town;
   const land = landMap();
   const planted = plantAll(village.homes, gaps, village.tulsi);
   const grass = meadowPlaces(land.pixels, planted.walked);
@@ -36,5 +38,7 @@ export function bakeWorldLayout(level = 9) {
   const plans = plansClear(village.tulsi, village.seats, solids, feet);
   const lineup = plansClear(village.tulsi, village.seats, solids, feet, true);
 
-  return gzipSync(encodeWorldLayout({ plans, lineup, interests: bindStorySpeakers(plans), lineupInterests: bindStorySpeakers(lineup), placements, land, kerbs: kerbPlacements() }), { level });
+  const source = gzipSync(encodeWorldLayout({ plans, lineup, interests: bindStorySpeakers(plans), lineupInterests: bindStorySpeakers(lineup), placements, land, kerbs: kerbPlacements() }), { level });
+
+  return { source, assets: new Map([['town.bin', bakeTown(town, level)]]) };
 }
