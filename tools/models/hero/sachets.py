@@ -60,7 +60,8 @@ for column, count in enumerate([8, 6, 9]):
                             + 0.014 * np.sin((i + v) * 0.64 + column),
                         )
                     )
-                    uv.append(((column * 85 + u * 82 + 1) / 256, 1 - v))
+                    label_x = 1 - u if side < 0 else u
+                    uv.append(((column * 85 + label_x * 82 + 1) / 256, 1 - v))
             for row in range(4):
                 for col in range(4):
                     a = start + row * 5 + col

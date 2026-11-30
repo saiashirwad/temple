@@ -1,10 +1,12 @@
 """An ordinary service bus, with wheel cut-outs, a split windscreen and roller destination blind."""
 
+import io
+import subprocess
 import sys
 from pathlib import Path
 import numpy as np
 import trimesh
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 from mesh import Sculpture, angles, loft, material, mould, oval, sweep
 
 coach = Sculpture()
@@ -20,40 +22,8 @@ amber = material("Indicator lens", "CC7226", 0.26, 0.1, [0.4, 0.15, 0.025])
 tail = material("Brake lights", "C33B23", 0.28, 0.1, [0.45, 0.02, 0.01])
 tube = material("Saloon lamps", "F1F2D4", 0.43, 0, [0.8, 1, 0.83])
 sign = material("Hand lettered bus boards", "FFFFFF", 0.64)
-atlas = Image.new("RGB", (512, 256), "#EBDAAC")
-draw = ImageDraw.Draw(atlas)
-fonts = Path(__file__).resolve().parents[2] / "posters" / "assets"
-draw.text(
-    (256, 46),
-    "കോഴിക്കോട്",
-    font=ImageFont.truetype(str(fonts / "NotoSansMalayalam.ttf"), 74),
-    anchor="mm",
-    fill="#332D24",
-)
-draw.text(
-    (256, 105),
-    "KOZHIKODE",
-    font=ImageFont.truetype(str(fonts / "Oswald.ttf"), 42),
-    anchor="mm",
-    fill="#483529",
-)
-draw.rectangle((0, 128, 512, 191), fill="#9A3329")
-draw.text(
-    (256, 157),
-    "K S R T C",
-    font=ImageFont.truetype(str(fonts / "Oswald.ttf"), 55),
-    anchor="mm",
-    fill="#F7DEAC",
-)
-draw.rectangle((0, 192, 511, 255), fill="#D3A43C")
-draw.text(
-    (256, 221),
-    "KL 15   2476",
-    font=ImageFont.truetype(str(fonts / "Oswald.ttf"), 51),
-    anchor="mm",
-    fill="#252828",
-)
-sign.baseColorTexture = atlas
+boards = subprocess.check_output(["node", Path(__file__).with_name("bus-boards.mjs")])
+sign.baseColorTexture = Image.open(io.BytesIO(boards)).convert("RGB")
 
 
 def box(mat, at, size):
