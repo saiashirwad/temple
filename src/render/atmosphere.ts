@@ -28,7 +28,6 @@ export function createAtmosphere(
     at: d.arrayOf(d.vec4f, HALOS),
     glow: d.arrayOf(d.vec4f, HALOS),
     count: d.u32,
-    frame: d.u32,
     seconds: d.f32,
     /** How thick the air is with lamplight, and with moonlight. */
     lampDensity: d.f32,
@@ -49,7 +48,6 @@ export function createAtmosphere(
     at: Array.from({ length: HALOS }, () => d.vec4f()),
     glow: Array.from({ length: HALOS }, () => d.vec4f()),
     count: 0,
-    frame: 0,
     seconds: 0,
     lampDensity: nightAir.lampDensity,
     moonDensity: nightAir.moonDensity,
@@ -90,7 +88,9 @@ export function createAtmosphere(
 
     // Moonlight shafts: march the moon's shadow, a little denser near the ground
     const dist = std.min(far, 40);
-    const n = std.fract(52.98292 * std.fract(0.06711 * position.x + 0.00584 * position.y) + d.f32(a.frame % 64) * 0.618034);
+    // Keep a ray's strata stable while the camera is still. Each sample
+    // represents its full interval, regardless of where it falls inside it.
+    const n = std.fract(52.98292 * std.fract(0.06711 * position.x + 0.00584 * position.y));
     let beam = d.f32(0);
     let torch = d.f32(0);
 
@@ -98,7 +98,7 @@ export function createAtmosphere(
       // Steps packed closer near the eye, where a shaft between two trunks is widest on screen
       const u = (d.f32(s) + n) / d.f32(STEPS);
       const t = dist * u * u;
-      const stride = (dist * 2 * u) / d.f32(STEPS);
+      const stride = dist * (2 * d.f32(s) + 1) / (STEPS * STEPS);
       const w = ray.origin + ray.direction * t;
       // Height falloff leaves a little high haze. Scattered light is attenuated on its way back.
       const thick = humidity(w.x, w.z, a.seconds) * (0.09 + 0.91 * std.exp(-std.max(w.y, 0) * shading.settings().fogFalloff)) * std.exp(-t * shading.settings().fogDensity);
@@ -140,7 +140,6 @@ export function createAtmosphere(
     values,
     initAsync: () => scatter.initAsync(),
     record(frame: Frame, seconds: number) {
-      values.frame++;
       values.seconds = seconds;
       air.write(values);
       scatter.record(frame, drawing, { clear: false });

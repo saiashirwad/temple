@@ -1,6 +1,7 @@
 import { windCharacter } from '../content/wind.ts';
 import type { instances, OrbitCamera } from '@typegpu/kit';
 import { d, std, type TgpuRoot } from 'typegpu';
+import { handoffPhase } from './foliage-handoff.ts';
 import { Q } from './quality.ts';
 import { heroTreeDistances, heroTreeSpots } from '../content/hero-trees.ts';
 import { yawQ } from '../math/quat.ts';
@@ -56,7 +57,7 @@ function coverageBand(eye: OrbitCamera, rows: { position(i: number): d.v3f; star
   const from = (i: number) => {
     'use gpu';
 
-    return std.distance(eye.uniform.$.position, rows.position(i)) + rows.start(i) - 0.5;
+    return std.distance(eye.uniform.$.position, rows.position(i)) + rows.start(i) - 0.5 + handoffPhase.$;
   };
 
   const to = (i: number) => {

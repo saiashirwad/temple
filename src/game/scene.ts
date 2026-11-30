@@ -82,6 +82,7 @@ import type { Launch } from './launch.ts';
 import { boot } from './boot.ts';
 import { randomStreams, randomSeed, rng } from '../math/random.ts';
 import { Q } from '../render/quality.ts';
+import { foliageHandoff, foliageShadow, handoffPhase } from '../render/foliage-handoff.ts';
 import { smooth } from '../math/math.ts';
 
 type V3 = [number, number, number];
@@ -643,7 +644,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     const delta = eyeUniform.$.position - at;
     const above = delta.y - std.clamp(delta.y, 0, height);
 
-    return lod + std.length(delta) - std.length(d.vec3f(delta.x, above, delta.z));
+    return lod + handoffPhase.$ * Q.lodFade + std.length(delta) - std.length(d.vec3f(delta.x, above, delta.z));
   };
 
   const rows = near.gpu;
@@ -656,10 +657,20 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const nearTrees = near.renderer({ cull: true, to: nearTo, fade: Q.lodFade, eye: view }).pipe(withTime);
 
-  // Single-sample reflection and AO passes use a solid cutout at the same LOD
-  // boundary. Only the multisampled colour pass hands coverage between LODs.
-  const solidTrees = near.renderer({ cull: true, to: nearTo, eye: view }).pipe(withTime);
-  const solidPlants = undergrowth.renderer({ cull: true, to: Q.underTo, eye: view }).pipe(withTime);
+  const shadowEnd = (i: number) => {
+    'use gpu';
+
+    return nearTo(i) + Q.lodFade * 0.5;
+  };
+
+  const nearShare = (i: number) => {
+    'use gpu';
+
+    return (shadowEnd(i) - std.distance(eyeUniform.$.position, rows.position(i))) / Q.lodFade;
+  };
+
+  const shadowTrees = near.renderer({ cull: true, to: shadowEnd, eye: view }).pipe(withTime);
+  const nearCaster = foliageShadow(shadowTrees, nearShare, true);
 
   const cardBands = cardSets.map(set => {
     const cards = set.gpu;
@@ -670,16 +681,29 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       return meshBand(cards.position(i), cards.scale(i).y);
     };
 
-    return { set, from };
+    const shadowStart = (i: number) => {
+      'use gpu';
+
+      return from(i) - Q.lodFade * 0.5;
+    };
+
+    const share = (i: number) => {
+      'use gpu';
+
+      return (from(i) - std.distance(eyeUniform.$.position, cards.position(i))) / Q.lodFade + 0.5;
+    };
+
+    const caster = set.renderer({ cull: true, from: shadowStart, eye: view });
+
+    return { set, from, caster, shadow: foliageShadow(caster, share, false) };
   });
 
   const farCards = cardBands.map(({ set, from }) => set.renderer({ cull: true, from, fade: Q.lodFade, eye: view, prepass: true }));
-  const solidCards = cardBands.map(({ set, from }) => set.renderer({ cull: true, from, eye: view, prepass: true }));
   const plants = undergrowth.renderer({ cull: true, to: Q.underTo, fade: Q.underFade, eye: view }).pipe(withTime);
   const grass = meadow.renderer({ cull: true, to: Q.grassTo, fade: Q.grassFade, eye: view }).pipe(withTime);
   const things = props.renderer({ cull: true });
   const foliage = [nearTrees, ...farCards, plants, grass];
-  const culled = [...foliage, solidTrees, solidPlants, ...solidCards, things];
+  const culled = [...foliage, shadowTrees, ...cardBands.map(band => band.caster), things];
   const people = createPeople(root, folk, initialPlans, feet, random.people);
   const population = [people];
   let residents: typeof people | undefined;
@@ -786,7 +810,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     scene.add(ground.river),
     scene.add(solid),
     scene.add(passing),
-    ...foliage.map((c) => scene.add(c)),
+    ...foliage.map((c) => scene.add(foliageHandoff(c))),
     scene.add(nearGrass.drawing),
     thingsDrawn,
     scene.add(pond.water),
@@ -801,17 +825,17 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     pond.reflection.add(things),
     pond.reflection.add(ground.land),
     pond.reflection.pipe(cfg => cfg.with(moonRadius, discRadius)).add(sky),
-    ...[solid, passing, solidTrees, ...solidCards, flaming].map((c) => pond.reflection.add(c)),
+    ...[solid, passing, nearTrees, ...farCards, flaming].map((c) => pond.reflection.add(c)),
   ];
 
   // What occludes: everything solid near enough for its creases to show
-  const early_ = [prepass.add(things), ...ground.normals.map(g => prepass.add(g)), ...[solid, solidTrees, ...solidCards, solidPlants].map((c) => prepass.add(c))];
-  const moonCast = [light.shadow.add(things), ...[solid, solidTrees, ...solidCards, solidPlants].map((c) => light.shadow.add(c))];
+  const early_ = [prepass.add(things), ...ground.normals.map(g => prepass.add(g)), ...[solid, nearTrees, ...farCards, plants].map((c) => prepass.add(c))];
+  const moonCast = [light.shadow.add(things), ...[solid, nearCaster, ...cardBands.map(band => band.shadow), plants].map((c) => light.shadow.add(c))];
   const lampCast = [light.pointShadow.add(things), light.pointShadow.add(solid)];
 
   const heroTrees = heroModule && trial && await heroModule.createHeroTrees(root, trial.trees, view, async renderer => {
     const r = renderer.pipe(withTime);
-    const main = scene.add(r), reflection = pond.reflection.add(r), shadow = light.shadow.add(r), depth = prepass.add(r);
+    const main = scene.add(foliageHandoff(r)), reflection = pond.reflection.add(r), shadow = light.shadow.add(r), depth = prepass.add(r);
     const drawings = [main, reflection, shadow, depth];
 
     try {
