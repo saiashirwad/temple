@@ -8,6 +8,7 @@
 
 import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp } from '../../render/flicker.ts';
+import { treeForms } from '../../content/trees.ts';
 import { M } from '../../content/world.ts';
 import { heightAt, riverCut } from '../terrain.ts';
 import { TRAIL_LENGTH, trailAt, trailNear, trailWidth } from './trail.ts';
@@ -656,9 +657,15 @@ export function bambooClump(b: Builder, r: () => number, size = 1) {
 
     b.sweep(dead ? BAMBOO_DRY : BAMBOO, pts, radii, 5);
 
+    // Pale raised collars remain visible on the lower, torch-lit internodes.
+    for (let k = 1; k < 7; k++) {
+      const p = pts[k]!, previous = pts[k-1]!;
+      b.sweep(BAMBOO_DRY, [[p[0] * 0.98 + previous[0] * 0.02, p[1] - 0.022, p[2] * 0.98 + previous[2] * 0.02], p], [radii[k]! * 1.14, radii[k]! * 1.18], 6);
+    }
+
     if (dead) continue;
     // Leaf sprays from the upper culm, drooping off its outer side
-    const sprays = 4 + Math.floor(r() * 3);
+    const sprays = Math.ceil((4 + r() * 3) * treeForms.bamboo.density);
 
     for (let k = 0; k < sprays; k++) {
       const t = 0.45 + (k / sprays) * 0.55;
@@ -680,7 +687,10 @@ export function bambooClump(b: Builder, r: () => number, size = 1) {
 
 function frondish(b: Builder, base: V3, yaw: number, length: number, r: () => number) {
   // A thin drooping twig with narrow lance-shaped leaves along it
-  const leaves = 7;
+  const leaves = 9;
+  b.sweep(BAMBOO, [base,
+    [base[0] + 0.5 * Math.sin(yaw) * length, base[1] - 0.15 * length, base[2] + 0.5 * Math.cos(yaw) * length],
+    [base[0] + Math.sin(yaw) * length, base[1] - 0.6 * length, base[2] + Math.cos(yaw) * length]], [0.011, 0.006, 0.002], 3);
 
   for (let i = 1; i <= leaves; i++) {
     const t = i / leaves;
@@ -689,11 +699,11 @@ function frondish(b: Builder, base: V3, yaw: number, length: number, r: () => nu
     const y = -length * t * t * 0.6;
     const side = i % 2 ? 1 : -1;
     const ya = yaw + side * (0.7 + r() * 0.5);
-    const L = 0.22 + r() * 0.1;
+    const L = treeForms.bamboo.blade[0] * (0.74 + r() * 0.44);
     const at: V3 = [base[0] + x, base[1] + y, base[2] + z];
     const drop = 0.1 + r() * 0.1;
     const tip: V3 = [at[0] + Math.sin(ya) * L, at[1] - drop, at[2] + Math.cos(ya) * L];
-    const w = 0.022;
+    const w = treeForms.bamboo.blade[1] * 0.5;
     const nx = Math.cos(ya) * w;
     const nz = -Math.sin(ya) * w;
     const m: V3 = [at[0] + Math.sin(ya) * L * 0.35, at[1] - drop * 0.25, at[2] + Math.cos(ya) * L * 0.35];

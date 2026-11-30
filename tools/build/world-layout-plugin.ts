@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import type { Plugin } from 'vite';
 
-interface Bake { source: Uint8Array; files: string[] }
+interface Bake { source: Uint8Array; files: string[]; assets: Map<string, Uint8Array> }
 
 type Pack = 'layout' | 'specimens';
 
@@ -27,13 +27,15 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
     configResolved(config) { base = config.base; production = config.command === 'build'; },
     async buildStart() {
       if (!production) return;
-      const { source, files } = await bake(pack, 6);
+      const { source, files, assets } = await bake(pack, pack === 'layout' ? 9 : 6);
+
+      for (const [name, bytes] of assets) this.emitFile({ type: 'asset', fileName: 'assets/' + name, source: bytes });
       files.forEach(path => this.addWatchFile(path));
       file = `assets/${pack}-${digest(source)}.bin`;
       this.emitFile({ type: 'asset', fileName: file, source });
     },
     configureServer(server) {
-      let cached: Promise<{ source: Uint8Array; etag: string }> | undefined;
+      let cached: Promise<{ source: Uint8Array; etag: string; assets: Map<string, Uint8Array> }> | undefined;
       let inputs = new Set<string>();
       let duringBake: Set<string> | undefined;
       server.watcher.on('all', (_event, path: string) => {
@@ -44,7 +46,7 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
       function current(): NonNullable<typeof cached> {
         if (cached) return cached;
         const edits = duringBake = new Set<string>();
-        cached = bake(pack, 1).then(({ source, files }) => {
+        cached = bake(pack, 1).then(({ source, files, assets }) => {
           inputs = new Set(files);
           server.watcher.add(files);
           duringBake = undefined;
@@ -56,7 +58,7 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
             return current();
           }
 
-          return { source, etag: '"' + digest(source) + '"' };
+          return { source, assets, etag: '"' + digest(source) + '"' };
         }).catch(error => {
           cached = undefined;
           duringBake = undefined;
@@ -67,14 +69,34 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
       }
 
       server.middlewares.use((req, res, next) => {
-        if (req.url?.split('?')[0] !== base + file) return next();
-        void current().then(({ source, etag }) => {
+        const path = req.url?.split('?')[0];
+        const mesh = pack === 'specimens' && path?.startsWith(base + '@temple/mesh-') ? path.slice((base + '@temple/').length) : undefined;
+
+        if (!mesh && path !== base + file) return next();
+        void current().then(({ source, etag, assets }) => {
+          if (mesh) {
+            const bytes = assets.get(mesh);
+
+            if (!bytes) {
+              res.writeHead(404).end();
+
+              return;
+            }
+
+            res.setHeader('Content-Type', 'application/octet-stream');
+            res.end(bytes);
+
+            return;
+          }
+
           res.setHeader('Cache-Control', 'no-cache');
           res.setHeader('ETag', etag);
 
-          if (req.headers['if-none-match'] === etag) { res.writeHead(304).end();
+          if (req.headers['if-none-match'] === etag) {
+            res.writeHead(304).end();
 
- return; }
+            return;
+          }
 
           res.setHeader('Content-Type', 'application/octet-stream');
           res.end(source);

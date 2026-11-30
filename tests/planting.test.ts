@@ -50,7 +50,7 @@ test('a real mix: many tree species, the wild ones in the forest, shrubs and wat
     assert.ok((pl[first.species] ?? 0) > 3, `${first.species} appears in the baked planting`);
   }
 
-  for (const k of ['screwpine', 'papaya']) assert.ok((pl[k] ?? 0) > 3, `${k} planted`);
+  for (const k of ['screwpine', 'papaya', 'sapling', 'fallen-log']) assert.ok((pl[k] ?? 0) > 3, `${k} planted`);
 });
 
 test('every model named, and the tree pool stays well under its 256 meshes', () => {
@@ -59,12 +59,14 @@ test('every model named, and the tree pool stays well under its 256 meshes', () 
   assert.equal(new Set(catalog.map(s => s.id)).size, catalog.length);
 
   for (const specimen of used) assert.ok(catalog.includes(specimen), specimen.id);
-  const models = [...used].map(s => s.build());
-  const meshes = models.reduce((n, m) => n + m.meshes.length, 0);
-  const verts = models.reduce((n, m) => n + m.meshes.reduce((k, x) => k + x.positions.length / 3, 0), 0);
-  console.log('tree pool: models', models.length, 'meshes', meshes, 'vertices', verts);
-  // The meadow's grass and the impostor card share the pool too
-  assert.ok(meshes <= 225, `${meshes} meshes`);
+  // Count the actual GPU pools, including the meadow and trees shared by both sets.
+  const canopy = new Set([...p.trees.map(t => t.specimen.id), ...p.far.map(t => (t.specimen ?? farSpecimens[t.kind]).id)]);
+  const ground = new Set<string>();
+
+  for (const { specimen } of p.plants) (specimen.id.startsWith('tree/') ? canopy : ground).add(specimen.id);
+
+  for (const specimen of catalog) if (specimen.id.startsWith('meadow/')) ground.add(specimen.id);
+  assert.ok(canopy.size <= 225 && ground.size <= 225, canopy.size + ' canopy and ' + ground.size + ' ground meshes');
 });
 
 test('no tree on the path, and every one a shade of its own near white', () => {

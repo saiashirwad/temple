@@ -36,7 +36,7 @@ import { RIDERS, rideAt, wheelModel } from '../world/town/traffic.ts';
 import { createGround } from '../render/ground.ts';
 import { sky, MOON_ARRAY } from '../render/sky.ts';
 import { grade } from '../render/look.ts';
-import { createVegetation, prepareVegetation, type loadSpecimenGeometry } from '../render/vegetation.ts';
+import { createVegetation, preloadVegetation, prepareVegetation, type loadSpecimenGeometry } from '../render/vegetation.ts';
 import { createPond } from '../render/pond.ts';
 import { createAir } from '../render/air.ts';
 import type { WorldLayout } from '../world/layout.ts';
@@ -47,7 +47,6 @@ import { createHerd, loadHerd } from '../render/actors/herd.ts';
 import { createPack, loadPack } from '../render/actors/pack.ts';
 import { createAtmosphere, HALOS } from '../render/atmosphere.ts';
 import { createSound, type Rider as Heard } from '../audio/sound.ts';
-import { FAR_KINDS } from '../world/vegetation/planting.ts';
 import { heightAt } from '../world/terrain.ts';
 import { createWalker } from '../world/walk.ts';
 import { createPhysics, type loadPhysics, type Physics } from '../physics/physics.ts';
@@ -216,6 +215,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     view.jump();
   }
 
+  const vegetationReady = Promise.all([specimensReady, bakedLayout]).then(([pack, layout]) => {
+    const eye: [number, number, number] = [0, 0, 0];
+    cameras.eyeOf(view.pose, eye);
+
+    return preloadVegetation(pack, layout.planted, eye[0], eye[2]);
+  });
+
   const occlusion = ao.create(root, view, {
     depth: () => early.textures.depth,
     region: early.regions.depth,
@@ -314,7 +320,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   for (const r of riders) for (const w of r.wheels) if (!wheelModels.has(wheelKey(w))) wheelModels.set(wheelKey(w), wheelModel(w.rad, w.wid));
   // The solid world: walls, plinths, steps, posts and trunks, set up while the files download
-  const [propModels, folk, models] = await Promise.all([propFiles, peopleFiles, specimensReady]);
+  const [propModels, folk, models] = await Promise.all([propFiles, peopleFiles, vegetationReady]);
   const { geometry, trees } = prepareVegetation(planted, models);
   // The solid world is set up just after the first picture, so it never holds up the load;
   // until it's ready the walker follows the land
@@ -420,8 +426,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const placeAnimal = (row: number, value: Parameters<typeof moving.write>[1]) => moving.write(animalIds[row]!, value);
   const lanternId = moving.add(pool.add(lanternModel), { position: hidden });
 
-  const vegetation = createVegetation(root, tex, planted, geometry, grassAt, view.pose);
-  const { treePool, near, far, undergrowth, meadow, atlases, cardSets } = vegetation;
+  const vegetation = await createVegetation(root, tex, planted, geometry, grassAt, view.pose);
+  const { near, undergrowth, meadow, cardSets } = vegetation;
 
   // ---- lights: every lit wick and bulb that throws light, the moon, and a few lamp shadows
   /** Where wick smoke rises: the open oil lights, thinned so no two plumes start too close. */
@@ -513,14 +519,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const solid = built.renderer().pipe(withTime);
   const flaming = flames.renderer({ blend: 'translucent' }).pipe(withTime);
   const passing = moving.renderer().pipe(withTime);
-  const nearTrees = near.renderer({ cull: true }).pipe(withTime);
-  const farMeshes = far.renderer({ cull: true, to: Q.lod, fade: Q.lodFade, eye: view }).pipe(withTime);
+  const nearTrees = near.renderer({ cull: true, to: Q.lod, fade: Q.lodFade, eye: view }).pipe(withTime);
   const cardsAt = { cull: true, from: Q.lod, fade: Q.lodFade, eye: view, prepass: true } as const;
-  const farCards = cardSets.map((set, i) => set.renderer(cardsAt).pipe(atlases[i]!.inject()));
+  const farCards = cardSets.map(set => set.renderer(cardsAt));
   const plants = undergrowth.renderer({ cull: true, to: Q.underTo, fade: Q.underFade, eye: view }).pipe(withTime);
   const grass = meadow.renderer({ cull: true, to: Q.grassTo, fade: Q.grassFade, eye: view }).pipe(withTime);
   const things = props.renderer({ cull: true });
-  const foliage = [nearTrees, farMeshes, ...farCards, plants, grass];
+  const foliage = [nearTrees, ...farCards, plants, grass];
   const culled = [...foliage, things];
   const people = createPeople(root, folk, initialPlans, feet, random.people);
   const population = [people];
@@ -575,6 +580,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   async function prepareView(spot: { shot: string; at: readonly number[] }) {
     const [x, z, yaw, pitch, height] = spot.at;
     await Promise.all([
+      vegetation.populateAround(x, z),
       pond.inView(x, heightAt(x, z) + height, z, yaw, pitch) && pond.prepare(),
       propsReady(spot.shot === 'town' ? undefined : spot.at),
       spot.shot === 'town' && residentsReady(),
@@ -625,9 +631,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const wicks = wicksOf(all);
   const air = createAir(root, view, sim.step, streetLights, wicks, village.chimneys);
   const thingsDrawn = scene.add(things);
-  const drawnNames = ['land', 'river', 'built', 'moving', 'nearTrees', 'farTrees', ...FAR_KINDS.map((k) => 'cards:' + k), 'plants', 'grass', 'props', 'pond', 'farLights', 'eyes', 'flames', 'sky', 'mist', 'riverAir', 'smoke', 'kitchen', 'flies', 'moths'];
+  const drawnNames = ['land', 'river', 'built', 'moving', 'nearTrees', 'canopyCards', 'plants', 'grass', 'props', 'pond', 'farLights', 'eyes', 'flames', 'sky', 'mist', 'riverAir', 'smoke', 'kitchen', 'flies', 'moths'];
   /** The groups the bench times: the big ones, so a run fits in one short check. */
-  const BENCHED = ['land', 'built', 'nearTrees', 'farTrees', ...FAR_KINDS.map((k) => 'cards:' + k), 'plants', 'grass', 'props', 'sky', 'mist'];
+  const BENCHED = ['land', 'built', 'nearTrees', 'canopyCards', 'plants', 'grass', 'props', 'sky', 'mist'];
 
   const drawn = [
     scene.add(ground.land),
@@ -648,12 +654,12 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     pond.reflection.add(things),
     pond.reflection.add(ground.land),
     pond.reflection.add(sky),
-    ...[solid, passing, nearTrees, farMeshes, ...farCards, flaming].map((c) => pond.reflection.add(c)),
+    ...[solid, passing, nearTrees, ...farCards, flaming].map((c) => pond.reflection.add(c)),
   ];
 
   // What occludes: everything solid near enough for its creases to show
-  const early_ = [prepass.add(things), prepass.add(ground.land), prepass.add(ground.river), ...[solid, nearTrees, farMeshes, plants].map((c) => prepass.add(c))];
-  const moonCast = [light.shadow.add(things), ...[solid, nearTrees, farMeshes, plants].map((c) => light.shadow.add(c))];
+  const early_ = [prepass.add(things), prepass.add(ground.land), prepass.add(ground.river), ...[solid, nearTrees, plants].map((c) => prepass.add(c))];
+  const moonCast = [light.shadow.add(things), ...[solid, nearTrees, plants].map((c) => light.shadow.add(c))];
   const lampCast = [light.pointShadow.add(things), light.pointShadow.add(solid)];
 
   // Start after the first submitted picture. Each species can succeed independently; no late
@@ -759,7 +765,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const actorSetup = addPeople(people);
   // People's skinning and every other pipeline compile side by side
   const peopleReady = people.initAsync().then(() => stage('people'));
-  const compileList = { pool, treePool, propPool, prepass, light, cells, scene, pond, air, mist };
+  const compileList = { pool, propPool, prepass, light, cells, scene, pond, air, mist };
 
   if (PROBE_STAGES) {
     // One at a time, to see which take longest
@@ -846,7 +852,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   stage('compiled');
   await people.ready.catch((e) => console.warn('people textures', e));
   await Promise.all(propMeshes.map((m) => m.ready)).catch((e) => console.warn('prop textures', e));
-  console.log(`${townSummary()}, meshes ${pool.meshes.length}+${treePool.meshes.length}+${propPool.meshes.length}, props ${placed.length}, lights ${all.length}, trees ${planted.trees.length}, far ${planted.far.length}, plants ${planted.plants.length}`);
+  console.log(`${townSummary()}, meshes ${pool.meshes.length}+${vegetation.meshCount()}+${propPool.meshes.length}, props ${placed.length}, lights ${all.length}, trees ${planted.trees.length}, far ${planted.far.length}, plants ${planted.plants.length}`);
 
   // ---- what the night sounds like
   const walls: V3[] = [];
@@ -1006,7 +1012,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   }
 
-  const staticSets = [built, flames, near, far, undergrowth, meadow, ...cardSets, props];
+  const staticSets = [built, flames, near, undergrowth, meadow, ...cardSets, props];
 
   /** For scenarios and the state readout (scenarios.ts); nothing here runs unless called. */
   const test = {
@@ -1088,7 +1094,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         scale: +detail.scale.toFixed(2),
         wildlife: ambient.inspect(model), lastWildlifeCall,
         sound: sound.stats,
-        meshes: { built: pool.meshes.length, vegetation: treePool.meshes.length, props: propPool.meshes.length },
+        meshes: { built: pool.meshes.length, vegetation: vegetation.meshCount(), props: propPool.meshes.length },
       };
     },
     frame(frame: Frame) {

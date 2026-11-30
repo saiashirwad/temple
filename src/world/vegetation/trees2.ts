@@ -7,7 +7,9 @@
 // mesh each.
 
 import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
-import { add, crown, lerp, nrm, sc, uneven, unit, type Clump, type Ragged } from './foliage.ts';
+import { add, lerp, nrm, sc, uneven, unit, type Clump } from './foliage.ts';
+import { treeForms } from '../../content/trees.ts';
+import { shoots } from './tree-shoots.ts';
 import { limb } from './trees.ts';
 
 const leaves = (rough: number, ...hs: number[]): Mat[] => hs.map((h) => ({ color: hex(h), roughness: rough, pattern: P.LEAVES, doubleSided: true }));
@@ -76,17 +78,12 @@ interface Spec {
   curl?: number;
   /** Clump radius range, and a clump at the middle of each limb too. */
   clump: [number, number];
-  mid?: boolean;
   /** How the crown reaches toward the light, and how many clumps go on the shaded side. */
   light: number;
   drop: number;
   crownScale: V3;
   leaves: Mat[];
-  core: Mat | null;
-  cover: number;
-  leaf: [number, number];
   droop: number;
-  rag: Ragged;
 }
 
 /** Grows a tree to `spec`, returning where its leaf clumps hang and where its limbs end. */
@@ -158,10 +155,17 @@ function grow(b: Builder, r: () => number, spec: Spec, size: number) {
       const len = tier.len * size * (0.8 + r() * 0.4) * (1 + spec.light * 0.4 * lit);
       const dir = nrm([d[0], tier.up + (r() - 0.5) * 0.25, d[2]]);
       const tip = limb(b, spec.bark, from, dir, len, tier.r * size, tier.r * size * 0.28, r, spec.curl ?? 0.25);
+
+      // A shaded or storm-snapped limb ends in splintered wood below the live crown.
+      if (lit < -0.45 && r() < 0.24) {
+        const lightWood = plain(0x9c8061);
+        b.sweep(lightWood, [tip, add(tip, sc(dir, 0.16 * size))], [tier.r * size * 0.27, 0.004], 4);
+        continue;
+      }
+
       tips.push(tip);
       clumps.push({ c: tip, r: clumpR() });
 
-      if (spec.mid) clumps.push({ c: add(lerp(from, tip, 0.6), [d[2] * len * 0.25 * (r() - 0.5), len * 0.08, -d[0] * len * 0.25 * (r() - 0.5)]), r: clumpR() * 0.85 });
 
       for (let j = 0; j < spec.branch; j++) {
         const at = lerp(from, tip, 0.4 + r() * 0.45);
@@ -173,18 +177,12 @@ function grow(b: Builder, r: () => number, spec: Spec, size: number) {
       }
     }
   });
+  // A continuing leader hides the sawn-off top of the bole between lateral tiers.
+  const leader = limb(b, spec.bark, on(1), [L[0] * 0.4, 1, L[2] * 0.4], H * 0.25, R0 * 0.5, R0 * 0.05, r);
+  clumps.push({ c: leader, r: clumpR() * 1.15 });
   const base = on(spec.tiers[0]?.at ?? 0.7);
   const foliageClumps = uneven(clumps, r, { base, yaw, lean: spec.light, drop: spec.drop, jitter: 0.3, s: spec.crownScale });
-  let cx = 0, cy = 0, cz = 0;
-
-  for (const k of foliageClumps) {
-    cx += k.c[0];
-    cy += k.c[1];
-    cz += k.c[2];
-  }
-
-  const n = Math.max(foliageClumps.length, 1);
-  crown(b, r, spec.leaves, spec.core, [cx / n, cy / n - 0.5 * size, cz / n], foliageClumps, spec.cover, spec.leaf, spec.droop, false, { twig: spec.bark, ...spec.rag });
+  shoots(b, r, foliageClumps, spec.bark, spec.leaves, spec.droop);
 
   return { clumps: foliageClumps, tips, top: on(1), on, yaw };
 }
@@ -207,7 +205,17 @@ export function teak(b: Builder, r: () => number, size: number) {
     bark: W.teakBark, height: 8.5, girth: 0.3, crook: 0.12, lean: 0.05, buttress: 4,
     tiers: [{ at: 0.62, n: 3, up: 0.7, len: 3.2, r: 0.12 }, { at: 0.85, n: 3, up: 1.1, len: 2.6, r: 0.09 }],
     branch: 2, clump: [1.0, 1.5], light: 0.35, drop: 0.25, crownScale: [1.2, 0.55, 1.2],
-    leaves: W.teak, core: null, cover: 0.32, leaf: [0.58, 0.36], droop: 0.7, rag: { lump: 0.35, holes: 2, twigs: 2 },
+    leaves: W.teak, droop: 0.7,
+  }, size);
+}
+
+/** Rosewood forks above a long clear bole, then spreads in lightly ascending fans. */
+export function rosewood(b: Builder, r: () => number, size: number) {
+  grow(b, r, {
+    bark: bark(0x69594b), height: 8.2, girth: 0.36, crook: 0.24, lean: 0.065, buttress: 4,
+    tiers: [{ at: 0.66, n: 3, up: 0.64, len: 4.3, r: 0.16 }, { at: 0.97, n: 4, up: 0.83, len: 3.6, r: 0.12 }],
+    branch: 3, reach: 0.54, curl: 0.29, clump: [0.95, 1.55], light: 0.43, drop: 0.12, crownScale: [1.12, 0.7, 1.12],
+    leaves: leaves(0.7, 0x466531, 0x668145, 0x38592c), droop: 0.39,
   }, size);
 }
 
@@ -217,7 +225,7 @@ export function laurel(b: Builder, r: () => number, size: number) {
     bark: W.laurelBark, height: 12, girth: 0.38, crook: 0.08, lean: 0.03, buttress: 6,
     tiers: [{ at: 0.72, n: 3, up: 0.45, len: 4.2, r: 0.15 }, { at: 0.9, n: 3, up: 0.7, len: 3.2, r: 0.11 }],
     branch: 2, reach: 0.5, curl: 0.18, clump: [1.0, 1.45], light: 0.25, drop: 0.15, crownScale: [1.4, 0.48, 1.4],
-    leaves: W.laurel, core: W.core, cover: 0.36, leaf: [0.28, 0.13], droop: 0.35, rag: { lump: 0.3, holes: 1, twigs: 2 },
+    leaves: W.laurel, droop: 0.35,
   }, size);
 }
 
@@ -227,7 +235,7 @@ export function irul(b: Builder, r: () => number, size: number) {
     bark: W.irulBark, height: 5.5, girth: 0.26, crook: 0.4, lean: 0.12,
     tiers: [{ at: 0.6, n: 3, up: 0.55, len: 3.4, r: 0.11 }, { at: 0.92, n: 3, up: 0.9, len: 2.6, r: 0.08 }],
     branch: 2, curl: 0.38, clump: [0.8, 1.15], light: 0.45, drop: 0.2, crownScale: [1.15, 0.68, 1.15],
-    leaves: W.irul, core: W.core, cover: 0.3, leaf: [0.22, 0.12], droop: 0.3, rag: { lump: 0.4, holes: 1, twigs: 3 },
+    leaves: W.irul, droop: 0.3,
   }, size);
 }
 
@@ -260,8 +268,7 @@ export function fig(b: Builder, r: () => number, size: number, peepal = false) {
     bark: bk, height: 4.4, girth: 0.3, crook: 0.1, lean: 0.06, buttress: peepal ? 4 : 6,
     tiers: [{ at: 0.78, n: 4, up: peepal ? 0.6 : 0.3, len: peepal ? 4.2 : 5.4, r: 0.17 }, { at: 1, n: 2, up: 1.0, len: 3, r: 0.12 }],
     branch: 2, reach: 0.5, clump: [1.3, 1.8], light: 0.3, drop: 0.15, crownScale: peepal ? [1.1, 0.75, 1.1] : [1.3, 0.6, 1.3],
-    leaves: peepal ? W.peepal : W.fig, core: peepal ? null : W.core, cover: peepal ? 0.3 : 0.38, leaf: peepal ? [0.3, 0.17] : [0.3, 0.15], droop: peepal ? 0.6 : 0.35,
-    rag: { lump: 0.3, holes: peepal ? 2 : 1, twigs: 2 },
+    leaves: peepal ? W.peepal : W.fig, droop: peepal ? 0.6 : 0.35,
   }, size);
 
   if (peepal) return;
@@ -292,7 +299,7 @@ export function silkCotton(b: Builder, r: () => number, size: number) {
       { at: 0.92, n: 3, up: 0.25, len: 1.9, r: 0.07 },
     ],
     branch: 1, reach: 0.4, curl: 0.12, clump: [0.75, 1.05], light: 0.2, drop: 0.12, crownScale: [1.5, 0.42, 1.5],
-    leaves: W.silk, core: null, cover: 0.3, leaf: [0.32, 0.15], droop: 0.45, rag: { lump: 0.3, holes: 1, twigs: 2 },
+    leaves: W.silk, droop: 0.45,
   }, size);
 
   // Conical thorns on the lower bole
@@ -319,7 +326,7 @@ export function alstonia(b: Builder, r: () => number, size: number) {
       { at: 0.94, n: 4, up: 0.35, len: 1.4, r: 0.06 },
     ],
     branch: 0, curl: 0.1, clump: [0.95, 1.3], light: 0.15, drop: 0.08, crownScale: [1.55, 0.36, 1.55],
-    leaves: W.alstonia, core: W.core, cover: 0.34, leaf: [0.3, 0.1], droop: 0.25, rag: { lump: 0.2, holes: 1, twigs: 1 },
+    leaves: W.alstonia, droop: 0.25,
   }, size);
 }
 
@@ -329,7 +336,7 @@ export function cashew(b: Builder, r: () => number, size: number) {
     bark: W.cashewBark, height: 1.6, girth: 0.22, crook: 0.3, lean: 0.25,
     tiers: [{ at: 0.85, n: 5, up: 0.22, len: 4.2, r: 0.12 }],
     branch: 2, reach: 0.5, curl: 0.4, clump: [1.0, 1.4], light: 0.45, drop: 0.2, crownScale: [1.3, 0.62, 1.3],
-    leaves: W.cashew, core: W.core, cover: 0.36, leaf: [0.26, 0.15], droop: 0.35, rag: { lump: 0.35, holes: 1, twigs: 2 },
+    leaves: W.cashew, droop: 0.35,
   }, size);
 }
 
@@ -339,7 +346,7 @@ export function tamarind(b: Builder, r: () => number, size: number) {
     bark: W.tamarindBark, height: 3.4, girth: 0.42, crook: 0.18, lean: 0.08, buttress: 3,
     tiers: [{ at: 0.85, n: 5, up: 0.75, len: 4.2, r: 0.17 }, { at: 1, n: 2, up: 1.4, len: 3.4, r: 0.12 }],
     branch: 2, clump: [1.3, 1.75], light: 0.25, drop: 0.1, crownScale: [1.05, 0.72, 1.05],
-    leaves: W.tamarind, core: W.core, cover: 0.32, leaf: [0.28, 0.14], droop: 0.45, rag: { lump: 0.4, holes: 1, twigs: 3 },
+    leaves: W.tamarind, droop: 0.45,
   }, size);
 
   hang(b, r, W.pod, g.clumps, 40, 0.14 * size, 0.012 * size);
@@ -351,7 +358,7 @@ export function gulmohar(b: Builder, r: () => number, size: number) {
     bark: W.gulmoharBark, height: 2.6, girth: 0.26, crook: 0.15, lean: 0.12,
     tiers: [{ at: 0.92, n: 5, up: 0.5, len: 4.6, r: 0.13 }],
     branch: 3, reach: 0.4, curl: 0.22, clump: [1.0, 1.35], light: 0.35, drop: 0.12, crownScale: [1.55, 0.42, 1.55],
-    leaves: W.gulmohar, core: null, cover: 0.3, leaf: [0.26, 0.13], droop: 0.55, rag: { lump: 0.3, holes: 2, twigs: 2 },
+    leaves: W.gulmohar, droop: 0.55,
   }, size);
 
   hang(b, r, W.pod, g.clumps, 26, 0.45 * size, 0.018 * size);
@@ -363,7 +370,7 @@ export function drumstick(b: Builder, r: () => number, size: number) {
     bark: W.drumstickBark, height: 3.2, girth: 0.12, crook: 0.3, lean: 0.15,
     tiers: [{ at: 0.6, n: 2, up: 0.9, len: 2.8, r: 0.06 }, { at: 0.95, n: 3, up: 1.2, len: 2.2, r: 0.05 }],
     branch: 2, curl: 0.35, clump: [0.55, 0.85], light: 0.4, drop: 0.25, crownScale: [1.25, 0.6, 1.25],
-    leaves: W.drumstick, core: null, cover: 0.24, leaf: [0.16, 0.1], droop: 0.65, rag: { lump: 0.4, holes: 2, twigs: 2 },
+    leaves: W.drumstick, droop: 0.65,
   }, size);
 
   hang(b, r, W.greenPod, g.clumps, 22, 0.5 * size, 0.01 * size);
@@ -376,7 +383,7 @@ export function papaya(b: Builder, r: () => number, size: number) {
   const lz = (r() - 0.5) * 0.4;
   b.tube(W.papayaStem, [0, -0.1, 0], 0.11 * size, 0.07 * size, h, 9, { rings: 6, lean: (v) => [lx * v * v, lz * v * v], radius: (v) => (0.11 - v * 0.04) * size + Math.sin(v * 70) * 0.004 });
   const top: V3 = [lx, h, lz];
-  const n = 14 + Math.floor(r() * 6);
+  const n = Math.max(3, Math.round((14 + r() * 6) * treeForms.papaya.density));
 
   for (let i = 0; i < n; i++) {
     const age = i / n;
@@ -437,7 +444,7 @@ export function screwpine(b: Builder, r: () => number, size: number) {
   }
 
   for (const head of heads) {
-    const n = 18 + Math.floor(r() * 8);
+    const n = Math.max(3, Math.round((18 + r() * 8) * treeForms.screwpine.density));
 
     for (let k = 0; k < n; k++) {
       const yaw = k * 2.4 + r() * 0.3;

@@ -14,6 +14,6 @@ const module = await tsImport(specimens ? './specimen-pack.ts' : './world-layout
   },
 });
 
-const source = Uint8Array.from((specimens ? module.bakeSpecimens : module.bakeWorldLayout)(workerData.level));
+const result = specimens ? module.bakeSpecimens(workerData.level) : { source: module.bakeWorldLayout(workerData.level), assets: new Map() };
 
-parentPort.postMessage({ source, files: [...files] }, [source.buffer]);
+parentPort.postMessage({ ...result, files: [...files] });

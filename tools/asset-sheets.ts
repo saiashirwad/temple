@@ -7,11 +7,13 @@ import { meshAssets } from '../src/content/asset-manifest.ts';
 
 const { values } = parseArgs({ options: {
   out: { type: 'string', default: 'dist/asset-sheets' },
+  species: { type: 'string' },
   kind: { type: 'string' },
   asset: { type: 'string', multiple: true },
 } });
 
 const assets = meshAssets.filter(asset =>
+  (!values.species || asset.id === 'tree/' + values.species || asset.id.startsWith('tree/' + values.species + '/')) &&
   (!values.kind || asset.kind === values.kind) && (!values.asset || values.asset.includes(asset.id)),
 );
 
