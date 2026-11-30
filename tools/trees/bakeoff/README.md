@@ -31,3 +31,33 @@ npm run assets:sheets -- --asset tree/mango --asset tree/coconut --asset tree/ba
 ```
 
 Source credits, modifications, camera assumptions, and the decision are in the [bake-off report](../../../docs/tree-method-bakeoff.md).
+
+## Scanned banyan, streaming and hilltop inspection
+
+Use the same cache, Python environment, `scripts`, `frames` and `plates` as above. These commands fetch the CC BY banyan scan and CC0 coastal crown once, then bake independent resources. Keep the scratch cache outside the game. The near package alone is about 106 MiB. The habitat inspection also downloads the forest floor and the rainforest environment.
+
+```sh
+python "$scripts/hero_sources.py" "$cache"
+node "$scripts/hero-lods.mjs" "$cache"
+python "$scripts/stream.py" "$cache" bake-far
+python "$scripts/stream.py" "$cache" bake-far --elevated
+hero="$cache/hero"
+python "$scripts/landmark.py" "$cache" "$hero" near 8 50
+python "$scripts/stream.py" "$cache" view "$hero" 28
+python "$scripts/stream.py" "$cache" view "$hero" 50
+python "$scripts/stream.py" "$cache" view "$hero" 50 --night
+python "$scripts/habitat.py" "$cache" "$hero"
+for method in current growth asset hybrid landmark; do
+  python "$scripts/leaves.py" "$cache" "$hero" "$method"
+done
+python "$scripts/blade.py" "$cache" "$hero"
+node --import tsx "$scripts/town.mjs" "$cache"
+for method in current landmark; do
+  for light in day night; do
+    python "$scripts/overlook.py" "$cache" "$hero" "$method" "$light"
+  done
+done
+python "$scripts/landmark_plates.py" "$cache" "$plates/landmark" "$frames"
+```
+
+The last command reads the owner-supplied production reference already in `docs/captures/tree-method-bakeoff/landmark/production.webp`. `stream.py view` starts with an empty scene, selects the tier from distance in metres, and writes the opened packages, bytes and triangle counts next to its frame. `--angle` sets the azimuth in radians. The overlook selects the 25° atlas when the viewer is more than 12.5° above the crown centre.

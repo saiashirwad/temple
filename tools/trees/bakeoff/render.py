@@ -81,6 +81,7 @@ def build(cache, method, species, seed):
         stats["texture_pixels"] = sum(np.prod(Image.open(p).size).item() for p in textures)
     else:
         path = cache / (f"current-{species}.glb" if method == "current" else ("ficus.glb" if species == "banyan" else f"{species}.glb"))
+        existing_materials = set(bpy.data.materials)
         bpy.ops.import_scene.gltf(filepath=str(path))
         doc, data = glb(path)
         blobs = [embedded(doc, data, i) for i in range(len(doc["images"]))]
@@ -88,7 +89,7 @@ def build(cache, method, species, seed):
         stats["texture_pixels"] = sum(np.prod(Image.open(io.BytesIO(b)).size).item() for b in blobs)
         if method == "current":
             # The game samples linear UNORM and uses relief in the bark alpha channel.
-            for mat in bpy.data.materials:
+            for mat in set(bpy.data.materials) - existing_materials:
                 if not mat.use_nodes:
                     continue
                 tree = mat.node_tree
