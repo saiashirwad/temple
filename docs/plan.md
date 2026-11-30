@@ -26,7 +26,7 @@ Each task brief in `docs/tasks/` is self-contained. Tasks in the same row can ru
 
 | Step | Tasks | Notes |
 |---|---|---|
-| 1 | `model-world-slice`, `hero-assets`, `asset-manifest` | The slice owns `src/sim/`, `src/game/` and `scene.ts`. The asset tasks stay out of them. |
+| 1 | `tree-generation` (top priority), `model-world-slice`, `hero-assets`, `asset-manifest` | The slice owns `src/sim/`, `src/game/` and `scene.ts`. The asset tasks stay out of them. |
 | 2 | `bake-world`, `svelte-workbench` | Both touch `scene.ts` load code after step 1. |
 | 3 | `render-consolidation`, `dhole-control-surface` | Consolidation needs the baked geometry. The Dhole surface needs the Pack in the Model. |
 | 4 | Terrain and vegetation edit tools, path-wear surface | Built on the workbench overlay and the bake step. |
