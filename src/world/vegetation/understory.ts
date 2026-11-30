@@ -231,3 +231,39 @@ export function climber(b: Builder, r: () => number, kind: 'pepper' | 'pothos', 
     b.sweep(stalk, nodes, nodes.map((_, i) => 0.009 - 0.005 * i / nodes.length), 4);
   }
 }
+
+/** A woody cassava cutting with red petioles and deeply divided, palmate leaves. */
+export function cassava(b: Builder, r: () => number) {
+  const height = 1.15 + r() * 0.35;
+  b.sweep(bark, [[0, 0, 0], [0.03, height, 0]], [0.026, 0.011], 5);
+
+  for (let i = 0; i < 10; i++) {
+    const yaw = i * 2.4 + r() * 0.35;
+    const base: V3 = [0.03, height * (0.46 + i * 0.052), 0];
+    const end = add(base, polar(yaw, 0.28, 0.16));
+    b.sweep(litter[1]!, [base, end], [0.008, 0.004], 3);
+
+    for (let j = -3; j <= 3; j++) {
+      const angle = yaw + j * 0.55;
+      leaf(b, green[i % 3]!, end, nrm(polar(angle, 1, -0.18)), [0, 1, 0], 0.28 - Math.abs(j) * 0.027, 0.045);
+    }
+  }
+}
+
+/** Six metres between host trunks in local +z. Placement scales to the measured span. */
+export function liana(b: Builder, r: () => number) {
+  const sag = 1.2 + r() * 0.75;
+  const nodes: V3[] = [];
+
+  for (let i = 0; i <= 16; i++) {
+    const t = i / 16;
+    const node: V3 = [Math.sin(t * Math.PI * 2) * 0.16, -4 * sag * t * (1 - t), 6 * t];
+    nodes.push(node);
+    const yaw = i * 2.4;
+    const end = add(node, polar(yaw, 0.14, -0.11));
+    b.sweep(stalk, [node, end], [0.009, 0.004], 3);
+    leaf(b, green[i % 3]!, end, nrm(polar(yaw, 1, -0.5)), [0, 1, 0], 0.29, 0.15);
+  }
+
+  b.sweep(bark, nodes, nodes.map(() => 0.028), 5);
+}
