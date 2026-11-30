@@ -1,3 +1,4 @@
+import { TUNING } from './tuning.ts';
 import { HERD_CLIPS } from './herd-clips.ts';
 import { TEX_LAYERS } from '../generated/textures.gen.ts';
 import { textureRecipes } from './texture-layers.ts';
@@ -88,11 +89,17 @@ export const fileAssets: readonly (Asset & { file: string })[] = [
     ...rocketbox, id: `${sex}_${clip}`, kind: 'animation' as const, file: `people/clips/${sex}_${clip}.glb`,
     source: `Microsoft Rocketbox / ${clip}`,
   }))),
-  ...Object.entries(BEAST_FILES.herd).map(([member, file]) => ({
-    id: `elephant-${member}`, kind: 'skinned' as const, file,
-    source: 'AnimalAnimator / African Elephant Bull v3.0 · adapted in tools/beasts/elephant.ts',
-    licence: 'CC BY 4.0', budgets: { textureSize: 2048 }, clips: Object.values(HERD_CLIPS),
-  })),
+  ...Object.entries(BEAST_FILES.herd).map(([member, file], index): Asset & { file: string } => {
+    const stature = TUNING.herd.sizes[index]! / TUNING.herd.sizes[0]!;
+
+    return {
+      id: `elephant-${member}`, kind: 'skinned', file,
+      framing: { target: [0, 1.56 * stature, 0.65 * stature], span: 4.8 },
+      closeup: { target: [0, 2.48 * stature, 1.95 * stature], span: 2.65 * stature },
+      source: 'AnimalAnimator / African Elephant Bull v3.0 · adapted in tools/beasts/elephant.ts',
+      licence: 'CC BY 4.0', budgets: { textureSize: 2048 }, clips: Object.values(HERD_CLIPS),
+    };
+  }),
   { id: 'dhole', kind: 'skinned', file: BEAST_FILES.pack, closeup: { target: [0, 0.67, 0.43], span: 0.48 }, source: 'tools/beasts/dhole.ts', licence: 'Project-authored', budgets: null },
   ...materialLayers.map(layer => {
     const atlas = layer.name === 'posters' || layer.name === 'signs';
