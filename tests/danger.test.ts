@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { stepDanger } from '../src/sim/danger.ts';
 import { createModel, type Fact, TICK_SECONDS } from '../src/sim/model.ts';
+import { createCover } from '../src/sim/cover.ts';
+import { createWildlife } from '../src/world/wildlife.ts';
+import { MACHANS } from '../src/world/trail/machan.ts';
+import { GLADE_MACHAN } from '../src/content/wildlife.ts';
 import { GLADE } from '../src/world/trail/jungle.ts';
 import { encounter, player, run } from './sim.ts';
 
@@ -150,6 +154,35 @@ test('crossing the calf corridor triggers defence even before a warning', () => 
 test('the startled cow can bump a platform and withdraw, leaving its occupant unharmed', () => {
   const { danger, facts } = herdEncounter(1.8, 0, -1, true);
   assert.ok(facts.some(f => f.kind === 'creak'));
+  assert.ok(danger.retreat > 0);
+  assert.equal(danger.health, 1);
+});
+
+
+test('the glade machan is within reach of a disturbed cow in the World', () => {
+  const platform = MACHANS.find(m => m.along === GLADE_MACHAN.along)!;
+  const cover = createCover([], []);
+  const world = createWildlife(42);
+  const { danger } = createModel(42);
+  const dx = GLADE.x - platform.x, dz = GLADE.z - platform.z;
+  const distance = Math.hypot(dx, dz);
+
+  const p = player({ x: platform.x, z: platform.z, aloft: cover.aloft(platform.x, platform.z, platform.floor),
+    fx: dx / distance, fz: dz / distance, wx: dx / distance, wz: dz / distance });
+
+  assert.ok(p.aloft);
+  let bumped = false;
+
+  for (let tick = 0; tick < 600 && !bumped; tick++) {
+    const facts: Fact[] = [];
+    stepDanger(danger, { ...p, ...world.observe(p.x, p.z), safe: true, cover: false, wild: false, gladeDistance: distance }, TICK_SECONDS, facts);
+
+    for (const f of facts) world.apply(f);
+    world.step(danger, p.x, p.z, TICK_SECONDS);
+    bumped = facts.some(f => f.kind === 'creak');
+  }
+
+  assert.ok(bumped);
   assert.ok(danger.retreat > 0);
   assert.equal(danger.health, 1);
 });

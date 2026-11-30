@@ -27,10 +27,10 @@ type Senses = ReturnType<typeof perceive>;
 
 export type DholeIntent = 'travel' | 'circle' | 'press' | 'wait' | 'withdraw';
 
-interface DholeMind { intent: DholeIntent; curiosity: number; fear: number; x: number; z: number }
+interface DholeMind { intent: DholeIntent; callUntil: number; curiosity: number; fear: number; x: number; z: number }
 
 export function dholeMind(): DholeMind {
-  return { intent: 'travel', curiosity: DHOLE.curiosity, fear: 0, x: 0, z: 0 };
+  return { intent: 'travel', callUntil: 0, curiosity: DHOLE.curiosity, fear: 0, x: 0, z: 0 };
 }
 
 export function decideDhole(m: ReturnType<typeof dholeMind>, p: EncounterObservation, s: Senses, size: number, dt: number) {
