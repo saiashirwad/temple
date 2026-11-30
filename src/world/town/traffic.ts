@@ -5,7 +5,7 @@
 // rises, and carries its headlamp and tail light with it; the bus also lights the road beside it.
 
 import { load, type ModelData } from '@typegpu/kit/gltf';
-import { autoOccupants, scooterOccupants, ordinaryBus, tyre, type WheelSpot } from './vehicle-meshes.ts';
+import { autoOccupants, scooterOccupants, busOccupants } from './vehicle-meshes.ts';
 import type { V3 } from '../../render/geo.ts';
 import { heightAt, roadZ } from '../terrain.ts';
 import { boot } from '../../game/boot.ts';
@@ -14,9 +14,12 @@ import { boot } from '../../game/boot.ts';
 const autoAxles = ['wheel-front', 'wheel-left', 'wheel-right'] as const;
 const scooterAxles = ['wheel-front', 'wheel-rear'] as const;
 
-const [rickshaw, scooter] = await Promise.all([
+const busAxles = ['wheel-front-left', 'wheel-front-right', 'wheel-rear-left', 'wheel-rear-right'] as const;
+
+const [rickshaw, scooter, bus] = await Promise.all([
   load(import.meta.env.BASE_URL + 'models/rickshaw.glb', { parts: autoAxles }),
   load(import.meta.env.BASE_URL + 'models/scooter.glb', { parts: scooterAxles }),
+  load(import.meta.env.BASE_URL + 'models/bus.glb', { parts: busAxles }),
 ]);
 
 function paintedMeshes(model: Pick<ModelData, 'meshes'>) {
@@ -26,23 +29,18 @@ function paintedMeshes(model: Pick<ModelData, 'meshes'>) {
   }));
 }
 
-export function wheelModel(kind: RiderKind, rad: number, wid: number) {
-  if (kind === 'bus') return tyre(rad, wid);
-  const asset = kind === 'auto' ? rickshaw : scooter;
-
-  return { meshes: paintedMeshes(asset.parts['wheel-front']), images: asset.images };
-}
-
-function occupiedVehicle<N extends string>(asset: ModelData<N>, axles: readonly N[], wid: number, occupants: ReturnType<typeof autoOccupants>) {
-  const wheels: WheelSpot[] = axles.map(axle => {
+function occupiedVehicle<N extends string>(asset: ModelData<N>, axles: readonly [N, ...N[]], occupants: ReturnType<typeof autoOccupants>) {
+  const wheels = axles.map(axle => {
     const at: V3 = [...asset.parts[axle].position];
 
-    return { at, rad: at[1], wid };
+    return { at, rad: at[1] };
   });
 
   const meshes = [...paintedMeshes(asset), ...occupants.meshes];
 
-  return { model: { meshes, images: asset.images }, wheels };
+  const wheelModel = { meshes: paintedMeshes(asset.parts[axles[0]]), images: [] };
+
+  return { model: { meshes, images: asset.images }, wheels, wheelModel };
 }
 
 export type RiderKind = 'scooter' | 'auto' | 'bus';
@@ -50,7 +48,8 @@ export type RiderKind = 'scooter' | 'auto' | 'bus';
 export interface Rider {
   model: ReturnType<typeof autoOccupants>;
   /** Its wheels, which turn as it goes. */
-  wheels: WheelSpot[];
+  wheels: { at: V3; rad: number }[];
+  wheelModel: ReturnType<typeof autoOccupants>;
   kind: RiderKind;
   /** Metres per second, the direction along x, how long one round takes and when it starts. */
   speed: number;
@@ -68,9 +67,9 @@ export interface Rider {
 // Timed so nothing on the same side meets: the bus sets off ten seconds behind a scooter, slower
 // than it, and is gone before the next scooter comes
 export const RIDERS = (): Rider[] => [
-  { ...occupiedVehicle(scooter, scooterAxles, 0.102, scooterOccupants()), kind: 'scooter', speed: 10, dir: 1, period: 38, start: 6, lamp: { forward: 0.7, up: 1.06, back: 0.9 }, lane: 1.6 },
-  { ...occupiedVehicle(rickshaw, autoAxles, 0.166, autoOccupants()), kind: 'auto', speed: 7, dir: -1, period: 61, start: 24, lamp: { forward: 1.25, up: 0.84, back: 1.1 }, lane: 1.5 },
-  { ...ordinaryBus(), kind: 'bus', speed: 9, dir: 1, period: 76, start: 16, lamp: { forward: 5.6, up: 0.95, back: 5.6 }, glow: { color: [0.75, 1, 0.82], intensity: 5, range: 8, up: 2.0 }, lane: 1.75 },
+  { ...occupiedVehicle(scooter, scooterAxles, scooterOccupants()), kind: 'scooter', speed: 10, dir: 1, period: 38, start: 6, lamp: { forward: 0.7, up: 1.06, back: 0.9 }, lane: 1.6 },
+  { ...occupiedVehicle(rickshaw, autoAxles, autoOccupants()), kind: 'auto', speed: 7, dir: -1, period: 61, start: 24, lamp: { forward: 1.25, up: 0.84, back: 1.1 }, lane: 1.5 },
+  { ...occupiedVehicle(bus, busAxles, busOccupants()), kind: 'bus', speed: 9, dir: 1, period: 76, start: 16, lamp: { forward: 5.6, up: 0.95, back: 5.6 }, glow: { color: [0.75, 1, 0.82], intensity: 5, range: 8, up: 2.0 }, lane: 1.75 },
 ];
 
 /** Test only: every rider parked by the tea shop. */

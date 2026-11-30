@@ -12,3 +12,7 @@ The geometry and wrapper illustrations are authored in tools/models/hero/groceri
 The lettering uses Pillow's rasterization of Aileron Regular, credited above.
 sachets.glb uses the same original-art and lettering credits. Its foil packet
 geometry and label artwork are authored in tools/models/hero/sachets.py.
+
+bus.glb is an original Temple mesh by tools/models/hero/bus.py. Its destination
+blind uses Noto Sans Malayalam and Oswald from tools/posters/assets under the
+SIL Open Font License. See tools/posters/assets/CREDITS.txt.
