@@ -38,6 +38,8 @@ The hot-path allocation fixes from the audit are part of `model-world-slice` (si
 
 - `workbench-redesign`: start once `world-edit-tools` and other open workbench panel work merge. The owner asked for a Sonnet agent to do it, with a `/clean-copy` pass.
 
+- Cleanup: reference photos used only by the asset library are in `public/beasts/references/` (PR #23), so they ship with the game. Move them, and any similar dev-only reference images, out of `public/` into a dev-only path.
+
 ## Open questions
 
 - Whether Model parts become actor-model actors, and what to call them (ADR 0001).
