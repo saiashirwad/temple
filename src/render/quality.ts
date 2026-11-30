@@ -16,13 +16,13 @@ const DESKTOP = {
   grassTo: 38,
   grassFade: 10,
   /** scene.ts: undergrowth reach and its fade, metres. */
-  underTo: 48,
+  underTo: 24,
   underFade: 6,
   /** scene.ts: distance where trees swap mesh for card. */
-  lod: 46,
+  lod: 22,
   lodFade: 8,
-  /** scene.ts: share of far cards (> 200 m from the origin) kept, thinned by hash at add time. */
-  farCards: 1,
+  /** scene.ts: distance where a merged grove takes over from its individual crowns. */
+  clusterTo: 160,
   /** scene.ts: moon shadow cascade reach. */
   shadowFar: 70,
   /** atmosphere.ts: moon-shaft march steps and lamp halos. */
@@ -40,11 +40,11 @@ const PHONE: typeof DESKTOP = {
   groundN: GROUND_GRID.phone,
   grassTo: 24,
   grassFade: 6,
-  underTo: 32,
+  underTo: 18,
   underFade: 5,
-  lod: 40,
+  lod: 19,
   lodFade: 8,
-  farCards: 0.65,
+  clusterTo: 106,
   shadowFar: 50,
   steps: 5,
   halos: 6,

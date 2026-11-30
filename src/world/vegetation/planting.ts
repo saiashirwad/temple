@@ -46,6 +46,8 @@ export interface Planted {
 /** A far tree: a card of its kind's atlas from afar, `specimen` (or the kind's own) up close. */
 export interface FarTree {
   kind: FarKind;
+  /** Width multiplier at the last LOD. Zero hands the crown to its neighbour. */
+  canopyWidth?: number;
   at: V3;
   yaw: number;
   scale: number;
@@ -884,6 +886,27 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     floor.push({ specimen: variety(specimens.lianas), at: [x, lift, z], yaw: Math.atan2(dx, dz), scale: span / 6, stiff: 30, tint: host.tint });
     floor.push({ specimen: variety(specimens.nests), at: [x, y + 1.7, z], yaw: host.yaw, scale: 0.82, stiff: 30, tint: host.tint });
     hosts.delete(key);
+  }
+
+  // The widest mature crown carries its close neighbours on the distant ridge.
+  // Keep palms separate so their fronds still break up the canopy silhouette.
+  const crowns = new Map<string, FarTree[]>();
+
+  for (const host of canopy) {
+    if (host.kind !== 'broad') continue;
+    const [x, y, z] = host.at;
+    const key = Math.floor(x / 9) + ',' + Math.floor(z / 9) + ',' + Math.floor(y / 5);
+    const group = crowns.get(key);
+
+    if (group) group.push(host);
+    else crowns.set(key, [host]);
+  }
+
+  for (const group of crowns.values()) {
+    if (group.length < 2) continue;
+    const tallest = group.reduce((a, b) => a.scale > b.scale ? a : b);
+
+    for (const host of group) host.canopyWidth = host === tallest ? Math.min(1.85, Math.sqrt(group.length)) : 0;
   }
 
   return { trees: trees.filter(t => keep('trees', t.at)), plants: floor, far: canopy, walked: tourDistance };
