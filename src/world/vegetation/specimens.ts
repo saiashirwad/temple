@@ -6,7 +6,7 @@ import { spikeMoss, wallRunner, peepalShoot, cutBank, jointFern, pennywort } fro
 import { herbs, meadowWidth } from '../../content/plants.ts';
 import { meadowPatch } from './meadow-blades.ts';
 import { shrub } from './shrubs.ts';
-import { graminoid, swordFern, climber, taro, nestFern, mimosa, leafLitter } from './understory.ts';
+import { cassava, liana, graminoid, swordFern, climber, taro, nestFern, mimosa, leafLitter } from './understory.ts';
 import { alstonia, cashew, drumstick, fig, gulmohar, irul, laurel, papaya, screwpine, silkCotton, tamarind, teak, rosewood } from './trees2.ts';
 
 import { treeForms, type TreeSpecies } from '../../content/trees.ts';
@@ -119,6 +119,8 @@ export const specimens = {
   nests: variants('plant/birds-nest', 3, 136, (b, r) => nestFern(b, r)),
   mimosas: variants('plant/mimosa', 3, 143, (b, r) => mimosa(b, r)),
   litter: variants('plant/litter', 3, 150, (b, r) => leafLitter(b, r)),
+  cassavas: variants('plant/cassava', 3, 157, cassava),
+  lianas: variants('plant/liana', 3, 165, liana),
   shortMeadow: variants('meadow/short', 2, 191, (b, r) => meadowPatch(b, r, meadowWidth, 85, 0.22, 0, 2)),
   midMeadow: variants('meadow/mid', 3, 194, (b, r, i) => meadowPatch(b, r, meadowWidth, 85, 0.34, i === 2 ? 5 : 2, i === 1 ? 2 : 0)),
   tallMeadow: variants('meadow/tall', 2, 198, (b, r) => meadowPatch(b, r, meadowWidth, 70, 0.6, 8, 0)),

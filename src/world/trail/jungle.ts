@@ -6,6 +6,7 @@
 //
 // Everything is laid out from the path itself (trail.ts), so it follows if the path moves.
 
+import { jungle } from '../../content/jungle.ts';
 import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { SPRAY, speciesOrder } from '../vegetation/leaf-spray.ts';
@@ -92,7 +93,7 @@ const toward = (along: number, at: XZ) => {
 /** Where the trees fall away: from beside the path, a wedge of open ground toward what's there. */
 /** @bakeWorldValue */
 export const VIEWS = [
-  { along: 200, dir: toward(200, TOWN), reach: 175, spread: 20 },
+  { along: 200, dir: toward(200, TOWN), reach: 175, spread: jungle.townView.spread },
   { along: 640, dir: toward(640, [FIRE[0], FIRE[2]]), reach: Math.hypot(FIRE[0] - trailAt(640).x, FIRE[2] - trailAt(640).z) - 12, spread: 12 },
   { along: 880, dir: 192, reach: 112, spread: 16 },
 ].map((v) => {
@@ -432,12 +433,14 @@ export function treeFree(x: number, z: number) {
     const dz = z - v.at[1];
     const dist = Math.hypot(dx, dz);
 
-    if (dist < 14) return false;
+    const town = v === VIEWS[0];
+
+    if (dist < (town ? jungle.townView.radius : 14)) return false;
     // A wedge widened by a crown's spread, so no branches reach in over it
     const along = dx * v.d[0] + dz * v.d[1];
     const off = Math.abs(dx * v.d[1] - dz * v.d[0]);
 
-    if (along > -6 && along < v.reach + 8 && off < Math.max(along, 0) * Math.tan(v.spread * deg) + 9) return false;
+    if (along > -6 && along < v.reach + 8 && off < Math.max(along, 0) * Math.tan(v.spread * deg) + (town ? jungle.townView.shoulder : 9)) return false;
   }
 
   if (Math.hypot(x - HERD.x, z - HERD.z) < HERD.r) return false;
@@ -450,7 +453,7 @@ export function treeFree(x: number, z: number) {
 }
 
 /** Whether a small plant may grow at x, z. */
-export function plantFree(x: number, z: number, margin = 0) {
+export function plantFree(x: number, z: number, margin = 0, low = false) {
   if (Math.hypot(x - GLADE.x, z - GLADE.z) < GLADE.r - 2 + margin) return false;
 
   if (!machanFree(x, z, margin - 0.8)) return false;
@@ -460,6 +463,8 @@ export function plantFree(x: number, z: number, margin = 0) {
     const dx = x - v.at[0];
     const dz = z - v.at[1];
     const dist = Math.hypot(dx, dz);
+
+    if (low && v === VIEWS[0]) continue;
 
     if (dist < 5) return false;
 
