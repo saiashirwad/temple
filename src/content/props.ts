@@ -1,8 +1,10 @@
+import type { InspectionFrame } from './asset-files.ts';
+
 /**
  * The models the scene uses, what each is called here, the texture size
  * it keeps and the triangles it may have.
  */
-const recipes: { name: string; id: string; size: number; tris: number; keep?: string; authored?: boolean }[] = [
+const recipes: { name: string; id: string; size: number; tris: number; keep?: string; authored?: boolean; closeup?: InspectionFrame }[] = [
   // the tea shop and the stalls
   { name: 'monobloc', id: 'plastic_monobloc_chair_01', size: 512, tris: 2500 },
   { name: 'stool', id: 'wooden_stool_02', size: 512, tris: 2000 },
@@ -30,7 +32,8 @@ const recipes: { name: string; id: string; size: number; tris: number; keep?: st
   { name: 'groceries', id: 'groceries', size: 512, tris: 1800, authored: true },
   { name: 'sachets', id: 'sachets', size: 256, tris: 1600, authored: true },
   { name: 'roadster', id: 'roadster', size: 256, tris: 8000, authored: true },
-  { name: 'nandi', id: 'nandi', size: 256, tris: 6000, authored: true },
+  // The shrine aisle frames the face at arm’s length. Preserve eyelids, nostril rims and pendant relief.
+  { name: 'nandi', id: 'nandi', size: 256, tris: 10000, authored: true, closeup: { target: [0.07, 1.07, 0.73], span: 1.4 } },
   // the street
   { name: 'pole1', id: 'modular_electricity_poles', size: 1024, tris: 5000, keep: 'preset_01' },
   { name: 'pole2', id: 'modular_electricity_poles', size: 1024, tris: 4000, keep: 'preset_02' },
@@ -49,6 +52,7 @@ export const propAssets = recipes.map(recipe => ({
   id: recipe.name,
   kind: 'mesh' as const,
   file: `models/${recipe.name}.${recipes.some(other => other !== recipe && other.id === recipe.id) ? 'gltf' : 'glb'}`,
+  closeup: recipe.closeup,
   source: recipe.authored ? `tools/models/hero/${recipe.name}.py` : `Poly Haven / ${recipe.id}`,
   licence: recipe.authored ? 'Project-authored (see models/CREDITS.txt)' : 'CC0',
   budgets: { textureSize: recipe.size, triangles: recipe.tris },
