@@ -283,7 +283,10 @@ export function buildGarments(body: Body, o: Outfit, female: boolean, bodice: Ge
     ringStart.push(g.pos.length / 3);
     // Weights: the hips at the waist, the legs below, each side to its own leg
     const tk = (waist - z) / (waist - knee[2]);
-    const hip = 1 - smooth(0.04, 0.68, tk);
+    // The fabric across the upper thigh stays partly suspended from the waist.
+    // Release it below the knee so the hem follows the shin during a stride.
+    const lap = 0.25 * (1 - smooth(0.85, 1.35, tk));
+    const hip = Math.max(lap, 1 - smooth(0.04, 0.56, tk));
     const calf = smooth(0.85, 1.12, tk);
 
     for (let j = 0; j <= SEG; j++) {
