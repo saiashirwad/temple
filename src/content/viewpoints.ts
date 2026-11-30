@@ -14,6 +14,7 @@ export const SPOTS = {
   'town-soil': { shot: 'town-soil', name: 'packed earth at the temple gate', at: [0.15, 25.2, -0.08, 0.63, 1.62] },
   'trail-soil': { shot: 'trail-soil', name: 'torchlit laterite trail', at: [-8.53, -154.39, 1.73, 0.65, 1.62] },
   'forest-soil': { shot: 'forest-soil', name: 'leaf litter under the canopy', at: [-140.4, -115.15, 2.55, 0.91, 1.62] },
+  'brook-crossing': { shot: 'brook-crossing', name: 'forest brook crossing', at: [34, -153, 1.25, 0.36, 3.4] },
   riverbank: { shot: 'riverbank', name: 'damp riverbank', at: [-175.31, -125.67, 2.14, 0.82, 1.62] },
   rickshaw: { shot: 'parked-rickshaw', name: 'auto outside the shops', at: [10.3, 31.65, 2.24, 0.14, 1.45] },
   nandi: { shot: 'nandi', name: 'Nandi in the prayer pavilion', at: [0.14, -0.26, 3.065, 0.14, 1.91] },

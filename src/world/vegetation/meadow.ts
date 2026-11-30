@@ -1,4 +1,4 @@
-import { densityCandidates, keepPlacement, masks } from './density-mask.ts';
+import { densityCandidates, keepPlacement, masks as authoredMasks } from './density-mask.ts';
 import { inPlantingDensity } from './planting.ts';
 import { meadowWidth } from '../../content/plants.ts';
 import VEGETATION from '../../content/vegetation.json';
@@ -23,7 +23,8 @@ import { now } from '../../render/surfaces.ts';
 const seeded = (s: number) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 
 /** Where grass grows, and how long it is let grow: 0 kept short, 1 long. */
-export function meadowPlaces(land: Uint8Array, walked: (x: number, z: number) => number, options: { seed?: number; density?: number } = {}) {
+export function meadowPlaces(land: Uint8Array, walked: (x: number, z: number) => number, options: { seed?: number; density?: number; masks?: typeof authoredMasks } = {}) {
+  const masks = options.masks ?? authoredMasks;
   const out: { at: V3; yaw: number; scale: number; length: 'short' | 'mid' | 'tall' }[] = [];
   // Keep the original meadow stream for the authored seed of 5.
   const seed = (options.seed ?? VEGETATION.seed) >>> 0;

@@ -11,7 +11,7 @@
 // under them ferns, lantana and communist pacha on the open edges, wild ginger and turmeric,
 // cane. By the river and the brooks: screwpine, wild plantain, cane.
 
-import { densityCandidates, keepPlacement, masks } from './density-mask.ts';
+import { densityCandidates, keepPlacement, masks as authoredMasks } from './density-mask.ts';
 import { rng, type V3 } from '../../render/geo.ts';
 import { heightAt, onRoad, pondQ, riverCut, roadZ } from '../terrain.ts';
 import { inRiver, RIVER, riverPoint, WATER_HALF } from '../trail/river.ts';
@@ -125,7 +125,8 @@ export function inPlantingDensity(at: readonly number[], density: number) {
   return n - Math.floor(n) < Math.max(0, Math.min(1, density));
 }
 
-export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options: { seed?: number; density?: number } = {}) {
+export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options: { seed?: number; density?: number; masks?: typeof authoredMasks } = {}) {
+  const masks = options.masks ?? authoredMasks;
   const seed = options.seed ?? VEGETATION.seed;
   const r = rng(seed);
   const pick = <T,>(list: T[]) => list[Math.floor(r() * list.length)]!;

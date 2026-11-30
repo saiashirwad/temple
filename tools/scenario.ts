@@ -1,5 +1,6 @@
 // Use the same static game and workbench entries as a human player.
 import type { Snapshot } from '../src/scenario/checkpoint.ts';
+import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
 import { z } from 'zod';
 import { createServer, preview } from 'vite';
@@ -15,7 +16,7 @@ const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
     help: { type: 'boolean' }, list: { type: 'boolean' }, 'list-shots': { type: 'boolean' }, headed: { type: 'boolean' },
-    game: { type: 'boolean' }, built: { type: 'boolean' }, out: { type: 'string' }, seed: { type: 'string' },
+    'save-edits': { type: 'boolean' }, game: { type: 'boolean' }, built: { type: 'boolean' }, out: { type: 'string' }, seed: { type: 'string' },
     param: { type: 'string', multiple: true }, shot: { type: 'string', multiple: true },
     spread: { type: 'boolean' }, target: { type: 'string' }, clip: { type: 'string' }, sheet: { type: 'string' },
   },
@@ -23,6 +24,7 @@ const { positionals, values } = parseArgs({
 
 if (values.help) {
   console.log(`npm run scenario -- <id> [--game] [--seed N] [--param key=value]
+  --save-edits            Save the world.edit strokes after the last checkpoint
   --built                 Run against dist/ from npm run build
   --list                  List scenario IDs
   --list-shots            Rehearse this scenario and list its available checkpoints
@@ -70,6 +72,8 @@ if (values.list || !positionals.length) {
 const [id] = positionals;
 
 if (!id || positionals.length !== 1 || !ids.includes(id)) throw new Error('Expected one scenario ID. Use --list.');
+
+if (values['save-edits'] && id !== 'world.edit') throw new Error('--save-edits requires world.edit.');
 
 if (values.game && !gameScenarios.includes(id))
   throw new Error('Full-game scenarios: ' + gameScenarios.join(', '));
@@ -221,6 +225,21 @@ try {
       const missing = requested.filter(name => !available.includes(name));
 
       if (missing.length) throw new Error('Checkpoint not reached: ' + missing.join(', ') + '. Use --list-shots.');
+    }
+
+    if (values['save-edits'] && status === 'pass') {
+      const response = page.waitForResponse(r => r.url().endsWith('/@temple/world-edits') && r.request().method() === 'POST');
+      await page.getByRole('button', { name: /^Save ·/ }).click();
+      const saved = await response;
+
+      if (!saved.ok()) throw new Error(await saved.text());
+      const content = JSON.parse(await readFile('src/content/world-edits.json', 'utf8'));
+      const revision = createHash('sha256').update(JSON.stringify(content)).digest('hex');
+      await page.waitForFunction(revision => {
+        const dock = document.querySelector<HTMLElement>('#workspace');
+
+        return dock?.dataset.ready === 'true' && dock.dataset.revision === revision && !dock.dataset.verdict && !new URLSearchParams(location.search).has('edits');
+      }, revision, { timeout: 180000 });
     }
 
     if (values.spread && folder && shots.length) {

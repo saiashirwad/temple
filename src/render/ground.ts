@@ -74,7 +74,8 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
   const cols = (PATCH.length * 2) / PATCH.step;
   const rows = (PATCH.half * 2) / PATCH.step;
   const RV = cols + 1;
-  const samples = root.createBuffer(d.arrayOf(d.u32, grid.length), mapped => mapped.write(grid)).$usage('storage').as('readonly');
+  const buffer = root.createBuffer(d.arrayOf(d.u32, grid.length), mapped => mapped.write(grid)).$usage('storage');
+  const samples = buffer.as('readonly');
 
   const gridSample = (index: number) => {
     'use gpu';
@@ -303,5 +304,5 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
     draw: (pass) => pass.draw(cols * rows * 6),
   };
 
-  return { land: drawing, river };
+  return { land: drawing, river, buffer };
 }
