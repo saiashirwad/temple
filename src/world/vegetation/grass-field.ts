@@ -1,31 +1,27 @@
+import { excludedGround } from './exclusions.ts';
 import { grassExtent, grassSamples } from '../../content/grass.ts';
 import { authored, CELL, stretchWear, type GroundData } from '../authored-ground.ts';
 import vegetation from '../../content/vegetation.json';
-import { BANYAN, COMPOUND, ROAD } from '../../content/world.ts';
-import { heightAt, onRoad, pondQ } from '../terrain.ts';
-import { CHURCH, MOSQUE, LAND, LAND_N } from '../town/town.ts';
+import { BANYAN } from '../../content/world.ts';
+import { heightAt, pondQ } from '../terrain.ts';
+import { LAND, LAND_N } from '../town/town.ts';
 import { baseTrailWear, CLEARING, trailNear } from '../trail/trail.ts';
 import { grassFree } from '../trail/jungle.ts';
-import { onBridge } from '../trail/bridge.ts';
 import { PATCH, riverLevel, riverLocal } from '../trail/river.ts';
 import type { plantAll } from './planting.ts';
 
 const saturate = (value: number) => Math.max(0, Math.min(1, value));
 
 function swept(x: number, z: number) {
-  return (Math.abs(x) < COMPOUND.x + 0.6 && z > COMPOUND.z0 - 0.6 && z < COMPOUND.z1 + 0.6)
-    || (Math.abs(x) < 2.2 && z > COMPOUND.z1 && z < ROAD.z)
-    || (x > -22 && x < 14 && z > ROAD.z + ROAD.half - 0.5 && z < ROAD.z + ROAD.half + 12)
-    || (Math.abs(x - CHURCH.x) < CHURCH.hx && Math.abs(z - CHURCH.z) < CHURCH.hz)
-    || (Math.abs(x - MOSQUE.x) < MOSQUE.hx && Math.abs(z - MOSQUE.z) < MOSQUE.hz)
-    || Math.hypot(x - BANYAN[0], z - BANYAN[2]) < 4.4
+  return Math.hypot(x - BANYAN[0], z - BANYAN[2]) < 4.4
     || Math.hypot(x - CLEARING.x, z - CLEARING.z) < 12;
 }
 
 /** RG stores terrain height quantized to 1/64 m, B is tuft cover, A is blade length.
  * Bake under actual crowns so thinning or repainting trees also changes the ground below. */
-export function grassField(land: Uint8Array, planted: ReturnType<typeof plantAll>, density = vegetation.density,
+export function grassField(land: Uint8Array, planted: Pick<ReturnType<typeof plantAll>, 'trees' | 'far'> & { excluded?: typeof excludedGround }, density = vegetation.density,
   data: GroundData = authored, groundAt = heightAt, area = { x: 0, z: 0, width: grassSamples, height: grassSamples }) {
+  const excluded = planted.excluded ?? excludedGround;
   const { width, height } = area;
   const out = new Uint8Array(width * height * 4);
   const shade = new Float32Array(width * height);
@@ -50,7 +46,7 @@ export function grassField(land: Uint8Array, planted: ReturnType<typeof plantAll
       out[k] = encoded >>> 8;
       out[k + 1] = encoded & 255;
 
-      if (Math.hypot(x, z) >= grassExtent - 1 || swept(x, z) || onRoad(x, z, 0.6) || pondQ(x, z) < 1.05 || onBridge(x, z, 0.65)) continue;
+      if (Math.hypot(x, z) >= grassExtent - 1 || swept(x, z) || excluded(x, z, Math.SQRT2) || pondQ(x, z) < 1.05) continue;
       const soilX = Math.floor((x + LAND) * LAND_N / (2 * LAND));
       const soilZ = Math.floor((z + LAND) * LAND_N / (2 * LAND));
       const soil = (soilZ * LAND_N + soilX) * 4;

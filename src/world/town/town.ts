@@ -152,10 +152,10 @@ export function groveTrees(g: Grove, r: () => number) {
   return out;
 }
 
-const SHOPS = (x: number, z: number) => x > -22 && x < 14 && z > ROAD.z + ROAD.half - 1 && z < ROAD.z + ROAD.half + 13;
-const inCompound = (x: number, z: number, m: number) => x > -COMPOUND.x - m && x < COMPOUND.x + m && z > COMPOUND.z0 - m && z < COMPOUND.z1 + m;
+export const inShopForecourt = (x: number, z: number) => x > -22 && x < 14 && z > ROAD.z + ROAD.half - 1 && z < ROAD.z + ROAD.half + 13;
+export const inCompound = (x: number, z: number, m: number) => x > -COMPOUND.x - m && x < COMPOUND.x + m && z > COMPOUND.z0 - m && z < COMPOUND.z1 + m;
 
-const nearBig = (x: number, z: number, m: number) =>
+export const inFaithGrounds = (x: number, z: number, m: number) =>
   (Math.abs(x - CHURCH.x) < CHURCH.hx + m && Math.abs(z - CHURCH.z) < CHURCH.hz + m) ||
   (Math.abs(x - MOSQUE.x) < MOSQUE.hx + m && Math.abs(z - MOSQUE.z) < MOSQUE.hz + m);
 
@@ -187,8 +187,8 @@ function layout() {
     !onLane(x, z, rad - 0.5) &&
     pondQ(x, z) > 1.25 &&
     !inCompound(x, z, rad + 3) &&
-    !SHOPS(x, z) &&
-    !nearBig(x, z, rad + 2) &&
+    !inShopForecourt(x, z) &&
+    !inFaithGrounds(x, z, rad + 2) &&
     !groveAt(x, z, rad) &&
     !inPaddy(x, z, rad + 4) &&
     Math.hypot(x - BANYAN[0], z - BANYAN[2]) > 12 + rad &&
@@ -288,12 +288,15 @@ export function onConcrete(x: number, z: number) {
   return false;
 }
 
+/** Local extents from the walls of each swept plot. */
+export const yardBounds = (p: Plot) => ({ hw: p.w + 2.6, front: p.d + 5.5, back: p.d + 2 });
+
 /** Every house's yard, as a centre and a radius, for whatever must keep out of it. */
 /** @bakeWorldValue */
 export const yards = PLOTS.map((p) => ({ x: p.x, z: p.z, r: Math.max(p.w, p.d) + 3.5 }));
 
 export const inYard = (x: number, z: number, m = 0) =>
-  yards.some((y) => Math.hypot(y.x - x, y.z - z) < y.r + m) || nearBig(x, z, m);
+  yards.some((y) => Math.hypot(y.x - x, y.z - z) < y.r + m) || inFaithGrounds(x, z, m);
 
 /** A plot's corner in world space, from its own frame. */
 export const plotPoint = (p: Pick<Plot, 'x' | 'z' | 'yaw'>, lx: number, lz: number): [number, number] => {
@@ -356,9 +359,7 @@ export function landMap(settings = soil) {
 
   // Yards: a swept rectangle round each house, the front yard deepest
   for (const p of PLOTS) {
-    const hw = p.w + 2.6;
-    const front = p.d + 5.5;
-    const back = p.d + 2;
+    const { hw, front, back } = yardBounds(p);
     const R = Math.hypot(hw, front) + Math.max(1, settings.yardFeather);
     each(p.x - R, p.z - R, p.x + R, p.z + R, (x, z) => {
       const dx = x - p.x;

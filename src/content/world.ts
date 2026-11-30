@@ -33,7 +33,10 @@ export const ROAD = { z: 29.5, half: 3.6 };
 
 /** The paddy fields, where the valley opens out west of the town, and their level. */
 export const PADDY = { x: -168, z: 18, rx: 52, rz: 46, y: GROUND + 0.45 };
-export const BANYAN: V3 = [-11, GROUND, 21.6];
+export const BANYAN: V3 = [-20.5, GROUND, 18];
+
+// The full platform and its outer pillar roots fit between the temple wall and the west lane.
+export const banyanPlanting = { yaw: 1.8, scale: 0.75 };
 
 export const M = {
   laterite: { color: hex(0x9a4a2c), roughness: 0.92, pattern: P.LATERITE },

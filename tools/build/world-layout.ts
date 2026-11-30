@@ -25,13 +25,14 @@ export function encodeWorldLayout({ plans, lineup, interests, lineupInterests, p
   return writePack(6, directory, [rows, cells, members, trunks, cover.cells, kerbs, land.pixels, radii, cover.circles, field]);
 }
 
-export function bakeWorldLayout(level = 9) {
+export function bakeWorldLayout(level = 9, seed?: number) {
   const town = buildTown();
   const { village, gaps, solids, feet } = town;
   const land = landMap();
-  const planted = plantAll(village.homes, gaps, village.tulsi);
-  planted.plants.push(...surfacePlanting(town.buildings.meshes));
-  const grass = meadowPlaces(land.pixels, planted.walked);
+  const planted = plantAll(village.homes, gaps, village.tulsi, { seed });
+  const options = { seed, excluded: planted.excluded };
+  planted.plants.push(...surfacePlanting(town.buildings.meshes, options));
+  const grass = meadowPlaces(land.pixels, planted.walked, options);
   const metrics = new Map<string, number>();
 
   const placements = placementTable(planted, grass, s => {

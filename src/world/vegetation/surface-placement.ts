@@ -1,3 +1,4 @@
+import { excludedGround } from './exclusions.ts';
 import VEGETATION from '../../content/vegetation.json';
 import dressing from '../../content/surface-dressing.json';
 import { authored, CELL } from '../authored-ground.ts';
@@ -57,7 +58,7 @@ function dripHeights(meshes: readonly Mesh[]) {
   return drips;
 }
 
-export function surfacePlanting(meshes: readonly Mesh[], options: Parameters<typeof plantAll>[3] = {}, ground = heightAt) {
+export function surfacePlanting(meshes: readonly Mesh[], options: Parameters<typeof plantAll>[3] & { excluded?: typeof excludedGround } = {}, ground = heightAt) {
   const { seed = VEGETATION.seed, density = VEGETATION.density, masks = authored.masks } = options;
   let r = rng(seed + 7525);
   const plants: Planted[] = [];
@@ -183,5 +184,7 @@ export function surfacePlanting(meshes: readonly Mesh[], options: Parameters<typ
     }
   }
 
-  return plants;
+  const excluded = options.excluded ?? excludedGround;
+
+  return plants.filter(p => !excluded(p.at[0], p.at[2]));
 }

@@ -92,7 +92,7 @@ export function groundPreview(scene: Scene, layout: WorldLayout, town: TownData,
       if (brush.tool === 'path') await pathPicture(data, brush);
 
       if (brush.tool !== 'path') {
-        const grass = meadowPlaces(layout.land.pixels, planted.walked, options);
+        const grass = meadowPlaces(layout.land.pixels, planted.walked, { ...options, excluded: planted.excluded });
 
         if (data.heights !== authored.heights) {
           for (const list of [planted.trees, planted.far, planted.plants, grass]) {
@@ -100,7 +100,7 @@ export function groundPreview(scene: Scene, layout: WorldLayout, town: TownData,
           }
         }
 
-        planted.plants.push(...surfacePlanting(town.buildings.meshes, options, height));
+        planted.plants.push(...surfacePlanting(town.buildings.meshes, { ...options, excluded: planted.excluded }, height));
         const table = placementTable(planted, grass, s => pack.metrics.get(s.id)!.trunk);
         await output.vegetation(table, scene.view.pose.target[0], scene.view.pose.target[2]);
 

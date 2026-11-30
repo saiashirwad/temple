@@ -16,7 +16,7 @@ import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp } from './temple.ts';
 import { M } from '../../content/world.ts';
 import { heightAt, onRoad, pondQ } from '../terrain.ts';
-import { PLOTS, porchDepth, plotPoint, type Plot } from './town.ts';
+import { PLOTS, yardBounds, porchDepth, plotPoint, type Plot } from './town.ts';
 import { buildChurch } from './church.ts';
 import { buildMosque } from './mosque.ts';
 import { buildBungalow } from '../trail/bungalow.ts';
@@ -686,9 +686,7 @@ function plotHouse(b: Builder, r: () => number, p: Plot, lamps: Lamp[], tulsi: V
 
   const F = top + (p.kind === 'hut' ? 0.2 : 0.45);
   const c: Ctx = { b, r, p, F, lamps, tulsi, chimneys, seats };
-  const hw = p.w + 2.6;
-  const front = p.d + 5.5;
-  const back = p.d + 2;
+  const { hw, front, back } = yardBounds(p);
   b.with({ at: [p.x, F, p.z], yaw: p.yaw }, () => {
     if (p.kind === 'old') oldHouse(c);
     else if (p.kind === 'tharavad') tharavad(c);

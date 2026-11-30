@@ -95,8 +95,9 @@ export function prepare(layout: WorldLayout, town: TownData, pack: SpecimenPack)
   const values = forest.resolve(knobs);
   const { homes, tulsi } = town.village;
   const planted = plantAll(homes, town.gaps, tulsi, values.planting);
-  planted.plants.push(...surfacePlanting(town.buildings.meshes, values.planting));
-  const grassAt = meadowPlaces(layout.land.pixels, planted.walked, values.planting);
+  const options = { ...values.planting, excluded: planted.excluded };
+  planted.plants.push(...surfacePlanting(town.buildings.meshes, options));
+  const grassAt = meadowPlaces(layout.land.pixels, planted.walked, options);
   const world = { planted, grassAt };
   session = { knobs, layout: world, result: forest.scenario(world, values) };
 
