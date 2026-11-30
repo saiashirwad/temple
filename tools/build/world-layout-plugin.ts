@@ -32,7 +32,13 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
       const { source, files, assets } = await bake(pack, pack === 'layout' ? 9 : 6);
 
       for (const [name, bytes] of assets) {
-        const fileName = name === 'town.bin' ? townFile = 'assets/town-' + digest(bytes) + '.bin' : 'assets/' + name;
+        let fileName = 'assets/' + name;
+
+        if (name === 'town.bin') {
+          townFile = 'assets/town-' + digest(bytes) + '.bin';
+          fileName = townFile;
+        }
+
         this.emitFile({ type: 'asset', fileName, source: bytes });
       }
 
@@ -44,9 +50,11 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
       let cached: Promise<{ source: Uint8Array; etag: string; assets: Map<string, Uint8Array> }> | undefined;
       let inputs = new Set<string>();
       let duringBake: Set<string> | undefined;
+      const affectsLayout = (path: string) => pack === 'layout' && path.endsWith('.story.ts') && path.includes('/src/content/storylines/');
+
       server.watcher.on('all', (_event, path: string) => {
         if (duringBake) duringBake.add(path);
-        else if (inputs.has(path)) cached = undefined;
+        else if (inputs.has(path) || affectsLayout(path)) cached = undefined;
       });
 
       function current(): NonNullable<typeof cached> {
@@ -58,7 +66,7 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
           duringBake = undefined;
 
           // An edit can arrive while the worker is reading its dependency graph.
-          if (files.some(path => edits.has(path))) {
+          if (files.some(path => edits.has(path)) || [...edits].some(affectsLayout)) {
             cached = undefined;
 
             return current();

@@ -14,6 +14,21 @@ What would a AAA open-world jungle game look like set in Kerala? The bar is a mo
 
 No code is sacred. Keep the assets, shaders and the look of the world, and rewrite anything else.
 
+## Baked World startup counts
+
+Cold production Chromium, one seed-42 run per entry. The two builds use the same Herd and tree assets. Bytes count requests completed by the first frame, including transfer overhead. Shader counts come from `npm run startup -- --detail --gpu`.
+
+| Entry | Main bytes (`3f6041a`) | Baked World bytes | Shader modules, both builds |
+|---|---:|---:|---:|
+| Town | 26,940,118 | 30,759,841 | 159 |
+| Bridge | 25,069,467 | 28,889,190 | 131 |
+| Bungalow ending | 22,415,274 | 26,234,997 | 136 |
+| Herd | 36,467,534 | 40,287,257 | 138 |
+
+The bake adds 3,819,723 transferred bytes per entry. It removes 51 runtime-built render meshes and 46 runtime-built Box3D terrain patches. The new layout exposes 45,066 vegetation placements as typed arrays, eliminating the 108,166 placement records and position or tint arrays retained by the previous decoder. These counts exclude the kit's instance bookkeeping, Box3D body creation and live actor state.
+
+At the first presented frame, temple and bungalow were pixel-identical. Town differed in eight of 1,024,000 pixels, by at most two levels in an 8-bit channel. A second capture of main reproduced those eight pixel changes and matched the baked World pixel-for-pixel at all three viewpoints. First-frame state and the scenario traces matched at all three viewpoints after excluding boot timings. [Matched viewpoints](captures/baked-world/viewpoints.webp) · [Comparison data](captures/baked-world/viewpoints.json)
+
 ## Baseline (cold Chromium, production build, median of 3)
 
 | Entry | First frame | Downloaded | Shader modules |
