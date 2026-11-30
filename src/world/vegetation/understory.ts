@@ -1,3 +1,4 @@
+import dressing from '../../content/surface-dressing.json';
 import { herbs } from '../../content/plants.ts';
 import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
 import { add, leaf, nrm, sc } from './foliage.ts';
@@ -8,7 +9,8 @@ const stalk = leafMat(0x71864c, P.PLAIN);
 const spore = leafMat(0x937647, P.PLAIN);
 const pink = leafMat(0xdb83a4, P.FLOWER);
 const bark = leafMat(0x6c5544, P.BARK);
-const litter = [0xa57b46, 0x7b512f, 0x705c3b, 0x9d6637].map(h => leafMat(h, P.PLAIN));
+const litter = dressing.leafColours.map(h => leafMat(parseInt(h, 16), P.LEAF_MOULD));
+const fresh = leafMat(parseInt(dressing.freshLeafColour, 16), P.LEAF_MOULD);
 const polar = (a: number, reach: number, y: number): V3 => [Math.cos(a) * reach, y, Math.sin(a) * reach];
 
 /** Two basal lobes sweep behind the petiole insertion on each side of the midrib. */
@@ -146,11 +148,42 @@ export function mimosa(b: Builder, r: () => number) {
 }
 
 export function leafLitter(b: Builder, r: () => number) {
-  for (let i = 0; i < 17; i++) {
-    const a = r() * 6.28;
-    const base = polar(a, r() * 0.58, 0.035 + r() * 0.018);
-    b.blade(litter[i % 4]!, base, nrm(polar(r() * 6.28, 1, 0.19)), [0, 1, 0], 0.11 + r() * 0.15, 0.05 + r() * 0.04, 0.43, 0.31);
+  // Broad corrugated teak, narrow mango and rounder jackfruit blades, pressed
+  // into an overlapping mat. The rachis keeps the torn palm leaflets in pairs.
+  for (let i = 0; i < 12; i++) {
+    const yaw = r() * 6.28;
+    const base = polar(r() * 6.28, r() ** 1.5 * 0.48, 0.027 + r() * 0.015);
+    const species = i % 3;
+    const length = [0.39, 0.23, 0.18][species]! * (0.72 + r() * 0.43);
+    const width = length * [0.28, 0.13, 0.25][species]!;
+    const mat = r() < 0.055 ? fresh : litter[Math.floor(r() * litter.length)]!;
+
+    const point = (t: number, side: number): V3 => {
+      const span = Math.sin(Math.PI * t ** (species === 2 ? 1.3 : 1)) ** 0.75;
+
+      return add(base, add(polar(yaw, length * t, span * 0.014),
+        polar(yaw + 1.57, width * span * side, -Math.abs(side) * span * 0.013)));
+    };
+
+    for (let j = 0; j < 4; j++) {
+      const t = j / 4, u = (j + 1) / 4;
+
+      for (const side of [-1, 1]) b.card(mat, point(t, 0), point(t, side), point(u, side), point(u, 0), [0, 1, 0]);
+    }
   }
+
+  const stem = (t: number): V3 => [0.48 * t - 0.26, 0.032 + t * 0.013, 0.16 - t * 0.1];
+  b.sweep(bark, [stem(0), stem(0.6), stem(1)], [0.007, 0.005, 0.003], 4);
+
+  for (let j = 1; j < 8; j++) {
+    for (const sign of [-1, 1]) {
+      const dir = nrm([0.6, 0.018, sign]);
+      leaf(b, litter[j % litter.length]!, stem(j / 9), dir, [0, 1, 0], 0.08 + r() * 0.15, 0.019);
+    }
+  }
+
+  b.sweep(bark, [[-0.18, 0.032, -0.26], [0.06, 0.042, -0.14], [0.2, 0.033, -0.16]], [0.009, 0.006, 0.002], 4);
+  b.blob(litter[2]!, [0.08, 0.045, -0.19], [0.052, 0.018, 0.019], 6, 3, 0.14);
 }
 
 /** Pepper on a dead standard, pothos against the +z face of a wall with a projecting plinth. */

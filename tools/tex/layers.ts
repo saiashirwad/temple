@@ -640,6 +640,39 @@ const earth: Layer = {
   },
 };
 
+// Leaf mould interrupted by overlapping beds of saturated, half-buried blades.
+// Periodic cell offsets keep outlines and raised veins continuous across tiles.
+const litter: Layer = {
+  name: 'litter', metres: 2.2, metal: false, cavity: 0.64, reach: 0.008,
+  fn(u, v, o) {
+    const folds = fbm(u, v, 34, 34, 4, 78);
+    const crumbs = noise(u, v, 390, 390, 29);
+    const bed = fbm(u, v, 3, 3, 3, 63);
+    let color = lerp3(hex(0x322f2b), hex(0x574f41), clamp(0.47 + folds + crumbs * 0.3));
+    let height = folds * 0.006 + crumbs * 0.0013;
+    let roughness = 0.72;
+
+    for (const period of [23, 12]) {
+      const cell = worley(u, v, period, period, period + 53);
+      const a = cell.id * TAU;
+      const along = cell.dx * Math.cos(a) - cell.dy * Math.sin(a);
+      const across = cell.dx * Math.sin(a) + cell.dy * Math.cos(a) + 0.23 * along * along;
+      const width = (0.115 + cell.id * 0.2) * (1 - Math.abs(along) * 1.56);
+      const edge = width - Math.abs(across) + folds * 0.055;
+      const blade = smooth(-0.02, 0.025, edge) * smooth(-0.48, 0.18, bed + cell.id - 0.38);
+      const vein = Math.max(0, 1 - Math.abs(across) * 64);
+      const ribs = Math.cos((along - Math.abs(across) * 1.5) * 53) * 0.5 + 0.5;
+      const hue = cell.id > 0.955 ? hex(0x687347) : lerp3(hex(0x322f29), hex(0x706659), cell.id);
+      const shade = 0.72 + vein * 0.23 + ribs * 0.16 + folds * 0.45;
+      color = lerp3(color, [hue[0] * shade, hue[1] * shade, hue[2] * shade], blade);
+      height += blade * (0.0018 + vein * 0.0008 + ribs * 0.0006);
+      roughness = mix(roughness, 0.38 + cell.id * 0.14, blade);
+    }
+
+    set(o, color, height, roughness, 1);
+  },
+};
+
 const grass: Layer = {
   name: 'grass',
   metres: 2,
@@ -777,5 +810,5 @@ const palmBark: Layer = {
 /** In the order of the texture array's layers; `textures.gen.ts` names them for the shaders. */
 export const LAYERS: Layer[] = [
   laterite, plaster, paint, concrete, granite, countryTile, mangaloreTile, copper, tin,
-  teak, lacquer, brass, steel, cloth, mural, sand, earth, grass, asphalt, gravel, bark, palmBark, marble, { ...earth, name: 'litter' },
+  teak, lacquer, brass, steel, cloth, mural, sand, earth, grass, asphalt, gravel, bark, palmBark, marble, litter,
 ];

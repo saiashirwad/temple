@@ -22,6 +22,7 @@ import { OUTER, SERPENT_GROVE, TULSI } from '../town/grounds.ts';
 import { CLEARING, trailAt as trailAtLocal, trailNear } from '../trail/trail.ts';
 import { specimens, type Specimen } from './specimens.ts';
 import { plantSpread } from '../../content/plants.ts';
+import dressing from '../../content/surface-dressing.json';
 import VEGETATION from '../../content/vegetation.json';
 import { GROVES, groveAt, groveTrees, inPaddy, inYard, onLane, PADDY, PLOTS, plotPoint } from '../town/town.ts';
 
@@ -705,6 +706,32 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
 
   for (const z of [-11.8, -5, 2, 6.9, 12]) {
     plants.push({ specimen: variety(specimens.pothos), at: [COMPOUND.x - face, GROUND, z], yaw: -Math.PI / 2, scale: 1, stiff: 8 });
+  }
+
+  // Litter catches in pockets beneath crowns. Skip the swept town, paths and
+  // steep banks. Keep an independent stream so leaf fall never moves a tree.
+  const fall = rng(seed + 2821);
+
+  for (const host of [...trees, ...far]) {
+    if (fall() >= dressing.litterDensity) continue;
+    const [cx, , cz] = host.at;
+
+    if (trailNear(cx, cz, 16).distance > 16) continue;
+    const direction = fall() * Math.PI * 2;
+    const x = cx + Math.cos(direction) * (1 + fall() * 2);
+    const z = cz + Math.sin(direction) * (1 + fall() * 2);
+
+    if (inYard(x, z, 1) || onRoad(x, z, 1) || onLane(x, z, 1) || inPaddy(x, z, 1) || wet(x, z)) continue;
+    const y = heightAt(x, z);
+    const rim = (heightAt(x-2, z) + heightAt(x+2, z) + heightAt(x, z-2) + heightAt(x, z+2)) / 4;
+    const count = rim > y ? 5 : 2;
+
+    for (let i = 0; i < count; i++) {
+      const px = x + (fall() - 0.5) * 2, pz = z + (fall() - 0.5) * 2;
+
+      if (trailNear(px, pz, 4).distance < 2.2 || Math.hypot(heightAt(px+1,pz)-heightAt(px-1,pz), heightAt(px,pz+1)-heightAt(px,pz-1)) > 0.42) continue;
+      plants.push({ specimen: specimens.litter[Math.floor(fall() * specimens.litter.length)]!, at: [px, heightAt(px, pz) - 0.018, pz], yaw: fall() * 6.28, scale: 0.7 + fall() * 0.45, stiff: 12 });
+    }
   }
 
   // A shade of its own for every tree and plant, from a seed of its own

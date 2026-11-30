@@ -62,6 +62,7 @@ export const P = {
   RIVER: 43,
   BROOK: 44,
   MARBLE: 45,
+  LEAF_MOULD: 46,
 } as const;
 
 /**
