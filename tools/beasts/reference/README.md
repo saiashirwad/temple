@@ -1,0 +1,1 @@
+[Wild dog Kabini](https://commons.wikimedia.org/wiki/File:Wild_dog_Kabini.jpg) by Karunakanth, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The JPEG is the original photograph. The Dhole fur atlas samples its coat grain, nose leather and eyes. The adapted atlas is available under the same licence.

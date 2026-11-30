@@ -11,3 +11,16 @@ Mudumalai: "Elephant Female and Calf Mudumalai Mar21 DSC01384", Timothy A. Gonsa
 https://commons.wikimedia.org/wiki/File:Elephant_Female_and_Calf_Mudumalai_Mar21_DSC01384.jpg
 Periyar: "Elephant female", Sanchaykumarg
 https://commons.wikimedia.org/wiki/File:Elephant_female.jpg
+
+dhole.glb, dhole-grizzled.glb, dhole-young.glb
+Project-authored meshes, rig and clips. The shared fur atlas adapts coat grain,
+nose leather and eyes from "Wild dog Kabini" by Karunakanth, under CC BY-SA 4.0.
+https://commons.wikimedia.org/wiki/File:Wild_dog_Kabini.jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+
+dhole-reference.webp
+Resized photographs, credited separately on the reference plate:
+"Wild dog Kabini" by Karunakanth (source and licence above).
+"Dhole Habitat Image 1" by Rohit Varma, cropped by Skekzilla, CC BY-SA 2.0.
+https://commons.wikimedia.org/wiki/File:Dhole_Habitat_Image_1_(cropped).jpg
+https://creativecommons.org/licenses/by-sa/2.0/
