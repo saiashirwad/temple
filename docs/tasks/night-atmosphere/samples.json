@@ -1,0 +1,1458 @@
+{
+  "sky": {
+    "dc527a4": {
+      "query": "at=-168,18,-2.51,-0.61,5",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -168,
+          18
+        ],
+        "yaw": -2.51,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 889,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 207,
+          "frames": 16
+        },
+        {
+          "draws": 1173,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 207,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 11,
+        "riverMist": 28,
+        "wickSmoke": 624,
+        "kitchenSmoke": 126,
+        "fireflies": 89,
+        "moths": 286
+      }
+    },
+    "main": {
+      "query": "at=-168,18,-2.51,-0.61,5",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -168,
+          18
+        ],
+        "yaw": -2.51,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 896,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 205,
+          "frames": 16
+        },
+        {
+          "draws": 1192,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 205,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 12,
+        "riverMist": 35,
+        "wickSmoke": 668,
+        "kitchenSmoke": 140,
+        "fireflies": 98,
+        "moths": 319
+      }
+    },
+    "revised": {
+      "query": "at=-168,18,-2.51,-0.61,5",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -168,
+          18
+        ],
+        "yaw": -2.51,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 895,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 202,
+          "frames": 16
+        },
+        {
+          "draws": 1191,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 202,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "mist": 312,
+        "wickSmoke": 576,
+        "kitchenSmoke": 112,
+        "fireflies": 82,
+        "moths": 264
+      }
+    }
+  },
+  "moon": {
+    "dc527a4": {
+      "query": "at=-168,18,0.652,-0.437,8",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -168,
+          18
+        ],
+        "yaw": 0.65,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 850,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 207,
+          "frames": 16
+        },
+        {
+          "draws": 1121,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 207,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 9,
+        "riverMist": 28,
+        "wickSmoke": 528,
+        "kitchenSmoke": 112,
+        "fireflies": 75,
+        "moths": 253
+      }
+    },
+    "main": {
+      "query": "at=-168,18,0.652,-0.437,8",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -168,
+          18
+        ],
+        "yaw": 0.65,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 857,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 205,
+          "frames": 16
+        },
+        {
+          "draws": 1140,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 205,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 10,
+        "riverMist": 28,
+        "wickSmoke": 576,
+        "kitchenSmoke": 112,
+        "fireflies": 81,
+        "moths": 264
+      }
+    },
+    "revised": {
+      "query": "at=-168,18,0.652,-0.437,8",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -168,
+          18
+        ],
+        "yaw": 0.65,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 856,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 202,
+          "frames": 16
+        },
+        {
+          "draws": 1139,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 202,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "mist": 312,
+        "wickSmoke": 528,
+        "kitchenSmoke": 112,
+        "fireflies": 77,
+        "moths": 253
+      }
+    }
+  },
+  "floor": {
+    "dc527a4": {
+      "query": "at=-140.4,-115.15,2.55,0.65",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -140.4,
+          -115.2
+        ],
+        "yaw": 2.55,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 1093,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 207,
+          "frames": 16
+        },
+        {
+          "draws": 1445,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 207,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 9,
+        "riverMist": 28,
+        "wickSmoke": 528,
+        "kitchenSmoke": 112,
+        "fireflies": 77,
+        "moths": 253
+      }
+    },
+    "main": {
+      "query": "at=-140.4,-115.15,2.55,0.65",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -140.4,
+          -115.2
+        ],
+        "yaw": 2.55,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 1108,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 217,
+          "frames": 16
+        },
+        {
+          "draws": 1476,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 217,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 10,
+        "riverMist": 28,
+        "wickSmoke": 576,
+        "kitchenSmoke": 112,
+        "fireflies": 80,
+        "moths": 264
+      }
+    },
+    "revised": {
+      "query": "at=-140.4,-115.15,2.55,0.65",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -140.4,
+          -115.2
+        ],
+        "yaw": 2.55,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 1107,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 214,
+          "frames": 16
+        },
+        {
+          "draws": 1475,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 214,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "mist": 312,
+        "wickSmoke": 751,
+        "kitchenSmoke": 154,
+        "fireflies": 107,
+        "moths": 352
+      }
+    }
+  },
+  "walls": {
+    "dc527a4": {
+      "query": "at=-29.7,27.8,2.78,0.18",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -29.7,
+          27.8
+        ],
+        "yaw": 2.78,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 928,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 207,
+          "frames": 16
+        },
+        {
+          "draws": 1225,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 207,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 9,
+        "riverMist": 28,
+        "wickSmoke": 528,
+        "kitchenSmoke": 112,
+        "fireflies": 77,
+        "moths": 253
+      }
+    },
+    "main": {
+      "query": "at=-29.7,27.8,2.78,0.18",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -29.7,
+          27.8
+        ],
+        "yaw": 2.78,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 939,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 211,
+          "frames": 16
+        },
+        {
+          "draws": 1250,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 211,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 11,
+        "riverMist": 28,
+        "wickSmoke": 624,
+        "kitchenSmoke": 126,
+        "fireflies": 89,
+        "moths": 286
+      }
+    },
+    "revised": {
+      "query": "at=-29.7,27.8,2.78,0.18",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -29.7,
+          27.8
+        ],
+        "yaw": 2.78,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 938,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 208,
+          "frames": 16
+        },
+        {
+          "draws": 1249,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 208,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "mist": 312,
+        "wickSmoke": 783,
+        "kitchenSmoke": 168,
+        "fireflies": 115,
+        "moths": 374
+      }
+    }
+  },
+  "nandi": {
+    "dc527a4": {
+      "query": "preset=nandi",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          0.1,
+          -0.3
+        ],
+        "yaw": 3.06,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 816,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 153,
+          "frames": 16
+        },
+        {
+          "draws": 1050,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 153,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 22,
+        "riverMist": 63,
+        "wickSmoke": 868,
+        "kitchenSmoke": 252,
+        "fireflies": 178,
+        "moths": 400
+      }
+    },
+    "main": {
+      "query": "preset=nandi",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          0.1,
+          -0.3
+        ],
+        "yaw": 3.06,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 813,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 159,
+          "frames": 16
+        },
+        {
+          "draws": 1054,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 159,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 12,
+        "riverMist": 35,
+        "wickSmoke": 668,
+        "kitchenSmoke": 140,
+        "fireflies": 99,
+        "moths": 319
+      }
+    },
+    "revised": {
+      "query": "preset=nandi",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          0.1,
+          -0.3
+        ],
+        "yaw": 3.06,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 812,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 156,
+          "frames": 16
+        },
+        {
+          "draws": 1053,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 156,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "mist": 312,
+        "wickSmoke": 854,
+        "kitchenSmoke": 252,
+        "fireflies": 171,
+        "moths": 400
+      }
+    }
+  },
+  "veranda": {
+    "dc527a4": {
+      "query": "preset=8",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          20.6,
+          -395.1
+        ],
+        "yaw": 0.19,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 608,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 117,
+          "frames": 16
+        },
+        {
+          "draws": 775,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 117,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 9,
+        "riverMist": 28,
+        "wickSmoke": 528,
+        "kitchenSmoke": 112,
+        "fireflies": 75,
+        "moths": 253
+      }
+    },
+    "main": {
+      "query": "preset=8",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          20.6,
+          -395.1
+        ],
+        "yaw": 0.19,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 592,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 115,
+          "frames": 16
+        },
+        {
+          "draws": 761,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 115,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 9,
+        "riverMist": 28,
+        "wickSmoke": 528,
+        "kitchenSmoke": 112,
+        "fireflies": 75,
+        "moths": 253
+      }
+    },
+    "revised": {
+      "query": "preset=8",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          20.6,
+          -395.1
+        ],
+        "yaw": 0.19,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 591,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 111,
+          "frames": 16
+        },
+        {
+          "draws": 760,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 111,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "mist": 312,
+        "wickSmoke": 666,
+        "kitchenSmoke": 140,
+        "fireflies": 96,
+        "moths": 308
+      }
+    }
+  },
+  "bridge": {
+    "dc527a4": {
+      "query": "preset=3",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -169.7,
+          -108.9
+        ],
+        "yaw": 0.98,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 687,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 121,
+          "frames": 16
+        },
+        {
+          "draws": 878,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 121,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 10,
+        "riverMist": 28,
+        "wickSmoke": 576,
+        "kitchenSmoke": 112,
+        "fireflies": 81,
+        "moths": 264
+      }
+    },
+    "main": {
+      "query": "preset=3",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -169.7,
+          -108.9
+        ],
+        "yaw": 0.98,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 679,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 131,
+          "frames": 16
+        },
+        {
+          "draws": 876,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 131,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 9,
+        "riverMist": 28,
+        "wickSmoke": 528,
+        "kitchenSmoke": 112,
+        "fireflies": 75,
+        "moths": 253
+      }
+    },
+    "revised": {
+      "query": "preset=3",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -169.7,
+          -108.9
+        ],
+        "yaw": 0.98,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 678,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 127,
+          "frames": 16
+        },
+        {
+          "draws": 875,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 127,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "mist": 312,
+        "wickSmoke": 576,
+        "kitchenSmoke": 112,
+        "fireflies": 80,
+        "moths": 264
+      }
+    }
+  },
+  "paddy": {
+    "dc527a4": {
+      "query": "at=-112,18,1.57,0.08,3",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -112,
+          18
+        ],
+        "yaw": 1.57,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 901,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 207,
+          "frames": 16
+        },
+        {
+          "draws": 1189,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 207,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 9,
+        "riverMist": 28,
+        "wickSmoke": 528,
+        "kitchenSmoke": 112,
+        "fireflies": 75,
+        "moths": 253
+      }
+    },
+    "main": {
+      "query": "at=-112,18,1.57,0.08,3",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -112,
+          18
+        ],
+        "yaw": 1.57,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 908,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 205,
+          "frames": 16
+        },
+        {
+          "draws": 1208,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 205,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 10,
+        "riverMist": 28,
+        "wickSmoke": 576,
+        "kitchenSmoke": 112,
+        "fireflies": 80,
+        "moths": 264
+      }
+    },
+    "revised": {
+      "query": "at=-112,18,1.57,0.08,3",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -112,
+          18
+        ],
+        "yaw": 1.57,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 907,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 202,
+          "frames": 16
+        },
+        {
+          "draws": 1207,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 202,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "mist": 312,
+        "wickSmoke": 855,
+        "kitchenSmoke": 210,
+        "fireflies": 146,
+        "moths": 400
+      }
+    }
+  },
+  "trail": {
+    "dc527a4": {
+      "query": "at=-218.54,-193.94,0.205,0.07",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -218.5,
+          -193.9
+        ],
+        "yaw": 0.2,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 1032,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 207,
+          "frames": 16
+        },
+        {
+          "draws": 1366,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 207,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 10,
+        "riverMist": 28,
+        "wickSmoke": 576,
+        "kitchenSmoke": 112,
+        "fireflies": 81,
+        "moths": 264
+      }
+    },
+    "main": {
+      "query": "at=-218.54,-193.94,0.205,0.07",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -218.5,
+          -193.9
+        ],
+        "yaw": 0.2,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 1039,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 205,
+          "frames": 16
+        },
+        {
+          "draws": 1385,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 205,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 11,
+        "riverMist": 28,
+        "wickSmoke": 624,
+        "kitchenSmoke": 126,
+        "fireflies": 88,
+        "moths": 286
+      }
+    },
+    "revised": {
+      "query": "at=-218.54,-193.94,0.205,0.07",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -218.5,
+          -193.9
+        ],
+        "yaw": 0.2,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 1038,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 202,
+          "frames": 16
+        },
+        {
+          "draws": 1384,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 202,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "mist": 312,
+        "wickSmoke": 761,
+        "kitchenSmoke": 168,
+        "fireflies": 120,
+        "moths": 385
+      }
+    }
+  },
+  "bridge-path": {
+    "dc527a4": {
+      "query": "preset=2",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -160.5,
+          -113.5
+        ],
+        "yaw": 1.55,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 690,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 121,
+          "frames": 16
+        },
+        {
+          "draws": 882,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 121,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 13,
+        "riverMist": 35,
+        "wickSmoke": 756,
+        "kitchenSmoke": 154,
+        "fireflies": 107,
+        "moths": 352
+      }
+    },
+    "main": {
+      "query": "preset=2",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -160.5,
+          -113.5
+        ],
+        "yaw": 1.55,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 682,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 131,
+          "frames": 16
+        },
+        {
+          "draws": 880,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 131,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 11,
+        "riverMist": 28,
+        "wickSmoke": 624,
+        "kitchenSmoke": 126,
+        "fireflies": 90,
+        "moths": 286
+      }
+    },
+    "revised": {
+      "query": "preset=2",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -160.5,
+          -113.5
+        ],
+        "yaw": 1.55,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 681,
+          "renderPasses": 19,
+          "computePasses": 3,
+          "modules": 127,
+          "frames": 16
+        },
+        {
+          "draws": 879,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 127,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "mist": 312,
+        "wickSmoke": 528,
+        "kitchenSmoke": 112,
+        "fireflies": 80,
+        "moths": 253
+      }
+    }
+  },
+  "hills": {
+    "dc527a4": {
+      "query": "at=122.8,-128.1,2.41,-0.03,10",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          122.8,
+          -128.1
+        ],
+        "yaw": 2.41,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 1432,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 275,
+          "frames": 16
+        },
+        {
+          "draws": 1768,
+          "renderPasses": 21,
+          "computePasses": 3,
+          "modules": 275,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 15,
+        "riverMist": 42,
+        "wickSmoke": 814,
+        "kitchenSmoke": 168,
+        "fireflies": 121,
+        "moths": 396
+      }
+    },
+    "main": {
+      "query": "at=122.8,-128.1,2.41,-0.03,10",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          122.8,
+          -128.1
+        ],
+        "yaw": 2.41,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 1429,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 273,
+          "frames": 16
+        },
+        {
+          "draws": 1777,
+          "renderPasses": 21,
+          "computePasses": 3,
+          "modules": 273,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 13,
+        "riverMist": 35,
+        "wickSmoke": 703,
+        "kitchenSmoke": 154,
+        "fireflies": 106,
+        "moths": 341
+      }
+    },
+    "revised": {
+      "query": "at=122.8,-128.1,2.41,-0.03,10",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          122.8,
+          -128.1
+        ],
+        "yaw": 2.41,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 1428,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 270,
+          "frames": 16
+        },
+        {
+          "draws": 1776,
+          "renderPasses": 21,
+          "computePasses": 3,
+          "modules": 270,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "mist": 312,
+        "wickSmoke": 838,
+        "kitchenSmoke": 210,
+        "fireflies": 147,
+        "moths": 399
+      }
+    }
+  },
+  "town": {
+    "dc527a4": {
+      "query": "preset=1",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          122.8,
+          -128.1
+        ],
+        "yaw": 2.41,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 1432,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 275,
+          "frames": 16
+        },
+        {
+          "draws": 1768,
+          "renderPasses": 21,
+          "computePasses": 3,
+          "modules": 275,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 17,
+        "riverMist": 49,
+        "wickSmoke": 827,
+        "kitchenSmoke": 196,
+        "fireflies": 139,
+        "moths": 400
+      }
+    },
+    "main": {
+      "query": "preset=1",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          122.8,
+          -128.1
+        ],
+        "yaw": 2.41,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 1429,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 273,
+          "frames": 16
+        },
+        {
+          "draws": 1777,
+          "renderPasses": 21,
+          "computePasses": 3,
+          "modules": 273,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 14,
+        "riverMist": 42,
+        "wickSmoke": 781,
+        "kitchenSmoke": 168,
+        "fireflies": 117,
+        "moths": 385
+      }
+    },
+    "revised": {
+      "query": "preset=1",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          122.8,
+          -128.1
+        ],
+        "yaw": 2.41,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 1428,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 270,
+          "frames": 16
+        },
+        {
+          "draws": 1776,
+          "renderPasses": 21,
+          "computePasses": 3,
+          "modules": 270,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "mist": 312,
+        "wickSmoke": 889,
+        "kitchenSmoke": 210,
+        "fireflies": 148,
+        "moths": 400
+      }
+    }
+  },
+  "herd-glade": {
+    "dc527a4": {
+      "query": "preset=6",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -114.5,
+          -258.4
+        ],
+        "yaw": -2.05,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 931,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 140,
+          "frames": 16
+        },
+        {
+          "draws": 1127,
+          "renderPasses": 21,
+          "computePasses": 3,
+          "modules": 140,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 12,
+        "riverMist": 35,
+        "wickSmoke": 670,
+        "kitchenSmoke": 140,
+        "fireflies": 97,
+        "moths": 308
+      }
+    },
+    "main": {
+      "query": "preset=6",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -114.5,
+          -258.4
+        ],
+        "yaw": -2.05,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 895,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 138,
+          "frames": 16
+        },
+        {
+          "draws": 1093,
+          "renderPasses": 21,
+          "computePasses": 3,
+          "modules": 138,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "pondMist": 11,
+        "riverMist": 28,
+        "wickSmoke": 624,
+        "kitchenSmoke": 126,
+        "fireflies": 89,
+        "moths": 286
+      }
+    },
+    "revised": {
+      "query": "preset=6",
+      "checkpoint": {
+        "mode": "held",
+        "at": [
+          -114.5,
+          -258.4
+        ],
+        "yaw": -2.05,
+        "scale": 1,
+        "torch": true
+      },
+      "frames": [
+        {
+          "draws": 894,
+          "renderPasses": 20,
+          "computePasses": 3,
+          "modules": 134,
+          "frames": 16
+        },
+        {
+          "draws": 1092,
+          "renderPasses": 21,
+          "computePasses": 3,
+          "modules": 134,
+          "frames": 8
+        }
+      ],
+      "liveParticles": {
+        "mist": 312,
+        "wickSmoke": 624,
+        "kitchenSmoke": 126,
+        "fireflies": 89,
+        "moths": 286
+      }
+    }
+  }
+}
