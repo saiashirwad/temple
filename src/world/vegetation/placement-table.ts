@@ -8,7 +8,7 @@ import { farSpecimens, specimens, type Specimen } from './specimens.ts';
 import type { meadowPlaces } from './meadow.ts';
 
 // Used by the World bake and by the workbench when its Control surface changes planting.
-export function placementTable(planted: ReturnType<typeof plantAll>, meadow: ReturnType<typeof meadowPlaces>, trunkOf: (s: Specimen) => number): Placements {
+export function placementTable(planted: Pick<ReturnType<typeof plantAll>, 'trees' | 'plants' | 'far' | 'walked'>, meadow: ReturnType<typeof meadowPlaces>, trunkOf: (s: Specimen) => number): Placements {
   const { far, trees, plants } = planted;
   const small = plants.filter(p => p.specimen.id.startsWith('tree/'));
   const under = plants.filter(p => !p.specimen.id.startsWith('tree/'));

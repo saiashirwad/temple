@@ -1,3 +1,4 @@
+import { excludedGround } from './exclusions.ts';
 import { densityCandidates, keepPlacement, masks as authoredMasks } from './density-mask.ts';
 import { inPlantingDensity } from './planting.ts';
 import { meadowWidth } from '../../content/plants.ts';
@@ -23,7 +24,8 @@ import { grassWind } from '../../render/vegetation-wind.ts';
 const seeded = (s: number) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 
 /** Where grass grows, and how long it is let grow: 0 kept short, 1 long. */
-export function meadowPlaces(land: Uint8Array, walked: (x: number, z: number) => number, options: { seed?: number; density?: number; masks?: typeof authoredMasks } = {}) {
+export function meadowPlaces(land: Uint8Array, walked: (x: number, z: number) => number, options: { seed?: number; density?: number; excluded?: typeof excludedGround; masks?: typeof authoredMasks } = {}) {
+  const excluded = options.excluded ?? excludedGround;
   const masks = options.masks ?? authoredMasks;
   const out: { at: V3; yaw: number; scale: number; length: 'short' | 'mid' | 'tall' }[] = [];
   // Keep the original meadow stream for the authored seed of 5.
@@ -97,7 +99,7 @@ export function meadowPlaces(land: Uint8Array, walked: (x: number, z: number) =>
     out.push({ at: [p.x, heightAt(p.x, p.z), p.z], yaw: p.yaw, scale: 1, length: 'mid' });
   }
 
-  return out.filter(p => keepPlacement(masks.grass, p.at) && (density >= 1 || inPlantingDensity(p.at, density)));
+  return out.filter(p => !excluded(p.at[0], p.at[2], meadowWidth / 2) && keepPlacement(masks.grass, p.at) && (density >= 1 || inPlantingDensity(p.at, density)));
 }
 
 /** The grass's own kind: tinted per vertex, bent from the root by rolling waves of wind. */

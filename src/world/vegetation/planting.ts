@@ -11,6 +11,7 @@
 // under them ferns, lantana and communist pacha on the open edges, wild ginger and turmeric,
 // cane. By the river and the brooks: screwpine, wild plantain, cane.
 
+import { plantingExclusion } from './exclusions.ts';
 import { jungle } from '../../content/jungle.ts';
 import { densityCandidates, keepPlacement, masks as authoredMasks } from './density-mask.ts';
 import { rng, type V3 } from '../../render/geo.ts';
@@ -19,14 +20,14 @@ import { inRiver, RIVER, riverLevel, riverPoint, WATER_HALF } from '../trail/riv
 import { bridgeBamboo } from '../../content/river.ts';
 import { BRIDGE, onBridge } from '../trail/bridge.ts';
 import { BROOKS, GLADE, VIEWS, plantFree, treeFree } from '../trail/jungle.ts';
-import { BALIKKAL, BANYAN, CLOISTER, COMPOUND, GANAPATHI, GROUND, KOOTH, POND, ROAD, TOUR } from '../../content/world.ts';
+import { BALIKKAL, BANYAN, banyanPlanting, CLOISTER, COMPOUND, GANAPATHI, GROUND, KOOTH, POND, ROAD, TOUR } from '../../content/world.ts';
 import { OUTER, SERPENT_GROVE, TULSI } from '../town/grounds.ts';
 import { CLEARING, trailAt as trailAtLocal, trailNear } from '../trail/trail.ts';
 import { specimens, type Specimen } from './specimens.ts';
 import { plantSpread } from '../../content/plants.ts';
 import dressing from '../../content/surface-dressing.json';
 import VEGETATION from '../../content/vegetation.json';
-import { GROVES, groveAt, groveTrees, inPaddy, inYard, onLane, PADDY, PLOTS, plotPoint } from '../town/town.ts';
+import { inCompound, GROVES, groveAt, groveTrees, inPaddy, inYard, onLane, PADDY, PLOTS, plotPoint } from '../town/town.ts';
 
 /** The kinds of tree that go on as cards in the distance, each with its own atlas. */
 export type FarKind = 'palm' | 'broad' | 'areca' | 'rubber';
@@ -120,7 +121,6 @@ export const tourDistance = (x: number, z: number) => {
   return best;
 };
 
-const inCompound = (x: number, z: number, m: number) => x > -COMPOUND.x - m && x < COMPOUND.x + m && z > COMPOUND.z0 - m && z < COMPOUND.z1 + m;
 const inShops = (x: number, z: number) => x > -20 && x < 12 && z > ROAD.z + ROAD.half && z < ROAD.z + ROAD.half + 11;
 
 /** Deterministic thinning used by production placement and its distribution workbench. */
@@ -131,6 +131,7 @@ export function inPlantingDensity(at: readonly number[], density: number) {
 }
 
 export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options: { seed?: number; density?: number; masks?: typeof authoredMasks } = {}) {
+  const excluded = plantingExclusion(homes);
   const masks = options.masks ?? authoredMasks;
   const seed = options.seed ?? VEGETATION.seed;
   const r = rng(seed);
@@ -207,7 +208,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
       for (let step = 1; step <= 6 * scale; step++) {
         const ex = x + Math.sin(yaw) * step, ez = z + Math.cos(yaw) * step;
 
-        if (Math.abs(heightAt(ex, ez) - heightAt(x, z)) > 0.26 || trailNear(ex, ez, 5).distance < 2.8) return;
+        if (excluded(ex, ez) || Math.abs(heightAt(ex, ez) - heightAt(x, z)) > 0.26 || trailNear(ex, ez, 5).distance < 2.8) return;
       }
     }
 
@@ -218,7 +219,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     plants.push({ specimen, at: [x, y ?? heightAt(x, z) - 0.02, z], yaw, scale, stiff: specimen.species === 'litter' ? -1 : stiff });
   };
 
-  trees.push({ specimen: banyans[0], at: BANYAN, yaw: 0.4, scale: 1, stiff: 6 });
+  trees.push({ specimen: banyans[0], at: BANYAN, ...banyanPlanting, stiff: 6 });
   spacing.put(BANYAN[0], BANYAN[2], 9);
 
   // ---- inside the compound: a few palms and a flowering tree in the corners
@@ -432,7 +433,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     }
 
     if (p.kind !== 'hut' && understoryRandom() < 0.6) {
-      const at = yardOK(hw - 1.2, -p.d - 0.8);
+      const at = yardOK(hw + 0.8, -p.d - 0.8);
 
       if (at) plant(variety(specimens.peppers), at[0], at[1], 0.86 + understoryRandom() * 0.22, 3);
     }
@@ -446,7 +447,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
 
     for (let lx = -hw + 0.6; lx < hw - 0.5; lx += 0.95 + r() * 0.5) {
       if (Math.abs(lx) < 1.8) continue;
-      const at = yardOK(lx, p.d + 5.0);
+      const at = yardOK(lx, p.d + 6.2);
 
       if (!at) continue;
       const q = r();
@@ -885,7 +886,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
   // Clear mature crowns from the deck and its two approaches after planting.
   // Taking out these trees leaves the rest of the seeded forest in place.
   const density = options.density ?? VEGETATION.density;
-  const keep = (group: keyof typeof masks, at: V3) => keepPlacement(masks[group], at) && inPlantingDensity(at, density);
+  const keep = (group: keyof typeof masks, at: V3, mounted = false) => !excluded(at[0], at[2], 0, mounted) && keepPlacement(masks[group], at) && inPlantingDensity(at, density);
   // The lookout is measured at eye height. Protect the central view from
   // overhanging crowns, including a trunk that stands just behind the eye.
   const lookout = VIEWS[0]!;
@@ -901,7 +902,13 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
 
   const unmaskedCanopy = far.filter(t => !onBridge(t.at[0], t.at[2], t.specimen?.species === 'bamboo' ? 4 : 11));
   const canopy = unmaskedCanopy.filter(t => framesTown(t) && keep('trees', t.at));
-  const floor = plants.filter(p => keep(p.specimen.id.startsWith('tree/') ? 'trees' : p.specimen.species === 'fern' ? 'ferns' : 'understory', p.at));
+
+  const floor = plants.filter(p => {
+    const group = p.specimen.id.startsWith('tree/') ? 'trees' : p.specimen.species === 'fern' ? 'ferns' : 'understory';
+    const mounted = p.specimen.species === 'tulsi' || p.specimen.species === 'pothos';
+
+    return keep(group, p.at, mounted);
+  });
 
   // Low leaves can overlap a shrub or a crown. Give this layer its own
   // spacing and seed so the fern carpet never displaces larger plants.
@@ -1004,5 +1011,5 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     for (const host of group) host.canopyWidth = host === tallest ? Math.min(1.85, Math.sqrt(group.length)) : 0;
   }
 
-  return { trees: trees.filter(t => keep('trees', t.at)), plants: floor, far: canopy, walked: tourDistance };
+  return { excluded, trees: trees.filter(t => keep('trees', t.at)), plants: floor, far: canopy, walked: tourDistance };
 }
