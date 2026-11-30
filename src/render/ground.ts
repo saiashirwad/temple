@@ -140,10 +140,12 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
       const rq = riverLocalGpu(p);
       const gSand = tex.ground(TEX.sand, p + d.vec2f(big * 0.35));
       const gEarth = tex.ground(TEX.earth, q);
+      gEarth.slope = d.vec2f(0.96 * gEarth.slope.x - 0.28 * gEarth.slope.y, 0.28 * gEarth.slope.x + 0.96 * gEarth.slope.y);
       const gGrass = tex.ground(TEX.grass, p);
       const gTar = tex.ground(TEX.asphalt, p);
       const gPath = tex.ground(TEX.gravel, p * 1.12 + d.vec2f(mid * 0.09, big));
       const gLitter = tex.ground(TEX.litter, q * 0.87 + d.vec2f(1.7, -0.6));
+      gLitter.slope = d.vec2f(0.96 * gLitter.slope.x - 0.28 * gLitter.slope.y, 0.28 * gLitter.slope.x + 0.96 * gLitter.slope.y);
       const vary = 0.82 + big * 0.2 + mid * 0.12;
 
       // Grass over the red laterite earth, bare where the slope is cut
@@ -216,8 +218,10 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
 
       // The murram path from the road to the gate
       const path = std.saturate(inside(p, d.vec2f(-1.6, COMPOUND.z1), d.vec2f(1.6, ROAD.z - ROAD.half)));
-      color = std.mix(color, gPath.color.xyz, path);
-      slopeXZ = std.mix(slopeXZ, gPath.slope, path);
+      const gateWear = 1 - std.smoothstep(0.35, 1.55, std.abs(p.x + mid * 0.35));
+      color = std.mix(color, std.mix(gPath.color.xyz * 0.95, packed * 1.15, gateWear), path);
+      slopeXZ = std.mix(slopeXZ, std.mix(gPath.slope, gSand.slope * 0.52, gateWear), path);
+      rough = std.mix(rough, 0.67 + 0.18 * gSand.rough, path);
 
       // The road: chip-sealed tar with ragged murram shoulders and a faded centre line
       const across = acrossRoad(p);

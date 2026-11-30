@@ -7,8 +7,6 @@ import { onBridge } from './bridge.ts';
 import { BUNGALOW } from './bungalow.ts';
 import { BROOK_HALF, brookDistance } from './jungle.ts';
 
-export const KERB_WORDS = 11; // position.xyz, rotation.xyzw, scale.xyz, mossy cap
-
 export function kerbPlacements() {
   const random = rng(303);
   const rows: number[] = [];

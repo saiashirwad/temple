@@ -35,7 +35,7 @@ export function resolveLaunch(params: URLSearchParams) {
     throw new Error('Requested checkpoint precedes the bungalow starting state');
   const encounter = preset ? encounterFor(preset) : undefined;
   const first = departure ? SPOTS.tea : bungalow ? SPOTS['8'] : preset ? spotAt(encounter?.spot ?? preset) : tour ? views[0] : undefined;
-  const town = first?.shot === 'town' || first?.shot === 'tea-shop' || first?.shot === 'town-window';
+  const town = first?.shot.startsWith('town') || first?.shot === 'tea-shop';
   let camera = first?.at;
   const at = params.get('at');
 

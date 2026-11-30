@@ -31,8 +31,7 @@ import { lampAt, type Lamp } from '../render/flicker.ts';
 import { loadTextures } from '../render/tex.ts';
 import { TUNING } from '../content/tuning.ts';
 import { RIDERS, rideAt } from '../world/town/traffic.ts';
-import { kerbStone } from '../render/kerbs.ts';
-import { KERB_WORDS } from '../world/trail/footpath.ts';
+import { kerbModels } from '../generated/kerbs.gen.ts';
 import { createGround, loadGroundGrid } from '../render/ground.ts';
 import { sky } from '../render/sky.ts';
 import { moon, lampColor, nightPost, torchBeam } from '../content/night.ts';
@@ -41,7 +40,7 @@ import { grade } from '../render/look.ts';
 import { createVegetation, preloadVegetation, prepareVegetation, type loadSpecimenGeometry } from '../render/vegetation.ts';
 import { createPond } from '../render/pond.ts';
 import { createAir } from '../render/air.ts';
-import type { WorldLayout } from '../world/layout.ts';
+import { KERB_WORDS, type WorldLayout } from '../world/layout.ts';
 import { LAND, townSummary } from '../world/town/town.ts';
 import type { TownData } from '../world/town/load.ts';
 import { createPeople, peopleLoader } from '../render/actors/people.ts';
@@ -382,10 +381,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const ambient = createAmbientWorld(seed, trees);
   const animalModels = ambient.pieces.map(piece => piece.mesh);
-  const stones = [kerbStone(false), kerbStone(true)];
 
   const pool = meshPool.create(root, {
-    ...meshPool.roomFor([...animalModels, buildings, flameModel, ...stones, ...riders.map((r) => r.model), ...riders.map(r => r.wheelModel), lanternModel]),
+    ...meshPool.roomFor([...animalModels, buildings, flameModel, ...kerbModels, ...riders.map((r) => r.model), ...riders.map(r => r.wheelModel), lanternModel]),
     extra: { pat: d.f32, col: d.vec4f },
   });
 
@@ -395,7 +393,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const Built = defineBuilt(pool, tex);
   const built = instances.create(root, pool, { kind: Built, capacity: buildings.meshes.length + kerbs.length / KERB_WORDS });
   built.add(pool.add(buildings));
-  const stoneMeshes = stones.map(stone => pool.add(stone));
+  const stoneMeshes = kerbModels.map(stone => pool.add(stone));
 
   for (let i = 0; i < kerbs.length; i += KERB_WORDS) {
     built.add(stoneMeshes[kerbs[i + 10]], {
@@ -601,8 +599,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     await Promise.all([
       vegetation.populateAround(x, z),
       pond.inView(x, heightAt(x, z) + height, z, yaw, pitch) && pond.prepare(),
-      propsReady(spot.shot === 'town' ? undefined : spot.at),
-      (spot.shot === 'town' || spot.shot === 'tea-shop') && residentsReady(),
+      propsReady(spot.shot.startsWith('town') ? undefined : spot.at),
+      (spot.shot.startsWith('town') || spot.shot === 'tea-shop') && residentsReady(),
       (spot.shot.startsWith('herd-') || (spot.shot === 'camera' && facesHerd(spot.at))) && requireWildlife('herd'),
     ]);
   }
