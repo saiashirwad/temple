@@ -20,6 +20,7 @@ import { BALIKKAL, BANYAN, CLOISTER, COMPOUND, GANAPATHI, GROUND, KOOTH, POND, R
 import { OUTER, SERPENT_GROVE, TULSI } from '../town/grounds.ts';
 import { CLEARING, trailAt as trailAtLocal, trailNear } from '../trail/trail.ts';
 import { specimens, type Specimen } from './specimens.ts';
+import { plantSpread } from '../../content/plants.ts';
 import VEGETATION from '../../content/vegetation.json';
 import { GROVES, groveAt, groveTrees, inPaddy, inYard, onLane, PADDY, PLOTS, plotPoint } from '../town/town.ts';
 
@@ -157,6 +158,9 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
   /** Far trees: a card of their kind's atlas from afar, `specimen` (or the kind's own) up close. */
   const far: FarTree[] = [];
   const spacing = new Spacing(6);
+  const understory = new Spacing(2);
+  const understoryRandom = rng(seed + 379);
+  const variety = (list: Specimen[]) => list[Math.floor(understoryRandom() * list.length)]!;
 
   const blocked = (x: number, z: number, m: number) =>
     onRoad(x, z, m * 0.5 + 0.8) ||
@@ -184,7 +188,12 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
   const plant = (specimen: Specimen, x: number, z: number, scale: number, stiff = 0.3, y?: number) => {
     // Nothing grows on the worn path itself
     if (trailNear(x, z, 4).distance < 1.55 || wet(x, z)) return;
-    plants.push({ specimen, at: [x, y ?? heightAt(x, z) - 0.02, z], yaw: r() * Math.PI * 2, scale, stiff });
+    const yaw = r() * Math.PI * 2;
+    const room = scale * plantSpread(specimen.species);
+
+    if (!understory.ok(x, z, room)) return;
+    understory.put(x, z, room);
+    plants.push({ specimen, at: [x, y ?? heightAt(x, z) - 0.02, z], yaw, scale, stiff });
   };
 
   trees.push({ specimen: banyans[0], at: BANYAN, yaw: 0.4, scale: 1, stiff: 6 });
@@ -195,12 +204,12 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
   tree(palms[4]!, 13.4, 15.0, 1, 1, 3, -2.4);
   tree(palms[1]!, -13.5, 6.5, 0.95, 1, 3, -1.6);
   tree(mangos[0]!, 12.8, -3.5, 0.75, 3, 4);
-  plant(tulsis[0], TULSI[0], TULSI[2], 1, 0.4, GROUND + 0.93);
+  plant(variety(tulsis), TULSI[0], TULSI[2], 1, 0.4, GROUND + 0.93);
   // Chethi and jasmine along the inside of the wall
   const wallIn = COMPOUND.x - 0.9;
 
   for (let z = COMPOUND.z0 + 1.2; z < COMPOUND.z1 - 1; z += 1.6 + r() * 1.6) {
-    for (const s of [-1, 1]) if (r() < 0.75) plant(r() < 0.7 ? pick(chethi) : jasmine[0]!, s * wallIn, z, 0.8 + r() * 0.4);
+    for (const s of [-1, 1]) if (r() < 0.75) plant(r() < 0.7 ? pick(chethi) : variety(jasmine), s * wallIn, z, 0.8 + r() * 0.4);
   }
 
   for (let x = -COMPOUND.x + 1.5; x < COMPOUND.x - 1.5; x += 1.6 + r() * 1.6) {
@@ -334,7 +343,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     else if (p < 0.7) plant(pick(ferns), x, z, 0.8 + r() * 0.6);
     else if (p < 0.78) plant(pick(chethi), x, z, 0.9 + r() * 0.6);
     else if (p < 0.83) plant(pick(crotons), x, z, 0.9 + r() * 0.5);
-    else if (p < 0.88) plant(hibiscus[0]!, x, z, 0.8 + r() * 0.4);
+    else if (p < 0.88) plant(variety(hibiscus), x, z, 0.8 + r() * 0.4);
     else if (p < 0.91) plant(pick(lantanas), x, z, 0.8 + r() * 0.4);
     else if (p < 0.95) plant(pick(gingers), x, z, 0.8 + r() * 0.5);
     else if (!blocked(x, z, 0)) plant(pick(bananas), x, z, 0.9 + r() * 0.3, 0.5);
@@ -400,6 +409,12 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
       if (at) townTree('areca', pick(arecas), at[0], at[1], 0.85 + r() * 0.3, 0.8, 2.4);
     }
 
+    if (p.kind !== 'hut' && understoryRandom() < 0.6) {
+      const at = yardOK(hw - 1.2, -p.d - 0.8);
+
+      if (at) plant(variety(specimens.peppers), at[0], at[1], 0.86 + understoryRandom() * 0.22, 3);
+    }
+
     // Bananas down the side, hibiscus and crotons and ixora along the front wall
     for (let k = 0; k < 4; k++) {
       const at = yardOK((r() < 0.5 ? -1 : 1) * (hw - 0.9), -p.d + r() * (p.d * 2 + 3));
@@ -407,14 +422,14 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
       if (at) plant(pick(bananas), at[0], at[1], 0.85 + r() * 0.3, 0.5);
     }
 
-    for (let lx = -hw + 0.6; lx < hw - 0.5; lx += 0.9 + r() * 1.1) {
+    for (let lx = -hw + 0.6; lx < hw - 0.5; lx += 1.4 + r() * 1.25) {
       if (Math.abs(lx) < 1.8) continue;
       const at = yardOK(lx, p.d + 5.0);
 
       if (!at) continue;
       const q = r();
       // A shoe-flower hedge as often as not, crotons and chethi between
-      plant(q < 0.42 ? hibiscus[0]! : q < 0.66 ? pick(crotons) : q < 0.9 ? pick(chethi) : jasmine[0]!, at[0], at[1], 0.6 + r() * 0.4, 0.3);
+      plant(q < 0.42 ? variety(hibiscus) : q < 0.66 ? pick(crotons) : q < 0.9 ? pick(chethi) : variety(jasmine), at[0], at[1], 0.6 + r() * 0.4, 0.3);
     }
 
     // Grass and ferns at the foot of the wall, outside
@@ -426,7 +441,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     }
   }
 
-  for (const t of tulsiSpots) plant(tulsis[0], t[0], t[2], 0.85, 0.4, t[1]);
+  for (const t of tulsiSpots) plant(variety(tulsis), t[0], t[2], 0.85, 0.4, t[1]);
 
   // Groves in their rows
   for (const g of GROVES) {
@@ -540,6 +555,11 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
       else far.push({ kind: t.kind, at: [x, heightAt(x, z) - 0.1, z], yaw, scale, specimen: pickF(t.list) });
     }
 
+    const sunnyVerge = [lantanas, chromolaenas, specimens.mimosas];
+    const shadedVerge = [ferns, specimens.litter, specimens.mimosas];
+    const openFloor = [tufts, lantanas, chromolaenas];
+    const shadedFloor = [gingers, specimens.turmerics, ferns, ferns, specimens.nests, rattans];
+
     // The undergrowth: thick along the path's edges, sparse between the trunks
     for (let i = 0; i < 20000; i++) {
       const along = 40 + f() * 990;
@@ -551,11 +571,24 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
       if (Math.hypot(x - CLEARING.x, z - CLEARING.z) < 9) continue;
 
       if (trailNear(x, z, 3).distance < 1.75 || pondQ(x, z) < 1.1) continue;
-      // Lantana and communist pacha crowd the path's open edges; ferns, wild ginger and cane the shade
+      // Gaps follow the same low-frequency field as the patches. Tall plants sit back
+      // from the path. Neighbouring shoots on each side share light and moisture.
+      const light = Math.sin(along * 0.091 + Math.sign(side) * 2.7) + Math.cos(x * 0.16 + z * 0.07);
       const k = f();
-      const edge = Math.abs(side) < 6;
-      const specimen = k < 0.4 ? pickF(ferns) : k < 0.58 ? (edge ? pickF(lantanas) : pickF(ferns)) : k < 0.68 ? (edge ? pickF(chromolaenas) : pickF(lantanas)) : k < 0.76 ? pickF(gingers) : k < 0.78 ? pickF(rattans) : pick(tufts);
-      plant(specimen, x, z, 0.7 + f() * 0.8, 0.3);
+      const scale = 0.72 + f() * 0.57;
+
+      if (light < -0.68 && k < 0.7) continue;
+      const edge = Math.abs(side) < 5.5;
+
+      const pool = edge ? (light > 0.78 ? sunnyVerge : shadedVerge)
+        : light > 0.55 ? openFloor : shadedFloor;
+
+      const patch = Math.floor(along * 0.23 + Math.abs(side) * 0.37);
+      const list = pool[(patch + (k > 0.69 ? 1 : 0)) % pool.length]!;
+      const clearance = scale * plantSpread(list[0]!.species) * 0.65;
+
+      if (trailNear(x, z, 5).distance < 1.75 + clearance) continue;
+      plant(pickF(list), x, z, scale, 0.45);
     }
 
     // Bamboo: thickets of it crowding the path in the lower forest, clumps between the trees above
@@ -587,9 +620,11 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     const wetEdge = (x: number, z: number) => {
       const k = w();
 
-      if (k < 0.4) plant(pickW(screwpines), x, z, 0.85 + w() * 0.4, 0.6);
-      else if (k < 0.65) plant(pickW(bananas), x, z, 1.1 + w() * 0.3, 0.5);
-      else if (k < 0.8) plant(pickW(rattans), x, z, 0.9 + w() * 0.4, 0.4);
+      if (k < 0.23) plant(pickW(screwpines), x, z, 0.85 + w() * 0.4, 0.6);
+      else if (k < 0.44) plant(pickW(bananas), x, z, 1.1 + w() * 0.3, 0.5);
+      else if (k < 0.65) plant(pickW(specimens.taros), x, z, 0.85 + w() * 0.4);
+      else if (k < 0.81) plant(pickW(specimens.sedges), x, z, 0.8 + w() * 0.3);
+      else if (k < 0.9) plant(pickW(rattans), x, z, 0.9 + w() * 0.4, 0.4);
       else plant(pickW(gingers), x, z, 0.9 + w() * 0.4, 0.3);
     };
 
@@ -635,6 +670,18 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     if (!farSpacing.ok(x, z, room) || !spacing.ok(x, z, 3)) continue;
     farSpacing.put(x, z, room);
     far.push({ kind, at: [x, heightAt(x, z) - 0.1, z], yaw: r() * Math.PI * 2, scale: (kind === 'broad' ? 0.9 + forest * 0.35 : 0.9) + r() * 0.4 });
+  }
+
+  // Roots sit on the face of the compound wall, between the buttresses. The
+  // lowest stem nodes step across the wider plinth in the specimen's local +z.
+  const face = COMPOUND.thick / 2;
+
+  for (const x of [-11.7, -7.2, 7.4, 10.5, 13.5]) {
+    plants.push({ specimen: variety(specimens.pothos), at: [x, GROUND, COMPOUND.z1 + face], yaw: 0, scale: 1, stiff: 8 });
+  }
+
+  for (const z of [-11.8, -5, 2, 6.9, 12]) {
+    plants.push({ specimen: variety(specimens.pothos), at: [COMPOUND.x - face, GROUND, z], yaw: -Math.PI / 2, scale: 1, stiff: 8 });
   }
 
   // A shade of its own for every tree and plant, from a seed of its own

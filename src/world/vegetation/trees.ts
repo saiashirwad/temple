@@ -9,6 +9,7 @@ import type { Tex } from '../../render/tex.ts';
 import { TEX } from '../../generated/textures.gen.ts';
 import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
 import { now } from '../../render/surfaces.ts';
+import { surfaceGrowth } from '../../render/surface-growth.ts';
 import { add, crown, frond, lerp, nrm, sc, uneven, unit, type Clump } from './foliage.ts';
 import { M } from '../../content/world.ts';
 
@@ -400,7 +401,9 @@ export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>
 
       if (barky) {
         const tx = tex.sampleGrad(layer, pixel.point.normal, p, dpx, dpy);
-        m.color = tx.color.xyz * std.mix(d.vec3f(1), tex.ratio(layer, tint), tx.color.w) * (0.85 + perlin3d.sample(p * 0.4) * 0.3);
+        const damp = perlin3d.sample(p * 0.4);
+        const wood = tx.color.xyz * std.mix(d.vec3f(1), tex.ratio(layer, tint), tx.color.w) * (0.85 + damp * 0.3);
+        m.color = surfaceGrowth(wood, normal, damp + fine * 0.4 - 0.13, std.dot(tx.normal - normal, d.vec3f(0.57, 0.72, 0.31)));
         m.roughness = tx.rough;
         normal = d.vec3f(tx.normal);
       } else if (pat === P.FROND) {

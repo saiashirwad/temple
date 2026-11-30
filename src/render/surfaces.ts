@@ -8,6 +8,7 @@ import { perlin3d } from '@typegpu/noise';
 import { d, std, tgpu } from 'typegpu';
 import { P, TEXTURED } from './geo.ts';
 import { POSTER_LAYER, SIGN_LAYER, type Tex } from './tex.ts';
+import { surfaceGrowth } from './surface-growth.ts';
 import { TEX } from '../generated/textures.gen.ts';
 import { RIVER } from '../generated/river.gen.ts';
 import { breezeGpu, mainsGpu, oilGpu, sodiumBadGpu, tubeBadGpu, tubeGpu, tvGpu } from './flicker.ts';
@@ -144,6 +145,12 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
 
         if (masonry) c = std.mix(c, c * d.vec3f(0.22, 0.24, 0.18), grime * 0.6);
         m.roughness = tx.rough;
+
+        if (pat === P.LATERITE || pat === P.GRANITE) {
+          const moisture = big + n3(p * 1.8) * 0.62 + grime * 0.35;
+          const grain = std.dot(tx.normal - nrm, d.vec3f(0.57, 0.72, 0.31));
+          c = surfaceGrowth(c, nrm, moisture, grain);
+        }
 
         if (pat === P.WATERSTONE) {
           // Pond stone: dark and slick below the waterline, mossy just above it
