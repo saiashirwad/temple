@@ -5,17 +5,17 @@
   import { SPOTS } from '../content/viewpoints.ts';
   import type { State as Departure } from '../sim/departure.ts';
   import type { Model } from '../sim/model.ts';
-  import type { ForestSession } from './index.ts';
+  import { wildlifeSurfaces, type ForestSession, type WildlifeSession } from './index.ts';
   import { forest } from './scenarios/forest.distribution.ts';
   import { drawPlot, survey } from './plot.ts';
   import { readKnobs } from './surface.ts';
   import Knobs from './Knobs.svelte';
   import './dock.css';
 
-  let { model, session, target }: { model: Model; session?: ForestSession; target: HTMLElement } = $props();
+  let { model, session, wildlife, target }: { model: Model; session?: ForestSession; wildlife?: WildlifeSession; target: HTMLElement } = $props();
   const params = new URLSearchParams(location.search);
   const selected = params.get('scenario') ?? 'forest.distribution';
-  let tab = $state<'surface' | 'model'>(selected === 'forest.distribution' ? 'surface' : 'model');
+  let tab = $state<'surface' | 'model'>(selected === 'forest.distribution' || Object.hasOwn(wildlifeSurfaces, selected) ? 'surface' : 'model');
   let closed = $state(false);
   let knobs = $state.raw(untrack(() => session?.knobs));
   let draft = $state<Record<string, string>>({});
@@ -37,6 +37,8 @@
   function captureState() {
     const copy: Snapshot = JSON.parse(JSON.stringify(model));
 
+    if (wildlife) return { scenario: selected, knobs: wildlife.knobs, seed: wildlife.seed, ...wildlife.result, model: copy };
+
     return { scenario: selected, knobs, planting: knobs && forest.resolve(knobs).planting, counts,
       breakdown: distribution && Object.fromEntries(distribution.breakdown), verdict: session?.result.verdict ?? (replayVerdict || undefined), model: copy };
   }
@@ -49,6 +51,11 @@
     if (session) {
       await checkpoint('distribution', saved);
       target.dataset.verdict = session.result.verdict;
+    }
+
+    if (wildlife) {
+      await checkpoint('temperament', saved);
+      target.dataset.verdict = wildlife.result.verdict;
     }
 
     target.dataset.ready = 'true';
@@ -81,7 +88,7 @@
 
     if (params.has('seed')) next.set('seed', params.get('seed')!);
 
-    if (value === 'forest.distribution' || value === 'story.bungalow-ending' || value === 'story.village-departure' || value === 'world.walk') next.set('scenario', value);
+    if (Object.hasOwn(wildlifeSurfaces, value) || value === 'forest.distribution' || value === 'story.bungalow-ending' || value === 'story.village-departure' || value === 'world.walk') next.set('scenario', value);
     else {
       next.set('scenario', 'world.walk');
 
@@ -96,13 +103,20 @@
   }
 
   function apply() {
-    if (!session || !knobs) return;
     const url = new URL(location.href);
     url.searchParams.delete('knobs');
 
-    for (const [key, value] of Object.entries({ ...knobs, ...draft })) url.searchParams.set(key, String(value));
+    for (const [key, value] of Object.entries({ ...(wildlife?.knobs ?? knobs), ...draft })) url.searchParams.set(key, String(value));
 
     try {
+      if (wildlife) {
+        readKnobs(wildlife.schema, wildlife.knobs, url.searchParams);
+        location.assign(url);
+
+        return;
+      }
+
+      if (!session || !knobs) return;
       const next = readKnobs(forest.schema, forest.defaults, url.searchParams);
 
       if (next.seed !== knobs.seed || next.density !== knobs.density) {
@@ -152,19 +166,19 @@
         <h1>Workbench</h1>
         <label class="picker"><span>Scenario</span>
           <select value={scenario} onchange={e => choose(e.currentTarget.value)}>
-            <optgroup label="Control surfaces"><option value="forest.distribution">{forest.title}</option></optgroup>
+            <optgroup label="Control surfaces"><option value="forest.distribution">{forest.title}</option>{#each Object.entries(wildlifeSurfaces) as [id, surface]}<option value={id}>{surface.title}</option>{/each}</optgroup>
             <optgroup label="Game"><option value="world.walk">World walk</option><option value="story.bungalow-ending">Bungalow ending</option><option value="story.village-departure">Village departure</option></optgroup>
             <optgroup label="Viewpoints">{#each Object.entries(SPOTS) as [key, spot]}<option value={key}>{spot.name}</option>{/each}</optgroup>
             <optgroup label="Encounters">{#each Object.values(RUNS) as run}<option value={run.id}>{run.name}</option>{/each}</optgroup>
           </select>
         </label>
         <nav aria-label="Inspect">
-          {#if session}<button aria-pressed={tab === 'surface'} onclick={() => tab = 'surface'}>Control surface</button>{/if}
+          {#if session || wildlife}<button aria-pressed={tab === 'surface'} onclick={() => tab = 'surface'}>Control surface</button>{/if}
           <button aria-pressed={tab === 'model'} onclick={() => { snapshot = structuredClone(model); tab = 'model'; }}>Model</button>
         </nav>
-        {#if tab === 'surface' && session && knobs}
+        {#if tab === 'surface' && ((session && knobs) || wildlife)}
           <form onsubmit={e => { e.preventDefault(); apply(); }}>
-            <Knobs schema={forest.schema} values={{...knobs, ...draft}} change={(key, value) => draft = {...draft, [key]: value}} />
+            <Knobs schema={wildlife?.schema ?? forest.schema} values={{...(wildlife?.knobs ?? knobs), ...draft}} change={(key, value) => draft = {...draft, [key]: value}} />
             <button class="apply" disabled={!Object.keys(draft).length}>Apply changes</button>
           </form>
           {#if distribution}
@@ -173,7 +187,12 @@
               <dl>{#each distribution.breakdown as [name, count]}<div><dt>{name}</dt><dd>{count.toLocaleString()}</dd></div>{:else}<dt>No placements in this selection.</dt>{/each}</dl>
             </details>
           {/if}
-          <div class="verdict"><b>{session.result.verdict}</b><span>{session.result.reason}</span></div>
+          {#if wildlife}
+            <div class="breakdown"><dl aria-label="Fixed encounter verdict">
+              {#each Object.entries(wildlife.result.metrics) as [metric, value]}<div><dt>{metric}</dt><dd>{value ?? '—'}</dd></div>{/each}
+            </dl></div>
+          {/if}
+          <div class="verdict"><b>{(wildlife ?? session)?.result.verdict}</b><span>{(wildlife ?? session)?.result.reason}</span></div>
         {:else}
           <div class="tick"><span>Live snapshot</span><strong>Tick {snapshot.tick}</strong></div>
           <div class="snapshot">

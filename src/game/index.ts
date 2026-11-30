@@ -64,11 +64,11 @@ const note = document.querySelector<HTMLElement>('#note')!;
 // Test scenarios by key chord (` then a key), and the state readout they report in
 const dock = import.meta.env.DEV && boot.has('workbench') ? await import('../workbench/index.ts') : null;
 
-const launch = (() => {
+const { launch, temperament } = (() => {
   try {
-    dock?.configure(boot);
+    const temperament = dock?.configure(boot);
 
-    return resolveLaunch(boot);
+    return { launch: resolveLaunch(boot), temperament };
   } catch (error) {
     note.dataset.error = note.textContent = String(error);
     throw error;
@@ -127,7 +127,7 @@ if (!navigator.gpu) {
   const town = loadTown();
   const layout = loadWorldLayout(document.querySelector<HTMLLinkElement>('#world-layout')!.href);
   const bakedLayout = dock ? Promise.all([layout, town]).then(([world, town]) => dock.prepare(world, town)) : layout;
-  const inputs = { launch, engine: loadPhysics(), specimensReady: loadSpecimenGeometry(), town, bakedLayout };
+  const inputs = { launch, temperament, engine: loadPhysics(), specimensReady: loadSpecimenGeometry(), town, bakedLayout };
   web.host((root, surface) => createScene(root, surface, inputs), {
     canvas,
     // Phones have small, dense screens and modest GPUs: fewer pixels there go a long way

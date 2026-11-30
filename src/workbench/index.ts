@@ -6,6 +6,10 @@ import { plantAll } from '../world/vegetation/planting.ts';
 import { meadowPlaces } from '../world/vegetation/meadow.ts';
 import { forest, type ForestKnobs } from './scenarios/forest.distribution.ts';
 import { readKnobs } from './surface.ts';
+import { pack } from './scenarios/pack.temperament.ts';
+import { herd } from './scenarios/herd.temperament.ts';
+import { temperament } from '../content/wildlife.ts';
+import { randomSeed } from '../math/random.ts';
 import Dock from './Dock.svelte';
 
 export interface ForestSession {
@@ -14,6 +18,29 @@ export interface ForestSession {
   result: ReturnType<typeof forest.scenario>;
 }
 
+export const wildlifeSurfaces = { 'pack.temperament': pack, 'herd.temperament': herd };
+
+function wildlifeSession(params: URLSearchParams, id: string) {
+  const seed = randomSeed(params.get('seed'));
+
+  if (id === 'pack.temperament') {
+    const knobs = readKnobs(pack.schema, pack.defaults, params);
+    const values = pack.resolve(knobs);
+
+    return { schema: pack.schema, knobs, seed, drives: { ...temperament, pack: values }, result: pack.scenario(seed, values), encounter: 'stand-your-ground' };
+  }
+
+  if (id === 'herd.temperament') {
+    const knobs = readKnobs(herd.schema, herd.defaults, params);
+    const values = herd.resolve(knobs);
+
+    return { schema: herd.schema, knobs, seed, drives: { ...temperament, herd: values }, result: herd.scenario(seed, values), encounter: 'herd-warning' };
+  }
+}
+
+export type WildlifeSession = NonNullable<ReturnType<typeof wildlifeSession>>;
+
+let wildlife: WildlifeSession | undefined;
 let knobs: ForestKnobs | undefined;
 let session: ForestSession | undefined;
 
@@ -21,6 +48,14 @@ export function configure(params: URLSearchParams) {
   const id = params.get('scenario') ?? 'forest.distribution';
 
   if (['story.bungalow-ending', 'story.village-departure', 'world.walk'].includes(id)) return;
+
+  wildlife = wildlifeSession(params, id);
+
+  if (wildlife) {
+    params.set('encounter', wildlife.encounter);
+
+    return wildlife.drives;
+  }
 
   if (id !== 'forest.distribution') throw new Error('Unknown workbench scenario: ' + id);
   knobs = readKnobs(forest.schema, forest.defaults, params);
@@ -47,5 +82,5 @@ export function open(model: Model) {
   document.body.append(target);
   // Form editing must not move the player or fire a torch Command.
   target.addEventListener('keydown', event => event.stopPropagation());
-  mount(Dock, { target, props: { model, session, target } });
+  mount(Dock, { target, props: { model, session, wildlife, target } });
 }

@@ -29,3 +29,16 @@ npm run scenario -- world.walk --game --built --seed 42 --param encounter=herd-w
 ```
 
 The Pack trace lists each visible Dhole's intent. The Herd trace reports its warning and charge. The lit glade replay makes the bodies visible. The fixed-Tick tests repeat a quiet approach in cover with the torch off, changing only wind direction. They also exercise calf separation, the machan and contact at the shrine boundary.
+
+## Temperament Control surfaces
+
+On the development server, choose **Pack temperament** or **Herd temperament** in the workbench. Apply changes to restart the live encounter with those drives. The percentage defaults in `src/content/wildlife.ts` also govern ordinary play.
+
+The dock measures fixed World observations separately from the live camera encounter. Each run advances the same danger transition at 30 Ticks per second. For the Pack, a four-Dhole runner pass measures the first press (the lunge intent) and contact bites. A second pass faces all four with the torch, counting withdrawals and timing the last one. For the Herd, a lit, audible player stands 12 m ahead of the cow, then a separate quiet crossing measures the distance from the cow–calf line at the first committed charge. A dash means the response never occurred in the observation window.
+
+```sh
+npm run scenario -- pack.temperament --seed 42 --param torchAversion=100 --shot temperament --spread --out /tmp/pack-temperament
+npm run scenario -- herd.temperament --seed 42 --param tolerance=100 --shot temperament --spread --out /tmp/herd-temperament
+```
+
+Each directory contains a surface screenshot, a labeled sheet and a JSON checkpoint with the applied knobs, resolved Model drives and measured verdict.
