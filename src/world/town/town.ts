@@ -261,6 +261,25 @@ function layout() {
 }
 
 export const PLOTS = layout();
+export const porchDepth = { concrete: 2.2, storey: 1.9 } as const;
+
+const porches = PLOTS.flatMap(p => {
+  if (p.kind !== 'concrete' && p.kind !== 'storey') return [];
+
+  return [{ x: p.x, z: p.z, c: Math.cos(p.yaw), s: Math.sin(p.yaw), half: p.w + 0.15, back: -p.d - 0.15, front: p.d + porchDepth[p.kind] + 0.1 }];
+});
+
+/** Horizontal footprint of the concrete plinth, including its covered sit-out. */
+export function onConcrete(x: number, z: number) {
+  for (const p of porches) {
+    const dx = x - p.x, dz = z - p.z;
+    const across = dx * p.c - dz * p.s, along = dx * p.s + dz * p.c;
+
+    if (Math.abs(across) <= p.half && along >= p.back && along <= p.front) return true;
+  }
+
+  return false;
+}
 
 /** Every house's yard, as a centre and a radius, for whatever must keep out of it. */
 export const yards = PLOTS.map((p) => ({ x: p.x, z: p.z, r: Math.max(p.w, p.d) + 3.5 }));

@@ -16,7 +16,7 @@ import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp } from './temple.ts';
 import { M } from '../../content/world.ts';
 import { heightAt, onRoad, pondQ } from '../terrain.ts';
-import { PLOTS, plotPoint, type Plot } from './town.ts';
+import { PLOTS, porchDepth, plotPoint, type Plot } from './town.ts';
 import { buildChurch } from './church.ts';
 import { buildMosque } from './mosque.ts';
 import { buildBungalow } from '../trail/bungalow.ts';
@@ -521,7 +521,7 @@ function concrete(c: Ctx) {
   const { b, r, p } = c;
   const { w, d } = p;
   const wall = p.faith === 'muslim' && r() < 0.5 ? GREENS[Math.floor(r() * GREENS.length)]! : BRIGHT[Math.floor(r() * BRIGHT.length)]!;
-  const S = 2.2;
+  const S = porchDepth.concrete;
   plinth(c, M.concrete, -w - 0.15, w + 0.15, -d - 0.15, d + S + 0.1, 0.05);
   b.box(H.ceramic, [0, 0.06, d + S / 2], [w * 0.55, 0.012, S / 2]);
   steps(c, -w * 0.15, d + S + 0.1, 0.8, H.ceramic);
@@ -570,7 +570,7 @@ function storey(c: Ctx) {
   const { w, d } = p;
   const wall = BRIGHT[Math.floor(r() * BRIGHT.length)]!;
   const accent = BRIGHT[Math.floor(r() * BRIGHT.length)]!;
-  const S = 1.9;
+  const S = porchDepth.storey;
   plinth(c, M.concrete, -w - 0.15, w + 0.15, -d - 0.15, d + S + 0.1, 0.05);
   b.box(H.ceramic, [0, 0.06, d + S / 2], [w, 0.012, S / 2]);
   steps(c, 0, d + S + 0.1, 0.9, H.ceramic);

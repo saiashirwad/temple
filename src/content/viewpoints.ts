@@ -10,6 +10,7 @@ export const SPOTS = {
   scooter: { shot: 'parked-scooter', name: 'scooter at the tea shop', at: [1.55, 32.1, 2.29, 0.25, 1.3] },
   bicycle: { shot: 'roadster', name: 'bicycle at the bus shelter', at: [-7.0, 31.8, 2.50, 0.25, 1.35] },
   mosque: { shot: 'mosque-gate', name: 'through the mosque gate', at: [-94.2, 29.6, 2.91, -0.16, 1.6] },
+  'town-window': { shot: 'town-window', name: 'road beside a concrete sit-out', at: [-29.7, 27.8, 2.78, 0.03, 1.62] },
   rickshaw: { shot: 'parked-rickshaw', name: 'auto outside the shops', at: [10.3, 31.65, 2.24, 0.14, 1.45] },
   nandi: { shot: 'nandi', name: 'Nandi in the prayer pavilion', at: [0.14, -0.26, 3.065, 0.14, 1.91] },
   'trail-wildlife': { shot: 'trail-wildlife', name: 'muntjac on the trail verge', at: [-162.6, -110.8, 0.72, 0.19, 1.10] },

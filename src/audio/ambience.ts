@@ -56,7 +56,7 @@ export function createAmbience(c: AudioContext, master: GainNode, noise: AudioBu
   const set = (bed: Bed, amount: number, t: number, fade = 1.5) =>
     gains[bed]?.g.gain.setTargetAtTime(nightBeds[bed] * amount, t, fade);
 
-  function update(eye: V3, deep: number, quiet: number, t: number) {
+  function update(eye: V3, deep: number, quiet: number, t: number, night: number) {
     const [x, , z] = eye;
     riverLocal(x, z, local);
     const s = Math.min(RIVER.length, Math.max(-RIVER.length, local.s));
@@ -73,8 +73,10 @@ export function createAmbience(c: AudioContext, master: GainNode, noise: AudioBu
     set('frogs', Math.max(water, paddy) * alive, t, fade);
     set('river', water, t);
     set('town', town, t);
-    set('dogs', town * Math.max(0, Math.cos(t * 0.18 - 0.5)), t);
-    set('temple', town * (0.5 + 0.5 * Math.cos(t * 0.052)), t);
+    // Domestic sound grows sparse over the walk. The clock follows the Model through pauses and replays.
+    const late = Math.min(1, night / 600);
+    set('dogs', town * Math.max(0, Math.cos(night * 0.18 - 0.5)), t);
+    set('temple', town * (1 - 0.85 * late) * (0.5 + 0.5 * Math.cos(night * 0.052)), t);
 
     let house: V3 | undefined;
     let nearest = 34;
@@ -91,7 +93,7 @@ export function createAmbience(c: AudioContext, master: GainNode, noise: AudioBu
       window.positionZ.setTargetAtTime(house[2], t, 0.25);
     }
 
-    set('window', town * (1 - nearest / 34), t);
+    set('window', town * (1 - late * 0.7) * (1 - nearest / 34), t);
     const swell = 0.55 + 0.45 * Math.sin(t * 0.11) * Math.sin(t * 0.047 + 1.3);
     set('bamboo', deep * (1 - paddy) * swell ** 2, t);
     set('drops', deep * (1 - paddy) * (1 - 0.4 * swell), t);
