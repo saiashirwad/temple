@@ -87,9 +87,12 @@ export const RUNS = {
       await s.test.requireWildlife('dholes');
       standAt(s, SPOTS['2']!.at);
       s.send({ kind: 'torch', on: true });
+
+      // Let the forest exposure and the player's torch settle before the Pack arrives.
+      for (let tick = 0; tick < 90; tick++) s.test.stepJourney(TICK_SECONDS);
       const [x, z, yaw] = SPOTS['2'].at;
       const at = dholePlacement(x, z, yaw);
-      s.send({ kind: 'showPack', at: [at(4, -1, 0, 0), at(5.5, 1, 1, 0.3), at(7, 0.3, 1.5, -0.2)] });
+      s.send({ kind: 'showPack', at: [at(2.85, 0.70, 0, -0.52), at(3.8, -0.55, 1, 0.75), at(5.1, 2.15, 1.5, -1.05)] });
       s.test.timeScale = 1;
       s.test.stepJourney(TICK_SECONDS);
     },
