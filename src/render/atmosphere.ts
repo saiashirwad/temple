@@ -6,6 +6,7 @@
 import { cameras, shading, type CameraBase, type SharedBindings, type Frame, type Lighting, type targets } from '@typegpu/kit';
 import { memo } from '@typegpu/kit/memo';
 import { common, d, std, tgpu, type TgpuRoot } from 'typegpu';
+import { lampColor, nightAir, torchBeam } from '../content/night.ts';
 import { Q } from './quality.ts';
 
 /** The most lamp halos drawn by default (fewer on phones): `values.count` must not exceed it. */
@@ -23,6 +24,9 @@ export function createAtmosphere(
   const STEPS = steps;
   const HALOS = halos;
 
+  const led = d.vec3f(...lampColor.led);
+  const outer = Math.cos(torchBeam.outer);
+
   const Air = d.struct({
     /** Lamps: position and range, and colour times intensity. */
     at: d.arrayOf(d.vec4f, HALOS),
@@ -33,6 +37,8 @@ export function createAtmosphere(
     lampDensity: d.f32,
     moonDensity: d.f32,
     moon: d.vec3f,
+    torchAt: d.vec4f,
+    torchAim: d.vec3f,
   });
 
   const layout = tgpu.bindGroupLayout({
@@ -47,9 +53,11 @@ export function createAtmosphere(
     glow: Array.from({ length: HALOS }, () => d.vec4f()),
     count: 0,
     frame: 0,
-    lampDensity: 0.006,
-    moonDensity: 0.0024,
-    moon: d.vec3f(0.36, 0.5, 0.85),
+    lampDensity: nightAir.lampDensity,
+    moonDensity: nightAir.moonDensity,
+    moon: d.vec3f(...nightAir.shaftColor),
+    torchAt: d.vec4f(),
+    torchAim: d.vec3f(),
   };
 
   const fragment = tgpu.fragmentFn({
@@ -80,6 +88,18 @@ export function createAtmosphere(
     }
 
     lit = lit * a.lampDensity;
+
+    // Most torch scatter comes from the first few metres. Sample that stretch of the
+    // view ray, clipped to the visible surface, so a nearby wall cuts off the mist.
+    if (a.torchAt.w > 0.01) {
+      const reach = std.min(far, torchBeam.range);
+      const t = 4 * reach / (reach + 4);
+      const fromTorch = ray.origin + ray.direction * t - a.torchAt.xyz;
+      const cosine = std.dot(std.normalize(fromTorch), a.torchAim);
+      const spill = std.smoothstep(outer, 1, cosine);
+      lit += led * (a.torchAt.w * torchBeam.scatter * t * spill * spill);
+    }
+
     // Moonlight shafts: march the moon's shadow, a little denser near the ground
     const dist = std.min(far, 40);
     const n = std.fract(52.98292 * std.fract(0.06711 * position.x + 0.00584 * position.y) + d.f32(a.frame % 64) * 0.618034);
@@ -88,8 +108,8 @@ export function createAtmosphere(
     for (let s = d.u32(0); s < STEPS; s++) {
       // Steps packed closer near the eye, where a shaft between two trunks is widest on screen
       const u = (d.f32(s) + n) / d.f32(STEPS);
-      const t = dist * std.pow(u, 1.6);
-      const stride = (dist * 1.6 * std.pow(std.max(u, 0.02), 0.6)) / d.f32(STEPS);
+      const t = dist * u * u;
+      const stride = (dist * 2 * u) / d.f32(STEPS);
       const w = ray.origin + ray.direction * t;
       // The damp air under the canopy carries the light; above the palms it thins to nothing, so
       // open sky keeps its depth and the beams read where the leaves cut them

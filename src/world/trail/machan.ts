@@ -2,6 +2,7 @@
 // posts, with a steep wooden stair, a bamboo rail and a thatch over it. Built for watching game
 // and for sitting out the night. Their floors separate resting walkers from Dholes below.
 
+import { lampColor } from '../../content/night.ts';
 import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { GLADE_MACHAN } from '../../content/wildlife.ts';
@@ -198,7 +199,7 @@ export function buildMachans(b: Builder) {
       b.flame(M.flame, [0.9, top + 1.4, -0.9], 0.04);
     });
     const [lx, lz] = world(m, 0.9, -0.9);
-    lamps.push({ position: [lx, top + 1.45, lz], color: [1, 0.62, 0.3], intensity: 1.6, range: 9, kind: 'oil', seed: m.along / 1000 });
+    lamps.push({ position: [lx, top + 1.45, lz], color: lampColor.lantern, intensity: 1.6, range: 9, kind: 'oil', seed: m.along / 1000 });
 
     // ---- what you stand on and bump into: floor, rail walls, the stair as solid blocks
     const at = (lx2: number, y: number, lz2: number): V3 => {
