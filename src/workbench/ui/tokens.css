@@ -1,0 +1,77 @@
+/* The workbench look, in one place: the overlay dock, the map and the asset library read these and nothing else. Dark only. */
+.wb {
+  color-scheme: dark;
+
+  /* Neutral ramp. Everything that is not the accent is one of these. */
+  --g-0: #0b0b0a;
+  --g-1: #121211;
+  --g-2: #1a1a19;
+  --g-3: #252524;
+  --g-4: #343433;
+  --g-5: #4a4a48;
+  --g-6: #6b6a67;
+  --g-7: #8a8985;
+  --g-8: #aeada8;
+  --g-9: #d6d5d0;
+  --g-10: #efeee9;
+
+  /* Text */
+  --ink: var(--g-10);
+  --ink-2: var(--g-8);
+  --ink-3: var(--g-7);
+
+  /* Glass and hairlines. The panel is quiet at rest and firms up under the pointer. */
+  --glass: rgb(14 14 13 / 0.66);
+  --glass-hi: rgb(14 14 13 / 0.86);
+  --solid: var(--g-1);
+  --blur: blur(10px) saturate(1.15);
+  --hairline: rgb(255 255 255 / 0.07);
+  --hairline-hi: rgb(255 255 255 / 0.15);
+  --wash: rgb(255 255 255 / 0.045);
+  --wash-hi: rgb(255 255 255 / 0.09);
+  --shadow: 0 12px 40px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.04);
+
+  /* The one accent, taken from the torch. It marks what you are touching and nothing else. */
+  --torch: #f4a84f;
+  --torch-ink: #ffd49c;
+  --torch-wash: rgb(244 168 79 / 0.13);
+  --torch-fill: rgb(244 168 79 / 0.3);
+  --torch-line: rgb(244 168 79 / 0.55);
+  --torch-glow: 0 0 10px rgb(244 168 79 / 0.55);
+
+  /* Failure is the only other colour. */
+  --alarm: #ee7d69;
+  --alarm-wash: rgb(238 125 105 / 0.15);
+
+  /* Space, type, radius, motion */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --fs-xs: 10.5px;
+  --fs-sm: 11.5px;
+  --fs-md: 12.5px;
+  --fs-lg: 14px;
+  --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --r-1: 4px;
+  --r-2: 6px;
+  --r-3: 10px;
+  --row: 28px;
+  --dock: 300px;
+  --gap: 12px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 140ms;
+  --z: 30;
+
+  color: var(--ink);
+  font: var(--fs-md) / 1.4 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+.wb *,
+.wb *::before,
+.wb *::after {
+  box-sizing: border-box;
+}

@@ -4,6 +4,8 @@ type Knob = z.ZodNumber | z.ZodBoolean | z.ZodEnum<Record<string, string>>;
 
 type Schema = z.ZodObject<Record<string, Knob>>;
 
+export type KnobValues = Record<string, number | boolean | string>;
+
 /** Labels and constraints live on the schema. The URL and form share this decoder. */
 export function readKnobs<S extends Schema>(schema: S, defaults: z.output<S>, params: URLSearchParams): z.output<S> {
   const json = params.get('knobs');

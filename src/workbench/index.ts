@@ -24,8 +24,6 @@ export interface ForestSession {
   result: ReturnType<typeof forest.scenario>;
 }
 
-export const wildlifeSurfaces = { 'pack.temperament': pack, 'herd.temperament': herd };
-
 function wildlifeSession(params: URLSearchParams, id: string) {
   const seed = randomSeed(params.get('seed'));
 
@@ -33,14 +31,14 @@ function wildlifeSession(params: URLSearchParams, id: string) {
     const knobs = readKnobs(pack.schema, pack.defaults, params);
     const values = pack.resolve(knobs);
 
-    return { schema: pack.schema, knobs, seed, drives: { ...temperament, pack: values }, result: pack.scenario(seed, values), encounter: 'stand-your-ground' };
+    return { id: 'pack.temperament' as const, schema: pack.schema, knobs, seed, drives: { ...temperament, pack: values }, result: pack.scenario(seed, values), encounter: 'stand-your-ground' };
   }
 
   if (id === 'herd.temperament') {
     const knobs = readKnobs(herd.schema, herd.defaults, params);
     const values = herd.resolve(knobs);
 
-    return { schema: herd.schema, knobs, seed, drives: { ...temperament, herd: values }, result: herd.scenario(seed, values), encounter: 'herd-warning' };
+    return { id: 'herd.temperament' as const, schema: herd.schema, knobs, seed, drives: { ...temperament, herd: values }, result: herd.scenario(seed, values), encounter: 'herd-warning' };
   }
 }
 

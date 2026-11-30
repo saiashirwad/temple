@@ -12,8 +12,8 @@ const amount = z.number().min(0).max(1);
 
 export const fields = {
   terrain: z.object({ mode, radius, strength: z.number().min(0.01).max(8).describe('Strength (m)') }),
-  vegetation: z.object({ target, radius, strength: z.number().min(-1).max(1).describe('Density (−1 to 1)') }),
-  path: z.object({ radius, strength: amount.describe('Foot traffic (0–1)') }),
+  vegetation: z.object({ target, radius, strength: z.number().min(-1).max(1).describe('Density') }),
+  path: z.object({ radius, strength: amount.describe('Foot traffic') }),
 };
 
 export const edits = z.array(z.discriminatedUnion('tool', [
