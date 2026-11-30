@@ -1,6 +1,7 @@
 import type { instances } from '@typegpu/kit';
 import type { TgpuRoot } from 'typegpu';
-import { heroTreeSpots } from '../content/hero-trees.ts';
+import { Q } from './quality.ts';
+import { heroTreeDistances, heroTreeSpots } from '../content/hero-trees.ts';
 import { yawQ } from '../math/quat.ts';
 import { ROW_WORDS, type Placements } from '../world/layout.ts';
 import type { V3 } from './geo.ts';
@@ -51,30 +52,65 @@ function socket(tree: Tree, x: number, y: number, z: number): V3 {
 export async function createHeroTrees(
   root: TgpuRoot,
   placements: Tree[],
-  register: (render: instances.Renderer) => Promise<void>,
+  register: (render: instances.Renderer) => Promise<() => void>,
 ) {
   let disposed = false,
     textureBytes = 0;
 
-  const owned: { destroy(): void }[] = [];
+  type Resource = { destroy(): void };
 
-  function own<T extends { destroy(): void }>(item: T) {
+  const owned = new Set<Resource>();
+
+  function own<T extends Resource>(item: T) {
     if (disposed) {
       item.destroy();
       throw new Error('Tree scene closed');
     }
 
-    owned.push(item);
+    owned.add(item);
 
     return item;
   }
 
-  async function atlas(species: string, name: string, srgb: boolean) {
-    const item = own(await treeAtlas(root, species + '-' + name, srgb));
-    textureBytes += item.bytes;
+  type Atlas = Awaited<ReturnType<typeof treeAtlas>>;
 
-    return item.view;
+  const textures = new Map<string, { ready: Promise<Atlas>; users: number }>();
+
+  function acquire(name: string, srgb: boolean) {
+    let entry = textures.get(name);
+
+    if (!entry) {
+      const ready = treeAtlas(root, name, srgb).then((texture) => {
+        textureBytes += texture.bytes;
+
+        return texture;
+      });
+
+      entry = { ready, users: 0 };
+      textures.set(name, entry);
+    }
+
+    const shared = entry;
+    shared.users++;
+
+    return {
+      ready: shared.ready,
+      destroy() {
+        if (--shared.users > 0) return;
+        textures.delete(name);
+        void shared.ready.then(
+          (texture) => {
+            textureBytes -= texture.bytes;
+            texture.destroy();
+          },
+          () => {},
+        );
+      },
+    };
   }
+
+  const { nearEnd, nearFade, midMinimum } = heroTreeDistances;
+  const midEnd = Math.max(midMinimum, Q.lod) + Q.lodFade / 2;
 
   const groups = await Promise.all(
     [...new Set(placements.map((p) => p.species))].map(async (species) => {
@@ -82,11 +118,12 @@ export async function createHeroTrees(
       const asset: TreeAsset = await (await treeFile(species + '.json')).json();
 
       const [portrait, relief] = await Promise.all([
-        atlas(species, 'portrait', true),
-        atlas(species, 'relief', false),
+        own(acquire(species + '-portrait', true)).ready,
+        own(acquire(species + '-relief', false)).ready,
       ]);
 
-      const far = portraitSet(root, trees.length, portrait, relief);
+      if (disposed) throw new Error('Tree scene closed');
+      const far = portraitSet(root, trees.length, portrait.view, relief.view);
       own(far.pool);
       own(far.set);
 
@@ -100,44 +137,38 @@ export async function createHeroTrees(
       );
 
       far.set.flush();
-      await register(far.set.renderer({ cull: true }));
+      own({ destroy: await register(far.set.renderer({ cull: true })) });
       const weights = trees.map(() => ({ near: 0, mid: 0 }));
 
-      type Tier = { apply: (i: number, w: number) => void; flush: () => void };
+      type Tier = { apply: (i: number, w: number) => void; flush: () => void; destroy: () => void };
 
       const levels: Partial<Record<MeshTier, Tier>> = {};
       const pending = new Set<MeshTier>();
       const retry = { near: 0, mid: 0 };
-      const maps = new Map<string, Promise<Awaited<ReturnType<typeof atlas>>>>();
-
-      function materialMap(name: string, srgb: boolean) {
-        let pending = maps.get(name);
-
-        if (!pending) {
-          pending = atlas(species, name, srgb).catch((error) => {
-            maps.delete(name);
-            throw error;
-          });
-          maps.set(name, pending);
-        }
-
-        return pending;
-      }
 
       async function load(tier: MeshTier) {
         if (pending.has(tier) || levels[tier] || performance.now() < retry[tier]) return;
         pending.add(tier);
 
+        const colorMap = acquire(species + '-' + tier + '-color', true);
+        const surfaceMap = acquire(species + '-' + tier + '-surface', false);
+        const detailMap = tier === 'near' ? acquire('bark-detail', false) : undefined;
+        const resources: Resource[] = [colorMap, surfaceMap];
+
+        if (detailMap) resources.push(detailMap);
+
         try {
-          const [meshes, color, normal] = await Promise.all([
+          const [meshes, color, surface, detail] = await Promise.all([
             Promise.all(asset.parts.map((p) => treeMesh(p, tier, asset))),
-            materialMap('color', true),
-            materialMap('normal', false),
+            colorMap.ready,
+            surfaceMap.ready,
+            detailMap?.ready,
           ]);
 
           if (disposed) return;
           const count = trees.length * asset.parts.reduce((n, p) => n + p.sockets.length, 0);
-          const { pool, set, parts } = moduleSet(root, meshes, count, color, normal);
+          const { pool, set, parts } = moduleSet(root, meshes, count, color.view, surface.view, detail?.view);
+          resources.push(pool, set);
 
           const rows = trees.map((tree) =>
             asset.parts.flatMap((p, i) =>
@@ -152,54 +183,52 @@ export async function createHeroTrees(
             ),
           );
 
-          try {
-            await register(set.renderer({ cull: true }));
-          } catch (error) {
-            set.destroy();
-            pool.destroy();
-            throw error;
-          }
+          resources.push({ destroy: await register(set.renderer({ cull: true })) });
 
-          if (disposed) {
-            set.destroy();
-            pool.destroy();
-
-            return;
-          }
-
-          own(pool);
-          own(set);
-          levels[tier] = {
+          if (disposed) return;
+          const tierResources = resources.splice(0).reverse();
+          levels[tier] = own({
+            destroy: () => {
+              for (const item of tierResources) item.destroy();
+            },
             apply: (i, w) => {
               for (const row of rows[i]) set.fields.weight.set(row, w);
             },
             flush: () => set.flush(),
-          };
+          });
         } catch (error) {
           if (!disposed) {
             retry[tier] = performance.now() + 5000;
             console.error('Streaming tree tier', species, tier, error);
           }
         } finally {
+          for (const item of resources.reverse()) item.destroy();
           pending.delete(tier);
         }
       }
 
+      let outside = 0;
+
       function update(eye: V3, dt: number, lead: number) {
+        let nearVisible = false;
+
         for (const [i, tree] of trees.entries()) {
           const vertical = eye[1] - tree.at[1];
           const clearance = vertical - Math.min(Math.max(vertical, 0), asset.centre[1] * 2);
           const distance = Math.hypot(eye[0] - tree.at[0], clearance, eye[2] - tree.at[2]);
 
-          if (distance < 48 + lead) void load('mid');
+          if (distance < midEnd + lead) void load('mid');
 
-          if (distance < 20 + lead) void load('near');
+          if (distance < nearEnd) {
+            nearVisible = true;
+            void load('near');
+          }
 
           const w = weights[i],
             step = Math.min(1, dt * 3.5);
 
-          const near = levels.near ? Math.min(1, Math.max(0, (18 - distance) / 4)) : 0;
-          const mid = levels.mid ? (1 - near) * Math.min(1, Math.max(0, (43 - distance) / 6)) : 0;
+          const near = levels.near ? Math.min(1, Math.max(0, (nearEnd - distance) / nearFade)) : 0;
+          const mid = levels.mid ? (1 - near) * Math.min(1, Math.max(0, (midEnd - distance) / Q.lodFade)) : 0;
 
           if (w.near === near && w.mid === mid) continue;
 
@@ -212,6 +241,14 @@ export async function createHeroTrees(
           }
 
           far.set.fields.weight.set(ids[i], Math.max(0, 1 - w.mid - w.near));
+        }
+
+        outside = nearVisible ? 0 : outside + dt;
+
+        if (outside > 2 && levels.near) {
+          owned.delete(levels.near);
+          levels.near.destroy();
+          delete levels.near;
         }
 
         far.set.flush();
@@ -227,7 +264,7 @@ export async function createHeroTrees(
   ).catch((error) => {
     disposed = true;
 
-    for (const item of owned.reverse()) item.destroy();
+    for (const item of [...owned].reverse()) item.destroy();
     throw error;
   });
 
@@ -246,7 +283,7 @@ export async function createHeroTrees(
     destroy() {
       disposed = true;
 
-      for (const item of owned.reverse()) item.destroy();
+      for (const item of [...owned].reverse()) item.destroy();
     },
   };
 }

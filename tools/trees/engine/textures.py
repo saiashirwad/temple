@@ -4,15 +4,37 @@ import gzip
 import json
 import struct
 import sys
+import zlib
+from concurrent.futures import ThreadPoolExecutor
+from scipy import ndimage
 from pathlib import Path
 
 import ispc_texcomp as encoder
 import numpy as np
 from numba import njit
-from PIL import Image
+from PIL import Image, ImageDraw
 
 
-def ktx(path, layers, srgb, astc):
+def resize_data(image, size):
+    # Roughness/depth in A is independent data. RGBA resizing would premultiply XYZ by it.
+    return Image.merge(
+        "RGBA",
+        [c.resize((size, size), Image.Resampling.LANCZOS) for c in image.split()],
+    )
+
+
+def preserve_coverage(alpha, fraction):
+    if fraction <= 0 or fraction >= 1 or alpha.size < 4:
+        return alpha
+    # Match the base level's fraction above the cutout threshold.
+    histogram = np.bincount(alpha.ravel(), minlength=256)
+    cutoff = np.searchsorted(
+        histogram.cumsum(), round(alpha.size * (1 - fraction)), side="right"
+    )
+    return np.uint8(np.minimum(255, alpha.astype(float) * 127.5 / max(1, cutoff)))
+
+
+def ktx(path, layers, srgb, astc, masks=None):
     size = layers[0].width
     levels = size.bit_length()
     # KHR_DF_MODEL_ASTC or BC7, one 128-bit data sample per 4x4 block.
@@ -44,11 +66,21 @@ def ktx(path, layers, srgb, astc):
     payload = bytearray()
     directory = []
     start = 80 + levels * 24
+    coverage = [np.mean(np.asarray(im.getchannel("A")) >= 128) for im in layers]
     for level in range(levels):
         width = max(1, size >> level)
         blob = bytearray()
-        for layer in layers:
-            pixels = np.asarray(layer.resize((width, width), Image.Resampling.LANCZOS))
+        for i, layer in enumerate(layers):
+            if level == 0:
+                pixels = np.asarray(layer)
+            elif srgb:
+                pixels = np.array(
+                    layer.resize((width, width), Image.Resampling.LANCZOS)
+                )
+                if masks and masks[i]:
+                    pixels[:, :, 3] = preserve_coverage(pixels[:, :, 3], coverage[i])
+            else:
+                pixels = np.asarray(resize_data(layer, width))
             if width < 4:
                 pixels = np.pad(
                     pixels, ((0, 4 - width), (0, 4 - width), (0, 0)), mode="edge"
@@ -66,8 +98,9 @@ def ktx(path, layers, srgb, astc):
         offset = start + len(dfd) + len(payload)
         pad = -offset % 16
         payload.extend(bytes(pad))
-        entries.append(struct.pack("<3Q", offset + pad, len(blob), len(blob)))
-        payload.extend(blob)
+        encoded = zlib.compress(blob, 5)
+        entries.append(struct.pack("<3Q", offset + pad, len(encoded), len(blob)))
+        payload.extend(encoded)
     header = struct.pack(
         "<13I2Q",
         fmt,
@@ -78,7 +111,7 @@ def ktx(path, layers, srgb, astc):
         len(layers),
         1,
         levels,
-        0,
+        3,
         start,
         len(dfd),
         0,
@@ -223,30 +256,103 @@ def portraits(info, out, colors):
 
 BC7 = encoder.BC7EncSettings.from_profile("alpha_fast")
 ASTC = encoder.ASTCEncSettings.from_profile("alpha_fast", 4, 4)
+
+
+def root_padding(out, size):
+    # Use the original scan triangles to locate UV islands, independently of their painted colour.
+    meshes = json.loads((out / "banyan.json").read_text())["parts"][0]
+    n = meshes["tiers"]["near"]["vertices"]
+    data = gzip.decompress((out / "base-near.bin").read_bytes())
+    uv = np.frombuffer(data, "<f4", n * 9).reshape(-1, 9)[:, 6:8] * size
+    faces = np.frombuffer(data, "<u4", offset=n * 36).reshape(-1, 3)
+    mask = Image.new("L", (size, size))
+    draw = ImageDraw.Draw(mask)
+    for tri in uv[faces]:
+        draw.polygon(tri.flatten().tolist(), fill=255)
+    return ndimage.distance_transform_edt(
+        np.asarray(mask) == 0, return_distances=False, return_indices=True
+    )
+
+
+def load_channel(path, size, fallback):
+    if path.exists():
+        with Image.open(path) as im:
+            return im.convert("RGBA").resize((size, size), Image.Resampling.LANCZOS)
+    return Image.new("RGBA", (size, size), fallback)
+
+
+def materials(scratch, out, species, info, size):
+    colors, surfaces = [], []
+    for i, mat in enumerate(info["materials"]):
+
+        def load(kind, default):
+            return load_channel(scratch / f"{species}-{i}-{kind}.png", size, default)
+
+        color = load("color", "white")
+        normal = load("normal", (128, 128, 255, 255))
+        orm = load("orm", "white")
+        ao = load("ao", "white").getchannel("R")
+        rough = orm.getchannel("G").point(lambda v: v * mat["roughness"])
+        surface = Image.merge(
+            "RGBA", [normal.getchannel("R"), normal.getchannel("G"), ao, rough]
+        )
+        if species == "mango" and mat["leaf"]:
+            px = np.asarray(color)[:, :, :3]
+            color.putalpha(Image.fromarray(np.uint8(px.max(axis=2) > 18) * 255))
+        if species == "banyan" and i == 0:
+            nearest = root_padding(out, size)
+            color = Image.fromarray(np.asarray(color)[tuple(nearest)])
+            surface = Image.fromarray(np.asarray(surface)[tuple(nearest)])
+        colors.append(color)
+        surfaces.append(surface)
+    return colors, surfaces
+
+
+def encode(out, name, layers, srgb, masks=None):
+    with ThreadPoolExecutor(2) as pool:
+        list(
+            pool.map(
+                lambda fmt: ktx(
+                    out / f"{name}-{fmt}.ktx2", layers, srgb, fmt == "astc", masks
+                ),
+                ["bc7", "astc"],
+            )
+        )
+
+
 scratch, out = map(Path, sys.argv[1:])
 for species in ["banyan", "mango", "coconut"]:
     path = out / (species + ".json")
     info = json.loads(path.read_text())
-    maps = {}
-    for kind in ["color", "normal"]:
-        layers = [
-            Image.open(scratch / f"{species}-{i}-{kind}.png").convert("RGBA")
-            for i in range(len(info["materials"]))
-        ]
-        maps[kind] = (
-            layers
-            if kind == "color"
-            else [im.resize((256, 256), Image.Resampling.LANCZOS) for im in layers]
-        )
-    maps["portrait"], maps["relief"] = portraits(
-        info, out, np.array([np.asarray(im) for im in maps["color"]])
-    )
-    for kind, layers in maps.items():
-        for fmt in ["bc7", "astc"]:
-            ktx(
-                out / f"{species}-{kind}-{fmt}.ktx2",
-                layers,
-                kind in ["color", "portrait"],
-                fmt == "astc",
+    masks = [m["leaf"] for m in info["materials"]]
+    for tier, size in [("mid", 1024), ("near", 2048)]:
+        colors, surfaces = materials(scratch, out, species, info, size)
+        encode(out, f"{species}-{tier}-color", colors, True, masks)
+        encode(out, f"{species}-{tier}-surface", surfaces, False)
+        if tier == "mid":
+            lookup = np.array(
+                [
+                    np.array(im.resize((512, 512), Image.Resampling.LANCZOS))
+                    for im in colors
+                ]
             )
+            pigment, relief = portraits(info, out, lookup)
+            encode(out, species + "-portrait", pigment, True)
+            encode(out, species + "-relief", relief, False)
     path.write_text(json.dumps(info, separators=(",", ":")))
+
+# Share a native 4K Poly Haven micro-surface between all three species.
+size = 2048
+color = load_channel(scratch / "detail-color.jpg", size, "white")
+normal = load_channel(scratch / "detail-normal.jpg", size, "white")
+orm = load_channel(scratch / "detail-orm.jpg", size, "white")
+detail = Image.merge(
+    "RGBA",
+    [
+        normal.getchannel("R"),
+        normal.getchannel("G"),
+        color.convert("L"),
+        orm.getchannel("G"),
+    ],
+)
+encode(out, "bark-detail", [detail], False)
