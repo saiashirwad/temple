@@ -584,7 +584,9 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
         : light > 0.55 ? openFloor : shadedFloor;
 
       const patch = Math.floor(along * 0.23 + Math.abs(side) * 0.37);
-      const list = pool[(patch + (k > 0.69 ? 1 : 0)) % pool.length]!;
+      const patchPlants = pool[(patch + (k > 0.69 ? 1 : 0)) % pool.length]!;
+      // Deadwood hosts are occasional breaks in continuous fern and ginger patches.
+      const list = patchPlants === specimens.nests && k > 0.16 ? ferns : patchPlants;
       const clearance = scale * plantSpread(list[0]!.species) * 0.65;
 
       if (trailNear(x, z, 5).distance < 1.75 + clearance) continue;
