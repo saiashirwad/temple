@@ -711,9 +711,12 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
   const t = rng(13);
 
   for (const list of [trees, plants, far]) for (const p of list) p.tint = tintOf(t, list === plants ? 0.7 : 1);
+  // Clear mature crowns from the deck and its two approaches after planting.
+  // Taking out these trees leaves the rest of the seeded forest in place.
+  const canopy = far.filter(t => !onBridge(t.at[0], t.at[2], 11));
   const density = options.density ?? VEGETATION.density;
 
-  if (density < 1) return { trees: trees.filter(p => inPlantingDensity(p.at, density)), plants: plants.filter(p => inPlantingDensity(p.at, density)), far: far.filter(p => inPlantingDensity(p.at, density)), walked: tourDistance };
+  if (density < 1) return { trees: trees.filter(p => inPlantingDensity(p.at, density)), plants: plants.filter(p => inPlantingDensity(p.at, density)), far: canopy.filter(p => inPlantingDensity(p.at, density)), walked: tourDistance };
 
-  return { trees, plants, far, walked: tourDistance };
+  return { trees, plants, far: canopy, walked: tourDistance };
 }
