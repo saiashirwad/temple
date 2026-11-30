@@ -14,6 +14,7 @@ import * as std from 'typegpu/std';
 import { heightAt } from '../../world/terrain.ts';
 import type { Plan, Who } from '../../content/npc-plans.ts';
 import { type Foot, pushOut } from '../../sim/routes.ts';
+import { shutterDrop } from '../../content/shopfront.ts';
 import { AVATARS, type ClipName } from '../../content/assets.ts';
 import { makeWalker, stepWalker } from '../../sim/walker.ts';
 
@@ -25,7 +26,8 @@ type ModelData = Awaited<ReturnType<typeof gltf.load>>;
 const WALK_CLIPS = ['idle_neutral_01', 'walk_slow_01', 'walk_neutral_01'] as const;
 
 const clipsFor = (plan: Plan): readonly ClipName[] =>
-  plan.kind === 'walk' ? WALK_CLIPS : plan.swap ? [plan.clip, plan.swap] : [plan.clip];
+  plan.kind === 'walk' ? (plan.stopClip ? [...WALK_CLIPS, plan.stopClip] : WALK_CLIPS) :
+    plan.clip === 'close_shutter' ? [plan.clip, 'idle_neutral_01'] : plan.swap ? [plan.clip, plan.swap] : [plan.clip];
 
 type Animation = ReturnType<typeof inPlace>;
 
@@ -142,7 +144,11 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
     };
 
     for (const plan of members) {
-      if (plan.kind === 'walk') clips.moving ??= WALK_CLIPS.map(fit);
+      if (plan.kind === 'walk') {
+        clips.moving ??= WALK_CLIPS.map(fit);
+
+        if (plan.stopClip) clips[plan.stopClip] ??= fit(plan.stopClip);
+      }
       else for (const name of clipsFor(plan)) clips[name] ??= fit(name);
     }
 
@@ -159,11 +165,11 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
     const phase = (i * 0.618) % 1;
 
     if (plan.kind === 'stay') {
-      const pose = g.figures.add(plan.clip, 0, { from: phase * 10 });
+      const pose = g.figures.add(plan.clip === 'close_shutter' ? 'idle_neutral_01' : plan.clip, 0, { from: phase * 10 });
       const [x, z] = plan.at;
       const id = g.set.add(body, { pose, position: [x, heightAt(x, z) + (plan.lift ?? 0), z], rotation: yawQ(plan.yaw) });
 
-      return { plan, g, pose, id, next: 8 + phase * 10, talking: true };
+      return { plan, g, pose, id, next: 8 + phase * 10, usingPlanClip: true };
     }
 
     const walker = makeWalker(plan);
@@ -172,7 +178,7 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
     const walk = files.animations.get(`${sex}_walk_neutral_01`)!.pace || 1.1;
     const id = g.set.add(body, { pose, position: [0, -50, 0] });
 
-    return { plan, g, pose, id, slow, walk, walker, next: 0, talking: false };
+    return { plan, g, pose, id, slow, walk, walker, next: 0, usingPlanClip: false };
   });
 
   /** The man walking the dark lane with a torch: where his torch is and which way it points. */
@@ -197,17 +203,36 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
   /** Where everyone is, for their bodies in the solid world. */
   const where: V3[] = people.map(() => [0, -50, 0]);
 
+  let closingAt: number | undefined;
+  let drop = 0;
+
   const step = (time: number, dt: number) => {
     people.forEach((p, i) => {
       const { figures, set } = p.g;
 
       if (!p.walker) {
+        if (p.plan.clip === 'close_shutter') {
+          if (closingAt === undefined && Math.hypot(you[0] - p.plan.at[0], you[1] - p.plan.at[1]) < 12) {
+            closingAt = time;
+            figures.play(p.pose, p.plan.clip, time, { fade: 0.4, loop: false });
+          }
+
+          if (closingAt !== undefined) {
+            drop = shutterDrop(time - closingAt);
+
+            if (p.usingPlanClip && time - closingAt > 6) {
+              p.usingPlanClip = false;
+              figures.play(p.pose, 'idle_neutral_01', time, { fade: 0.5 });
+            }
+          }
+        }
+
         // Talkers take turns: one speaks, the other listens, now and then they swap
         const swap = p.plan.swap;
 
         if (swap && (p.next -= dt) < 0) {
-          p.talking = !p.talking;
-          figures.play(p.pose, p.talking ? p.plan.clip : swap, time, { fade: 0.8 });
+          p.usingPlanClip = !p.usingPlanClip;
+          figures.play(p.pose, p.usingPlanClip ? p.plan.clip : swap, time, { fade: 0.8 });
           p.next = 7 + random() * 9;
         }
 
@@ -254,6 +279,18 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
       // The line: 0 standing, 1 the slow walk, 2 the walk, each at the pace it was made for
       const { slow, walk } = p;
       const mix = p.walker.speed <= slow ? p.walker.speed / slow : 1 + Math.min(1, (p.walker.speed - slow) / Math.max(0.05, walk - slow));
+
+      if (plan.stopClip) {
+        const working = p.walker.wait > 0 && p.walker.speed < 0.15;
+
+        if (working !== p.usingPlanClip) {
+          p.usingPlanClip = working;
+          figures.play(p.pose, working ? plan.stopClip : 'moving', time, { fade: 0.35, mix });
+        }
+
+        if (working) return;
+      }
+
       figures.mix(p.pose, mix, time);
     });
   };
@@ -266,6 +303,7 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
       you[0] = x;
       you[1] = z;
     },
+    get shutterDrop() { return drop; },
     where,
     torch,
     guard,
