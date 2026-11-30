@@ -1,5 +1,5 @@
 import '../assets.css';
-import assets from 'virtual:temple-assets';
+import { assetManifest } from '../../content/asset-manifest.ts';
 import { specimens } from '../../world/vegetation/specimens.ts';
 
 export const title = 'Asset inspector';
@@ -37,12 +37,12 @@ export async function mount(root: HTMLElement, params: URLSearchParams) {
   const hint = root.querySelector<HTMLElement>('.hint')!;
   const variants = new Map(Object.values(specimens).flat().map(s => [s.id, s]));
 
-  const supported = [
-    ...assets.filter((p) => /\.(gltf|glb|png|jpe?g|webp|mp3|wav|ogg)$/i.test(p)),
-    ...variants.keys(),
-  ].sort();
+  const entries = new Map(assetManifest.flatMap(asset =>
+    [asset.file ?? asset.id, ...asset.companions ?? []].map(path => [path, asset] as const),
+  ));
 
-  const clips = assets.filter((p) => p.startsWith('people/clips/') && p.endsWith('.glb')).sort();
+  const supported = [...entries.keys()].sort();
+  const clips = supported.filter(path => entries.get(path)?.kind === 'animation');
   let seed = params.has('seed') ? Number(params.get('seed')) : undefined;
   let night = params.get('light') === 'night';
   let clipPath = params.get('clip') ?? '';
@@ -104,6 +104,9 @@ export async function mount(root: HTMLElement, params: URLSearchParams) {
     controls.replaceChildren();
     const url = urlOf(path);
     const specimen = variants.get(path);
+
+    const asset = entries.get(path)!;
+    hint.append(asset.source + ' · ' + asset.licence + ' · ');
 
     if (!specimen) {
       const link = document.createElement('a');
