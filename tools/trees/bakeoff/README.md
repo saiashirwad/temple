@@ -51,6 +51,9 @@ for method in current growth asset hybrid landmark; do
   python "$scripts/leaves.py" "$cache" "$hero" "$method"
 done
 python "$scripts/blade.py" "$cache" "$hero"
+for representation in mesh side elevated; do
+  python "$scripts/crown.py" "$cache" "$hero" "$representation"
+done
 node --import tsx "$scripts/town.mjs" "$cache"
 for method in current landmark; do
   for light in day night; do

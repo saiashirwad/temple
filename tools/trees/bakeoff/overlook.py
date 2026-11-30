@@ -99,6 +99,7 @@ def render(cache, out, method, night):
                 groups[key] = group(key, make)
             size = p["scale"] * (.65 if key in ("near", "mid") else 1)
             instance(groups[key], p["at"], size, p["yaw"])
+    scene.view_settings.exposure = 1.8 if night else 0
     scene.render.resolution_x, scene.render.resolution_y = 1152, 720
     scene.cycles.transparent_max_bounces = 128
     scene.cycles.samples = 12

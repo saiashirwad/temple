@@ -1,0 +1,169 @@
+{
+  "blade": {
+    "triangles": 24,
+    "length_cm": 5.39,
+    "width_cm": 2.06,
+    "out_of_plane_mm": 4.45
+  },
+  "near": {
+    "tier": "near",
+    "loaded_files": [
+      "near/crown.glb",
+      "near/scaffold.glb",
+      "near/base.glb"
+    ],
+    "loaded_bytes": 110848440,
+    "unique_triangles": 1726008,
+    "visible_instance_triangles": 16030336,
+    "resources": {
+      "crown": {
+        "bytes": 93603616,
+        "triangles": 1564616,
+        "imageBytes": 33717749,
+        "pixels": 100663296
+      },
+      "scaffold": {
+        "bytes": 11132672,
+        "triangles": 111392,
+        "imageBytes": 4592761,
+        "pixels": 4587520
+      },
+      "base": {
+        "bytes": 6112152,
+        "triangles": 50000,
+        "imageBytes": 4121701,
+        "pixels": 3145728
+      }
+    }
+  },
+  "overlook-current-day": {
+    "eye": [
+      122.80000305175781,
+      128.10000610351562,
+      31.409687042236328
+    ],
+    "yaw": 2.41,
+    "downward_pitch_rad": 0.1586552621864014,
+    "vertical_fov_rad": 0.95,
+    "assignments": {
+      "current": 462,
+      "coconut": 763
+    }
+  },
+  "overlook-current-night": {
+    "eye": [
+      122.80000305175781,
+      128.10000610351562,
+      31.409687042236328
+    ],
+    "yaw": 2.41,
+    "downward_pitch_rad": 0.1586552621864014,
+    "vertical_fov_rad": 0.95,
+    "assignments": {
+      "current": 462,
+      "coconut": 763
+    }
+  },
+  "overlook-landmark-day": {
+    "eye": [
+      122.80000305175781,
+      128.10000610351562,
+      31.409687042236328
+    ],
+    "yaw": 2.41,
+    "downward_pitch_rad": 0.1586552621864014,
+    "vertical_fov_rad": 0.95,
+    "assignments": {
+      "far": 448,
+      "coconut": 763,
+      "elevated_atlas": 66,
+      "mid": 14
+    }
+  },
+  "overlook-landmark-night": {
+    "eye": [
+      122.80000305175781,
+      128.10000610351562,
+      31.409687042236328
+    ],
+    "yaw": 2.41,
+    "downward_pitch_rad": 0.1586552621864014,
+    "vertical_fov_rad": 0.95,
+    "assignments": {
+      "far": 448,
+      "coconut": 763,
+      "elevated_atlas": 66,
+      "mid": 14
+    }
+  },
+  "stream-28-day": {
+    "tier": "mid",
+    "loaded_files": [
+      "mid/crown.glb",
+      "mid/scaffold.glb",
+      "mid/base.glb"
+    ],
+    "loaded_bytes": 11810820,
+    "unique_triangles": 77390,
+    "visible_instance_triangles": 714347,
+    "resources": {
+      "crown": {
+        "bytes": 5536532,
+        "triangles": 69525,
+        "imageBytes": 508877,
+        "pixels": 1572864
+      },
+      "scaffold": {
+        "bytes": 4585424,
+        "triangles": 5616,
+        "imageBytes": 3979962,
+        "pixels": 2719744
+      },
+      "base": {
+        "bytes": 1688864,
+        "triangles": 2249,
+        "imageBytes": 1561686,
+        "pixels": 786432
+      }
+    },
+    "distance_m": 28.0,
+    "azimuth_rad": 0,
+    "torch": false
+  },
+  "stream-50-day": {
+    "tier": "far",
+    "loaded_files": [
+      "far/day.png"
+    ],
+    "loaded_bytes": 1082713,
+    "unique_triangles": 2,
+    "visible_instance_triangles": 2,
+    "atlas_view": 0,
+    "distance_m": 50.0,
+    "azimuth_rad": 0,
+    "torch": false
+  },
+  "stream-50-night": {
+    "tier": "far",
+    "loaded_files": [
+      "far/night.png"
+    ],
+    "loaded_bytes": 663389,
+    "unique_triangles": 2,
+    "visible_instance_triangles": 2,
+    "atlas_view": 0,
+    "distance_m": 50.0,
+    "azimuth_rad": 0,
+    "torch": true
+  },
+  "far_atlas_bytes": {
+    "day.png": 1082713,
+    "day-high.png": 1402111,
+    "night-high.png": 872269,
+    "night.png": 663389
+  },
+  "prepare_cpu_seconds": {
+    "near": 2.250007,
+    "mid": 4.800339
+  }
+}
