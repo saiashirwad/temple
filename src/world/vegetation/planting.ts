@@ -587,7 +587,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
       if (clearingEdge) {
         const garden = f();
         const group = garden < 0.38 ? palms : garden < 0.62 ? arecas : jacks;
-        far.push({ kind: 'broad', at: [x, heightAt(x, z) - 0.05, z], yaw, scale, specimen: pickF(group) });
+        far.push({ kind: group === palms ? 'palm' : group === arecas ? 'areca' : 'broad', at: [x, heightAt(x, z) - 0.05, z], yaw, scale, specimen: pickF(group) });
       } else if (trailNear(x, z, 8).distance < 7 && (t.list === jacks || t.list === mangos || t.list === figs)) {
         // Straight, high-crowned poles beside the tread. The wide, low fruit
         // crowns occupy the next rank, where their outer boughs can spread.
@@ -899,8 +899,8 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     return along < -crown || along > 55 || across > crown + 1.8 + Math.max(along, 0) * 0.08;
   };
 
-  const unmaskedCanopy = far.filter(t => !onBridge(t.at[0], t.at[2], 11) && framesTown(t));
-  const canopy = unmaskedCanopy.filter(t => keep('trees', t.at));
+  const unmaskedCanopy = far.filter(t => !onBridge(t.at[0], t.at[2], 11));
+  const canopy = unmaskedCanopy.filter(t => framesTown(t) && keep('trees', t.at));
   const floor = plants.filter(p => keep(p.specimen.id.startsWith('tree/') ? 'trees' : p.specimen.species === 'fern' ? 'ferns' : 'understory', p.at));
 
   // Low leaves can overlap a shrub or a crown. Give this layer its own
@@ -942,6 +942,25 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
   for (let n = 0; n < 480; n++) {
     const a = runners() * 6.28, offset = GLADE.r + runners() * 4;
     softFloor(GLADE.x + Math.cos(a) * offset, GLADE.z + Math.sin(a) * offset);
+  }
+
+  // Waist-high regeneration on the open slope beneath the town lookout.
+  // The occasional young fruit tree carries a small crown into the middle distance.
+  const regrowth = rng(seed + 1209);
+
+  for (let n = 0; n < jungle.townView.regrowth; n++) {
+    const along = 15 + regrowth() * 58, off = (regrowth() - 0.5) * (15 + along * 0.45);
+    const x = lookout.at[0] + along * lookout.d[0] + off * lookout.d[1];
+    const z = lookout.at[1] + along * lookout.d[1] - off * lookout.d[0];
+
+    if (blocked(x, z, 0) || riverCut(x, z) > 0.5 || wet(x, z, true) || trailNear(x, z, 5).distance < 3) continue;
+    const at: V3 = [x, heightAt(x, z), z];
+
+    const fruit = regrowth() > 0.38;
+    const specimen = fruit ? cashews[n % 2]! : saplings[n % 2]!;
+    const row = { specimen, at, scale: (fruit ? 0.21 : 0.46) * (0.8 + regrowth() * 0.65), yaw: regrowth() * 2 * Math.PI, stiff: 1.5, tint: tintOf(regrowth, 0.7) };
+
+    if (keep('trees', at)) floor.push(row);
   }
 
   // Pair neighbouring mature trunks after thinning so vines retain both hosts.
