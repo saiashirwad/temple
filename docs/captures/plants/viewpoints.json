@@ -1,0 +1,152 @@
+[
+  {
+    "site": "garden",
+    "stage": "matched-before",
+    "entry": "/?at=-55.4%2C10.4%2C-2.27%2C0.2%2C1.52&scenario=world.walk&run=1&shot=camera&seed=42",
+    "status": "pass",
+    "firstFrame": {
+      "at": [
+        -55.4,
+        10.4
+      ],
+      "yaw": -2.27,
+      "pitch": 0.2,
+      "mode": "held",
+      "readingNote": false,
+      "sitting": -1,
+      "ended": false,
+      "guardGone": false,
+      "ms": 1639
+    },
+    "at": [
+      -55.4,
+      10.4
+    ],
+    "torch": true
+  },
+  {
+    "site": "garden",
+    "stage": "matched-after",
+    "entry": "/?at=-55.4%2C10.4%2C-2.27%2C0.2%2C1.52&scenario=world.walk&run=1&shot=camera&seed=42",
+    "status": "pass",
+    "firstFrame": {
+      "at": [
+        -55.4,
+        10.4
+      ],
+      "yaw": -2.27,
+      "pitch": 0.2,
+      "mode": "held",
+      "readingNote": false,
+      "sitting": -1,
+      "ended": false,
+      "guardGone": false,
+      "ms": 13986
+    },
+    "at": [
+      -55.4,
+      10.4
+    ],
+    "torch": true
+  },
+  {
+    "site": "trail",
+    "stage": "matched-before",
+    "entry": "/?at=-183.4%2C-124.86%2C-1.06%2C0.25%2C1.3&scenario=world.walk&run=1&shot=camera&seed=42",
+    "status": "pass",
+    "firstFrame": {
+      "at": [
+        -183.4,
+        -124.86
+      ],
+      "yaw": -1.06,
+      "pitch": 0.25,
+      "mode": "held",
+      "readingNote": false,
+      "sitting": -1,
+      "ended": false,
+      "guardGone": false,
+      "ms": 2844
+    },
+    "at": [
+      -183.4,
+      -124.9
+    ],
+    "torch": true
+  },
+  {
+    "site": "trail",
+    "stage": "matched-after",
+    "entry": "/?at=-183.4%2C-124.86%2C-1.06%2C0.25%2C1.3&scenario=world.walk&run=1&shot=camera&seed=42",
+    "status": "pass",
+    "firstFrame": {
+      "at": [
+        -183.4,
+        -124.86
+      ],
+      "yaw": -1.06,
+      "pitch": 0.25,
+      "mode": "held",
+      "readingNote": false,
+      "sitting": -1,
+      "ended": false,
+      "guardGone": false,
+      "ms": 19441
+    },
+    "at": [
+      -183.4,
+      -124.9
+    ],
+    "torch": true
+  },
+  {
+    "site": "wall",
+    "stage": "matched-before",
+    "entry": "/?at=13%2C6.2%2C-1.2%2C0.15%2C1.15&scenario=world.walk&run=1&shot=camera&seed=42",
+    "status": "pass",
+    "firstFrame": {
+      "at": [
+        13,
+        6.2
+      ],
+      "yaw": -1.2,
+      "pitch": 0.15,
+      "mode": "held",
+      "readingNote": false,
+      "sitting": -1,
+      "ended": false,
+      "guardGone": false,
+      "ms": 2497
+    },
+    "at": [
+      13,
+      6.2
+    ],
+    "torch": true
+  },
+  {
+    "site": "wall",
+    "stage": "matched-after",
+    "entry": "/?at=13%2C6.2%2C-1.2%2C0.15%2C1.15&scenario=world.walk&run=1&shot=camera&seed=42",
+    "status": "pass",
+    "firstFrame": {
+      "at": [
+        13,
+        6.2
+      ],
+      "yaw": -1.2,
+      "pitch": 0.15,
+      "mode": "held",
+      "readingNote": false,
+      "sitting": -1,
+      "ended": false,
+      "guardGone": false,
+      "ms": 29875
+    },
+    "at": [
+      13,
+      6.2
+    ],
+    "torch": true
+  }
+]

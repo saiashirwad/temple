@@ -42,7 +42,15 @@ test('a real mix: many tree species, the wild ones in the forest, shrubs and wat
   const pl = count(p.plants);
   console.log('plants by species', JSON.stringify(pl));
 
-  for (const k of ['lantana', 'chromolaena', 'ginger', 'rattan', 'screwpine', 'papaya', 'hibiscus']) assert.ok((pl[k] ?? 0) > 3, `${k} planted`);
+  for (const list of Object.values(specimens)) {
+    const first = list[0]!;
+
+    if (!first.id.startsWith('plant/')) continue;
+    assert.ok(list.length >= 3, `${first.species} has multiple silhouettes`);
+    assert.ok((pl[first.species] ?? 0) > 3, `${first.species} appears in the baked planting`);
+  }
+
+  for (const k of ['screwpine', 'papaya']) assert.ok((pl[k] ?? 0) > 3, `${k} planted`);
 });
 
 test('every model named, and the tree pool stays well under its 256 meshes', () => {
