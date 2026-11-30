@@ -42,7 +42,7 @@ export async function loadSpecimenGeometry() {
     return { width, height, pixels: new Uint8Array(buffer, block(bytes), bytes) };
   }
 
-  const sprays = speciesOrder.map(() => picture(128, 128));
+  const sprays = Array.from({ length: 2 * speciesOrder.length }, () => picture(128, 128));
   const portraits: images.DecodedImage[] = [];
   const models = new Map<string, Geometry>();
   const loading = new Map<string, Promise<Geometry>>();

@@ -1,19 +1,46 @@
-import { Builder, type Mat } from '../../render/geo.ts';
-import { treeForms, type TreeSpecies } from '../../content/trees.ts';
+import { Builder, P, type Mat } from '../../render/geo.ts';
+import { treeForms, barkTraits, type TreeSpecies } from '../../content/trees.ts';
 import { SPRAY, speciesOrder, leafSpray } from './leaf-spray.ts';
+import { barkTile } from './bark.ts';
 import { add, crs, lerp, nrm, sc, type Clump } from './foliage.ts';
 
 export class TreeBuilder extends Builder {
   constructor(readonly species: TreeSpecies) { super(true); }
   override model(): ReturnType<Builder['model']> {
     const model = super.model();
-    const painted = model.meshes.some(mesh => mesh.extra!.pat![0]! >= SPRAY);
+    const layer = speciesOrder.indexOf(this.species);
+    const roughness = barkTraits[this.species][3];
 
-    if (!painted) return model;
+    const meshes = model.meshes.map(mesh => {
+      const patterns = mesh.extra!.pat!;
+      const pattern = patterns[0];
 
-    return { images: [leafSpray(this.species)], meshes: model.meshes.map(mesh => mesh.extra!.pat![0]! < SPRAY ? mesh : {
-      ...mesh, material: { ...mesh.material, alpha: 'mask', alphaCutoff: 0.36, textures: { color: { image: 0 } } },
-    }) };
+      if (pattern === P.BARK || pattern === P.PALM_BARK) {
+        patterns.fill(-(1 + layer + roughness * 0.5));
+        // Sweep UVs run once round each limb and in metres along it. Fit whole
+        // tiles around the base ring so the relief meets at the cylinder seam.
+        let repeats = 1;
+
+        for (let i = 0; i < mesh.uvs.length; i += 2) {
+          if (mesh.uvs[i] === 0 && mesh.uvs[i+1] === 0 && mesh.uvs[i+2]! > 0) {
+            const p = i / 2 * 3, xyz = mesh.positions;
+            const chord = Math.hypot(xyz[p+3]! - xyz[p]!, xyz[p+4]! - xyz[p+1]!, xyz[p+5]! - xyz[p+2]!);
+            repeats = Math.max(1, Math.round(chord / mesh.uvs[i+2]! / 0.75));
+          }
+
+          mesh.uvs[i] *= repeats;
+          mesh.uvs[i+1] /= 0.75;
+        }
+
+        return { ...mesh, material: { ...mesh.material, roughness, textures: { color: { image: 1 } } } };
+      }
+
+      if (pattern! < SPRAY) return mesh;
+
+      return { ...mesh, material: { ...mesh.material, alpha: 'mask' as const, alphaCutoff: 0.36, textures: { color: { image: 0 } } } };
+    });
+
+    return { images: [leafSpray(this.species), barkTile(this.species)], meshes };
   }
 }
 
@@ -22,6 +49,10 @@ export class TreeBuilder extends Builder {
 export function shoots(b: Builder, r: () => number, clumps: Clump[], bark: Mat, leaves: Mat[], droop: number) {
   if (!(b instanceof TreeBuilder)) throw new Error('Tree shoots require a species');
   const f = treeForms[b.species];
+
+  const bottom = Math.min(...clumps.map(k => k.c[1] - k.r));
+  const top = Math.max(...clumps.map(k => k.c[1] + k.r));
+  const radius = Math.max(...clumps.map(k => Math.hypot(k.c[0],k.c[2]) + k.r));
 
   for (const clump of clumps) {
     const scale = clump.s ?? [1, 0.82, 1];
@@ -47,7 +78,13 @@ export function shoots(b: Builder, r: () => number, clumps: Clump[], bark: Mat, 
         const length = f.blade[0] * (1.55 + 0.21 * f.pairs);
         const middle = add(start, sc(forward, length * 0.53));
         const tip = add(add(start, sc(forward, length)), [0, -length * 0.25, 0]);
-        const mat = { ...leaves[Math.floor(r() * leaves.length)]!, pattern: SPRAY + speciesOrder.indexOf(b.species) };
+        const leaf = leaves[Math.floor(r() * leaves.length)]!;
+        const outer = Math.hypot(start[0], start[2]) / radius;
+        const sky = (start[1] - bottom) / (top - bottom);
+        // Quantized openness keeps the baked palette compact for streaming.
+        const openness = Math.min(1, Math.max(0, .68 * outer + .76 * sky - .18));
+        const light = .33 + Math.round(openness * 8) * .102;
+        const mat = { ...leaf, color: sc(leaf.color, light), pattern: SPRAY + speciesOrder.indexOf(b.species) };
         b.card(mat, add(start, sc(width, -1)), add(start, width), add(middle, width), add(middle, sc(width, -1)), up, [0, 1, 1, 0.5]);
         b.card(mat, add(middle, sc(width, -1)), add(middle, width), add(tip, width), add(tip, sc(width, -1)), nrm(add(up, sc(forward, 0.45))), [0, 0.5, 1, 0]);
       }

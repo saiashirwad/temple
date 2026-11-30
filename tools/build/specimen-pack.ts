@@ -5,6 +5,7 @@ import { specimens } from '../../src/world/vegetation/specimens.ts';
 import { crownOf } from '../../src/world/vegetation/trees.ts';
 import { leafSpray, speciesOrder } from '../../src/world/vegetation/leaf-spray.ts';
 import type { SpecimenMesh } from '../../src/render/specimen-pack.ts';
+import { barkTile } from '../../src/world/vegetation/bark.ts';
 import { treePortrait } from './tree-portrait.ts';
 
 /** The 90th percentile of vertices in the collision band around the base. */
@@ -56,6 +57,8 @@ export function bakeSpecimens(level: number) {
   };
 
   for (const species of speciesOrder) write(pictures, leafSpray(species).pixels);
+
+  for (const species of speciesOrder) write(pictures, barkTile(species).pixels);
 
   function append(id: string, model: ReturnType<Builder['model']>) {
     const portrait = id.startsWith('tree/') ? treePortrait(model) : null;

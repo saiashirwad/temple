@@ -11,7 +11,7 @@ import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
 import { now } from '../../render/surfaces.ts';
 import { surfaceGrowth } from '../../render/surface-growth.ts';
 import { add, frond, lerp, nrm, sc, uneven, unit, type Clump } from './foliage.ts';
-import { SPRAY } from './leaf-spray.ts';
+import { SPRAY, speciesOrder } from './leaf-spray.ts';
 import { shoots } from './tree-shoots.ts';
 import { treeForms } from '../../content/trees.ts';
 import { M } from '../../content/world.ts';
@@ -44,12 +44,12 @@ export const T = {
   teak: [g(0x3a4a1c, 0.8), g(0x46561f, 0.8)],
 } satisfies Record<string, Mat | Mat[]>;
 
-export function coconutPalm(b: Builder, r: () => number, height: number, leanAngle: number, bend = 0.12 + r() * 0.18) {
+export function coconutPalm(b: Builder, r: () => number, height: number, leanAngle: number, bend = 0.17 + r() * 0.31) {
   const lx = Math.sin(leanAngle) * bend * height;
   const lz = Math.cos(leanAngle) * bend * height;
   b.tube(T.palmBark, [0, -0.3, 0], 0.22, 0.13, height + 0.3, 10, {
     rings: 14,
-    lean: (v) => [lx * v * v, lz * v * v],
+    lean: (v) => [lx * (1 - (1-v)**1.8), lz * (1 - (1-v)**1.8)],
     radius: (v) => 0.2 - v * 0.07 + (v < 0.06 ? (0.06 - v) * 3 : 0) + Math.sin(v * 40) * 0.004,
   });
   const top: V3 = [lx, height, lz];
@@ -126,23 +126,25 @@ export function broadleaf(b: Builder, r: () => number, size: number, kind: 'mang
   const trunkTop: V3 = [(r() - 0.5) * 0.4, (kind === 'mango' ? 1.7 + r() : 2.6 + r()) * size, 0];
   b.sweep(T.bark, [[0, -0.3, 0], [0.05, 1.2 * size, 0.03], trunkTop], [0.55 * size, 0.3 * size, 0.22 * size], 10);
   const clumps: Clump[] = [];
-  const limbs = 4 + Math.floor(r() * 2);
+  const mango = kind === 'mango';
+  const axis = r() * Math.PI * 2;
+  const leader = limb(b, T.bark, trunkTop, [0.08, 1, -0.06], (mango ? 4.4 : 5.2) * size, 0.22 * size, 0.035, r, 0.13);
+  clumps.push({ c: leader, r: 1.34 * size });
 
-  for (let i = 0; i < limbs; i++) {
-    const a = (i / limbs) * Math.PI * 2 + r() * 0.5;
-    const tip = limb(b, T.bark, trunkTop, [Math.sin(a) * 0.8, 1, Math.cos(a) * 0.8], 3.2 * size, 0.18 * size, 0.06 * size, r);
-    clumps.push({ c: tip, r: (1.5 + r() * 0.6) * size });
-    const mid = lerp(trunkTop, tip, 0.55);
-    const fork = limb(b, T.bark, mid, [Math.sin(a + 0.8), 0.6, Math.cos(a + 0.8)], 2.2 * size, 0.105 * size, 0.026, r);
-    const apical = limb(b, T.bark, tip, [Math.sin(a - 1), 1.4, Math.cos(a - 1)], (1.4 + r()) * size, 0.07 * size, 0.018, r);
-    clumps.push({ c: fork, r: (1.1 + r() * 0.46) * size }, { c: apical, r: (1.3 + r() * 0.4) * size });
+  // A central leader carries progressively shorter scaffolds. Lower limbs
+  // arch back down under the skirt while the youngest limbs reach upwards.
+  for (let i = 0; i < 11; i++) {
+    const level = i / 11;
+    const a = axis + i * 2.39996 + (r() - .5) * .5;
+    const from = lerp(trunkTop, leader, level * .91);
+    const reach = (mango ? 3.45 : 2.56) * Math.sqrt(1-level) * (.9 + .22*r()) * size;
+    const shoulder = limb(b, T.bark, from, [Math.sin(a), .38 + level, Math.cos(a)], reach * .72, (.15-.08*level)*size, .055, r, .22);
+    const end = limb(b, T.bark, shoulder, [Math.sin(a+.18), (mango ? -.48 : -.14) + level, Math.cos(a+.18)], reach*.55, .06, .017, r);
+    const fork = limb(b, T.bark, shoulder, [Math.sin(a-.75), .68, Math.cos(a-.75)], reach*.52, .05, .012, r);
+    clumps.push({c: end, r: (1.02+.3*r())*size}, {c: fork, r: (1.05+.3*r())*size});
   }
 
-  // Lobed and holed, reaching toward the open side, a few twigs sticking out of the skin: a
-  // mango's crown spreads low and broad, a jack's stands taller and looser
-  const mango = kind === 'mango';
-  const foliageClumps = uneven(clumps, r, { base: trunkTop, yaw: r() * Math.PI * 2, lean: 0.35, drop: 0.18, jitter: 0.3, s: mango ? [1.15, 0.7, 1.15] : [0.95, 0.88, 0.95] });
-  shoots(b, r, foliageClumps, T.bark, leaves, mango ? 0.8 : 0.32);
+  shoots(b, r, clumps, T.bark, leaves, mango ? .75 : .44);
 
   if (kind === 'jack') {
     // Jackfruit hang right off the trunk and the big limbs
@@ -303,6 +305,9 @@ const v3 = (h: number) => {
   return d.vec3f(c[0], c[1], c[2]);
 };
 
+const barkOffset = speciesOrder.length;
+const mangoLayer = SPRAY + speciesOrder.indexOf('mango');
+const jackLayer = SPRAY + speciesOrder.indexOf('jack');
 const LEAF_LIT = v3(0x5a7a26);
 const CROTON_A = v3(0xd8a020);
 const CROTON_B = v3(0xa02818);
@@ -418,8 +423,24 @@ export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>
       if (pat >= SPRAY) {
         const paint = std.textureSampleGrad(sprays.$, sampler.$, uv, pat - SPRAY, dx, dy);
         m.color = tint * (0.42 + paint.xyz * 0.88);
-        m.roughness = 0.52;
-        m.metallic = -0.4;
+        const waxy = pat === mangoLayer || pat === jackLayer;
+        m.roughness = std.select(0.63, 0.29, waxy) + (1 - paint.g) * 0.09;
+        m.metallic = std.select(-0.62, -0.32, waxy);
+      } else if (pixel.carried.x < 0) {
+        const code = -pixel.carried.x;
+        const tile = d.i32(code) - 1 + barkOffset;
+        const sample = std.textureSampleGrad(sprays.$, sampler.$, uv, tile, dx, dy);
+        const du = std.textureSampleGrad(sprays.$, sampler.$, uv + d.vec2f(1 / 128, 0), tile, dx, dy).a - sample.a;
+        const dv = std.textureSampleGrad(sprays.$, sampler.$, uv + d.vec2f(0, 1 / 128), tile, dx, dy).a - sample.a;
+        const across = std.cross(dpy, normal);
+        const along = std.cross(normal, dpx);
+        const tangent = across * dx.x + along * dy.x;
+        const bitangent = across * dx.y + along * dy.y;
+        const inv = std.inverseSqrt(std.max(1e-12, std.max(std.dot(tangent, tangent), std.dot(bitangent, bitangent))));
+        normal = std.normalize(normal - (tangent * du + bitangent * dv) * inv * 2.4);
+        const damp = perlin3d.sample(p * 0.7);
+        m.color = surfaceGrowth(tint * sample.rgb * 1.68, normal, damp + fine * 0.23 - 0.22, sample.a - 0.48);
+        m.roughness = std.clamp(std.fract(code) * 2 + (sample.a - 0.55) * 0.12, 0.32, 1);
       } else if (barky) {
         const tx = tex.sampleGrad(layer, pixel.point.normal, p, dpx, dpy);
         const damp = perlin3d.sample(p * 0.4);

@@ -37,3 +37,20 @@ export const treeForms = {
 } satisfies Record<string, TreeForm>;
 
 export type TreeSpecies = keyof typeof treeForms;
+
+/** Number of plates around and along one repeating bark tile, relief and surface roughness.
+ * Ring-scarred stems have zero columns. Smooth species retain shallow lenticels. */
+export const barkTraits = {
+  coconut: [0, 5, .85, .78], areca: [0, 3, .44, .54],
+  mango: [14, 4, .85, .89], jack: [12, 7, .56, .78],
+  banyan: [8, 3, .22, .67], rubber: [18, 8, .22, .64],
+  teak: [18, 3, .88, .95], rosewood: [10, 4, .82, .92],
+  laurel: [7, 5, 1, .95], irul: [8, 7, .72, .83],
+  fig: [10, 5, .21, .65], peepal: [12, 5, .38, .75],
+  'silk-cotton': [12, 8, .15, .64], alstonia: [16, 4, .46, .78],
+  cashew: [10, 4, .77, .88], tamarind: [14, 3, 1, .94],
+  gulmohar: [10, 6, .33, .72], drumstick: [10, 3, .62, .84],
+  papaya: [0, 6, .67, .6], screwpine: [0, 7, .82, .76],
+  bamboo: [0, 1, .12, .45], sapling: [18, 8, .14, .55],
+  'fallen-log': [9, 3, 1, .96],
+} satisfies Record<TreeSpecies, [number, number, number, number]>;
