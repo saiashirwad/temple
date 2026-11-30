@@ -1,3 +1,5 @@
+import { wildlifeSites } from './ambient-wildlife.ts';
+import { animalMesh } from '../world/ambient-meshes.ts';
 import type { InspectionFrame } from './asset-files.ts';
 import { buildVillage } from '../world/town/village.ts';
 import { PLOTS } from '../world/town/town.ts';
@@ -48,6 +50,7 @@ const shop: InspectionFrame = { target: [3.4, heightAt(3.4, shopZ) + 2, shopZ], 
 const bridge: InspectionFrame = { target: [BRIDGE.x, (BRIDGE.ya + BRIDGE.yb) / 2, BRIDGE.z], span: BRIDGE.a + BRIDGE.b };
 
 export const proceduralAssets = [
+  ...wildlifeSites.map(({ species }) => procedural(species, 'ambient-meshes.ts', () => animalMesh(species))),
   ...Object.values(specimens).flat().map(s => procedural(s.id, 'vegetation/specimens.ts', s.build, s.seed)),
   procedural('town/temple', 'town/temple.ts', () => buildTemple().model),
   procedural('town/grounds', 'town/grounds.ts', () => buildGrounds().model),
