@@ -46,6 +46,8 @@ export function scenarios(stateBox: HTMLPreElement, launch: Launch) {
   addEventListener(
     'keydown',
     (e) => {
+      if (import.meta.env.DEV && e.target instanceof Element && e.target.closest('#workspace')) return;
+
       if (e.key === '`') {
         chord = true;
         e.preventDefault();

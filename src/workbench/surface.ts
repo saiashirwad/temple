@@ -6,7 +6,9 @@ type Schema = z.ZodObject<Record<string, Knob>>;
 
 /** Labels and constraints live on the schema. The URL and form share this decoder. */
 export function readKnobs<S extends Schema>(schema: S, defaults: z.output<S>, params: URLSearchParams): z.output<S> {
-  const input = new Map<string, string | number | boolean>(Object.entries(defaults));
+  const json = params.get('knobs');
+  const base = json === null ? defaults : schema.parse(JSON.parse(json));
+  const input = new Map<string, string | number | boolean>(Object.entries(base));
 
   for (const [key, field] of Object.entries(schema.shape)) {
     const raw = params.get(key);

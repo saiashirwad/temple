@@ -1,5 +1,5 @@
-import '../assets.css';
-import { assetManifest } from '../../content/asset-manifest.ts';
+import './assets.css';
+import { assetManifest } from '../content/asset-manifest.ts';
 
 export const title = 'Asset inspector';
 
@@ -9,7 +9,7 @@ export async function mount(root: HTMLElement, params: URLSearchParams) {
     const asset = assetManifest.find(entry => entry.id === key || entry.file === key);
 
     if (!asset || (asset.kind !== 'mesh' && asset.kind !== 'skinned')) throw new Error(`Expected a mesh asset: ${key}`);
-    const { renderTurntable } = await import('../turntable.ts');
+    const { renderTurntable } = await import('./turntable.ts');
     await renderTurntable(root, asset, params.has('seed') ? Number(params.get('seed')) : undefined);
 
     return;
@@ -188,7 +188,7 @@ export async function mount(root: HTMLElement, params: URLSearchParams) {
       hint.append(' · Drag to orbit; scroll to zoom');
 
       try {
-        const { inspectModel } = await import('../model.ts');
+        const { inspectModel } = await import('./model.ts');
 
         if (disposed || generation !== token) return;
 

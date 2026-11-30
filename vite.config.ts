@@ -1,3 +1,4 @@
+import { svelte } from '@sveltejs/vite-plugin-svelte';
 import typegpu from 'unplugin-typegpu/vite';
 import { defineConfig } from 'vite';
 
@@ -6,10 +7,10 @@ import { worldLayout } from './tools/build/world-layout-plugin.ts';
 import { assetCatalog } from './tools/asset-catalog.ts';
 
 export default defineConfig({
-  plugins: [typegpu(), assetCatalog(), worldLayout(), materialTiles()],
+  plugins: [svelte(), typegpu(), assetCatalog(), worldLayout(), materialTiles()],
   build: {
     rolldownOptions: {
-      input: { game: 'index.html', workbench: 'workbench.html' },
+      input: 'index.html',
       // Inline small shared modules into their consumers. Story tools stay lightweight,
       // and opening the game avoids a separate request for every shared world helper.
       output: { codeSplitting: { experimentalInlineCommonChunks: { maxSize: 128 * 1024 } } },

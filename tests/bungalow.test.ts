@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { rehearseBungalow, replayBungalow } from '../src/workbench/scenarios/story.bungalow-ending.ts';
+import { rehearseBungalow, replayBungalow } from './bungalow-rehearsal.ts';
 
 test('the note must be read and put down before the chair can start the ending', () => {
   const run = rehearseBungalow();
