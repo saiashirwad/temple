@@ -1,0 +1,222 @@
+{
+  "seed": 42,
+  "shots": [
+    {
+      "name": "town-wildlife",
+      "file": "town-wildlife.webp",
+      "mode": "held",
+      "at": [
+        18.7,
+        4
+      ],
+      "yaw": -1.17,
+      "wildlife": [
+        {
+          "species": "muntjac",
+          "at": [
+            -164.48312568209369,
+            9.00033125920107,
+            -112.8996140807867
+          ],
+          "behaviour": "browse"
+        },
+        {
+          "species": "langur",
+          "at": [
+            -154.87376772488687,
+            12.915322124958038,
+            -117.45498657226562
+          ],
+          "behaviour": "roost"
+        },
+        {
+          "species": "lapwing",
+          "at": [
+            -175.15143427509116,
+            2.159956958829568,
+            -114.67751138034276
+          ],
+          "behaviour": "probe"
+        },
+        {
+          "species": "flying-fox",
+          "at": [
+            -184.38035070091775,
+            6.8149755749622365,
+            -114.71679687509695
+          ],
+          "behaviour": "circle"
+        },
+        {
+          "species": "civet",
+          "at": [
+            21.83902693031123,
+            1.0140837447213173,
+            2.7843693993985656
+          ],
+          "behaviour": "sniff"
+        },
+        {
+          "species": "owlet",
+          "at": [
+            23.174748106300832,
+            1.4500000000000002,
+            1.8953219328075646
+          ],
+          "behaviour": "watch"
+        }
+      ],
+      "skins": [
+        "civet",
+        "owlet"
+      ]
+    },
+    {
+      "name": "river-wildlife",
+      "file": "river-wildlife.webp",
+      "mode": "held",
+      "at": [
+        -176,
+        -117.9
+      ],
+      "yaw": -2.9,
+      "wildlife": [
+        {
+          "species": "muntjac",
+          "at": [
+            -164.48312568209369,
+            9.00033125920107,
+            -112.8996140807867
+          ],
+          "behaviour": "browse"
+        },
+        {
+          "species": "langur",
+          "at": [
+            -154.87376772488687,
+            12.915322124958038,
+            -117.45498657226562
+          ],
+          "behaviour": "roost"
+        },
+        {
+          "species": "lapwing",
+          "at": [
+            -175.15143427509116,
+            2.159956958829568,
+            -114.67751138034276
+          ],
+          "behaviour": "probe"
+        },
+        {
+          "species": "flying-fox",
+          "at": [
+            -184.39999532214563,
+            7.092840149152621,
+            -115.00437454761756
+          ],
+          "behaviour": "circle"
+        },
+        {
+          "species": "civet",
+          "at": [
+            21.83902693031123,
+            1.0140837447213173,
+            2.7843693993985656
+          ],
+          "behaviour": "sniff"
+        },
+        {
+          "species": "owlet",
+          "at": [
+            23.174748106300832,
+            1.4500000000000002,
+            1.8953219328075646
+          ],
+          "behaviour": "watch"
+        }
+      ],
+      "skins": [
+        "muntjac",
+        "langur",
+        "lapwing",
+        "flying-fox-b"
+      ]
+    },
+    {
+      "name": "trail-wildlife",
+      "file": "trail-wildlife.webp",
+      "mode": "held",
+      "at": [
+        -162.6,
+        -110.8
+      ],
+      "yaw": 0.72,
+      "wildlife": [
+        {
+          "species": "muntjac",
+          "at": [
+            -164.48312568209369,
+            9.00033125920107,
+            -112.8996140807867
+          ],
+          "behaviour": "freeze"
+        },
+        {
+          "species": "langur",
+          "at": [
+            -154.87376772488687,
+            12.915322124958038,
+            -117.45498657226562
+          ],
+          "behaviour": "roost"
+        },
+        {
+          "species": "lapwing",
+          "at": [
+            -175.15143427509116,
+            2.159956958829568,
+            -114.67751138034276
+          ],
+          "behaviour": "probe"
+        },
+        {
+          "species": "flying-fox",
+          "at": [
+            -184.39523535057447,
+            6.853788647423473,
+            -114.8604249517711
+          ],
+          "behaviour": "circle"
+        },
+        {
+          "species": "civet",
+          "at": [
+            21.83902693031123,
+            1.0140837447213173,
+            2.7843693993985656
+          ],
+          "behaviour": "sniff"
+        },
+        {
+          "species": "owlet",
+          "at": [
+            23.174748106300832,
+            1.4500000000000002,
+            1.8953219328075646
+          ],
+          "behaviour": "watch"
+        }
+      ],
+      "skins": [
+        "muntjac",
+        "langur",
+        "lapwing",
+        "flying-fox-b"
+      ]
+    }
+  ],
+  "scenario": "world.walk",
+  "verdict": "pass",
+  "directEntries": true
+}

@@ -11,7 +11,7 @@
 
 The alarm rule is a gameplay convention. Muntjac and langur each call on detecting a nearby Pack. A person approaching either animal can interrupt its routine in silence. The primate voice is a licensed recording of a bonnet macaque used as a proxy. The muntjac, lapwing and owlet voices are recordings of the depicted species. Recording credits and licences are in [the sound manifest](../public/sound/CREDITS.txt).
 
-Each articulated mesh is project-authored. The asset inspector and the World build the same geometry from the rest pose.
+The asset inspector and the World read the same skinned GLBs. A separate seeded draw selects one of two individuals at each site. The [source workshop](../tools/beasts/ambient/README.md) includes the reference photographs, generated texture studies and rebuild command.
 
 ## Reproduce the walk
 
@@ -26,8 +26,21 @@ For the warning, open `/?preset=2&seed=42&state`, press Shift to start audio, an
 
 ## Capture evidence
 
-The six meshes total 4,604 triangles across 24 articulated parts. They share the existing moving-mesh renderer. The four voices use recordings already in the call sheet.
+The seed-42 walk uses six skinned meshes, 27,508 triangles and 1,596,760 bytes of GLBs across the three habitats. Each animal has one material and one embedded 512 × 512 colour atlas. The World loads the selected individual on approach and skips skinning outside the existing 65 m window on either horizontal axis.
 
-[Habitat views](captures/ambient-wildlife/habitats.jpg) · [World and Model trace](captures/ambient-wildlife/habitats.json) · [Six turntables](captures/ambient-wildlife/sheets/)
+| Species | Triangles A / B | Joints | Clips |
+| --- | ---: | ---: | --- |
+| Muntjac | 4,904 / 5,236 | 19 | browse, alert, freeze, withdraw |
+| Langur | 4,840 / 4,840 | 7 | roost, alert, freeze |
+| Lapwing | 3,840 / 3,840 | 3 | probe, freeze |
+| Flying fox | 4,432 / 4,432 | 7 | circle, climb |
+| Civet | 5,488 / 5,488 | 19 | sniff, freeze, withdraw |
+| Owlet | 4,004 / 4,004 | 3 | watch, freeze |
 
-The [recorded approach with game audio](captures/ambient-wildlife/pack-approach.webm) starts with the Pack away. The muntjac calls at Tick 126 with the nearest Dhole 10.2 m away. The langur answers at Tick 149 at 9.2 m. Both voices were scheduled by the sound system. [Alarm trace](captures/ambient-wildlife/pack-approach.json)
+The muntjac sole travels 0.72 m/s backwards during stance at unit playback speed. The civet sole travels 0.40 m/s. The World scales the clip by the animal’s measured displacement each Tick, including the slower return to its original site. Both play freeze after reaching cover. A separate mesh LOD is unnecessary for the current sites. At most four animals are inside the draw window at once.
+
+[Before/after studio comparison](captures/ambient-wildlife/skinned/comparison.webp) · [Twelve turntables](captures/ambient-wildlife/skinned/sheets/) · [Original habitat views](captures/ambient-wildlife/habitats.jpg) · [Matched habitat views before and after](captures/ambient-wildlife/skinned/habitats.webp) · [World and Model trace](captures/ambient-wildlife/skinned/habitats.json)
+
+The original [recorded approach with game audio](captures/ambient-wildlife/pack-approach.webm) starts with the Pack away. The muntjac calls at Tick 126 with the nearest Dhole 10.2 m away. The langur answers at Tick 149 at 9.2 m. Both voices were scheduled by the sound system. [Alarm trace](captures/ambient-wildlife/pack-approach.json)
+
+The [skinned walk’s alarm trace](captures/ambient-wildlife/skinned/alarms.json) records both Pack-triggered calls through ordinary game input.
