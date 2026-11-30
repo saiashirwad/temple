@@ -125,9 +125,11 @@ export function createWalker(view: OrbitCamera, player: Model['player']) {
   /** Bending down to look at something, 0 standing to 1 crouched. */
   let crouch = 0;
   let last: [number, number] | null = null;
-  let onStep: ((x: number, z: number, pace: number, foot: number) => void) | null = null;
+  let footfall = false;
+  const previous = new Float64Array(3), current = new Float64Array(3);
+  let tracking = false;
   /** How you're moving over the ground now, eased toward what the keys ask. */
-  const vel = [0, 0];
+  const vel = new Float64Array(2);
   /** A dip of the head on landing from a jump or a drop, sprung back up. */
   let dip = 0;
   let dipV = 0;
@@ -153,14 +155,17 @@ export function createWalker(view: OrbitCamera, player: Model['player']) {
     let moved = last ? Math.hypot(x - last[0], z - last[1]) : 0;
 
     if (moved > 3) moved = 0;
-    last = [x, z];
+
+    if (!last) last = [x, z];
+    else { last[0] = x; last[1] = z; }
+
     const speed = dt > 0 ? moved / dt : 0;
     pace += (Math.min(speed, 6) - pace) * Math.min(1, dt * 5);
     // A stride of about 1.4 m: two footfalls per cycle, each at the bottom of the dip
     const before = phase;
     phase += (moved / 1.4) * Math.PI * 2;
 
-    if (Math.floor(before / Math.PI) !== Math.floor(phase / Math.PI) && pace > 0.3) onStep?.(x, z, pace, footY);
+    footfall = Math.floor(before / Math.PI) !== Math.floor(phase / Math.PI) && pace > 0.3;
     // The head: a soft dip at each footfall and a slight sway from foot to foot, across the way
     // you face, both growing with pace and gone when you stand still
     const amount = Math.min(pace / WALK_SPEED, 1.5) * (1 - crouch * 0.6);
@@ -174,7 +179,13 @@ export function createWalker(view: OrbitCamera, player: Model['player']) {
     sway += Math.sin(bridgeT * 1.6) * 0.07 * bridgeSwing + Math.sin(bridgeT * 0.9 + 1) * 0.012 * swinging;
     const give = (Math.cos(phase * 2) * 0.5 - 0.5) * 0.03 * bridgeSwing;
     const yaw = view.goal.yaw;
-    view.goal.target = [x - Math.cos(yaw) * sway, eyeY + bob + dip + give, z + Math.sin(yaw) * sway];
+    previous.set(current);
+    current[0] = x - Math.cos(yaw) * sway;
+    current[1] = eyeY + bob + dip + give;
+    current[2] = z + Math.sin(yaw) * sway;
+
+    if (!tracking) previous.set(current);
+    tracking = true;
   };
 
   /** Sets the walker's capsule down where the eye is now, before it starts walking. */
@@ -184,14 +195,18 @@ export function createWalker(view: OrbitCamera, player: Model['player']) {
   };
 
   return {
-    /** Calls `fn` at each footfall, with where and how fast. */
-    set onStep(fn: ((x: number, z: number, pace: number, foot: number) => void) | null) {
-      onStep = fn;
+    /** Only the displayed head interpolates. Box3D always starts at the last Tick. */
+    present(alpha: number) {
+      if (!tracking) return;
+      const eye = view.goal.target;
+
+      for (let i = 0; i < 3; i++) eye[i] = previous[i]! + (current[i]! - previous[i]!) * alpha;
     },
-    /** Picks you up and sets you down at x, z facing `yaw`; `fresh` also stands you up rested. */
+    get stepHeight() { return footfall ? foot : null; },
     apply(f: Fact) {
       switch (f.kind) {
         case 'move': {
+          tracking = false;
           const { x, z, yaw } = f;
           last = [x, z];
           foot = standAt(x, z);
@@ -207,6 +222,7 @@ export function createWalker(view: OrbitCamera, player: Model['player']) {
         }
 
         case 'hold': {
+          tracking = false;
           const [x, z, yaw, pitch, height = EYE] = f.at;
           last = [x, z];
           foot = standAt(x, z) + Math.max(0, height - EYE);
@@ -217,12 +233,14 @@ export function createWalker(view: OrbitCamera, player: Model['player']) {
           break;
         }
 
+        case 'steered': idle = 0; break;
         case 'land':
           idle = 0;
           vel[0] = vel[1] = 0;
           land();
           break;
         case 'above': {
+          tracking = false;
           idle = 0;
           const at = last ?? [2, 4];
           view.goal.target = Math.hypot(at[0], at[1]) < 120 ? [2, 3, 4] : [at[0], heightAt(at[0], at[1]) + 2, at[1]];
@@ -257,6 +275,7 @@ export function createWalker(view: OrbitCamera, player: Model['player']) {
       land();
     },
     step(dt: number) {
+      footfall = false;
       idle += dt;
 
       if (player.mode === 'held') return;

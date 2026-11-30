@@ -19,6 +19,19 @@ function bodies(count: number) {
     get size() { return size[i]!; }, get on() { return !!on[i]; },
   }));
 
+  const lastX = column(), lastZ = column(), lastYaw = column();
+  let alpha = 1;
+
+  const poses = rows.map((row, i) => ({
+    get x() { return lastX[i]! + (row.x - lastX[i]!) * alpha; },
+    get z() { return lastZ[i]! + (row.z - lastZ[i]!) * alpha; },
+    get yaw() { return lastYaw[i]! + (row.yaw - lastYaw[i]!) * alpha; },
+    get speed() { return row.speed; }, get on() { return row.on; }, get size() { return row.size; },
+    get phase() { return row.phase; }, get alert() { return row.alert; },
+  }));
+
+  function remember() { lastX.set(x); lastZ.set(z); lastYaw.set(yaw); }
+
   function steer(i: number, tx: number, tz: number, pace: number, dt: number, turn: number = TUNING.move.turn) {
     const dx = tx - x[i]!, dz = tz - z[i]!;
     const d = Math.hypot(dx, dz);
@@ -29,7 +42,7 @@ function bodies(count: number) {
     z[i] += Math.cos(yaw[i]!) * speed[i]! * dt;
   }
 
-  return { x, z, yaw, speed, phase, alert, size, on, rows, steer };
+  return { x, z, yaw, speed, phase, alert, size, on, rows, steer, remember, poses, interpolate(fraction: number) { alpha = fraction; } };
 }
 
 export function createWildlife(seed: number) {
@@ -52,6 +65,8 @@ export function createWildlife(seed: number) {
     wait[i] = range(...H.firstWait);
   });
 
+  herd.remember();
+
   function apply(f: Fact) {
     if (f.kind === 'placeDhole') {
       const i = f.slot;
@@ -70,6 +85,8 @@ export function createWildlife(seed: number) {
   }
 
   function step(m: Danger, x: number, z: number, dt: number) {
+    pack.remember();
+    herd.remember();
     let cx = 0, cz = 0;
 
     for (let i = 0; i < m.size; i++) { cx += pack.x[i]! / m.size; cz += pack.z[i]! / m.size; }
@@ -146,5 +163,6 @@ export function createWildlife(seed: number) {
     return { cow, packAt, herdDistance };
   }
 
-  return { pack: pack.rows, herd: herd.rows, step, apply, observe };
+  return { pack: pack.rows, herd: herd.rows, packPose: pack.poses, herdPose: herd.poses, step, apply, observe,
+    interpolate(fraction: number) { pack.interpolate(fraction); herd.interpolate(fraction); } };
 }

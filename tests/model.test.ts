@@ -9,8 +9,8 @@ import { NOTE_AT } from '../src/world/trail/bungalow.ts';
 test('one Command log replays identical Model and Fact traces, including after a JSON checkpoint', () => {
   const initial = createModel(42);
   const wildlife = createWildlife(42);
-  const pose: WorldPose = { seconds: 0, dt: 0, x: NOTE_AT.x, z: NOTE_AT.z, eye: [NOTE_AT.x, 2, NOTE_AT.z], fwd: [0, 0, -1], yaw: 0 };
-  const world = observeWorld(initial, pose, { grounded: true, pace: 0 }, createCover([], []), [0, 0, 0], wildlife);
+  const pose: WorldPose = { x: NOTE_AT.x, z: NOTE_AT.z, eye: [NOTE_AT.x, 2, NOTE_AT.z], fwd: [0, 0, -1], yaw: 0 };
+  const world = observeWorld(initial, pose, { grounded: true, pace: 0, stepHeight: null }, createCover([], []), [0, 0, 0], wildlife);
   const log: { tick: number; command: Command }[] = [];
 
   for (let tick = 1; tick <= 1220; tick++) {

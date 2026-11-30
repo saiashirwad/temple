@@ -2,7 +2,7 @@ import { heightAt } from './terrain.ts';
 import { inRiver } from './trail/river.ts';
 import type { createEyes } from '../render/eyes.ts';
 import type { createSound } from '../audio/sound.ts';
-import type { Fact } from '../sim/model.ts';
+import type { Command, Fact } from '../sim/model.ts';
 import type { WorldPose } from './journey.ts';
 
 type V3 = [number, number, number];
@@ -46,6 +46,8 @@ export function forestMoments(pose: WorldPose, eyes: ReturnType<typeof createEye
   };
 
   function apply(f: Fact) {
+    if (f.kind === 'eyesGone') sound.rustle(f.from, f.to, 1.4);
+
     if (f.kind === 'eyes') spawnEyes(f.count, 70, 180);
 
     if (f.kind === 'howl') {
@@ -71,49 +73,49 @@ export function forestMoments(pose: WorldPose, eyes: ReturnType<typeof createEye
     }
   }
 
-  function step(dt: number, torch: number) {
+  function step(dt: number, torch: number, commands: Command[]) {
     const { eye } = pose;
     const [fx, fy, fz] = pose.fwd;
 
-      // The eyes: dark until the torch finds them, then a few seconds of steady green-gold, a blink,
-      // and gone, the way an animal turns its head away
-      for (let i = pairs.length - 1; i >= 0; i--) {
-        const p = pairs[i]!;
-        const dx = p.x - eye[0];
-        const dy = p.y - eye[1];
-        const dz = p.z - eye[2];
-        const dist = Math.hypot(dx, dy, dz) || 1;
-        const inBeam = (dx * fx + dy * fy + dz * fz) / dist > 0.9 && torch > TORCH_ON;
-        p.wait -= dt;
+    // The eyes: dark until the torch finds them, then a few seconds of steady green-gold, a blink,
+    // and gone, the way an animal turns its head away
+    for (let i = pairs.length - 1; i >= 0; i--) {
+      const p = pairs[i]!;
+      const dx = p.x - eye[0];
+      const dy = p.y - eye[1];
+      const dz = p.z - eye[2];
+      const dist = Math.hypot(dx, dy, dz) || 1;
+      const inBeam = (dx * fx + dy * fy + dz * fz) / dist > 0.9 && torch > TORCH_ON;
+      p.wait -= dt;
 
-        if (p.lit > 0 || inBeam) p.lit += dt;
-        const showing = p.lit > 0 && p.lit < p.life;
-        const blinking = Math.abs(p.lit - p.blink) < 0.12;
-        const want = showing && !blinking ? (inBeam ? 1 : 0.35) * Math.min(1, EYE_SEEN_AT / dist) : 0;
-        p.glow += (want - p.glow) * Math.min(1, dt * (want > p.glow ? 14 : 5));
+      if (p.lit > 0 || inBeam) p.lit += dt;
+      const showing = p.lit > 0 && p.lit < p.life;
+      const blinking = Math.abs(p.lit - p.blink) < 0.12;
+      const want = showing && !blinking ? (inBeam ? 1 : 0.35) * Math.min(1, EYE_SEEN_AT / dist) : 0;
+      p.glow += (want - p.glow) * Math.min(1, dt * (want > p.glow ? 14 : 5));
 
-        // Left behind out of sight: forget it
-        if (dist > 45) p.wait = -1;
+      // Left behind out of sight: forget it
+      if (dist > 45) p.wait = -1;
 
-        if ((p.lit > p.life + 0.6 || p.wait < 0) && p.glow < 0.01) {
-          // When it goes, sometimes you hear it go
-          if (p.lit > 0 && random() < 0.5) sound.rustle([p.x, p.y - 0.5, p.z], [p.x + p.px * 60, p.y - 0.5, p.z + p.pz * 60], 1.4);
-          pairs.splice(i, 1);
-        }
+      if ((p.lit > p.life + 0.6 || p.wait < 0) && p.glow < 0.01) {
+        // When it goes, sometimes you hear it go
+        if (p.lit > 0) commands.push({ kind: 'lostEyes', from: [p.x, p.y - 0.5, p.z], to: [p.x + p.px * 60, p.y - 0.5, p.z + p.pz * 60] });
+        pairs.splice(i, 1);
+      }
+    }
+
+    for (let i = 0; i < eyes.chance / 2; i++) {
+      const p = pairs[i];
+
+      if (!p) {
+        eyes.set(i * 2, 0, -99, 0, 0);
+        eyes.set(i * 2 + 1, 0, -99, 0, 0);
+        continue;
       }
 
-      for (let i = 0; i < eyes.chance / 2; i++) {
-        const p = pairs[i];
-
-        if (!p) {
-          eyes.set(i * 2, 0, -99, 0, 0);
-          eyes.set(i * 2 + 1, 0, -99, 0, 0);
-          continue;
-        }
-
-        eyes.set(i * 2, p.x - p.px, p.y, p.z - p.pz, p.glow);
-        eyes.set(i * 2 + 1, p.x + p.px, p.y, p.z + p.pz, p.glow);
-      }
+      eyes.set(i * 2, p.x - p.px, p.y, p.z - p.pz, p.glow);
+      eyes.set(i * 2 + 1, p.x + p.px, p.y, p.z + p.pz, p.glow);
+    }
 
   }
 

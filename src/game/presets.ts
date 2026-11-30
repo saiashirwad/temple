@@ -106,7 +106,7 @@ export const RUNS = {
   n: {
     id: 'bungalow-note', spot: '8',
     name: 'the note',
-    async start(s) {
+    start(s) {
       standAt(s, SPOTS['8']!.at);
     },
     judge: (st, t) => (st.interactionId === 'bungalow.note' ? 'PASS' : t > 4 ? `FAIL: near ${st.near}` : null),
@@ -114,8 +114,7 @@ export const RUNS = {
   d: {
     id: 'knockdown',
     name: 'going down',
-    async start(s) {
-
+    start(s) {
       s.send({ kind: 'touch' });
       s.send({ kind: 'hurt', amount: 2 });
     },
@@ -124,10 +123,8 @@ export const RUNS = {
   g: {
     id: 'walk-forward',
     name: 'walk forward 3 s',
-    async start(s) {
-
-      s.send({ kind: 'key', key: 'w', pressed: true });
-      setTimeout(() => s.send({ kind: 'key', key: 'w', pressed: false }), 3000);
+    start(s) {
+      s.send({ kind: 'walkForward', seconds: 3 });
     },
   },
 } satisfies Record<string, Encounter>;

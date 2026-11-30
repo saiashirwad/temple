@@ -367,20 +367,20 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   };
 
   const physicsSetup = engine.then(b3 => createPhysics(collisionWorld, b3)).then(p => {
-      stage('physics');
-      physics = p;
-      walker.physics = p;
-      vehicleBodies = riders.map((r) => p.vehicle(VEHICLE[r.kind] ?? [0.5, 0.7, 1]));
-      herdBodies = TUNING.herd.sizes.map((sz) => p.vehicle([0.85 * sz, 1.4 * sz, 1.9 * sz]));
-      console.log('physics', p.count, 'shapes');
+    stage('physics');
+    physics = p;
+    walker.physics = p;
+    vehicleBodies = riders.map((r) => p.vehicle(VEHICLE[r.kind] ?? [0.5, 0.7, 1]));
+    herdBodies = TUNING.herd.sizes.map((sz) => p.vehicle([0.85 * sz, 1.4 * sz, 1.9 * sz]));
+    console.log('physics', p.count, 'shapes');
 
-      if (PROBE_STAGES) {
-        const tag = document.createElement('div');
-        tag.style.cssText = 'position:fixed;left:8px;bottom:8px;color:#fc6;font:13px monospace;z-index:9;pointer-events:none';
-        document.body.append(tag);
-        setInterval(() => (tag.textContent = `${model.player.mode} eye ${view.pose.target.map((v) => v.toFixed(1)).join(',')} yaw ${view.pose.yaw.toFixed(2)}`), 200);
-      }
-    });
+    if (PROBE_STAGES) {
+      const tag = document.createElement('div');
+      tag.style.cssText = 'position:fixed;left:8px;bottom:8px;color:#fc6;font:13px monospace;z-index:9;pointer-events:none';
+      document.body.append(tag);
+      setInterval(() => (tag.textContent = `${model.player.mode} eye ${view.pose.target.map((v) => v.toFixed(1)).join(',')} yaw ${view.pose.yaw.toFixed(2)}`), 200);
+    }
+  });
 
   const VEHICLE = { scooter: [0.36, 0.6, 0.95], auto: [0.72, 0.85, 1.4], bus: [1.25, 1.5, 5.3] } satisfies Record<typeof riders[number]['kind'], V3>;
   let vehicleBodies: number[] = [];
@@ -851,18 +851,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   for (let x = -COMPOUND.x; x <= COMPOUND.x; x += 5) for (const z of [COMPOUND.z0, COMPOUND.z1]) walls.push([x, GROUND, z]);
   const sound = createSound({ homes: village.homes, walls, fires: wicks }, random.audio);
-  // Your sandals, on whatever is underfoot (only on foot, not while held or flying)
-  walker.onStep = (x, z, pace, foot) => model.player.mode === 'walk' && sound.step(x, z, pace, foot, model.player.crouching);
-  // No footstep sounds: the night is crickets and the odd vehicle
   const heard: Heard[] = riders.map((_, i) => ({ position: [0, -50, 0], velocity: [0, 0, 0], kind: riders[i]!.kind, on: false }));
-  /** This frame, as every system sees it: one object, filled in place by `fillTick` once the view has moved. */
-  const tick: WorldPose = { seconds: 0, dt: 0, eye: [0, 0, 0], fwd: [0, 0, -1], yaw: 0, x: 0, z: 0 };
+  /** This frame, as every system sees it: one object, filled in place by `samplePose` once the view has moved. */
+  const tick: WorldPose = { eye: [0, 0, 0], fwd: [0, 0, -1], yaw: 0, x: 0, z: 0 };
   const eyeAt = tick.eye;
 
-  const fillTick = (dt: number) => {
+  const samplePose = () => {
     const { yaw, pitch } = view.pose;
-    tick.seconds = seconds;
-    tick.dt = dt;
     cameras.eyeOf(view.pose, tick.eye);
     tick.fwd[0] = -Math.sin(yaw) * Math.cos(pitch);
     tick.fwd[1] = -Math.sin(pitch);
@@ -872,7 +867,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     tick.z = walker.at[1];
   };
 
-  // ---- the walk up to the forest bungalow: how far you've come, the wolves, your torch, arriving (journey.ts)
+  // Fixed-Tick simulation and its World projections.
   const cellsLow = d.vec3f(-150, -5, -110);
   const cover = createCover(trees, planted.plants);
   const moments = forestMoments(tick, eyes, sound, rng(seed + 6));
@@ -888,7 +883,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     moments.apply(f);
 
     switch (f.kind) {
-      case 'wake': applyCommand(wakePosition(tick.x, tick.z)); break;
+      case 'step': sound.step(f.x, f.z, f.pace, f.foot, f.crouching); break;
+      case 'wake': walker.apply(wakePosition(f.along)); break;
       case 'hush': sound.hush(f.seconds); break;
       case 'creak': sound.creak([tick.x, tick.eye[1] - 1.5, tick.z], f.gain); break;
       case 'sound': {
@@ -920,13 +916,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     pending.length = 0;
 
     if (dt) walker.step(dt);
-    fillTick(dt);
+    samplePose();
     const observation = observeWorld(model, tick, walker, cover, people.guard.at, wildlifeWorld);
     applyCommand({ kind: 'observe', world: observation }, model.tick + Number(dt > 0));
     seconds = model.tick * TICK_SECONDS;
     people.guard.gone = model.guardGone;
     wildlifeWorld.step(danger, tick.x, tick.z, model.player.mode === 'walk' && model.wakeAt < 0 ? dt : 0);
-    moments.step(dt, model.torch);
+    moments.step(dt, model.torch, pending);
   }
 
   function advance(dt: number) {
@@ -961,15 +957,14 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     } else sound.river = null;
     const p = model.player;
     sound.body(dt, p.winded ? 1 : Math.max(0, Math.min(1, (0.7 - p.stamina) * 1.6)), danger.health < 0.4 ? (0.4 - danger.health) / 0.4 : hunting(model) ? 0.25 : 0);
-    updateDholeEyes(eyes, wildlifeWorld.pack, eyeAt, tick.fwd, model.torch);
-    herd?.update(wildlifeWorld.herd, seconds);
-    dholes?.update(wildlifeWorld.pack, danger.pack, seconds);
+    updateDholeEyes(eyes, wildlifeWorld.packPose, eyeAt, tick.fwd, model.torch);
+    herd?.update(wildlifeWorld.herdPose, seconds);
+    dholes?.update(wildlifeWorld.packPose, danger.pack, seconds);
     wildlifeWorld.herd.forEach((e, i) => {
       if (physics && herdBodies[i] !== undefined) physics.place(herdBodies[i]!, [e.x, heightAt(e.x, e.z), e.z], e.yaw);
     });
   }
 
-  const walk = model;
   const staticSets = [built, flames, near, far, undergrowth, meadow, ...cardSets, props];
 
   /** For scenarios and the state readout (scenarios.ts); nothing here runs unless called. */
@@ -988,6 +983,18 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       Object.assign(bench, { on: true, step: 0, at: -1, since: performance.now() + 600, table: 'benching…' });
       bench.sums.clear();
       test.skip = -1;
+    },
+    /** Replay seated Ticks against the stationary chair before revealing a direct entry. */
+    rehearseSeated(until: 'guard-gone' | 'ending') {
+      const world = observeWorld(model, tick, walker, cover, people.guard.at, wildlifeWorld);
+
+      for (let i = 0; i < 3600; i++) {
+        if (until === 'ending' ? model.ended : model.guardGone) break;
+        applyCommand({ kind: 'observe', world }, model.tick + 1);
+      }
+
+      seconds = model.tick * TICK_SECONDS;
+      people.guard.gone = model.guardGone;
     },
     requireWildlife, prepareView,
     get guardGone() {
@@ -1011,17 +1018,17 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         solid: walker.solid,
         at: [+x.toFixed(1), +z.toFixed(1)],
         yaw: +view.pose.yaw.toFixed(2),
-        along: Math.round(walk.furthest),
-        deep: +walk.deep.toFixed(2),
+        along: Math.round(model.furthest),
+        deep: +model.deep.toFixed(2),
         stamina: +model.player.stamina.toFixed(2),
-        torch: !walk.torchOff,
-        hidden: walk.hidden,
-        near: walk.near?.label ?? (walk.near ? 'Look closer' : null),
-        interactionId: walk.near?.id ?? null,
-        reading: !!walk.reading,
-        arrived: walk.arrived,
-        ended: walk.ended,
-        downs: walk.downs,
+        torch: !model.torchOff,
+        hidden: model.hidden,
+        near: model.near?.label ?? (model.near ? 'Look closer' : null),
+        interactionId: model.near?.id ?? null,
+        reading: !!model.reading,
+        arrived: model.arrived,
+        ended: model.ended,
+        downs: model.downs,
         guardGone: people.guard.gone,
         danger: { pack: danger.pack, size: danger.size, nerve: +danger.nerve.toFixed(1), packIn: +danger.packIn.toFixed(1), alarm: +danger.alarm.toFixed(2), charge: danger.charge ? (danger.charge.mock ? 'mock' : 'real') : null, health: +danger.health.toFixed(2) },
         story: storyDebug(model.story),
@@ -1052,6 +1059,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
       cpuLast = performance.now();
       advance(dt);
+      const alpha = Math.max(0, Math.min(1, remainder / TICK_SECONDS));
+      walker.present(alpha);
+      wildlifeWorld.interpolate(alpha);
       mark('walker');
       // On foot the view keeps right up with the head, only smoothing out the jitter of the
       // mouse; in the air above it glides
@@ -1103,7 +1113,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         h.velocity = [Math.sin(at.yaw) * r.speed, 0, Math.cos(at.yaw) * r.speed];
       });
       mark('traffic');
-      fillTick(dt);
+      samplePose();
 
       showWorld(dt);
 
