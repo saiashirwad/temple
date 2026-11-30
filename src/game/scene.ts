@@ -531,7 +531,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const heroModule = boot.has('heroTrees') && boot.get('scenario') !== 'world.edit' && treeCompression(root) ? await import('../render/hero-trees.ts') : undefined;
   const trial = heroModule?.heroPlacements(placements);
   const vegetation = await createVegetation(root, tex, placements, models, view, trial?.used);
-  const { near, undergrowth, meadow, cardSets } = vegetation;
+  const { near, mid, undergrowth, meadow, cardSets } = vegetation;
 
   // ---- lights: every lit wick and bulb that throws light, the moon, and a few lamp shadows
   const lamps = table.create(root, lighting.SpotLight, { capacity: all.length + 16, defaults: { ...lighting.WHITE_SPOT } });
@@ -619,16 +619,17 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const flaming = flames.renderer({ blend: 'translucent' }).pipe(withTime);
   const passing = moving.renderer().pipe(withTime);
   const lod = Q.lod;
+  const farLod = Q.midTo;
   const eyeUniform = view.uniform;
 
   // The kit measures its band from the root. Measure clearance from the same
   // vertical trunk segment on both sides of the mesh-to-portrait handoff.
-  const meshBand = (at: d.v3f, height: number) => {
+  const meshBand = (boundary: number, at: d.v3f, height: number) => {
     'use gpu';
     const delta = eyeUniform.$.position - at;
     const above = delta.y - std.clamp(delta.y, 0, height);
 
-    return lod + std.length(delta) - std.length(d.vec3f(delta.x, above, delta.z));
+    return boundary + std.length(delta) - std.length(d.vec3f(delta.x, above, delta.z));
   };
 
   const rows = near.gpu;
@@ -636,9 +637,31 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const nearTo = (i: number) => {
     'use gpu';
 
-    return meshBand(rows.position(i), rows.fullHeight(i));
+    return meshBand(lod, rows.position(i), rows.fullHeight(i));
   };
 
+  function middleBand(set: typeof near) {
+    const trees = set.gpu;
+
+    const from = (i: number) => {
+      'use gpu';
+
+      return meshBand(lod, trees.position(i), trees.fullHeight(i));
+    };
+
+    const to = (i: number) => {
+      'use gpu';
+
+      return meshBand(farLod, trees.position(i), trees.fullHeight(i));
+    };
+
+    const band = { cull: true, from, to, eye: view };
+
+    return { visible: set.renderer({ ...band, fade: Q.lodFade }).pipe(withTime), solid: set.renderer(band).pipe(withTime) };
+  }
+
+  const middle = mid && middleBand(mid);
+  const midSolid = middle ? [middle.solid] : [];
   const nearTrees = near.renderer({ cull: true, to: nearTo, fade: Q.lodFade, eye: view }).pipe(withTime);
 
   // Single-sample reflection and AO passes use a solid cutout at the same LOD
@@ -652,7 +675,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     const from = (i: number) => {
       'use gpu';
 
-      return meshBand(cards.position(i), cards.scale(i).y);
+      return meshBand(farLod, cards.position(i), cards.scale(i).y);
     };
 
     return { set, from };
@@ -663,8 +686,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const plants = undergrowth.renderer({ cull: true, to: Q.underTo, fade: Q.underFade, eye: view }).pipe(withTime);
   const grass = meadow.renderer({ cull: true, to: Q.grassTo, fade: Q.grassFade, eye: view }).pipe(withTime);
   const things = props.renderer({ cull: true });
-  const foliage = [nearTrees, ...farCards, plants, grass];
-  const culled = [...foliage, solidTrees, solidPlants, ...solidCards, things];
+  const foliage = [nearTrees, ...(middle ? [middle.visible] : []), ...farCards, plants, grass];
+  const culled = [...foliage, solidTrees, ...midSolid, solidPlants, ...solidCards, things];
   const people = createPeople(root, folk, initialPlans, feet, random.people);
   const population = [people];
   let residents: typeof people | undefined;
@@ -761,9 +784,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const air = createAir(root, view, sim.step, streetLights, wicks, village.chimneys);
   const thingsDrawn = scene.add(things);
   const discRadius = root.createUniform(d.f32, night.moonRadius);
-  const drawnNames = ['land', 'river', 'built', 'moving', 'nearTrees', 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'pond', 'farLights', 'eyes', 'flames', 'sky', 'mist', 'smoke', 'kitchen', 'flies', 'moths'];
+  const drawnNames = ['land', 'river', 'built', 'moving', 'nearTrees', ...(middle ? ['midTrees'] : []), 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'pond', 'farLights', 'eyes', 'flames', 'sky', 'mist', 'smoke', 'kitchen', 'flies', 'moths'];
   /** The groups the bench times: the big ones, so a run fits in one short check. */
-  const BENCHED = ['land', 'built', 'nearTrees', 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'sky', 'mist'];
+  const BENCHED = ['land', 'built', 'nearTrees', ...(middle ? ['midTrees'] : []), 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'sky', 'mist'];
 
   const drawn = [
     scene.add(ground.land),
@@ -785,12 +808,12 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     pond.reflection.add(things),
     pond.reflection.add(ground.land),
     pond.reflection.pipe(cfg => cfg.with(moonRadius, discRadius)).add(sky),
-    ...[solid, passing, solidTrees, ...solidCards, flaming].map((c) => pond.reflection.add(c)),
+    ...[solid, passing, solidTrees, ...midSolid, ...solidCards, flaming].map((c) => pond.reflection.add(c)),
   ];
 
   // What occludes: everything solid near enough for its creases to show
-  const early_ = [prepass.add(things), ...ground.normals.map(g => prepass.add(g)), ...[solid, solidTrees, ...solidCards, solidPlants].map((c) => prepass.add(c))];
-  const moonCast = [light.shadow.add(things), ...[solid, solidTrees, ...solidCards, solidPlants].map((c) => light.shadow.add(c))];
+  const early_ = [prepass.add(things), ...ground.normals.map(g => prepass.add(g)), ...[solid, solidTrees, ...midSolid, ...solidCards, solidPlants].map((c) => prepass.add(c))];
+  const moonCast = [light.shadow.add(things), ...[solid, solidTrees, ...midSolid, ...solidCards, solidPlants].map((c) => light.shadow.add(c))];
   const lampCast = [light.pointShadow.add(things), light.pointShadow.add(solid)];
 
   const heroTrees = heroModule && trial && await heroModule.createHeroTrees(root, trial.trees, async renderer => {
@@ -1208,7 +1231,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   }
 
-  const staticSets = [built, flames, near, undergrowth, meadow, ...cardSets, props];
+  const staticSets = [built, flames, near, ...(mid ? [mid] : []), undergrowth, meadow, ...cardSets, props];
 
   /** For scenarios and the state readout (scenarios.ts); nothing here runs unless called. */
   const test = {

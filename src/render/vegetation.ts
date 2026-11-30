@@ -6,14 +6,14 @@ import type { V3 } from './geo.ts';
 import type { Quat } from '../math/quat.ts';
 import { defineTree } from '../world/vegetation/trees.ts';
 import { defineGrass } from '../world/vegetation/meadow.ts';
-import { Q } from './quality.ts';
+import { phone, Q } from './quality.ts';
 import type { SpecimenPack } from './specimen-pack.ts';
 import { distantTrees } from './distant-trees.ts';
 import type { Tex } from './tex.ts';
 
 export { loadSpecimenGeometry } from './specimen-pack.ts';
 
-const meshReach = Math.max(Q.lod + Q.lodFade, Q.underTo + Q.underFade);
+const meshReach = Math.max(Q.midTo + Q.lodFade, Q.underTo + Q.underFade);
 const grassReach = Q.grassTo + Q.grassFade;
 
 // Measure from the nearest two cell edges. A walker at the very corner of a
@@ -37,7 +37,11 @@ function cellMeshes(p: Placements, cell: number, grass: boolean, ids: Set<string
   for (let i = p.cells[cell + 1]; i < p.cells[cell + 2]; i++) {
     const id = p.members[i];
 
-    if ((id >= meadow) === grass) ids.add(p.catalog[p.rows[id * ROW_WORDS + 9]]);
+    if ((id >= meadow) !== grass) continue;
+    const specimen = p.catalog[p.rows[id * ROW_WORDS + 9]];
+    ids.add(specimen);
+
+    if (!phone && specimen.startsWith('tree/')) ids.add('mid/' + specimen);
   }
 }
 
@@ -80,12 +84,15 @@ export async function createVegetation(
   }
 
   const reserve = import.meta.env.DEV && new URLSearchParams(location.search).get('scenario') === 'world.edit' ? 16384 : 0;
-  const canopy = poolFor(new Set(reserve ? p.catalog.filter(id => id.startsWith('tree/')) : p.canopy));
+  const trees = reserve ? p.catalog.filter(id => id.startsWith('tree/')) : p.canopy;
+  const canopy = poolFor(new Set(trees));
+  const middle = phone ? undefined : poolFor(new Set(trees.map(id => 'mid/' + id)));
   const ground = poolFor(new Set(reserve ? p.catalog.filter(id => !id.startsWith('tree/')) : p.ground));
   const Grass = defineGrass(ground.pool);
   const meadow = instances.create(root, ground.pool, { kind: Grass, capacity: counts.grass + 1 + reserve });
   const undergrowth = instances.create(root, ground.pool, { kind: ground.kind, capacity: under + 1 + reserve });
   const near = instances.create(root, canopy.pool, { kind: canopy.kind, capacity: forest + 1 + reserve });
+  const mid = middle && instances.create(root, middle.pool, { kind: middle.kind, capacity: forest + 1 + reserve });
   let loaded = new Uint8Array(p.cells.length / 3 * 2);
   let inflight = new Map<number, Promise<void>>();
   const position: V3 = [0, 0, 0], color: V3 = [1, 1, 1], rotation: Quat = [0, 0, 0, 1];
@@ -121,8 +128,11 @@ export async function createVegetation(
       placement.stiff = rows[r + 10]; placement.rate = metrics.rate;
       placement.fullHeight = metrics.height * rows[r + 3];
 
-      if (id < forest) near.add(canopy.mesh(specimen), placement);
-      else undergrowth.add(ground.mesh(specimen), placement);
+      if (id < forest) {
+        near.add(canopy.mesh(specimen), placement);
+
+        if (mid && middle) mid.add(middle.mesh('mid/' + specimen), placement);
+      } else undergrowth.add(ground.mesh(specimen), placement);
     }
   }
 
@@ -200,16 +210,19 @@ export async function createVegetation(
       loaded = new Uint8Array(table.cells.length / 3 * 2);
       inflight = new Map();
       near.clear();
+      mid?.clear();
       undergrowth.clear();
       meadow.clear();
       distant.fill(table, forest);
       lastX = NaN;
       await populateAround(x, z);
     } : undefined,
-    meshCount: () => canopy.pool.meshes.length + ground.pool.meshes.length, near, undergrowth, meadow, cardSets: [distant.set], populateAround,
+    meshCount: () => canopy.pool.meshes.length + ground.pool.meshes.length + (middle?.pool.meshes.length ?? 0), near, mid, undergrowth, meadow, cardSets: [distant.set], populateAround,
     destroy() {
       disposed = true;
       distant.destroy();
+      mid?.destroy();
+      middle?.pool.destroy();
 
       for (const resource of [near, undergrowth, meadow, canopy.pool, ground.pool, sprays]) resource.destroy();
     },

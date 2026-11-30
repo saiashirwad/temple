@@ -15,6 +15,6 @@ const module = await tsImport(surface ? './ground-pack.ts' : specimens ? './spec
   },
 });
 
-const result = surface ? module.bakeGroundPack() : specimens ? module.bakeSpecimens(workerData.level) : module.bakeWorldLayout(workerData.level);
+const result = surface ? module.bakeGroundPack() : specimens ? await module.bakeSpecimens(workerData.level) : module.bakeWorldLayout(workerData.level);
 
 parentPort.postMessage({ ...result, files: [...files] });

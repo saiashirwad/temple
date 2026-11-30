@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { MeshoptSimplifier } from 'meshoptimizer';
 import { gzipSync } from 'node:zlib';
 import { mergeModels, type Builder } from '../../src/render/geo.ts';
 import { specimens } from '../../src/world/vegetation/specimens.ts';
@@ -45,7 +46,31 @@ function meshFor(model: ReturnType<Builder['model']>) {
   return mergeModels([{ meshes, images: [] }]).meshes[0]!;
 }
 
-export function bakeSpecimens(level: number) {
+// Simplify offline, then compact every vertex channel with the same remap.
+function middleMesh(mesh: ReturnType<typeof meshFor>) {
+  const [indices] = MeshoptSimplifier.simplify(mesh.indices, mesh.positions, 3,
+    Math.max(3, Math.floor(mesh.indices.length * 0.12 / 3) * 3), 0.018, ['Permissive', 'Prune']);
+
+  const [remap, count] = MeshoptSimplifier.compactMesh(indices);
+
+  function compact(source: Float32Array, stride: number) {
+    const result = new Float32Array(count * stride);
+
+    for (let i = 0; i < remap.length; i++) {
+      const slot = remap[i]!;
+
+      if (slot !== 0xffffffff) result.set(source.subarray(i * stride, (i + 1) * stride), slot * stride);
+    }
+
+    return result;
+  }
+
+  return { ...mesh, indices, positions: compact(mesh.positions, 3), normals: compact(mesh.normals, 3),
+    uvs: compact(mesh.uvs, 2), extra: { pat: compact(mesh.extra!.pat!, 1), col: compact(mesh.extra!.col!, 4) } };
+}
+
+export async function bakeSpecimens(level: number) {
+  await MeshoptSimplifier.ready;
   const pictures: Buffer[] = [];
   const assets = new Map<string, Uint8Array>();
   const index: SpecimenMesh[] = [];
@@ -61,11 +86,7 @@ export function bakeSpecimens(level: number) {
 
   for (const species of speciesOrder) write(pictures, barkTile(species).pixels);
 
-  function append(id: string, model: ReturnType<Builder['model']>) {
-    const portrait = id.startsWith('tree/') ? treePortrait(model) : null;
-    const mesh = meshFor(model);
-    const crown = crownOf({ meshes: [mesh] });
-    const trunk = portrait ? trunkRadius(model) : 0;
+  function append(id: string, mesh: ReturnType<typeof meshFor>, trunk: number, crown: ReturnType<typeof crownOf>, portrait: ReturnType<typeof treePortrait> | null) {
     const palette: number[][] = [];
     const colors = new Map<string, number>();
 
@@ -106,7 +127,16 @@ export function bakeSpecimens(level: number) {
       portrait: portrait && [portrait.width, portrait.height] });
   }
 
-  for (const specimen of Object.values(specimens).flat()) append(specimen.id, specimen.build());
+  for (const specimen of Object.values(specimens).flat()) {
+    const model = specimen.build();
+    const portrait = specimen.id.startsWith('tree/') ? treePortrait(model) : null;
+    const mesh = meshFor(model);
+    const crown = crownOf({ meshes: [mesh] });
+    const trunk = portrait ? trunkRadius(model) : 0;
+    append(specimen.id, mesh, trunk, crown, portrait);
+
+    if (portrait) append('mid/' + specimen.id, middleMesh(mesh), trunk, crown, null);
+  }
 
   const json = Buffer.from(JSON.stringify(index));
   const header = Buffer.alloc(4 + Math.ceil(json.length / 4) * 4);
