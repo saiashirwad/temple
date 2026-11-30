@@ -1,3 +1,5 @@
+import { placementTable } from '../world/vegetation/placement-table.ts';
+import type { SpecimenPack } from '../render/specimen-pack.ts';
 import type { createScene } from '../game/scene.ts';
 import { Q } from '../render/quality.ts';
 import { authored, stretchWear, type GroundData } from '../world/authored-ground.ts';
@@ -13,7 +15,7 @@ import { editedHeight, type Brush } from './scenarios/world.edit.ts';
 
 type Scene = Awaited<ReturnType<typeof createScene>>;
 
-export function groundPreview(scene: Scene, layout: WorldLayout, town: TownData) {
+export function groundPreview(scene: Scene, layout: WorldLayout, town: TownData, pack: SpecimenPack) {
   const output = scene.groundPreview!;
   let trailPixels: Uint8ClampedArray | undefined;
 
@@ -79,7 +81,8 @@ export function groundPreview(scene: Scene, layout: WorldLayout, town: TownData)
           }
         }
 
-        await output.vegetation(planted, grass, scene.view.pose.target[0], scene.view.pose.target[2]);
+        const table = placementTable(planted, grass, s => pack.metrics.get(s.id)!.trunk);
+        await output.vegetation(table, scene.view.pose.target[0], scene.view.pose.target[2]);
 
         return { trees: planted.trees.length + planted.far.length, plants: planted.plants.length, grass: grass.length };
       }
