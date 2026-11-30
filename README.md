@@ -7,9 +7,9 @@ npm run dev
 
 ## Workbench
 
-Open [the workbench](http://localhost:5173/?workbench=1) on the Vite development server. The dock shares the game canvas. Choose a Control surface, viewpoint, encounter or a Storyline replay. Collapse the dock to play, or open **Model** to inspect the latest Tick. **Capture** downloads a JSON checkpoint in the browser and calls the same capture observer used by headless scenarios.
+Open [the workbench](http://localhost:5173/?workbench=1) on the Vite development server. The dock shares the game canvas. Choose a Control surface, viewpoint, encounter or a Storyline replay. Collapse the dock to play, or open **Model** to inspect the latest Tick. Knobs are sliders that apply as you drag. A knob that needs a restart shows a dot, and **Restart to apply** appears. **Capture** downloads a JSON checkpoint in the browser and calls the same capture observer used by headless scenarios.
 
-For **Forest distribution**, layout seed and placement density rebuild the World when you apply changes. Map extent, placement group and meadow grass filter the survey of the installed placements. The map runs north-up. Expand **Placement breakdown** for counts by species and placement group within the displayed extent. The verdict checks the density mask across the whole World.
+For **Forest distribution**, layout seed and placement density rebuild the World after **Restart to apply**. Map extent, placement group and meadow grass filter the survey of the installed placements. The map runs north-up. Expand **Placements** for counts by species and placement group within the displayed extent. The verdict checks the density mask across the whole World.
 
 ```sh
 npm run scenario -- --list
@@ -21,7 +21,7 @@ Pass a complete JSON object with `--param 'knobs={"seed":42,"density":65,"region
 
 ### Edit the World
 
-Choose **Edit World** in the workbench. Alt-click the ground to stamp a brush, or enter X and Z in metres and select **Apply brush**. Collapse the dock to walk and reopen it to continue painting. **Save** writes the pending strokes to `src/content/world-edits.json` and reloads at the current viewpoint. Collision, soil cover and story props refresh with the bake.
+Choose **Edit World** in the workbench. Alt-click the ground to stamp a brush, or enter X and Z in metres and select **Apply brush**. **Save** writes the pending strokes to `src/content/world-edits.json` and reloads at the current viewpoint. Collision, soil cover and story props refresh with the bake.
 
 | Brush | Authored result |
 | --- | --- |
