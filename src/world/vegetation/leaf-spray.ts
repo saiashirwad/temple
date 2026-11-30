@@ -29,30 +29,61 @@ export function leafSpray(species: TreeSpecies) {
     pixels[i + 3] = Math.max(pixels[i + 3]!, Math.round(255 * alpha));
   }
 
-  for (let y = 2; y < size - 2; y++) paint(Math.floor(size * stemX(y / size)), y, 174, 1.12, 1);
+  function stem(x0: number, y0: number, x1: number, y1: number) {
+    const steps = Math.ceil(size * Math.hypot(x1-x0, y1-y0));
 
-  for (let j = 0; j <= 2 * form.pairs; j++) {
-    const v = 0.98 - j / (2 * form.pairs) * 0.8;
-    const side = j % 2 ? 1 : -1;
-    const dx = side * (0.33 + 0.08 * r()) * (0.52 + v * 0.48);
-    const dy = -Math.min(0.24, v - 0.015) * (0.84 + r() * 0.16);
-    const width = Math.min(0.48 / form.pairs, Math.abs(dx) * form.blade[1] / form.blade[0] * 0.47);
-    const brightness = 175 + 50 * r();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      paint(Math.floor((x0 + (x1-x0)*t)*size), Math.floor((y0+(y1-y0)*t)*size), 164, 1.12, 1);
+    }
+  }
+
+  function blade(x0: number, v: number, dx: number, dy: number, width: number, taper: number) {
+    const brightness = 169 + 76 * r();
 
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-      const u = (x + 0.5) / size - stemX(v), w = (y + 0.5) / size - v;
+      const u = (x + 0.5) / size - x0, w = (y + 0.5) / size - v;
       const t = (u * dx + w * dy) / (dx * dx + dy * dy);
 
       if (t <= 0 || t >= 1) continue;
       const cross = (w * dx - u * dy) / Math.hypot(dx, dy);
-      const rib = cross - Math.sin(t * Math.PI) * 0.026;
-      const radius = width * Math.pow(Math.sin(Math.PI * t ** 0.87), 0.8);
+      const rib = cross - Math.sin(t * Math.PI) * width * 0.22;
+      const radius = width * Math.pow(Math.sin(Math.PI * t ** taper), species === 'peepal' ? 1.45 : 0.70);
       const alpha = Math.min(1, (radius - Math.abs(rib)) * size + 0.5);
 
       if (alpha <= 0) continue;
       const vein = 1 - Math.min(1, Math.abs(Math.sin(30 * t - Math.abs(rib) * 60)) * 7);
       const light = brightness + (rib > 0 ? 9 : -12) + vein * 12 + 18 * Math.max(0, 1 - Math.abs(rib) * size);
       paint(x, y, light, 0.98 + t * 0.06, alpha);
+    }
+  }
+
+  // A flush of simple leaves fans from a short shoot. Compound leaves keep a
+  // continuous rachis with opposite leaflets and clear gaps between pairs.
+  const fan = species === 'silk-cotton' || species === 'alstonia' || species === 'rubber';
+  const pinnate = ['rosewood', 'gulmohar', 'irul', 'tamarind', 'drumstick'].includes(species);
+
+  if (fan) {
+    const count = species === 'rubber' ? 3 : 7;
+    stem(.5,.99,.5,.78);
+
+    for (let j = 0; j < count; j++) {
+      const a = (j / (count-1) - .5) * 2.62;
+      blade(.5,.78, Math.sin(a)*.45, -Math.cos(a)*.74, species === 'rubber' ? .09 : .055, .92);
+    }
+  } else {
+    const pairs = pinnate ? form.pairs : species === 'teak' ? 1 : species === 'mango' ? 4 : 3;
+    const terminal = pinnate ? .20 : .43;
+
+    for (let y = terminal; y < .99; y += .006) stem(stemX(y), y, stemX(y+.006), y+.006);
+    blade(stemX(terminal), terminal, .018, .014-terminal, pinnate ? .045 : .098, .9);
+
+    for (let i = 0; i < pairs; i++) for (const side of [-1, 1]) {
+      const v = .92 - (i + (pinnate ? 0 : side * .18)) / pairs * (.92-terminal);
+      const span = .37 + r() * .09;
+      const dy = pinnate ? -.07 - r()*.09 : -.29 - r()*.18;
+      const width = pinnate ? Math.min(.123, .44/pairs) : span * form.blade[1] / form.blade[0] * .68;
+      blade(stemX(v), v, side * span * (.66 + .34 * v), Math.max(.018-v,dy), width, species === 'cashew' ? 1.5 : species === 'peepal' ? .55 : .94);
     }
   }
 
