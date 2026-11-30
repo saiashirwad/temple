@@ -3,26 +3,22 @@
 // and the moon's light falling in faint shafts through the palms, marched through its shadow.
 // Drawn additively into the scene's picture before TAA, which smooths the march's dither.
 
-import { cameras, shading, type CameraBase, type SharedBindings, type Frame, type Lighting, type targets } from '@typegpu/kit';
+import { cameras, shading, passes, pipelines, type Frame, type targets } from '@typegpu/kit';
 import { memo } from '@typegpu/kit/memo';
-import { common, d, std, tgpu, type TgpuRoot } from 'typegpu';
-import { lampColor, nightAir, torchBeam } from '../content/night.ts';
+import { d, std, tgpu, type TgpuRoot } from 'typegpu';
+import { lampColor, moon, nightAir, torchBeam } from '../content/night.ts';
+import { humidity } from './humidity.ts';
 import { Q } from './quality.ts';
 
-/** The most lamp halos drawn by default (fewer on phones): `values.count` must not exceed it. */
+/** Maximum lamp halos at the current quality tier. */
 export const HALOS = Q.halos;
 
 export function createAtmosphere(
   root: TgpuRoot,
-  view: CameraBase,
-  light: Lighting,
-  format: GPUTextureFormat,
-  shared: SharedBindings,
-  /** Moon-shaft march steps and lamp halos at most. */
-  { steps = Q.steps, halos = HALOS }: { steps?: number; halos?: number } = {},
+  scatter: passes.Description<{ readonly hdr: typeof passes.color }>,
+  depthOf: () => targets.Depth,
 ) {
-  const STEPS = steps;
-  const HALOS = halos;
+  const STEPS = Q.steps;
 
   const led = d.vec3f(...lampColor.led);
   const outer = Math.cos(torchBeam.outer);
@@ -33,6 +29,7 @@ export function createAtmosphere(
     glow: d.arrayOf(d.vec4f, HALOS),
     count: d.u32,
     frame: d.u32,
+    seconds: d.f32,
     /** How thick the air is with lamplight, and with moonlight. */
     lampDensity: d.f32,
     moonDensity: d.f32,
@@ -53,6 +50,7 @@ export function createAtmosphere(
     glow: Array.from({ length: HALOS }, () => d.vec4f()),
     count: 0,
     frame: 0,
+    seconds: 0,
     lampDensity: nightAir.lampDensity,
     moonDensity: nightAir.moonDensity,
     moon: d.vec3f(...nightAir.shaftColor),
@@ -60,10 +58,9 @@ export function createAtmosphere(
     torchAim: d.vec3f(),
   };
 
-  const fragment = tgpu.fragmentFn({
-    in: { uv: d.vec2f, position: d.builtin.position },
-    out: d.vec4f,
-  })(({ uv, position }) => {
+  const Seen = d.struct({ color: d.vec4f });
+
+  const scatterAt = ({ uv, position }: d.Infer<typeof passes.ScreenVertex>) => {
     'use gpu';
     const a = layout.$.air;
     const pixel = d.vec2i(position.xy);
@@ -80,8 +77,10 @@ export function createAtmosphere(
       const tc = std.dot(toL, ray.direction);
       const h2 = std.max(std.dot(toL, toL) - tc * tc, 0.0025);
       const h = std.sqrt(h2);
-      const T = std.min(far, L.w);
-      const span = (std.atan((T - tc) / h) - std.atan(-tc / h)) / h;
+      const extent = std.sqrt(std.max(L.w * L.w - h2, 0));
+      const T = std.min(far, tc + extent);
+      const start = std.max(0, tc - extent);
+      const span = (std.atan((T - tc) / h) - std.atan((start - tc) / h)) / h;
       // Halos fade out with the lamp's own reach, so a far lamp doesn't fill the sky
       const reach = 1 - std.smoothstep(L.w * 0.1, L.w * 0.55, h);
       lit += a.glow[i].xyz * std.max(span, 0) * reach;
@@ -89,21 +88,11 @@ export function createAtmosphere(
 
     lit = lit * a.lampDensity;
 
-    // Most torch scatter comes from the first few metres. Sample that stretch of the
-    // view ray, clipped to the visible surface, so a nearby wall cuts off the mist.
-    if (a.torchAt.w > 0.01) {
-      const reach = std.min(far, torchBeam.range);
-      const t = 4 * reach / (reach + 4);
-      const fromTorch = ray.origin + ray.direction * t - a.torchAt.xyz;
-      const cosine = std.dot(std.normalize(fromTorch), a.torchAim);
-      const spill = std.smoothstep(outer, 1, cosine);
-      lit += led * (a.torchAt.w * torchBeam.scatter * t * spill * spill);
-    }
-
     // Moonlight shafts: march the moon's shadow, a little denser near the ground
     const dist = std.min(far, 40);
     const n = std.fract(52.98292 * std.fract(0.06711 * position.x + 0.00584 * position.y) + d.f32(a.frame % 64) * 0.618034);
     let beam = d.f32(0);
+    let torch = d.f32(0);
 
     for (let s = d.u32(0); s < STEPS; s++) {
       // Steps packed closer near the eye, where a shaft between two trunks is widest on screen
@@ -111,55 +100,53 @@ export function createAtmosphere(
       const t = dist * u * u;
       const stride = (dist * 2 * u) / d.f32(STEPS);
       const w = ray.origin + ray.direction * t;
-      // The damp air under the canopy carries the light; above the palms it thins to nothing, so
-      // open sky keeps its depth and the beams read where the leaves cut them
-      const thick = std.exp(-std.max(w.y - 0.9, 0) * 0.08) * (1 - std.smoothstep(13, 22, w.y));
+      // Height falloff leaves a little high haze. Scattered light is attenuated on its way back.
+      const thick = humidity(w.x, w.z, a.seconds) * (0.09 + 0.91 * std.exp(-std.max(w.y, 0) * moon.fogFalloff)) * std.exp(-t * moon.fogDensity);
+
+      if (a.torchAt.w > 0.01 && t < torchBeam.range) {
+        const delta = w - a.torchAt.xyz;
+        const d2 = std.dot(delta, delta);
+        const cone = std.smoothstep(outer, 1, std.dot(delta, a.torchAim) * std.inverseSqrt(std.max(d2, 0.001)));
+        torch += thick * stride * cone * cone / (d2 + torchBeam.nearRadius * torchBeam.nearRadius);
+      }
+
       beam += shading.sunShare(shading.pointAt(w, d.vec3f(0, 1, 0))) * thick * stride;
     }
 
     // Mostly forward scattering, as in real mist: faint looking away, bright toward the moon
     const toward = std.saturate(std.dot(ray.direction, shading.towardsSun()));
     const facing = std.pow(toward, 8) * 4 + std.pow(toward, 2) * 0.8;
+    lit += led * (a.torchAt.w * torchBeam.scatter * torch);
     lit += a.moon * (beam * a.moonDensity * (0.25 + facing));
 
-    return d.vec4f(std.min(lit, d.vec3f(8)), 0);
+    return Seen({ color: d.vec4f(std.min(lit, d.vec3f(8)), 0) });
+  };
+
+  const group = memo((depth: targets.Depth) => root.createBindGroup(layout, { depth, air }));
+
+  const drawing = scatter.add({
+    ...passes.fullScreen,
+    label: 'moon and local light scatter',
+    pixelOf: scatterAt,
+    color: passes.shaded,
+    blend: pipelines.blend.add,
+    draw(pass) {
+      pass.setBindGroup(group(depthOf()));
+      pass.draw(3);
+    },
   });
-
-  const pipeline = root
-    .pipe(view.inject())
-    .pipe(light.inject())
-    .createRenderPipeline({
-      vertex: common.fullScreenTriangle,
-      fragment,
-      targets: {
-        format,
-        blend: {
-          color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
-          alpha: { srcFactor: 'zero', dstFactor: 'one', operation: 'add' },
-        },
-      },
-    });
-
-  const bound = memo((depth: targets.Depth) => pipeline.with(root.createBindGroup(layout, { depth, air })));
 
   return {
     values,
-    /** How many halos `values` holds at most. */
-    halos: HALOS,
-    initAsync: () => pipeline.initAsync(),
-    /** Adds the air's light over `color`, reading `depth`, within `region`. */
-    record(frame: Frame, color: GPUTextureView, depth: targets.Depth, region: { width: number; height: number }) {
+    initAsync: () => scatter.initAsync(),
+    record(frame: Frame, seconds: number) {
       values.frame++;
+      values.seconds = seconds;
       air.write(values);
-      const pass = frame.encoder.beginRenderPass({ colorAttachments: { view: color, loadOp: 'load', storeOp: 'store' } });
-      pass.setViewport(0, 0, region.width, region.height, 0, 1);
-      pass.setBindGroup(shared.layout, shared.group());
-      pass.setPipeline(bound(depth));
-      pass.draw(3);
-      pass.end();
+      scatter.record(frame, drawing, { clear: false });
     },
-    bound,
     destroy() {
+      scatter.destroy();
       air.buffer.destroy();
     },
   };

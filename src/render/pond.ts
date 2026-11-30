@@ -1,13 +1,14 @@
 // The temple pond: laterite steps going down to still black water that mirrors the lamps, the
 // palms and the moon. The mirror is a second pass through the camera reflected about y = 0.
 
-import { cameras, Camera, passes, targets, type OrbitCamera, type Frame, type Lighting, type SizeSource } from '@typegpu/kit';
+import { cameras, Camera, shading, passes, targets, type OrbitCamera, type Frame, type Lighting, type SizeSource } from '@typegpu/kit';
 import type { Inject } from '@typegpu/kit/inject';
 import { memo } from '@typegpu/kit/memo';
 import { perlin2d } from '@typegpu/noise';
 import { d, std, tgpu, type TgpuRoot, type TgpuTexture, type TgpuUniform } from 'typegpu';
 import { pondQGpu } from '../world/terrain.ts';
-import { mirrored } from './surfaces.ts';
+import { humidFog } from './humidity.ts';
+import { mirrored, now } from './surfaces.ts';
 import { POND } from '../content/world.ts';
 import { Q } from './quality.ts';
 
@@ -103,7 +104,8 @@ export function createPond(root: TgpuRoot, opts: { view: OrbitCamera; light: Lig
   const reflection = passes
     .create(root, mirror, { hdr: passes.color, depth: passes.depth }, { label: 'mirror', shared: opts.shared, enabled: () => visible })
     .pipe(reflected)
-    .beneath(light.inject());
+    .beneath(light.inject())
+    .pipe(cfg => cfg.with(shading.fog, humidFog).with(now, time));
 
   let warm: Promise<void> | undefined;
   let warming = false;
@@ -162,7 +164,9 @@ export function createPond(root: TgpuRoot, opts: { view: OrbitCamera; light: Lig
       const tint = d.vec3f(0.85, 0.95, 0.9);
       const color = DEEP + above * tint * std.mix(0.25, 1.0, fresnel);
 
-      return Seen({ color: d.vec4f(color, 1) });
+      const air = shading.fog.$(shading.pointAt(corner.world, normal));
+
+      return Seen({ color: d.vec4f(color * air.through + air.added, 1) });
     },
     color: passes.shaded,
     draw(pass) {

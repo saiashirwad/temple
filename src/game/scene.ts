@@ -25,6 +25,7 @@ import {
   tone,
   shading,
   type Frame,
+  type post,
   type Surface,
 } from '@typegpu/kit';
 import { d, std, type TgpuRoot } from 'typegpu';
@@ -37,6 +38,7 @@ import { provision } from '../content/shopfront.ts';
 import { RIDERS, rideAt } from '../world/town/traffic.ts';
 import { kerbModels } from '../generated/kerbs.gen.ts';
 import { createGround, loadGroundGrid } from '../render/ground.ts';
+import { humidFog, humidity } from '../render/humidity.ts';
 import { sky } from '../render/sky.ts';
 import { moon, lampColor, nightPost, torchBeam } from '../content/night.ts';
 import { torchCookie } from '../render/torch.ts';
@@ -257,9 +259,11 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     .then((r) => r.arrayBuffer())
     .then((b) => images.decode({ bytes: new Uint8Array(b), mimeType: 'image/png' }));
 
+  // Scatter blends into the scene HDR target in place. TAA consumes the drawn region.
+  const scattered: post.Rendered = { get output() { return screen.textures.hdr; }, region: screen.regions.hdr };
+
   const aa = taa.create(root, {
-    source: () => screen.textures.hdr,
-    region: screen.regions.hdr,
+    source: scattered,
     size: surface,
     motion: () => screen.textures.motion,
     depth: () => screen.textures.depth,
@@ -526,12 +530,14 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const shared = bindings.share(root, { shadow: light.shadow.part, pointShadow: light.pointShadow.part, ao: occlusion.part });
 
+  const time = root.createUniform(d.f32);
+
   const scene = passes
     .create(root, screen, { hdr: passes.color, motion: taa.motion, depth: passes.depth }, { jitter: aa.jitter, shared })
     .pipe(view.inject())
-    .beneath(light.inject());
+    .beneath(light.inject())
+    .pipe(cfg => cfg.with(shading.fog, humidFog).with(now, time));
 
-  const time = root.createUniform(d.f32);
   /** The lantern far down the hill at the end, xyz and brightness. */
   const farLantern = root.createUniform(d.vec4f);
   const withTime = (cfg: Parameters<Parameters<typeof scene.pipe>[0]>[0]) => cfg.with(now, time);
@@ -641,7 +647,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const sim = clock.fixedStep({ step: 1 / 60 });
   const air = createAir(root, view, sim.step, streetLights, wicks, village.chimneys);
   const thingsDrawn = scene.add(things);
-  const drawnNames = ['land', 'river', 'built', 'moving', 'nearTrees', 'canopyCards', 'plants', 'grass', 'props', 'pond', 'farLights', 'eyes', 'flames', 'sky', 'mist', 'riverAir', 'smoke', 'kitchen', 'flies', 'moths'];
+  const drawnNames = ['land', 'river', 'built', 'moving', 'nearTrees', 'canopyCards', 'plants', 'grass', 'props', 'pond', 'farLights', 'eyes', 'flames', 'sky', 'mist', 'smoke', 'kitchen', 'flies', 'moths'];
   /** The groups the bench times: the big ones, so a run fits in one short check. */
   const BENCHED = ['land', 'built', 'nearTrees', 'canopyCards', 'plants', 'grass', 'props', 'sky', 'mist'];
 
@@ -762,7 +768,10 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   /** While comparing, `p` leaves the props out of every pass: each list starts with them. */
   const keep = <T,>(list: T[], first = 0) => (look.props ? list : list.filter((_, i) => i !== first));
 
-  const mist = createAtmosphere(root, view, light, 'rgba16float', shared);
+  const scatter = passes.create(root, screen, { hdr: passes.color }, { label: 'air scatter', shared })
+    .pipe(view.inject()).pipe(light.inject());
+
+  const mist = createAtmosphere(root, scatter, () => screen.textures.depth);
   /** Each lamp's light this frame, for choosing the halos nearest the eye. */
   const lampNow = new Float32Array(all.length);
 
@@ -784,7 +793,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
     for (let k = 0; k < v.count; k++) {
       const l = all[near[k]!.i]!;
-      const I = lampNow[near[k]!.i]!;
+      const I = lampNow[near[k]!.i]! * humidity(l.position[0], l.position[2], seconds);
       v.at[k] = d.vec4f(l.position[0], l.position[1], l.position[2], Math.min(l.range, 14));
       v.glow[k] = d.vec4f(l.color[0] * I, l.color[1] * I, l.color[2] * I, 0);
     }
@@ -916,7 +925,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const pending: Command[] = [];
   let present: ((f: Fact) => void) | undefined;
   let remainder = 0;
-  let fogNow = Number(moon.fogDensity);
   const { danger } = model;
 
   const audioFacts = soundFacts(sound, tick, ambient.position, moments.around, random.audio);
@@ -1023,13 +1031,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     lamps.fields.position.set(ownTorch, source.x, source.y, source.z);
     lamps.fields.aim.set(ownTorch, aim.x, aim.y, aim.z);
     lamps.fields.intensity.set(ownTorch, source.w);
-    const fog = moon.fogDensity * (1 - model.deep * 0.6);
-
-    if (Math.abs(fog - fogNow) > 0.0002) {
-      fogNow = fog;
-      light.settings.patch({ fogDensity: fog });
-    }
-
     sound.forest = model.deep;
     let nearestDhole = Infinity;
 
@@ -1305,7 +1306,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       scene.record(frame, test.skip >= 0 ? drawn.filter((_, i) => i !== test.skip) : look.props ? drawn : drawn.filter((x) => x !== thingsDrawn), { timestampWrites: sceneTime.writes() });
       mark('r.scene');
       chooseHalos();
-      mist.record(frame, screen.views.hdr, screen.textures.depth, screen.regions.hdr);
+      mist.record(frame, seconds);
       aa.record(frame, { timestampWrites: aaTime.writes() });
       eye.record(frame);
       glow.record(frame, { timestampWrites: glowTime.writes() });
