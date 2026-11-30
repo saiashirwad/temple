@@ -27,7 +27,7 @@ export function riverStones(b: Builder) {
 
       if (at[1] < riverLevel(s) - 0.1) continue;
       const w = 0.041 + r() ** 2 * 0.14;
-      b.blob(COBBLE[i % 3]!, at, [w * 1.6, w * 0.57, w], 6, 3, 0.36);
+      b.blob(COBBLE[i % 3]!, at, [w * 1.6, w * 0.57, w], 5, 2, 0.36, true);
     }
 
     const fork = ground(bar.s + 0.5, bar.v, 0.12);
@@ -58,7 +58,7 @@ export function riverStones(b: Builder) {
     for (let i = 0; i < 34; i++) {
       const at = ground(centre.x + (r() - 0.5) * 6, side * (lip + (r() - 0.5) * 2.5), 0.01);
       const w = 0.045 + r() ** 2 * 0.27;
-      b.blob(COBBLE[i % 3]!, at, [w * 1.5, w * 0.67, w], 6, 3, 0.3);
+      b.blob(COBBLE[i % 3]!, at, [w * 1.5, w * 0.67, w], 5, 2, 0.3, true);
     }
 
     for (let i = 0; i < 6; i++) {
