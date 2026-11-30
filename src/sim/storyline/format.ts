@@ -1,4 +1,8 @@
-import type { Command, Fact } from '../../../src/sim/model.ts';
+import type { Command } from '../model.ts';
+import type { Fact as DepartureFact } from '../departure.ts';
+import type { Who } from '../../content/npc-plans.ts';
+
+type Published = DepartureFact | { kind: 'sit' | 'guardGone' | 'end' };
 
 // Setup-only authoring vocabulary. Every helper returns plain data.
 export type Field = 'age' | 'walkedHere' | 'along' | 'reading';
@@ -8,8 +12,8 @@ export type Condition = readonly [Field, '<' | '>=' | '>', number] | readonly ['
 export type Delivery = 'queue' | 'front' | 'caption' | 'interrupt' | 'finale';
 
 export type Output =
-  | { fact: string }
-  | { publish: { kind: 'sit' | 'guardGone' | 'end' } & Fact }
+  | { fact: string; publish?: Published }
+  | { publish: Published }
   | { command: Command }
   | { line: string; text: string; delivery: Delivery };
 
@@ -20,7 +24,7 @@ export type Rule = { on: string; to: string; when?: readonly Condition[]; do?: r
 
 export type State = { name: string; enter?: readonly Output[]; rules?: readonly Rule[] };
 
-export type Storyline = { id: string; order: number; initial: string; speaker?: { avatar: string; plan: 'stay' | 'walk' }; states: readonly State[] };
+export type Storyline = { id: string; order: number; initial: string; speaker?: { avatar: Who; plan: 'stay'; label: string }; states: readonly State[] };
 
 export const on = (fact: string, to: string, when: readonly Condition[] = [], outputs: readonly Output[] = []): Rule =>
   ({ on: fact, to, when, do: outputs });

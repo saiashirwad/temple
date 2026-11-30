@@ -1,11 +1,11 @@
 import { initialAmbientWildlife, observeHabitat, type HabitatObservation, type WildlifeCall } from './ambient-wildlife.ts';
-import { REST_TEXT, type StoryEvent } from '../content/narrative.ts';
+import { type StoryEvent } from '../content/narrative.ts';
 import { TUNING } from '../content/tuning.ts';
 import { closeReading, observeJourney } from './journey.ts';
 import { draw, type RandomState } from '../math/random.ts';
 import type { Interest } from '../world/trail/jungle.ts';
 import { damage, initialDanger, type Danger, type EncounterObservation } from './danger.ts';
-import { initialStory, markStory } from './story.ts';
+import { chairReady, initialStory, markStory, program, seatedAt, storyInputs } from './story.ts';
 import { initialUnease } from './unease.ts';
 
 export const TICK_SECONDS = 1 / 30;
@@ -44,6 +44,7 @@ export type Command =
 
 export type Fact =
   | WildlifeCall
+  | import('./departure.ts').Fact
   | { kind: 'say' | 'tell'; text: string; seconds: number }
   | { kind: 'mark'; event: StoryEvent }
   | { kind: 'guardGone' | 'end' | 'arrive' | 'down' | 'sit' | 'steered' | 'land' | 'jump' | 'above' }
@@ -81,9 +82,9 @@ export interface Model {
   wind: [number, number]; deep: number; furthest: number;
   torchOff: boolean; torch: number; darkFor: number;
   arrived: boolean; arrivedAt: number; ended: boolean;
-  guardGone: boolean; guardTalks: number; guardPeriod: number;
-  noteAt: number; noteRead: boolean; metHerd: boolean; hidden: boolean;
-  downs: number; lastAlong: number; wakeAlong: number; wakeAt: number; tellDownAt: number;
+  guardGone: boolean; guardPeriod: number;
+  metHerd: boolean; hidden: boolean;
+  downs: number; lastAlong: number; wakeAlong: number; wakeAt: number;
   huntingGround: boolean; alertUntil: number; releaseForwardAt: number;
 }
 
@@ -96,20 +97,35 @@ export function createModel(seed = 0): Model {
   return { tick: 0, wildlife: initialAmbientWildlife(seed), player, danger: initialDanger({ seed }), story: initialStory(), unease: initialUnease(seed + 2),
     ambience, howlIn: 30 + draw(ambience) * 40, replyIn: -1, creakIn: 1,
     torchOff: false, torch: 0, furthest: 0, deep: 0, near: null, reading: null, wind: [0, 1],
-    arrived: false, arrivedAt: -99, ended: false, guardGone: false, guardTalks: 0, guardPeriod: -1,
+    arrived: false, arrivedAt: -99, ended: false, guardGone: false, guardPeriod: -1,
     readAt: -1,
-    noteAt: -1, noteRead: false, hidden: false, metHerd: false, darkFor: 0, alertUntil: 0,
-    downs: 0, lastAlong: 0, wakeAlong: 0, releaseForwardAt: -1, wakeAt: -1, tellDownAt: -1, huntingGround: false };
+    hidden: false, metHerd: false, darkFor: 0, alertUntil: 0,
+    downs: 0, lastAlong: 0, wakeAlong: 0, releaseForwardAt: -1, wakeAt: -1, huntingGround: false };
 }
 
 
 export const hunting = (m: Model) => m.danger.pack !== 'away' && m.danger.pack !== 'leaving';
 export const threat = (m: Model) => m.danger.pack !== 'away' || m.danger.alarm > TUNING.herd.alarm.threat || !!m.danger.charge;
 export const moving = (p: PlayerMode) => p.keys.length > 0 || !!p.stickX || !!p.stickY;
-export const bungalowInteraction = (m: Model): BungalowInteraction | null => m.story.finaleAt >= 0 ? null : m.noteRead ? 'bungalow.chair' : 'bungalow.note';
+export const bungalowInteraction = (m: Model): BungalowInteraction | null => seatedAt(m.story) >= 0 ? null : chairReady(m.story) >= 0 ? 'bungalow.chair' : 'bungalow.note';
 
 export function update(m: Model, c: Command, tick: number): Fact[] {
   const facts: Fact[] = [];
+
+  if (tick > m.story.tick) {
+    m.story.tick = tick;
+    const deferred = m.story.deferred;
+    const count = deferred.length;
+
+    for (let i = 0; i < count; i++) facts.push(...update(m, deferred[i]!, tick));
+
+    if (count) {
+      deferred.copyWithin(0, count);
+      deferred.length -= count;
+    }
+  }
+
+  const first = facts.length;
   const p = m.player;
   const seconds = tick * TICK_SECONDS;
 
@@ -184,18 +200,23 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
       break;
     case 'examine':
       if (m.near && (!m.near.id || m.near.id === bungalowInteraction(m))) {
+        if (m.near.slot !== undefined && !program.caption(m.story, m.near.slot, m.near.input!)) break;
         touch();
-        const spot = m.near;
+        let spot = m.near;
+        const input = spot.id === 'bungalow.note' ? storyInputs.note : spot.id === 'bungalow.chair' ? storyInputs.chair : spot.input;
+
+        if (input !== undefined) {
+          m.story.caption = '';
+          program.dispatch(m.story, input, facts);
+
+          if (m.story.caption && m.story.caption !== spot.text) spot = { ...spot, text: m.story.caption };
+        }
+
         m.reading = spot;
         m.readAt = seconds;
 
         if (spot.low || spot.sit) p.crouching = true;
 
-        if (spot.id === 'bungalow.note') m.noteAt = seconds;
-        else if (spot.id === 'bungalow.chair' && m.story.finaleAt < 0) {
-          m.story.finaleAt = m.story.clock;
-          facts.push({ kind: 'sit' });
-        } else if (spot.text === REST_TEXT) markStory(m.story, 'rested');
         facts.push({ kind: 'examined', spot });
       }
 
@@ -214,12 +235,14 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
     case 'hurt': damage(m.danger, c.amount, 0, 0, facts); break;
   }
 
-  for (const f of facts) {
+  for (let i = first; i < facts.length; i++) {
+    const f = facts[i]!;
+
     if (f.kind === 'guardGone') m.guardGone = true;
 
     if (f.kind === 'end') m.ended = true;
 
-    if (f.kind === 'mark') markStory(m.story, f.event);
+    if (f.kind === 'mark') markStory(m.story, f.event, facts);
 
     if (f.kind === 'say') m.alertUntil = seconds + f.seconds;
 
@@ -227,7 +250,7 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
       m.downs++;
       m.wakeAlong = m.lastAlong;
       m.wakeAt = seconds + 1.4;
-      m.tellDownAt = seconds + 3.4;
+      program.dispatch(m.story, storyInputs.down, facts);
     }
   }
 

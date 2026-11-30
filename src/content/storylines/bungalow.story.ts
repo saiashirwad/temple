@@ -1,5 +1,5 @@
-import { COOK_NOTE, FINALE } from '../../../../src/content/narrative.ts';
-import { line, on, readTicks, type Storyline } from '../format.ts';
+import { COOK_NOTE, FINALE } from '../narrative.ts';
+import { line, on, readTicks, type Storyline } from '../../sim/storyline/format.ts';
 
 const openNote = on('note.examined', 'reading', [], [line('cook.note', COOK_NOTE, 'caption')]);
 const last = FINALE.length - 1;
@@ -12,7 +12,8 @@ export default [
     { name: 'sitting', enter: [{ publish: { kind: 'sit' } }] },
   ] },
   { id: 'finale', order: 21, initial: 'waiting', states: [
-    { name: 'waiting', rules: [on('sit', 'beat.0')] },
+    { name: 'waiting', rules: [on('sit', 'seated')] },
+    { name: 'seated', rules: [on('clock', 'beat.0')] },
     ...FINALE.map(({ text, after }, i) => ({
       name: 'beat.' + i,
       enter: i === 2

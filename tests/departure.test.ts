@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEPARTURE_SCRIPT, departureTick, initialDeparture, replayDeparture } from '../src/sim/departure.ts';
+import { DEPARTURE_SCRIPT, replayDeparture } from '../src/sim/departure.ts';
 
 test('replay is deterministic and acquiring an item twice is idempotent', () => {
   const trace = replayDeparture(DEPARTURE_SCRIPT);
@@ -11,10 +11,10 @@ test('replay is deterministic and acquiring an item twice is idempotent', () => 
 });
 
 test('equipment and departure require their prerequisites', () => {
-  const first = departureTick(initialDeparture(), { kind: 'equip', item: 'torch' });
+  const [first, second] = replayDeparture([{ kind: 'equip', item: 'torch' }, { kind: 'leave' }]);
+  assert.ok(first && second);
   assert.equal(first.state.equipped, null);
   assert.equal(first.facts[0]?.kind, 'denied');
-  const second = departureTick(first.state, { kind: 'leave' });
   assert.equal(second.state.quest, 'unoffered');
   assert.equal(second.facts[0]?.kind, 'denied');
   assert.equal(first.state.tick, 1);

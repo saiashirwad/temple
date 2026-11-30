@@ -6,6 +6,7 @@ export type Spot = readonly [number, number, number, number, number];
 export interface Viewpoint { name: string; shot: string; at: Spot }
 
 export const SPOTS = {
+  tea: { shot: 'tea-shop', name: 'the tea seller', at: [7.0, 32.55, 2.12, 0.18, 1.62] },
   rickshaw: { shot: 'parked-rickshaw', name: 'auto outside the shops', at: [10.3, 31.65, 2.24, 0.14, 1.45] },
   nandi: { shot: 'nandi', name: 'Nandi in the prayer pavilion', at: [0.14, -0.26, 3.065, 0.14, 1.91] },
   'trail-wildlife': { shot: 'trail-wildlife', name: 'muntjac on the trail verge', at: [-162.6, -110.8, 0.72, 0.19, 1.10] },

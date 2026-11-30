@@ -318,7 +318,7 @@ export const SHRINES = [
 
 // ---------------------------------------------------------------- what to look at closely
 
-export type Interest = { id?: import('../../sim/model.ts').BungalowInteraction; x: number; z: number; r: number; text: string; low: boolean; label?: string; sit?: boolean };
+export type Interest = { input?: number; slot?: number; id?: import('../../sim/model.ts').BungalowInteraction; x: number; z: number; r: number; text: string; low: boolean; label?: string; sit?: boolean };
 
 function dungPosition(s: number, side: number): XZ {
   const i = Math.round((s + 45) / 1.5);

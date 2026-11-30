@@ -1,3 +1,6 @@
+import { program, initialStory } from './story.ts';
+import type { Fact as GameFact } from './model.ts';
+
 /** An isolated rehearsal: commands are applied on fixed ticks, then three small machines react. */
 export type Item = 'torch' | 'note';
 
@@ -30,98 +33,40 @@ export interface Tick {
 
 export const initialDeparture = (): State => ({ tick: 0, inventory: [], equipped: null, quest: 'unoffered' });
 
-type Inventory = { items: Item[] };
-
-type Equipment = { hasTorch: boolean; equipped: 'torch' | null };
-
-type Quest = { status: State['quest']; hasNote: boolean; torchEquipped: boolean };
-
-type Transition<T> = { state: T; facts: Fact[] };
-
-/** Each machine owns its own state and emits facts; inputs are never mutated. */
-export function inventoryTransition(state: Inventory, command: Command): Transition<Inventory> {
-  if (command.kind !== 'acquire' || state.items.includes(command.item)) return { state, facts: [] };
-
-  return { state: { items: [...state.items, command.item] }, facts: [{ kind: 'acquired', item: command.item }] };
-}
-
-export function equipmentTransition(state: Equipment, command: Command, incoming: readonly Fact[]): Transition<Equipment> {
-  const hasTorch = state.hasTorch || incoming.some((f) => f.kind === 'acquired' && f.item === 'torch');
-
-  if (command.kind !== 'equip') return { state: { ...state, hasTorch }, facts: [] };
-
-  if (!hasTorch)
-    return { state: { ...state, hasTorch }, facts: [{ kind: 'denied', reason: 'The torch is not in the inventory.' }] };
-
-  if (state.equipped === 'torch') return { state: { ...state, hasTorch }, facts: [] };
-
-  return { state: { hasTorch, equipped: 'torch' }, facts: [{ kind: 'equipped', item: 'torch' }] };
-}
-
-export function questTransition(state: Quest, command: Command, incoming: readonly Fact[]): Transition<Quest> {
-  const next = {
-    ...state,
-    hasNote: state.hasNote || incoming.some((f) => f.kind === 'acquired' && f.item === 'note'),
-    torchEquipped: state.torchEquipped || incoming.some((f) => f.kind === 'equipped' && f.item === 'torch'),
-  };
-
-  const facts: Fact[] = [];
-
-  if (command.kind === 'ask' && next.status === 'unoffered') {
-    next.status = 'offered';
-    facts.push({ kind: 'quest', state: 'offered' });
-  }
-
-  if (next.status === 'offered' && next.hasNote && next.torchEquipped) {
-    next.status = 'ready';
-    facts.push({ kind: 'quest', state: 'ready' });
-  }
-
-  if (command.kind === 'leave') {
-    if (next.status === 'ready') {
-      next.status = 'departed';
-      facts.push({ kind: 'quest', state: 'departed' });
-    } else if (next.status !== 'departed')
-      facts.push({ kind: 'denied', reason: 'Ask about the journey, take the note and equip the torch first.' });
-  }
-
-  return { state: next, facts };
-}
-
-/** Deliver inventory facts to equipment, then both sets to the quest, in that order. */
-export function departureTick(before: State, command: Command): Tick {
-  const inventory = inventoryTransition({ items: before.inventory }, command);
-
-  const equipment = equipmentTransition(
-    { hasTorch: before.inventory.includes('torch'), equipped: before.equipped },
-    command,
-    inventory.facts,
-  );
-
-  const quest = questTransition(
-    { status: before.quest, hasNote: before.inventory.includes('note'), torchEquipped: before.equipped === 'torch' },
-    command,
-    [...inventory.facts, ...equipment.facts],
-  );
-
-  const state: State = {
-    tick: before.tick + 1,
-    inventory: inventory.state.items,
-    equipped: equipment.state.equipped,
-    quest: quest.state.status,
-  };
-
-  return { tick: state.tick, command, facts: [...inventory.facts, ...equipment.facts, ...quest.facts], state };
-}
+const ask = program.input('journey.asked');
+const take = { note: program.input('take.note'), torch: program.input('take.torch') };
+const equip = program.input('equip.requested');
+const leave = program.input('leave.requested');
 
 export function replayDeparture(commands: readonly Command[]): Tick[] {
-  let state = initialDeparture();
+  const story = initialStory();
+  const state = initialDeparture();
 
-  return commands.map((command) => {
-    const tick = departureTick(state, command);
-    state = tick.state;
+  return commands.map(command => {
+    const reported: GameFact[] = [];
+    story.tick = ++state.tick;
 
-    return tick;
+    if (command.kind !== 'wait') {
+      const input = command.kind === 'acquire' ? take[command.item] : command.kind === 'ask' ? ask : command.kind === 'equip' ? equip : leave;
+      program.dispatch(story, input, reported);
+    }
+
+    program.tick(story, false, reported);
+    const facts: Fact[] = [];
+
+    for (const fact of reported) {
+      switch (fact.kind) {
+        case 'acquired': state.inventory.push(fact.item); break;
+        case 'equipped': state.equipped = fact.item; break;
+        case 'quest': state.quest = fact.state; break;
+        case 'denied': break;
+        default: continue;
+      }
+
+      facts.push(fact);
+    }
+
+    return { tick: story.tick, command, facts, state: { ...state, inventory: [...state.inventory] } };
   });
 }
 
