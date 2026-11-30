@@ -1,0 +1,429 @@
+{
+  "scenario": "world.walk",
+  "entry": "/?scenario=world.walk&run=1&shot=forest-trail&seed=42",
+  "status": "pass",
+  "firstFrame": {
+    "at": [
+      -8.53,
+      -154.39
+    ],
+    "yaw": 1.73,
+    "pitch": 0.08,
+    "mode": "held",
+    "readingNote": false,
+    "sitting": -1,
+    "ended": false,
+    "guardGone": false,
+    "ms": 1780
+  },
+  "finalState": {
+    "t": 0.5,
+    "mode": "held",
+    "solid": true,
+    "at": [
+      -8.5,
+      -154.4
+    ],
+    "yaw": 1.73,
+    "along": 340,
+    "deep": 0.22,
+    "stamina": 1,
+    "torch": true,
+    "hidden": false,
+    "near": null,
+    "interactionId": null,
+    "reading": false,
+    "caption": null,
+    "arrived": false,
+    "ended": false,
+    "downs": 0,
+    "guardGone": false,
+    "danger": {
+      "pack": "away",
+      "intents": [],
+      "warned": 0,
+      "retreat": 0,
+      "size": 3,
+      "nerve": 0,
+      "packIn": 63,
+      "alarm": 0,
+      "charge": null,
+      "health": 1
+    },
+    "story": {
+      "queued": 2,
+      "showing": 9.766666666666667,
+      "finale": 0,
+      "sitting": -1
+    },
+    "fps": 0,
+    "boot": [
+      {
+        "name": "scene",
+        "ms": 209
+      },
+      {
+        "name": "built",
+        "ms": 220
+      },
+      {
+        "name": "layout",
+        "ms": 226
+      },
+      {
+        "name": "props",
+        "ms": 616
+      },
+      {
+        "name": "tex",
+        "ms": 803
+      },
+      {
+        "name": "physics",
+        "ms": 1038
+      },
+      {
+        "name": "setup",
+        "ms": 1188
+      },
+      {
+        "name": "people",
+        "ms": 1358
+      },
+      {
+        "name": "people shown",
+        "ms": 1758
+      },
+      {
+        "name": "compiled",
+        "ms": 1758
+      }
+    ],
+    "bench": "",
+    "grassCarpet": {
+      "draws": 2,
+      "candidatesPerDraw": 14400,
+      "nearBlades": 10,
+      "outerBlades": 5
+    },
+    "hiding": "none",
+    "cpu": {
+      "walker": 0.22,
+      "camera": 0.04,
+      "lamps": 0.11,
+      "traffic": 0.01,
+      "journey": 0.05,
+      "sound": 0,
+      "people": 0.02,
+      "flush": 0.13,
+      "compute": 0.4,
+      "r.ao": 0.21,
+      "r.moon": 0.2,
+      "r.lamps": 0.04,
+      "r.scene": 0.31,
+      "r.post": 0.21
+    },
+    "gpuMs": 14.185367,
+    "gpu": {
+      "opening": 0.229872,
+      "closing": 8.673283,
+      "scene": 10.037389,
+      "ao": 0.321162,
+      "aa": 8.633535,
+      "glow": 8.762699,
+      "moon": 3.92619,
+      "lampsh": null,
+      "pre": 0.961153
+    },
+    "scale": 1,
+    "wildlife": [
+      {
+        "species": "muntjac",
+        "at": [
+          -164.48312568209369,
+          9.00033125920107,
+          -112.8996140807867
+        ],
+        "behaviour": "browse"
+      },
+      {
+        "species": "langur",
+        "at": [
+          -161.77181259302262,
+          9.68832195997238,
+          -117.1221923828125
+        ],
+        "behaviour": "roost"
+      },
+      {
+        "species": "lapwing",
+        "at": [
+          -175.15143427509116,
+          1.5545715382058827,
+          -114.67751138034276
+        ],
+        "behaviour": "probe"
+      },
+      {
+        "species": "flying-fox",
+        "at": [
+          -179.58410960549642,
+          6.87264014907237,
+          -117.98656873359849
+        ],
+        "behaviour": "circle"
+      },
+      {
+        "species": "civet",
+        "at": [
+          21.83902693031123,
+          1.0140837447213173,
+          2.7843693993985656
+        ],
+        "behaviour": "sniff"
+      },
+      {
+        "species": "owlet",
+        "at": [
+          23.174748106300832,
+          1.4500000000000002,
+          1.8953219328075646
+        ],
+        "behaviour": "watch"
+      }
+    ],
+    "lastWildlifeCall": null,
+    "sound": {
+      "state": "off",
+      "live": 0,
+      "engines": 0,
+      "loaded": 0,
+      "under": "",
+      "gait": "",
+      "quiet": 0
+    },
+    "meshes": {
+      "built": 95,
+      "vegetation": 177,
+      "props": 23
+    }
+  },
+  "trace": [
+    {
+      "at": 0,
+      "event": "loading"
+    },
+    {
+      "at": 1.67,
+      "event": "view",
+      "detail": "forest-trail"
+    },
+    {
+      "at": 2.21,
+      "event": "pass"
+    }
+  ],
+  "errors": [],
+  "shots": [
+    {
+      "name": "forest-trail",
+      "file": "forest-trail.png",
+      "state": {
+        "t": 0,
+        "mode": "held",
+        "solid": true,
+        "at": [
+          -8.5,
+          -154.4
+        ],
+        "yaw": 1.73,
+        "along": 340,
+        "deep": 0,
+        "stamina": 1,
+        "torch": true,
+        "hidden": false,
+        "near": null,
+        "interactionId": null,
+        "reading": false,
+        "caption": null,
+        "arrived": false,
+        "ended": false,
+        "downs": 0,
+        "guardGone": false,
+        "danger": {
+          "pack": "away",
+          "intents": [],
+          "warned": 0,
+          "retreat": 0,
+          "size": 3,
+          "nerve": 0,
+          "packIn": 63,
+          "alarm": 0,
+          "charge": null,
+          "health": 1
+        },
+        "story": {
+          "queued": 2,
+          "showing": 10.266666666666667,
+          "finale": 0,
+          "sitting": -1
+        },
+        "fps": 0,
+        "boot": [
+          {
+            "name": "scene",
+            "ms": 209
+          },
+          {
+            "name": "built",
+            "ms": 220
+          },
+          {
+            "name": "layout",
+            "ms": 226
+          },
+          {
+            "name": "props",
+            "ms": 616
+          },
+          {
+            "name": "tex",
+            "ms": 803
+          },
+          {
+            "name": "physics",
+            "ms": 1038
+          },
+          {
+            "name": "setup",
+            "ms": 1188
+          },
+          {
+            "name": "people",
+            "ms": 1358
+          },
+          {
+            "name": "people shown",
+            "ms": 1758
+          },
+          {
+            "name": "compiled",
+            "ms": 1758
+          }
+        ],
+        "bench": "",
+        "grassCarpet": {
+          "draws": 2,
+          "candidatesPerDraw": 14400,
+          "nearBlades": 10,
+          "outerBlades": 5
+        },
+        "hiding": "none",
+        "cpu": {
+          "walker": 0.05,
+          "camera": 0.1,
+          "lamps": 0.3,
+          "traffic": 0.1,
+          "journey": 0.15,
+          "sound": 0.05,
+          "people": 0.05,
+          "flush": 1.15,
+          "compute": 1.5,
+          "r.ao": 0.75,
+          "r.moon": 0.6,
+          "r.lamps": 0.4,
+          "r.scene": 1.3,
+          "r.post": 0.85
+        },
+        "gpuMs": null,
+        "gpu": {
+          "opening": null,
+          "closing": null,
+          "scene": null,
+          "ao": null,
+          "aa": null,
+          "glow": null,
+          "moon": null,
+          "lampsh": null,
+          "pre": null
+        },
+        "scale": 1,
+        "wildlife": [
+          {
+            "species": "muntjac",
+            "at": [
+              -164.48312568209369,
+              9.00033125920107,
+              -112.8996140807867
+            ],
+            "behaviour": "browse"
+          },
+          {
+            "species": "langur",
+            "at": [
+              -161.77181259302262,
+              9.68832195997238,
+              -117.1221923828125
+            ],
+            "behaviour": "roost"
+          },
+          {
+            "species": "lapwing",
+            "at": [
+              -175.15143427509116,
+              1.5545715382058827,
+              -114.67751138034276
+            ],
+            "behaviour": "probe"
+          },
+          {
+            "species": "flying-fox",
+            "at": [
+              -178.55482085953625,
+              6.706637006610679,
+              -117.83356428062315
+            ],
+            "behaviour": "circle"
+          },
+          {
+            "species": "civet",
+            "at": [
+              21.83902693031123,
+              1.0140837447213173,
+              2.7843693993985656
+            ],
+            "behaviour": "sniff"
+          },
+          {
+            "species": "owlet",
+            "at": [
+              23.174748106300832,
+              1.4500000000000002,
+              1.8953219328075646
+            ],
+            "behaviour": "watch"
+          }
+        ],
+        "lastWildlifeCall": null,
+        "sound": {
+          "state": "off",
+          "live": 0,
+          "engines": 0,
+          "loaded": 0,
+          "under": "",
+          "gait": "",
+          "quiet": 0
+        },
+        "meshes": {
+          "built": 95,
+          "vegetation": 177,
+          "props": 23
+        },
+        "grassInstances": {
+          "near": 506,
+          "outer": 65
+        }
+      }
+    }
+  ]
+}
