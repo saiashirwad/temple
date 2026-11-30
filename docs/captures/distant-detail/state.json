@@ -1,6 +1,6 @@
 {
   "seed": 42,
-  "baseline": "489a27b",
+  "baseline": "5b69beb",
   "viewport": [
     800,
     480
@@ -29,29 +29,29 @@
           "t": 6
         },
         "draws": [
-          1779,
-          1418,
-          1418,
-          1779,
-          1418,
-          1418,
-          1779,
-          1418,
-          1418
+          1330,
+          1666,
+          1330,
+          1666,
+          1330,
+          1330,
+          1666,
+          1330,
+          1330
         ],
         "triangles": [
-          10368308,
-          7163387,
-          7163387,
-          10368312,
-          7163391,
-          7163509,
-          10368432,
-          7163511,
-          7163519
+          6308379,
+          8280742,
+          6308691,
+          8281100,
+          6308875,
+          6309057,
+          8281428,
+          6309183,
+          6309217
         ],
-        "textureBytes": 633710960,
-        "shaderModules": 296
+        "textureBytes": 675562424,
+        "shaderModules": 297
       },
       {
         "view": "Forest",
@@ -75,29 +75,29 @@
           "t": 6
         },
         "draws": [
-          1395,
-          1867,
-          1395,
-          1395,
-          1867,
-          1395,
-          1395,
-          1867,
-          1395
+          1399,
+          1399,
+          1872,
+          1399,
+          1399,
+          1872,
+          1399,
+          1872,
+          1399
         ],
         "triangles": [
-          7211155,
-          10262156,
-          7211123,
-          7211111,
-          10262222,
-          7211189,
-          7211175,
-          10262192,
-          7211159
+          6275109,
+          6275165,
+          8646065,
+          6275127,
+          6275167,
+          8646059,
+          6275169,
+          8646057,
+          6275139
         ],
-        "textureBytes": 633710960,
-        "shaderModules": 296
+        "textureBytes": 674026424,
+        "shaderModules": 297
       },
       {
         "view": "Bridge",
@@ -121,29 +121,29 @@
           "t": 6
         },
         "draws": [
-          1418,
-          1418,
-          1899,
-          1418,
-          1418,
-          1899,
-          1418,
-          1418,
-          1899
+          1425,
+          1425,
+          1908,
+          1425,
+          1425,
+          1908,
+          1425,
+          1425,
+          1908
         ],
         "triangles": [
-          4763099,
-          4763095,
-          7246414,
-          4763167,
-          4763155,
-          7246378,
-          4763131,
-          4763125,
-          7246338
+          4012371,
+          4012305,
+          5549124,
+          4012341,
+          4012347,
+          5549062,
+          4012309,
+          4012353,
+          5549180
         ],
-        "textureBytes": 639303424,
-        "shaderModules": 312
+        "textureBytes": 679618888,
+        "shaderModules": 313
       },
       {
         "view": "Overlook",
@@ -167,29 +167,29 @@
           "t": 6
         },
         "draws": [
-          1883,
-          2364,
-          2364,
-          2364,
-          2364,
-          1883,
-          1883,
-          2364,
-          1883
+          2369,
+          1886,
+          1886,
+          2369,
+          1886,
+          1886,
+          2369,
+          1886,
+          1886
         ],
         "triangles": [
-          8994572,
-          11673273,
-          11673245,
-          11673201,
-          11673253,
-          8994606,
-          8994598,
-          11673219,
-          8994560
+          10685393,
+          8567902,
+          8567874,
+          10685475,
+          8567878,
+          8567848,
+          10685449,
+          8567850,
+          8567834
         ],
-        "textureBytes": 639303424,
-        "shaderModules": 312
+        "textureBytes": 679618888,
+        "shaderModules": 313
       }
     ],
     "after": [
@@ -215,29 +215,29 @@
           "t": 6
         },
         "draws": [
-          1437,
-          1437,
-          1437,
-          1802,
-          1437,
-          1437,
-          1802,
-          1437,
-          1437
+          1798,
+          1434,
+          1434,
+          1798,
+          1434,
+          1798,
+          1434,
+          1434,
+          1434
         ],
         "triangles": [
-          7246131,
-          7246251,
-          7246283,
-          10454378,
-          7246307,
-          7246315,
-          10454504,
-          7246433,
-          7246435
+          8341310,
+          6354731,
+          6354765,
+          8341820,
+          6355071,
+          8342126,
+          6355435,
+          6355645,
+          6355797
         ],
-        "textureBytes": 673609992,
-        "shaderModules": 292
+        "textureBytes": 683978136,
+        "shaderModules": 293
       },
       {
         "view": "Forest",
@@ -261,29 +261,29 @@
           "t": 6
         },
         "draws": [
-          1399,
-          1871,
-          1399,
-          1871,
-          1399,
-          1399,
-          1871,
-          1399,
-          1399
+          1868,
+          1397,
+          1397,
+          1868,
+          1397,
+          1397,
+          1868,
+          1397,
+          1397
         ],
         "triangles": [
-          7440043,
-          10494344,
-          7440017,
-          10494326,
-          7440013,
-          7440003,
-          10494396,
-          7440067,
-          7440057
+          8799245,
+          6412933,
+          6412967,
+          8799267,
+          6413063,
+          6413089,
+          8799281,
+          6413043,
+          6413091
         ],
-        "textureBytes": 673609992,
-        "shaderModules": 292
+        "textureBytes": 682442136,
+        "shaderModules": 293
       },
       {
         "view": "Bridge",
@@ -307,29 +307,29 @@
           "t": 6
         },
         "draws": [
-          1410,
-          1887,
-          1410,
-          1410,
-          1887,
-          1410,
-          1410,
-          1887,
-          1410
+          1423,
+          1904,
+          1423,
+          1904,
+          1423,
+          1423,
+          1904,
+          1423,
+          1423
         ],
         "triangles": [
-          4965787,
-          7452284,
-          4965865,
-          4965845,
-          7452342,
-          4965823,
-          4965817,
-          7452310,
-          4965791
+          4042627,
+          5591156,
+          4042605,
+          5591128,
+          4042583,
+          4042663,
+          5591170,
+          4042633,
+          4042615
         ],
-        "textureBytes": 679202456,
-        "shaderModules": 308
+        "textureBytes": 688034600,
+        "shaderModules": 309
       },
       {
         "view": "Overlook",
@@ -353,29 +353,29 @@
           "t": 6
         },
         "draws": [
-          1870,
-          2347,
-          1870,
-          1870,
-          2347,
-          1870,
-          1870,
-          2347,
-          1870
+          1881,
+          2362,
+          1881,
+          1881,
+          2362,
+          1881,
+          1881,
+          2362,
+          1881
         ],
         "triangles": [
-          9402904,
-          12084651,
-          9402900,
-          9402880,
-          12084615,
-          9402856,
-          9402850,
-          12084591,
-          9402930
+          8861704,
+          10997385,
+          8861698,
+          8861822,
+          10997435,
+          8861814,
+          8861816,
+          10997493,
+          8861782
         ],
-        "textureBytes": 679202456,
-        "shaderModules": 308
+        "textureBytes": 688034600,
+        "shaderModules": 309
       }
     ]
   },
@@ -383,54 +383,78 @@
     "before": [
       {
         "url": "/?seed=42",
-        "transferBytes": 42967454,
-        "shaderModules": 160,
+        "transferBytes": 44980473,
+        "shaderModules": 161,
         "materialsReadyByReveal": true
       },
       {
         "url": "/?preset=3&seed=42",
-        "transferBytes": 39873431,
-        "shaderModules": 131,
+        "transferBytes": 40457788,
+        "shaderModules": 132,
         "materialsReadyByReveal": true
       },
       {
         "url": "/?scenario=story.bungalow-ending&from=ending&seed=42",
-        "transferBytes": 37323856,
-        "shaderModules": 136,
+        "transferBytes": 39405954,
+        "shaderModules": 137,
         "materialsReadyByReveal": true
       },
       {
         "url": "/?preset=h&seed=42",
-        "transferBytes": 51385930,
-        "shaderModules": 143,
+        "transferBytes": 53691779,
+        "shaderModules": 144,
         "materialsReadyByReveal": true
       }
     ],
     "after": [
       {
         "url": "/?seed=42",
-        "transferBytes": 74984167,
-        "shaderModules": 288,
+        "transferBytes": 73279862,
+        "shaderModules": 289,
         "materialsReadyByReveal": true
       },
       {
         "url": "/?preset=3&seed=42",
-        "transferBytes": 73061544,
-        "shaderModules": 218,
+        "transferBytes": 71438539,
+        "shaderModules": 219,
         "materialsReadyByReveal": true
       },
       {
         "url": "/?scenario=story.bungalow-ending&from=ending&seed=42",
-        "transferBytes": 44689121,
-        "shaderModules": 142,
+        "transferBytes": 44348967,
+        "shaderModules": 143,
         "materialsReadyByReveal": true
       },
       {
         "url": "/?preset=h&seed=42",
-        "transferBytes": 58751195,
-        "shaderModules": 149,
+        "transferBytes": 57756210,
+        "shaderModules": 150,
         "materialsReadyByReveal": true
       }
+    ]
+  },
+  "handoff": {
+    "specimen": "tree/teak/3",
+    "placement": 718,
+    "rootXZ": [
+      -44.59287,
+      -136.27162
+    ],
+    "trailMetres": [
+      348,
+      372
+    ],
+    "distanceMetres": [
+      32.49,
+      9.58
+    ],
+    "frameCount": 161,
+    "mainPassSamples": 4,
+    "sampleMaskPipelines": [
+      "DistantTrees cover two-sided",
+      "DistantTrees two-sided",
+      "Grass two-sided",
+      "Tree two-sided"
     ]
   }
 }

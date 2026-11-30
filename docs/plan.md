@@ -22,7 +22,7 @@ No code is sacred. Keep the assets, shaders and the look of the world, and rewri
 
 ## Full-detail World entry
 
-Cold production Chromium with seed 42 loaded 75.0 MB and 288 shader modules before revealing the town, and 73.1 MB and 218 modules at the bridge. Both entries now prepare nearby residents and full materials before reveal. The canopy portraits add about 38 MiB to live texture allocations across the measured walk. [Matched clips and counts for all four entries](captures/distant-detail/README.md)
+Cold production Chromium with seed 42 loaded 73.3 MB and 289 shader modules before revealing the town, and 71.4 MB and 219 modules at the bridge. Both entries now prepare nearby residents and full materials before reveal. The measured walk used about 8 MiB more texture memory. [Matched clips and counts for all four entries](captures/distant-detail/README.md)
 
 ## Baked World startup counts
 
