@@ -780,8 +780,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       const head = heads[i]!;
       const tail = tails[i]!;
 
-      if (physics && vehicleBodies[i] !== undefined) physics.place(vehicleBodies[i]!, at.on ? at.position : [0, -100, 0], at.yaw);
-
       if (!at.on) {
         if (parked.has(id)) return;
         parked.add(id);
@@ -911,9 +909,32 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     for (const fact of update(model, c, next)) apply(fact);
   }
 
+  function placePeople(dt: number) {
+    const ph = physics;
+    let body = 0;
+
+    for (const group of population) {
+      group.setPlayer(walker.at[0], walker.at[1]);
+      group.step(seconds, dt);
+
+      if (ph) for (const position of group.where) {
+        ph.place(personBodies[body] ?? (personBodies[body] = ph.person()), position, 0);
+        body++;
+      }
+    }
+  }
+
   function step(dt: number) {
     for (const c of pending) applyCommand(c);
     pending.length = 0;
+
+    if (physics) {
+      const ph = physics;
+      riders.forEach((rider, i) => {
+        const at = rideAt(rider, seconds + dt);
+        ph.place(vehicleBodies[i]!, at.on ? at.position : [0, -100, 0], at.yaw);
+      });
+    }
 
     if (dt) walker.step(dt);
     samplePose();
@@ -923,6 +944,10 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     people.guard.gone = model.guardGone;
     wildlifeWorld.step(danger, tick.x, tick.z, model.player.mode === 'walk' && model.wakeAt < 0 ? dt : 0);
     moments.step(dt, model.torch, pending);
+    placePeople(dt);
+    wildlifeWorld.herd.forEach((e, i) => {
+      if (physics && herdBodies[i] !== undefined) physics.place(herdBodies[i]!, [e.x, heightAt(e.x, e.z), e.z], e.yaw);
+    });
   }
 
   function advance(dt: number) {
@@ -960,9 +985,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     updateDholeEyes(eyes, wildlifeWorld.packPose, eyeAt, tick.fwd, model.torch);
     herd?.update(wildlifeWorld.herdPose, seconds);
     dholes?.update(wildlifeWorld.packPose, danger.pack, seconds);
-    wildlifeWorld.herd.forEach((e, i) => {
-      if (physics && herdBodies[i] !== undefined) physics.place(herdBodies[i]!, [e.x, heightAt(e.x, e.z), e.z], e.yaw);
-    });
+
   }
 
   const staticSets = [built, flames, near, far, undergrowth, meadow, ...cardSets, props];
@@ -995,12 +1018,15 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
       seconds = model.tick * TICK_SECONDS;
       people.guard.gone = model.guardGone;
+      placePeople(0);
     },
     requireWildlife, prepareView,
     get guardGone() {
       return people.guard.gone;
     },
   };
+
+  step(0);
 
   return {
     view, walker, model, test,
@@ -1129,19 +1155,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       cellsLow.x = eyeAt[0] - 150;
       cellsLow.z = eyeAt[2] - 130;
       cells.move(cellsLow);
-      const ph = physics;
-      let body = 0;
-
-      for (const group of population) {
-        group.setPlayer(walker.at[0], walker.at[1]);
-        group.step(seconds, frame.dt);
-
-        if (ph) for (const position of group.where) {
-          ph.place(personBodies[body] ?? (personBodies[body] = ph.person()), position, 0);
-          body++;
-        }
-      }
-
       const lp = people.guard.lantern;
       moving.write(lanternId, { position: lp, rotation: yawQ(people.guard.yaw) });
       lamps.fields.position.set(guardLamp, lp[0], lp[1] + 0.05, lp[2]);
