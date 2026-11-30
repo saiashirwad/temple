@@ -1,6 +1,4 @@
-// The dholes, drawn from one skinned body (tools/beasts/dhole.ts) playing their gaits and moods:
-// standing and listening, trotting, galloping, stalking low while they search for you, and
-// crouched with lips back when they have you and you face them down.
+import { dholeClips, dholeGaits, type DholeClip } from '../../content/dholes.ts';
 import { BEAST_FILES } from '../../content/assets.ts';
 import { gltf, instances, meshPool, poses, shading, type Frame } from '@typegpu/kit';
 import type { TgpuRoot } from 'typegpu';
@@ -20,17 +18,33 @@ export interface Dog {
   yaw: number;
   speed: number;
   on: boolean;
+  clip?: DholeClip;
 }
 
-/** Speeds (m/s) at which the trot and the gallop look planted. */
-const TROT_PACE = 2.2;
-const GALLOP_PACE = 7;
+export async function loadPack(base = import.meta.env.BASE_URL) {
+  const [adult, elder] = await Promise.all([BEAST_FILES.pack, BEAST_FILES.grizzled].map(path => gltf.load(base + path)));
 
-export const loadPack = (base = import.meta.env.BASE_URL) => gltf.load(`${base}${BEAST_FILES.pack}`);
+  // Both coats have a single material and the same joint order.
+  return { ...adult, meshes: [...adult.meshes, ...elder.meshes] };
+}
+
+const isGait = (clip: DholeClip): clip is keyof typeof dholeGaits => Object.hasOwn(dholeGaits, clip);
+
+function packClip(speed: number, mood: PackMood): DholeClip {
+  if (mood === 'attack' && speed < 1.5) return 'snarl';
+
+  if (speed < 0.08) return 'idle';
+
+  if (mood === 'searching' && speed < 1.4) return 'stalk';
+
+  if (speed < 1.55) return 'walk';
+
+  return speed < 3.7 ? 'trot' : 'gallop';
+}
 
 export function createPack(root: TgpuRoot, model: ModelData, count: number) {
   const pool = meshPool.create(root, { ...meshPool.roomFor([model]), extra: { color: d.vec4f } });
-  const body = pool.add(model);
+  const coats = model.meshes.map(mesh => pool.add({ ...model, meshes: [mesh] }));
 
   // Its coat is painted per vertex; the moon and torch find a little sheen in the fur
   const Dhole = instances.define('Dhole', {
@@ -49,36 +63,37 @@ export function createPack(root: TgpuRoot, model: ModelData, count: number) {
       'use gpu';
       const m = shading.Material(base);
       m.color = base.color * pixel.carried.xyz;
-      m.roughness = std.mix(0.98, 0.8, std.clamp(pixel.carried.x * 3, 0, 1));
+      m.roughness = std.clamp(pixel.carried.w, 0.35, 0.95);
 
       return m;
     },
   });
 
-  const c = (name: string) => poses.clip(model, name);
+  const clips = Object.fromEntries(dholeClips.map(name => [name, poses.clip(model, name)]));
 
   const figures = poses.create(
     root,
     model.skin!,
-    { moving: [c('idle'), c('trot'), c('gallop')], stalk: c('stalk'), snarl: c('snarl') },
-    { capacity: count },
+    clips,
+    { capacity: count, hz: 60 },
   );
 
-  const set = instances.create(root, pool, { kind: Dhole, capacity: count * model.meshes.length, history: true });
+  const set = instances.create(root, pool, { kind: Dhole, capacity: count, history: true });
   const hidden: V3 = [0, -60, 0];
 
   type DholeAnimation = {
     pose: ReturnType<typeof figures.add>;
     id: ReturnType<typeof set.add>;
-    doing: 'moving' | 'stalk' | 'snarl';
+    doing: DholeClip;
+    rate: number;
     shown: boolean;
     scale: number;
   };
 
   const dogs = Array.from({ length: count }, (_, i): DholeAnimation => {
-    const pose = figures.add('moving', 0, { from: i * 0.37 });
+    const pose = figures.add('idle', 0, { from: i * 0.37 });
 
-    return { pose, id: set.add(body, { position: hidden, pose }), doing: 'moving', shown: false, scale: 0.94 + ((i * 0.37) % 1) * 0.14 };
+    return { pose, id: set.add(coats[i % coats.length], { position: hidden, pose }), doing: 'idle', rate: 1, shown: false, scale: 0.94 + ((i * 0.37) % 1) * 0.14 };
   });
 
   return {
@@ -98,25 +113,26 @@ export function createPack(root: TgpuRoot, model: ModelData, count: number) {
         }
 
         h.shown = true;
-        set.write(h.id, { position: [w.x, heightAt(w.x, w.z) - 0.02, w.z], rotation: [0, Math.sin(w.yaw / 2), 0, Math.cos(w.yaw / 2)], scale: h.scale });
-        const want = mood === 'attack' && w.speed < 1.5 ? 'snarl' : mood === 'searching' && w.speed < 2.8 && w.speed > 0.2 ? 'stalk' : 'moving';
+        set.write(h.id, { position: [w.x, heightAt(w.x, w.z), w.z], rotation: [0, Math.sin(w.yaw / 2), 0, Math.cos(w.yaw / 2)], scale: h.scale });
+        const speed = Math.abs(w.speed) / h.scale;
+        const want = w.clip ?? packClip(speed, mood);
+        const pace = isGait(want) ? Math.abs(dholeGaits[want].pace) : 0;
+        const rate = pace ? Math.round(speed / pace * 32) / 32 : 1;
 
-        if (want !== h.doing) {
-          figures.play(h.pose, want, seconds, { fade: 0.3 });
+        if (want !== h.doing || rate !== h.rate) {
+          const same = want === h.doing;
+          const from = same ? figures.seconds(h.pose, seconds) : 0;
+          const loop = want !== 'lie_down' && want !== 'lunge' && want !== 'bite';
+          figures.play(h.pose, want, seconds, { from, speed: rate, fade: same ? 0 : 0.18, loop });
           h.doing = want;
-        }
-
-        if (want === 'moving') {
-          const s = w.speed / h.scale;
-          const mix = s <= TROT_PACE ? s / TROT_PACE : 1 + Math.min(1, (s - TROT_PACE) / (GALLOP_PACE - TROT_PACE));
-          figures.mix(h.pose, Math.round(mix * 40) / 40, seconds);
+          h.rate = rate;
         }
       });
     },
     flush: (frame: Frame) => set.flush(frame),
     animate: (pass: Parameters<poses.Poses<string>['animate']>[0], time: number) => figures.animate(pass, time),
     initAsync: () => figures.initAsync(),
-    ready: body.ready,
+    ready: Promise.all(coats.map(coat => coat.ready)),
     destroy() {
       figures.destroy();
       set.destroy();
