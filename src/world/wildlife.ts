@@ -1,7 +1,7 @@
 import { TUNING } from '../content/tuning.ts';
 import { approach, wrap } from '../math/math.ts';
 import { rng } from '../math/random.ts';
-import type { Danger, DholeObservation } from '../sim/danger.ts';
+import type { Danger } from '../sim/danger.ts';
 import type { Fact } from '../sim/model.ts';
 import { GLADE } from './trail/jungle.ts';
 
@@ -49,10 +49,8 @@ export function createWildlife(seed: number) {
   const pack = bodies(D.size[1]), herd = bodies(H.sizes.length);
   const random = rng(seed);
   const range = (lo: number, hi: number) => lo + random() * (hi - lo);
-  const lunge = new Float64Array(pack.rows.length), back = lunge.slice(), feint = new Uint8Array(lunge.length);
+
   const wait = new Float64Array(herd.rows.length), goalX = wait.slice(), goalZ = wait.slice();
-  const packAt: DholeObservation[] = pack.rows.map(() => ({ x: 0, z: 0, lunge: 0, feint: false }));
-  const cow = { x: 0, z: 0 };
 
   for (let i = 0; i < pack.rows.length; i++) pack.phase[i] = random() * 6;
   H.sizes.forEach((size, i) => {
@@ -74,53 +72,40 @@ export function createWildlife(seed: number) {
       pack.z[i] = f.z;
       pack.yaw[i] = f.yaw;
       pack.speed[i] = f.speed;
-      lunge[i] = back[i] = feint[i] = 0;
+
     } else if (f.kind === 'forage') {
       const calf = f.slot === 2;
       goalX[f.slot] = (calf ? herd.x[0]! : GLADE.x) + f.dx;
       goalZ[f.slot] = (calf ? herd.z[0]! : GLADE.z) + f.dz;
       wait[f.slot] = f.wait;
-    } else if (f.kind === 'lunge') {
-      lunge[f.slot] = 0.01;
-      feint[f.slot] = Number(f.feint);
-    } else if (f.kind === 'retreat') {
-      lunge[f.slot] = 0;
-      back[f.slot] = f.seconds;
     }
   }
 
   function step(m: Danger, x: number, z: number, dt: number) {
     pack.remember();
     herd.remember();
-    let cx = 0, cz = 0;
-
-    for (let i = 0; i < m.size; i++) { cx += pack.x[i]! / m.size; cz += pack.z[i]! / m.size; }
-
-    const stalk = Math.hypot(cx - x, cz - z) < D.coming.stalkDist;
 
     for (let i = 0; i < pack.rows.length; i++) {
       pack.on[i] = Number(m.pack !== 'away' && i < m.size);
 
       if (!pack.on[i] || !dt) continue;
       const w = pack.rows[i]!;
-      const dx = x - w.x, dz = z - w.z, len = Math.hypot(dx, dz) || 1;
+      const dog = m.dogs[i];
 
-      if (m.pack === 'coming') {
-        const side = (i - (m.size - 1) / 2) * (stalk ? D.coming.spacingStalk : D.coming.spacingTrot);
-        pack.steer(i, x - dz / len * side, z + dx / len * side, stalk ? D.coming.stalk : D.coming.trot, dt);
-      } else if (m.pack === 'searching') {
-        const sniff = Math.sin(m.clock * D.searching.sniffRate + i * D.searching.sniffPhase) * D.searching.sniffAmp;
-        pack.steer(i, m.passX + sniff + i * D.searching.spacing, m.passZ - sniff, D.searching.speed, dt, D.searching.turn);
-      } else if (m.pack === 'leaving') {
-        pack.steer(i, w.x - dx / len * D.leaving.ahead, w.z - dz / len * D.leaving.ahead, D.leaving.speed, dt, D.leaving.turn);
-      } else if (lunge[i]! > 0) {
-        lunge[i] += dt;
-        pack.steer(i, x, z, D.attack.lungeSpeed, dt, D.attack.lungeTurn);
+      if (!dog) continue;
+      const dx = dog.x - w.x, dz = dog.z - w.z, len = Math.hypot(dx, dz) || 1;
+      const side = i - (m.size - 1) / 2;
+
+      if (dog.intent === 'withdraw') {
+        pack.steer(i, w.x - dx / len * D.leaving.ahead, w.z - dz / len * D.leaving.ahead, D.leaving.speed, dt);
+      } else if (dog.intent === 'wait') {
+        pack.steer(i, dog.x - dx / len * 4, dog.z - dz / len * 4, D.searching.speed, dt);
+      } else if (dog.intent === 'circle' || dog.intent === 'press') {
+        const radius = dog.intent === 'press' ? 3.8 : 7 + dog.fear * 4;
+        const angle = Math.atan2(-dx, -dz) + (side < 0 ? -1 : 1) * 0.32;
+        pack.steer(i, dog.x + Math.sin(angle) * radius, dog.z + Math.cos(angle) * radius, dog.intent === 'press' ? D.coming.trot : D.searching.speed, dt);
       } else {
-        back[i] -= dt;
-        const r = back[i]! > 0 ? D.attack.backRing : D.attack.ring + Math.min(m.nerve, D.attack.hold) * D.attack.ringPerNerve;
-        const a = m.clock * D.attack.ringSpin * (i % 2 ? 1 : -1) + i / m.size * Math.PI * 2;
-        pack.steer(i, x + Math.sin(a) * r, z + Math.cos(a) * r, back[i]! > 0 ? D.attack.backSpeed : D.attack.ringSpeed, dt, D.attack.ringTurn);
+        pack.steer(i, dog.x - dz / len * side, dog.z + dx / len * side, D.coming.trot, dt);
       }
 
       pack.phase[i] += w.speed / D.stride * Math.PI * 2 * dt;
@@ -130,11 +115,15 @@ export function createWildlife(seed: number) {
     herd.rows.forEach((e, i) => {
       herd.alert[i] = approach(e.alert, m.alarm > H.alarm.alert || (i === 0 && m.charge) ? 1 : 0, H.alarm.alertRate, dt);
 
-      if (i === 0 && m.charge) herd.steer(i, x, z, m.charge.mock ? H.charge.mockSpeed : H.charge.speed, dt, H.charge.turn);
-      else if (e.alert > 0.5) {
+      if (i === 0 && m.charge) herd.steer(i, m.herdX, m.herdZ, m.charge.mock ? H.charge.mockSpeed : H.charge.speed, dt, H.charge.turn);
+      else if (m.retreat > 0) {
+        const dx = herd.x[0]! - m.herdX, dz = herd.z[0]! - m.herdZ;
+        const len = Math.hypot(dx, dz) || 1;
+        herd.steer(i, herd.x[0]! + dx / len * 5 + i, herd.z[0]! + dz / len * 5, H.alert.speed, dt);
+      } else if (m.warned || m.charge) {
         const mother = herd.rows[0]!;
         herd.steer(i, i === 2 ? mother.x - Math.sin(mother.yaw) * H.alert.calfBehind : e.x, i === 2 ? mother.z - Math.cos(mother.yaw) * H.alert.calfBehind : e.z, H.alert.speed, dt, H.alert.turn);
-        herd.yaw[i] += wrap(Math.atan2(x - e.x, z - e.z) - e.yaw) * Math.min(1, dt * H.alert.face);
+        herd.yaw[i] += wrap(Math.atan2(m.herdX - e.x, m.herdZ - e.z) - e.yaw) * Math.min(1, dt * H.alert.face);
       } else {
         wait[i] -= dt;
 
@@ -154,16 +143,8 @@ export function createWildlife(seed: number) {
     }
 
     for (const e of herd.rows) herdDistance = Math.min(herdDistance, Math.hypot(e.x - x, e.z - z));
-    cow.x = herd.x[0]!;
-    cow.z = herd.z[0]!;
-    packAt.forEach((w, i) => {
-      w.x = pack.x[i]!;
-      w.z = pack.z[i]!;
-      w.lunge = lunge[i]!;
-      w.feint = !!feint[i];
-    });
 
-    return { cow, packAt, herdDistance, forageDue, gladeRadius: GLADE.r };
+    return { herdAt: herd.rows, packAt: pack.rows, herdDistance, forageDue, gladeRadius: GLADE.r };
   }
 
   return { pack: pack.rows, herd: herd.rows, packPose: pack.poses, herdPose: herd.poses, step, apply, observe,
