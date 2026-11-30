@@ -1,6 +1,6 @@
-import type { instances } from '@typegpu/kit';
-import type { TgpuRoot } from 'typegpu';
 import { windCharacter } from '../content/wind.ts';
+import type { instances, OrbitCamera } from '@typegpu/kit';
+import { d, std, type TgpuRoot } from 'typegpu';
 import { Q } from './quality.ts';
 import { heroTreeDistances, heroTreeSpots } from '../content/hero-trees.ts';
 import { yawQ } from '../math/quat.ts';
@@ -50,9 +50,28 @@ function socket(tree: Tree, x: number, y: number, z: number): V3 {
   return [tree.at[0] + c * x + s * z, tree.at[1] + y, tree.at[2] + c * z - s * x];
 }
 
+// The streamed tiers can finish on different frames. Their weights partition
+// the same four samples even while a newly available mesh takes over.
+function coverageBand(eye: OrbitCamera, rows: { position(i: number): d.v3f; start(i: number): number; weight(i: number): number }) {
+  const from = (i: number) => {
+    'use gpu';
+
+    return std.distance(eye.uniform.$.position, rows.position(i)) + rows.start(i) - 0.5;
+  };
+
+  const to = (i: number) => {
+    'use gpu';
+
+    return from(i) + rows.weight(i);
+  };
+
+  return { cull: true, eye, fade: 1, from, to };
+}
+
 export async function createHeroTrees(
   root: TgpuRoot,
   placements: Tree[],
+  view: OrbitCamera,
   register: (render: instances.Renderer) => Promise<() => void>,
 ) {
   let disposed = false,
@@ -135,23 +154,26 @@ export async function createHeroTrees(
           position: socket(tree, ...asset.centre),
           scale: [asset.span, asset.span, asset.span],
           yaw: tree.yaw,
-          weight: 1,
+          start: 0, weight: 1,
         }),
       );
 
       far.set.flush();
-      own({ destroy: await register(far.set.renderer({ cull: true })) });
+      own({ destroy: await register(far.set.renderer(coverageBand(view, far.set.gpu))) });
       const weights = trees.map(() => ({ near: 0, mid: 0 }));
 
-      type Tier = { apply: (i: number, w: number) => void; flush: () => void; destroy: () => void };
+      type Tier = { apply: (i: number, start: number, w: number) => void; flush: () => void; destroy: () => void };
 
       const levels: Partial<Record<MeshTier, Tier>> = {};
-      const pending = new Set<MeshTier>();
+      const pending = new Map<MeshTier, Promise<void>>();
       const retry = { near: 0, mid: 0 };
 
-      async function load(tier: MeshTier) {
+      function load(tier: MeshTier) {
         if (pending.has(tier) || levels[tier] || performance.now() < retry[tier]) return;
-        pending.add(tier);
+        pending.set(tier, install(tier).finally(() => { pending.delete(tier); }));
+      }
+
+      async function install(tier: MeshTier) {
 
         const colorMap = acquire(species + '-' + tier + '-color', true);
         const surfaceMap = acquire(species + '-' + tier + '-surface', false);
@@ -183,13 +205,13 @@ export async function createHeroTrees(
                   rootAt: tree.at,
                   rotation: yawQ(tree.yaw + yaw),
                   scale: [sx, sy, sz],
-                  weight: 0,
+                  start: 0, weight: 0,
                 }),
               ),
             ),
           );
 
-          resources.push({ destroy: await register(set.renderer({ cull: true })) });
+          resources.push({ destroy: await register(set.renderer(coverageBand(view, set.gpu))) });
 
           if (disposed) return;
           const tierResources = resources.splice(0).reverse();
@@ -197,8 +219,11 @@ export async function createHeroTrees(
             destroy: () => {
               for (const item of tierResources) item.destroy();
             },
-            apply: (i, w) => {
-              for (const row of rows[i]) set.fields.weight.set(row, w);
+            apply: (i, start, w) => {
+              for (const row of rows[i]) {
+                set.fields.start.set(row, start);
+                set.fields.weight.set(row, w);
+              }
             },
             flush: () => set.flush(),
           });
@@ -209,7 +234,6 @@ export async function createHeroTrees(
           }
         } finally {
           for (const item of resources.reverse()) item.destroy();
-          pending.delete(tier);
         }
       }
 
@@ -225,7 +249,7 @@ export async function createHeroTrees(
 
           if (distance < midEnd + lead) void load('mid');
 
-          if (distance < nearEnd) {
+          if (distance < nearEnd + lead) {
             nearVisible = true;
             void load('near');
           }
@@ -243,9 +267,12 @@ export async function createHeroTrees(
 
             if (w[tier] === target) continue;
             w[tier] += Math.sign(target - w[tier]) * Math.min(step, Math.abs(target - w[tier]));
-            levels[tier]?.apply(i, w[tier]);
+
           }
 
+          levels.near?.apply(i, 0, w.near);
+          levels.mid?.apply(i, w.near, w.mid);
+          far.set.fields.start.set(ids[i], w.near + w.mid);
           far.set.fields.weight.set(ids[i], Math.max(0, 1 - w.mid - w.near));
         }
 
@@ -264,7 +291,12 @@ export async function createHeroTrees(
 
       return {
         update,
-        inspect: () => ({ species, trees, weights, loaded: Object.keys(levels), pending: [...pending] }),
+        async prepare(eye: V3) {
+          update(eye, 0, 0);
+          await Promise.all(pending.values());
+          update(eye, 1, 0);
+        },
+        inspect: () => ({ species, trees, weights, loaded: Object.keys(levels), pending: [...pending.keys()] }),
       };
     }),
   ).catch((error) => {
@@ -278,6 +310,7 @@ export async function createHeroTrees(
     z = NaN;
 
   return {
+    prepare: (eye: V3) => Promise.all(groups.map(group => group.prepare(eye))),
     update(eye: V3, dt: number) {
       const lead = Number.isFinite(x) ? Math.min(10, Math.hypot(eye[0] - x, eye[2] - z) / Math.max(0.001, dt)) : 0;
 
