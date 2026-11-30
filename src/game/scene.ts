@@ -79,6 +79,7 @@ import type { Launch } from './launch.ts';
 import { boot } from './boot.ts';
 import { randomStreams, randomSeed, rng } from '../math/random.ts';
 import { Q } from '../render/quality.ts';
+import { smooth } from '../math/math.ts';
 
 type V3 = [number, number, number];
 
@@ -497,7 +498,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const lanternId = moving.add(pool.add(lanternModel), { position: hidden });
 
-  const vegetation = await createVegetation(root, tex, placements, models, view.pose);
+  const vegetation = await createVegetation(root, tex, placements, models, view);
   const { near, undergrowth, meadow, cardSets } = vegetation;
 
   // ---- lights: every lit wick and bulb that throws light, the moon, and a few lamp shadows
@@ -529,7 +530,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     ...lamps.live(),
     low: d.vec3f(-150, -5, -110),
     size: d.vec3f(300, 50, 260),
-    sight: 15,
+    sight: Math.max(26, torchBeam.range, ...all.map(l => l.range)),
     position: lamps.gpu.position,
   });
 
@@ -569,11 +570,21 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     return share;
   };
 
+  const moonShadow: shading.SunShadowHook = point => {
+    'use gpu';
+    const cascade = shading.cascadeOf(point);
+    const lit = shading.cascadeShadowed(point, cascade.index);
+
+    if (cascade.edge <= 0) return lit;
+
+    return std.mix(lit, shading.cascadeShadowed(point, cascade.index + 1), cascade.edge);
+  };
+
   const light = lighting.create(root, {
     settings: { ...moon, fogDensity: night.fogDensity },
-    shading: { ambient: occludedSky, attenuation, reflect: leafLit },
+    shading: { ambient: occludedSky, sunShadow: moonShadow, attenuation, reflect: leafLit },
     points: { table: lamps, candidates: cells.candidates() },
-    shadow: { eye: view, cascades: 2, far: Q.shadowFar, size: 1024, fit: heldFar },
+    shadow: { eye: view, cascades: 2, splits: [0.32], far: Q.shadowFar, size: 1024, fit: heldFar },
     pointShadow: pointShadow.define({ count: 3, filter: 9 }),
   });
 
@@ -635,12 +646,12 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   });
 
   const farCards = cardBands.map(({ set, from }) => set.renderer({ cull: true, from, fade: Q.lodFade, eye: view, prepass: true }));
-  const reflectedCards = cardBands.map(({ set, from }) => set.renderer({ cull: true, from, eye: view, prepass: true }));
+  const solidCards = cardBands.map(({ set, from }) => set.renderer({ cull: true, from, eye: view, prepass: true }));
   const plants = undergrowth.renderer({ cull: true, to: Q.underTo, fade: Q.underFade, eye: view }).pipe(withTime);
   const grass = meadow.renderer({ cull: true, to: Q.grassTo, fade: Q.grassFade, eye: view }).pipe(withTime);
   const things = props.renderer({ cull: true });
   const foliage = [nearTrees, ...farCards, plants, grass];
-  const culled = [...foliage, solidTrees, solidPlants, ...reflectedCards, things];
+  const culled = [...foliage, solidTrees, solidPlants, ...solidCards, things];
   const people = createPeople(root, folk, initialPlans, feet, random.people);
   const population = [people];
   let residents: typeof people | undefined;
@@ -761,12 +772,12 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     pond.reflection.add(things),
     pond.reflection.add(ground.land),
     pond.reflection.pipe(cfg => cfg.with(moonRadius, discRadius)).add(sky),
-    ...[solid, passing, solidTrees, ...reflectedCards, flaming].map((c) => pond.reflection.add(c)),
+    ...[solid, passing, solidTrees, ...solidCards, flaming].map((c) => pond.reflection.add(c)),
   ];
 
   // What occludes: everything solid near enough for its creases to show
-  const early_ = [prepass.add(things), ...ground.normals.map(g => prepass.add(g)), ...[solid, solidTrees, solidPlants].map((c) => prepass.add(c))];
-  const moonCast = [light.shadow.add(things), ...[solid, solidTrees, solidPlants].map((c) => light.shadow.add(c))];
+  const early_ = [prepass.add(things), ...ground.normals.map(g => prepass.add(g)), ...[solid, solidTrees, ...solidCards, solidPlants].map((c) => prepass.add(c))];
+  const moonCast = [light.shadow.add(things), ...[solid, solidTrees, ...solidCards, solidPlants].map((c) => light.shadow.add(c))];
   const lampCast = [light.pointShadow.add(things), light.pointShadow.add(solid)];
 
   // Start after the first submitted picture. Each species can succeed independently; no late
@@ -869,23 +880,31 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const chooseHalos = () => {
     const eyeHere = tick.eye;
-    const near: { i: number; d: number }[] = [];
+    const near: { i: number; priority: number; visibility: number }[] = [];
 
     for (let i = 0; i < all.length; i++) {
       const l = all[i]!;
       const p = l.position;
       const dd = Math.hypot(p[0] - eyeHere[0], p[1] - eyeHere[1], p[2] - eyeHere[2]);
 
-      if (dd < 45 && lampNow[i]! > 0.01) near.push({ i, d: dd / Math.sqrt(Math.max(l.intensity, 0.2)) });
+      const visibility = 1 - smooth(55, 90, dd);
+
+      if (visibility > 0 && lampNow[i]! > 0) {
+        near.push({ i, priority: visibility * l.intensity / (1 + dd * dd), visibility });
+      }
     }
 
-    near.sort((a, b) => a.d - b.d);
+    near.sort((a, b) => b.priority - a.priority);
+    const cutoff = near[HALOS]?.priority ?? 0;
     const v = mist.values;
     v.count = Math.min(HALOS, near.length);
 
     for (let k = 0; k < v.count; k++) {
-      const l = all[near[k]!.i]!;
-      const I = lampNow[near[k]!.i]! * humidity(l.position[0], l.position[2], seconds);
+      const { i, priority, visibility } = near[k]!;
+      const l = all[i]!;
+      // At the slot boundary either lamp has zero weight, even on a camera turn.
+      const weight = cutoff > 0 ? smooth(cutoff, cutoff * 1.25, priority) : 1;
+      const I = lampNow[i]! * visibility * weight * humidity(l.position[0], l.position[2], seconds);
       v.at[k] = d.vec4f(l.position[0], l.position[1], l.position[2], Math.min(l.range, 14));
       v.glow[k] = d.vec4f(l.color[0] * I, l.color[1] * I, l.color[2] * I, 0);
     }

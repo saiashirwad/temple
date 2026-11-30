@@ -291,9 +291,7 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
         slopeXZ = std.mix(slopeXZ, rock.normal.xz - corner.normal.xz, face);
       }
 
-      // Relief fades into the distance, where the tiles are too fine to see
-      const far = std.smoothstep(12, 80, std.length(p - cameras.current.$.position.xz));
-      slopeXZ = slopeXZ * (1 - far);
+      // Texture gradients already choose the mip for this surface's projected footprint.
       const normal = std.normalize(corner.normal + d.vec3f(slopeXZ.x, 0, slopeXZ.y));
 
       const lit = shading.shade(materials.glossy(color, rough), shading.pointAt(corner.world, normal));

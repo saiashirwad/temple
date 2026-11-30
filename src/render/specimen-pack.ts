@@ -4,6 +4,7 @@ import type { V3 } from './geo.ts';
 import { speciesOrder } from '../world/vegetation/leaf-spray.ts';
 
 export const PORTRAIT_SIZE = 96;
+export const PORTRAIT_VIEWS = 5;
 
 type Geometry = ReturnType<Specimen['build']>;
 
@@ -56,8 +57,8 @@ export async function loadSpecimenGeometry() {
     metrics.set(id, { trunk, crown, reach, layer: portraits.length, width: portrait?.[0] ?? 0, height: portrait?.[1] ?? 0 });
 
     if (portrait) {
-      portraits.push(picture(3 * PORTRAIT_SIZE, PORTRAIT_SIZE));
-      crownRelief.push(picture(3 * PORTRAIT_SIZE / 2, PORTRAIT_SIZE / 2));
+      portraits.push(picture(PORTRAIT_VIEWS * PORTRAIT_SIZE, PORTRAIT_SIZE));
+      crownRelief.push(picture(PORTRAIT_VIEWS * PORTRAIT_SIZE / 2, PORTRAIT_SIZE / 2));
     }
   }
 
