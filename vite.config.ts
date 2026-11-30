@@ -1,3 +1,4 @@
+import { worldValues } from './tools/build/world-values.ts';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import typegpu from 'unplugin-typegpu/vite';
 import { defineConfig } from 'vite';
@@ -8,7 +9,7 @@ import { worldLayout } from './tools/build/world-layout-plugin.ts';
 import { assetCatalog } from './tools/asset-catalog.ts';
 
 export default defineConfig({
-  plugins: [svelte(), typegpu(), assetCatalog(), worldLayout(), worldLayout('town'), worldLayout('specimens'), materialTiles()],
+  plugins: [worldValues(), svelte(), typegpu(), assetCatalog(), worldLayout(), worldLayout('town'), worldLayout('specimens'), materialTiles()],
   build: {
     rolldownOptions: {
       input: 'index.html',

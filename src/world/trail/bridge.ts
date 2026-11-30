@@ -17,6 +17,7 @@ const CABLE: Mat = { color: hex(0x2a2a28), roughness: 0.45, metallic: 0.7, patte
 const ROCK: Mat = { color: hex(0x4a4640), roughness: 0.7, pattern: P.GRANITE };
 
 /** The bridge: where it starts on the path, which way it runs, and its two ends. */
+/** @bakeWorldValue */
 export const BRIDGE = (() => {
   const c = trailAt(520);
   const hx = Math.sin(c.heading);

@@ -36,6 +36,7 @@ export function placeBungalow(settings = placement) {
   return { x: bx, z: bz, yaw: heading + settings.turn * Math.PI / 180, floor: heightAt(bx, bz) + 0.95 };
 }
 
+/** @bakeWorldValue */
 export const BUNGALOW = placeBungalow();
 
 /** The little table between the cane chairs, with the cook's note on it: in the bungalow's frame. */
@@ -48,6 +49,7 @@ export function noteAt({ x, z, yaw } = BUNGALOW) {
   return { x: x + TABLE[0] * c + TABLE[1] * s, z: z - TABLE[0] * s + TABLE[1] * c };
 }
 
+/** @bakeWorldValue */
 export const NOTE_AT = noteAt();
 
 export function buildBungalow(b: Builder, building = BUNGALOW) {

@@ -15,28 +15,39 @@ type XZ = readonly [number, number];
 const PTS: readonly XZ[] = TRAIL_POINTS;
 
 /** Metres along the path at each point. */
-const ALONG: number[] = [0];
+/** @bakeWorldValue */
+export const ALONG = (() => {
+  const along = [0];
 
-for (let i = 1; i < PTS.length; i++) ALONG.push(ALONG[i - 1]! + Math.hypot(PTS[i]![0] - PTS[i - 1]![0], PTS[i]![1] - PTS[i - 1]![1]));
+  for (let i = 1; i < PTS.length; i++) along.push(along[i - 1]! + Math.hypot(PTS[i]![0] - PTS[i - 1]![0], PTS[i]![1] - PTS[i - 1]![1]));
+
+  return along;
+})();
 
 /** How long the path is, end to end. */
 export const TRAIL_LENGTH = ALONG.at(-1)!;
 
 // The segments in 10 m cells, for asking what's near
 const CELL = 10;
-const cells = new Map<number, number[]>();
 const key = (i: number, j: number) => i * 4099 + j;
 
-for (let k = 0; k + 1 < PTS.length; k++) {
-  const a = PTS[k]!;
-  const b = PTS[k + 1]!;
-  const i0 = Math.floor(Math.min(a[0], b[0]) / CELL);
-  const i1 = Math.floor(Math.max(a[0], b[0]) / CELL);
-  const j0 = Math.floor(Math.min(a[1], b[1]) / CELL);
-  const j1 = Math.floor(Math.max(a[1], b[1]) / CELL);
+/** @bakeWorldValue */
+export const SEGMENTS = (() => {
+  const cells: Record<number, number[]> = {};
 
-  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) (cells.get(key(i, j)) ?? cells.set(key(i, j), []).get(key(i, j))!).push(k);
-}
+  for (let k = 0; k + 1 < PTS.length; k++) {
+    const a = PTS[k]!;
+    const b = PTS[k + 1]!;
+    const i0 = Math.floor(Math.min(a[0], b[0]) / CELL);
+    const i1 = Math.floor(Math.max(a[0], b[0]) / CELL);
+    const j0 = Math.floor(Math.min(a[1], b[1]) / CELL);
+    const j1 = Math.floor(Math.max(a[1], b[1]) / CELL);
+
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) (cells[key(i, j)] ??= []).push(k);
+  }
+
+  return cells;
+})();
 
 /** The nearest point of the path to x, z: how far off it is and how far along. */
 export function trailNear(x: number, z: number, reach = 40) {
@@ -48,7 +59,7 @@ export function trailNear(x: number, z: number, reach = 40) {
 
   for (let i = ci - n; i <= ci + n; i++) {
     for (let j = cj - n; j <= cj + n; j++) {
-      for (const k of cells.get(key(i, j)) ?? []) {
+      for (const k of SEGMENTS[key(i, j)] ?? []) {
         const a = PTS[k]!;
         const b = PTS[k + 1]!;
         const dx = b[0] - a[0];
@@ -113,6 +124,7 @@ export function baseTrailWear(along: number) {
 }
 
 /** The box the trail map covers, and how many texels across. */
+/** @bakeWorldValue */
 export const TRAIL_MAP = (() => {
   let x0 = Infinity;
   let x1 = -Infinity;

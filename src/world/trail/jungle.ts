@@ -51,6 +51,7 @@ const inSight = (from: V3, to: V3, clear = 0.6) => {
 const TOWN: XZ = [0, 10];
 
 /** Across the valley from the second view: a spot on a far ridge in plain sight. */
+/** @bakeWorldValue */
 export const FIRE: V3 = (() => {
   const p = trailAt(640);
   const eye: V3 = [p.x, heightAt(p.x, p.z) + 1.62, p.z];
@@ -89,6 +90,7 @@ const toward = (along: number, at: XZ) => {
 };
 
 /** Where the trees fall away: from beside the path, a wedge of open ground toward what's there. */
+/** @bakeWorldValue */
 export const VIEWS = [
   { along: 200, dir: toward(200, TOWN), reach: 175, spread: 20 },
   { along: 640, dir: toward(640, [FIRE[0], FIRE[2]]), reach: Math.hypot(FIRE[0] - trailAt(640).x, FIRE[2] - trailAt(640).z) - 12, spread: 12 },
@@ -104,6 +106,7 @@ export const VIEWS = [
 });
 
 /** The valley below the last view, where the herd is grazing in the open grass. */
+/** @bakeWorldValue */
 export const HERD = (() => {
   const v = VIEWS[2]!;
   // Close enough below to make out, in a glade on the slope
@@ -114,6 +117,7 @@ export const HERD = (() => {
 })();
 
 /** The watcher's fire and the lit windows of a hamlet beside it, as points of light far off. */
+/** @bakeWorldValue */
 export const FAR_LAMPS: { at: V3; color: V3; strength: number }[] = (() => {
   const out: { at: V3; color: V3; strength: number }[] = [];
   const r = rng(515);
@@ -135,6 +139,7 @@ export const FAR_LAMPS: { at: V3; color: V3; strength: number }[] = (() => {
 export const BROOK_HALF = 0.7;
 
 /** The brooks that cross the path, each traced down the land from where it crosses. */
+/** @bakeWorldValue */
 export const BROOKS = [305, 690, 955].map((along) => {
   const p = trailAt(along);
   const step = 1.5;
@@ -219,6 +224,7 @@ export function brookDistance(x: number, z: number) {
 // ---------------------------------------------------------------- the elephant crossing
 
 /** Where a herd crossed the path tonight, coming down toward the brook. */
+/** @bakeWorldValue */
 export const CROSSING = (() => {
   const along = 405;
   const p = trailAt(along);
@@ -258,6 +264,7 @@ export function crossingDistance(x: number, z: number) {
 type Rock = { x: number; z: number; r: number; tall: number; seed: number };
 
 /** Boulders scattered beside the path, and outcrops it squeezes between. */
+/** @bakeWorldValue */
 export const ROCKS: Rock[] = (() => {
   const out: Rock[] = [];
   const r = rng(808);
@@ -305,6 +312,7 @@ export const ROCKS: Rock[] = (() => {
 
 // ---------------------------------------------------------------- shrines
 
+/** @bakeWorldValue */
 export const SHRINES = [
   { along: 140, kind: 'stone' as const, side: 1 },
   { along: 470, kind: 'naga' as const, side: -1 },
@@ -331,6 +339,7 @@ function dungPosition(s: number, side: number): XZ {
   return [x, z];
 }
 
+/** @bakeWorldValue */
 export const INTEREST: readonly Interest[] = (() => {
   const points: Interest[] = [];
   const fresh = dungPosition(3.5, 0.5);
@@ -379,6 +388,7 @@ export const INTEREST: readonly Interest[] = (() => {
  * A glade right beside the path, some way past the river, where a small herd is feeding: a cow,
  * her sister and a calf. The path runs past within a stone's throw, so you have to creep by.
  */
+/** @bakeWorldValue */
 export const GLADE = (() => {
   let best = { x: 0, z: 0, along: 0, facing: 0, score: -Infinity };
 

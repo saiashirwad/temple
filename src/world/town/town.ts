@@ -50,6 +50,7 @@ export interface Grove {
 const S = (x: number, side: number, off: number): [number, number] => [x, roadZ(x) + side * (ROAD.half + off)];
 
 /** The lanes, each from the road's edge up into the hills. */
+/** @bakeWorldValue */
 export const LANES: Lane[] = [
   // West, north up the hill past the areca grove
   { pts: [S(-44, 1, -0.5), [-45, 46], [-50, 62], [-49, 80], [-56, 98], [-68, 116], [-80, 132]], half: 1.5 },
@@ -94,16 +95,20 @@ export const onLane = (x: number, z: number, margin = 0) => {
 const cz = roadZ(88) - ROAD.half - 4 - 20;
 
 /** Its compound: a centre and half sizes, the front edge on the road side. */
+/** @bakeWorldValue */
 export const CHURCH = { x: 88, z: cz, yaw: 0, hx: 14, hz: 20 };
 
 /** The mosque faces the road from the north side, on the west. */
 const mz = roadZ(-96) + ROAD.half + 3 + 13;
+
+/** @bakeWorldValue */
 export const MOSQUE = { x: -96, z: mz, yaw: Math.PI, hx: 13, hz: 13 };
 
 export { PADDY };
 
 export const inPaddy = (x: number, z: number, m = 0) => ((x - PADDY.x) / (PADDY.rx + m)) ** 2 + ((z - PADDY.z) / (PADDY.rz + m)) ** 2 < 1;
 
+/** @bakeWorldValue */
 export const GROVES: Grove[] = [
   // The coconut garden on the slope behind the shops
   { kind: 'coconut', x: -4, z: 70, hx: 30, hz: 13, yaw: 0.05, step: [7.5, 7.5] },
@@ -260,10 +265,12 @@ function layout() {
   return plots;
 }
 
+/** @bakeWorldValue */
 export const PLOTS = layout();
 export const porchDepth = { concrete: 2.2, storey: 1.9 } as const;
 
-const porches = PLOTS.flatMap(p => {
+/** @bakeWorldValue */
+export const porches = PLOTS.flatMap(p => {
   if (p.kind !== 'concrete' && p.kind !== 'storey') return [];
 
   return [{ x: p.x, z: p.z, c: Math.cos(p.yaw), s: Math.sin(p.yaw), half: p.w + 0.15, back: -p.d - 0.15, front: p.d + porchDepth[p.kind] + 0.1 }];
@@ -282,6 +289,7 @@ export function onConcrete(x: number, z: number) {
 }
 
 /** Every house's yard, as a centre and a radius, for whatever must keep out of it. */
+/** @bakeWorldValue */
 export const yards = PLOTS.map((p) => ({ x: p.x, z: p.z, r: Math.max(p.w, p.d) + 3.5 }));
 
 export const inYard = (x: number, z: number, m = 0) =>
