@@ -9,6 +9,8 @@ npm run dev
 
 Open [the workbench](http://localhost:5173/?workbench=1) on the Vite development server. The dock shares the game canvas. Choose a Control surface, viewpoint, encounter or a Storyline replay. Collapse the dock to play, or open **Model** to inspect the latest Tick. Knobs are sliders that apply as you drag. A knob that needs a restart shows a dot, and **Restart to apply** appears. **Capture** downloads a JSON checkpoint in the browser and calls the same capture observer used by headless scenarios.
 
+Choose **Night look** to tune the moon diameter, valley fog, canopy shafts and exposure at the current viewpoint. [Matched night captures and reproducible cameras](docs/tasks/cinematic-night.md)
+
 For **Forest distribution**, layout seed and placement density rebuild the World after **Restart to apply**. Map extent, placement group and meadow grass filter the survey of the installed placements. The map runs north-up. Expand **Placements** for counts by species and placement group within the displayed extent. The verdict checks the density mask across the whole World.
 
 ```sh
