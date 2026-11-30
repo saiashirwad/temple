@@ -1,5 +1,9 @@
 # Plan
 
+## North star
+
+What would a AAA open-world jungle game look like set in Kerala? The bar is a modern AAA open world, the level of Far Cry 4's Himalayan jungle, but with our own world, story and assets. Visual quality and immersion come first, above all in trees, foliage and textures. We don't trade that quality for convenience. Performance comes from LOD, streaming, instancing, impostors, culling and baking, never from making the near view look worse. Judge every visual change against reference photos of Kerala, and against that AAA bar, at walking height.
+
 ## Goals
 
 1. The main output is an agent-friendly harness for designing a game. The current walk is the testbed, and none of its storyline is hard-coded into the tooling. Adding a Storyline, a character or a creature should take as little friction as possible.
