@@ -795,9 +795,11 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       throw error;
     }
 
-    if (disposed) { for (const drawing of drawings) drawing.destroy();
+    if (disposed) {
+      for (const drawing of drawings) drawing.destroy();
 
- return; }
+      return;
+    }
 
     drawn.splice(4, 0, main); drawnNames.splice(4, 0, 'heroTrees');
     mirrored.push(reflection); moonCast.push(shadow); early_.push(depth); culled.push(r);
