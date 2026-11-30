@@ -1,6 +1,6 @@
 {
   "seed": 42,
-  "control": "f0920cc",
+  "control": "a1100df",
   "viewport": [
     960,
     600
@@ -11,14 +11,16 @@
       "plants": 7670,
       "farTrees": 10263,
       "meadow": 27032,
-      "packBytes": 1039736
+      "packBytes": 1972517,
+      "specimenPackBytes": 2453740
     },
     "after": {
       "nearTrees": 206,
-      "plants": 27834,
-      "farTrees": 16640,
+      "plants": 27927,
+      "farTrees": 16586,
       "meadow": 27032,
-      "packBytes": 1688090
+      "packBytes": 3165852,
+      "specimenPackBytes": 5053790
     }
   },
   "views": {
@@ -56,67 +58,67 @@
         },
         "frames": [
           {
-            "draws": 1429,
-            "instances": 32433,
-            "tris": 7403944,
-            "nonempty": 998,
-            "modules": 273
+            "draws": 1776,
+            "instances": 35974,
+            "tris": 9637885,
+            "nonempty": 1213,
+            "modules": 270
           },
           {
-            "draws": 1429,
-            "instances": 32439,
-            "tris": 7403950,
-            "nonempty": 998,
-            "modules": 273
+            "draws": 1428,
+            "instances": 32669,
+            "tris": 7455119,
+            "nonempty": 1001,
+            "modules": 270
           },
           {
-            "draws": 1777,
-            "instances": 35725,
-            "tris": 9586697,
-            "nonempty": 1210,
-            "modules": 273
+            "draws": 1428,
+            "instances": 32662,
+            "tris": 7455112,
+            "nonempty": 1001,
+            "modules": 270
           },
           {
-            "draws": 1429,
-            "instances": 32418,
-            "tris": 7403929,
-            "nonempty": 998,
-            "modules": 273
+            "draws": 1776,
+            "instances": 35993,
+            "tris": 9637904,
+            "nonempty": 1213,
+            "modules": 270
           },
           {
-            "draws": 1429,
-            "instances": 32492,
-            "tris": 7404003,
-            "nonempty": 998,
-            "modules": 273
+            "draws": 1428,
+            "instances": 32692,
+            "tris": 7455142,
+            "nonempty": 1001,
+            "modules": 270
           },
           {
-            "draws": 1429,
-            "instances": 32468,
-            "tris": 7403979,
-            "nonempty": 998,
-            "modules": 273
+            "draws": 1428,
+            "instances": 32681,
+            "tris": 7455131,
+            "nonempty": 1001,
+            "modules": 270
           },
           {
-            "draws": 1777,
-            "instances": 35806,
-            "tris": 9586778,
-            "nonempty": 1210,
-            "modules": 273
+            "draws": 1776,
+            "instances": 35983,
+            "tris": 9637894,
+            "nonempty": 1213,
+            "modules": 270
           },
           {
-            "draws": 1429,
-            "instances": 32491,
-            "tris": 7404002,
-            "nonempty": 998,
-            "modules": 273
+            "draws": 1776,
+            "instances": 36016,
+            "tris": 9637927,
+            "nonempty": 1213,
+            "modules": 270
           },
           {
-            "draws": 1429,
-            "instances": 32513,
-            "tris": 7404024,
-            "nonempty": 998,
-            "modules": 273
+            "draws": 1428,
+            "instances": 32705,
+            "tris": 7455155,
+            "nonempty": 1001,
+            "modules": 270
           }
         ]
       },
@@ -147,73 +149,73 @@
           },
           "meshes": {
             "built": 95,
-            "vegetation": 150,
+            "vegetation": 144,
             "props": 84
           }
         },
         "frames": [
           {
-            "draws": 1442,
-            "instances": 36652,
-            "tris": 7518525,
-            "nonempty": 985,
-            "modules": 273
+            "draws": 1417,
+            "instances": 37241,
+            "tris": 7423496,
+            "nonempty": 929,
+            "modules": 270
           },
           {
-            "draws": 1795,
-            "instances": 40001,
-            "tris": 9435497,
-            "nonempty": 1196,
-            "modules": 273
+            "draws": 1764,
+            "instances": 40599,
+            "tris": 9180457,
+            "nonempty": 1119,
+            "modules": 270
           },
           {
-            "draws": 1442,
-            "instances": 36674,
-            "tris": 7518547,
-            "nonempty": 985,
-            "modules": 273
+            "draws": 1764,
+            "instances": 40591,
+            "tris": 9180449,
+            "nonempty": 1119,
+            "modules": 270
           },
           {
-            "draws": 1442,
-            "instances": 36658,
-            "tris": 7518531,
-            "nonempty": 985,
-            "modules": 273
+            "draws": 1417,
+            "instances": 37286,
+            "tris": 7423541,
+            "nonempty": 929,
+            "modules": 270
           },
           {
-            "draws": 1795,
-            "instances": 40059,
-            "tris": 9435555,
-            "nonempty": 1196,
-            "modules": 273
+            "draws": 1417,
+            "instances": 37322,
+            "tris": 7423577,
+            "nonempty": 929,
+            "modules": 270
           },
           {
-            "draws": 1442,
-            "instances": 36697,
-            "tris": 7518570,
-            "nonempty": 985,
-            "modules": 273
+            "draws": 1417,
+            "instances": 37296,
+            "tris": 7423551,
+            "nonempty": 929,
+            "modules": 270
           },
           {
-            "draws": 1442,
-            "instances": 36722,
-            "tris": 7518595,
-            "nonempty": 985,
-            "modules": 273
+            "draws": 1764,
+            "instances": 40666,
+            "tris": 9180524,
+            "nonempty": 1119,
+            "modules": 270
           },
           {
-            "draws": 1795,
-            "instances": 40061,
-            "tris": 9435557,
-            "nonempty": 1196,
-            "modules": 273
+            "draws": 1417,
+            "instances": 37330,
+            "tris": 7423585,
+            "nonempty": 929,
+            "modules": 270
           },
           {
-            "draws": 1442,
-            "instances": 36740,
-            "tris": 7518613,
-            "nonempty": 985,
-            "modules": 273
+            "draws": 1417,
+            "instances": 37314,
+            "tris": 7423569,
+            "nonempty": 929,
+            "modules": 270
           }
         ]
       }
@@ -252,67 +254,67 @@
         },
         "frames": [
           {
-            "draws": 880,
-            "instances": 15752,
-            "tris": 5416561,
-            "nonempty": 490,
-            "modules": 131
+            "draws": 879,
+            "instances": 16020,
+            "tris": 5440807,
+            "nonempty": 489,
+            "modules": 127
           },
           {
-            "draws": 682,
-            "instances": 12462,
-            "tris": 3504409,
-            "nonempty": 361,
-            "modules": 131
+            "draws": 681,
+            "instances": 12749,
+            "tris": 3528674,
+            "nonempty": 360,
+            "modules": 127
           },
           {
-            "draws": 880,
-            "instances": 15768,
-            "tris": 5416577,
-            "nonempty": 490,
-            "modules": 131
+            "draws": 681,
+            "instances": 12737,
+            "tris": 3528662,
+            "nonempty": 360,
+            "modules": 127
           },
           {
-            "draws": 682,
-            "instances": 12481,
-            "tris": 3504428,
-            "nonempty": 361,
-            "modules": 131
+            "draws": 681,
+            "instances": 12799,
+            "tris": 3528724,
+            "nonempty": 360,
+            "modules": 127
           },
           {
-            "draws": 880,
-            "instances": 15780,
-            "tris": 5416589,
-            "nonempty": 490,
-            "modules": 131
+            "draws": 879,
+            "instances": 16065,
+            "tris": 5440852,
+            "nonempty": 489,
+            "modules": 127
           },
           {
-            "draws": 880,
-            "instances": 15799,
-            "tris": 5416608,
-            "nonempty": 490,
-            "modules": 131
+            "draws": 681,
+            "instances": 12787,
+            "tris": 3528712,
+            "nonempty": 360,
+            "modules": 127
           },
           {
-            "draws": 682,
-            "instances": 12518,
-            "tris": 3504465,
-            "nonempty": 361,
-            "modules": 131
+            "draws": 681,
+            "instances": 12838,
+            "tris": 3528763,
+            "nonempty": 360,
+            "modules": 127
           },
           {
-            "draws": 682,
-            "instances": 12490,
-            "tris": 3504437,
-            "nonempty": 361,
-            "modules": 131
+            "draws": 879,
+            "instances": 16088,
+            "tris": 5440875,
+            "nonempty": 489,
+            "modules": 127
           },
           {
-            "draws": 682,
-            "instances": 12548,
-            "tris": 3504495,
-            "nonempty": 361,
-            "modules": 131
+            "draws": 681,
+            "instances": 12840,
+            "tris": 3528765,
+            "nonempty": 360,
+            "modules": 127
           }
         ]
       },
@@ -349,67 +351,67 @@
         },
         "frames": [
           {
-            "draws": 601,
-            "instances": 12748,
-            "tris": 3514691,
-            "nonempty": 382,
-            "modules": 131
+            "draws": 600,
+            "instances": 13031,
+            "tris": 3595940,
+            "nonempty": 386,
+            "modules": 127
           },
           {
-            "draws": 601,
-            "instances": 12811,
-            "tris": 3514754,
-            "nonempty": 382,
-            "modules": 131
+            "draws": 600,
+            "instances": 13034,
+            "tris": 3595943,
+            "nonempty": 386,
+            "modules": 127
           },
           {
-            "draws": 772,
-            "instances": 15931,
-            "tris": 4863354,
-            "nonempty": 499,
-            "modules": 131
+            "draws": 600,
+            "instances": 13070,
+            "tris": 3595979,
+            "nonempty": 386,
+            "modules": 127
           },
           {
-            "draws": 772,
-            "instances": 15921,
-            "tris": 4863344,
-            "nonempty": 499,
-            "modules": 131
+            "draws": 600,
+            "instances": 13051,
+            "tris": 3595960,
+            "nonempty": 386,
+            "modules": 127
           },
           {
-            "draws": 601,
-            "instances": 12775,
-            "tris": 3514718,
-            "nonempty": 382,
-            "modules": 131
+            "draws": 771,
+            "instances": 16232,
+            "tris": 4944621,
+            "nonempty": 503,
+            "modules": 127
           },
           {
-            "draws": 601,
-            "instances": 12813,
-            "tris": 3514756,
-            "nonempty": 382,
-            "modules": 131
+            "draws": 771,
+            "instances": 16214,
+            "tris": 4944603,
+            "nonempty": 503,
+            "modules": 127
           },
           {
-            "draws": 772,
-            "instances": 15955,
-            "tris": 4863378,
-            "nonempty": 499,
-            "modules": 131
+            "draws": 600,
+            "instances": 13074,
+            "tris": 3595983,
+            "nonempty": 386,
+            "modules": 127
           },
           {
-            "draws": 601,
-            "instances": 12805,
-            "tris": 3514748,
-            "nonempty": 382,
-            "modules": 131
+            "draws": 600,
+            "instances": 13115,
+            "tris": 3596024,
+            "nonempty": 386,
+            "modules": 127
           },
           {
-            "draws": 601,
-            "instances": 12800,
-            "tris": 3514743,
-            "nonempty": 382,
-            "modules": 131
+            "draws": 771,
+            "instances": 16245,
+            "tris": 4944634,
+            "nonempty": 503,
+            "modules": 127
           }
         ]
       }
@@ -448,67 +450,67 @@
         },
         "frames": [
           {
-            "draws": 895,
-            "instances": 32829,
-            "tris": 6140616,
-            "nonempty": 526,
-            "modules": 138
+            "draws": 894,
+            "instances": 33025,
+            "tris": 6218126,
+            "nonempty": 527,
+            "modules": 134
           },
           {
-            "draws": 895,
-            "instances": 32872,
-            "tris": 6140659,
-            "nonempty": 526,
-            "modules": 138
+            "draws": 1092,
+            "instances": 36413,
+            "tris": 8839653,
+            "nonempty": 665,
+            "modules": 134
           },
           {
-            "draws": 1093,
-            "instances": 36253,
-            "tris": 8762179,
-            "nonempty": 664,
-            "modules": 138
+            "draws": 894,
+            "instances": 33054,
+            "tris": 6218155,
+            "nonempty": 527,
+            "modules": 134
           },
           {
-            "draws": 895,
-            "instances": 32893,
-            "tris": 6140680,
-            "nonempty": 526,
-            "modules": 138
+            "draws": 1092,
+            "instances": 36402,
+            "tris": 8839642,
+            "nonempty": 665,
+            "modules": 134
           },
           {
-            "draws": 1093,
-            "instances": 36293,
-            "tris": 8762219,
-            "nonempty": 664,
-            "modules": 138
+            "draws": 894,
+            "instances": 33080,
+            "tris": 6218181,
+            "nonempty": 527,
+            "modules": 134
           },
           {
-            "draws": 1093,
-            "instances": 36282,
-            "tris": 8762208,
-            "nonempty": 664,
-            "modules": 138
+            "draws": 894,
+            "instances": 33074,
+            "tris": 6218175,
+            "nonempty": 527,
+            "modules": 134
           },
           {
-            "draws": 895,
-            "instances": 32918,
-            "tris": 6140705,
-            "nonempty": 526,
-            "modules": 138
+            "draws": 1092,
+            "instances": 36422,
+            "tris": 8839662,
+            "nonempty": 665,
+            "modules": 134
           },
           {
-            "draws": 895,
-            "instances": 32905,
-            "tris": 6140692,
-            "nonempty": 526,
-            "modules": 138
+            "draws": 894,
+            "instances": 33070,
+            "tris": 6218171,
+            "nonempty": 527,
+            "modules": 134
           },
           {
-            "draws": 895,
-            "instances": 32956,
-            "tris": 6140743,
-            "nonempty": 526,
-            "modules": 138
+            "draws": 894,
+            "instances": 33105,
+            "tris": 6218206,
+            "nonempty": 527,
+            "modules": 134
           }
         ]
       },
@@ -545,67 +547,67 @@
         },
         "frames": [
           {
-            "draws": 996,
-            "instances": 40762,
-            "tris": 7018370,
-            "nonempty": 619,
-            "modules": 138
+            "draws": 816,
+            "instances": 38369,
+            "tris": 5763039,
+            "nonempty": 515,
+            "modules": 134
           },
           {
-            "draws": 817,
-            "instances": 37556,
-            "tris": 5419972,
-            "nonempty": 501,
-            "modules": 138
+            "draws": 816,
+            "instances": 38348,
+            "tris": 5763018,
+            "nonempty": 515,
+            "modules": 134
           },
           {
-            "draws": 817,
-            "instances": 37595,
-            "tris": 5420011,
-            "nonempty": 501,
-            "modules": 138
+            "draws": 816,
+            "instances": 38405,
+            "tris": 5763075,
+            "nonempty": 515,
+            "modules": 134
           },
           {
-            "draws": 996,
-            "instances": 40786,
-            "tris": 7018394,
-            "nonempty": 619,
-            "modules": 138
+            "draws": 816,
+            "instances": 38420,
+            "tris": 5763090,
+            "nonempty": 515,
+            "modules": 134
           },
           {
-            "draws": 817,
-            "instances": 37594,
-            "tris": 5420010,
-            "nonempty": 501,
-            "modules": 138
+            "draws": 816,
+            "instances": 38428,
+            "tris": 5763098,
+            "nonempty": 515,
+            "modules": 134
           },
           {
-            "draws": 817,
-            "instances": 37606,
-            "tris": 5420022,
-            "nonempty": 501,
-            "modules": 138
+            "draws": 995,
+            "instances": 41650,
+            "tris": 7361512,
+            "nonempty": 633,
+            "modules": 134
           },
           {
-            "draws": 817,
-            "instances": 37637,
-            "tris": 5420053,
-            "nonempty": 501,
-            "modules": 138
+            "draws": 995,
+            "instances": 41671,
+            "tris": 7361533,
+            "nonempty": 633,
+            "modules": 134
           },
           {
-            "draws": 817,
-            "instances": 37650,
-            "tris": 5420066,
-            "nonempty": 501,
-            "modules": 138
+            "draws": 816,
+            "instances": 38488,
+            "tris": 5763158,
+            "nonempty": 515,
+            "modules": 134
           },
           {
-            "draws": 817,
-            "instances": 37649,
-            "tris": 5420065,
-            "nonempty": 501,
-            "modules": 138
+            "draws": 995,
+            "instances": 41709,
+            "tris": 7361571,
+            "nonempty": 633,
+            "modules": 134
           }
         ]
       }
@@ -644,67 +646,67 @@
         },
         "frames": [
           {
-            "draws": 761,
-            "instances": 15458,
-            "tris": 4748250,
-            "nonempty": 410,
-            "modules": 120
+            "draws": 983,
+            "instances": 18914,
+            "tris": 7015491,
+            "nonempty": 552,
+            "modules": 117
           },
           {
-            "draws": 761,
-            "instances": 15441,
-            "tris": 4748233,
-            "nonempty": 410,
-            "modules": 120
+            "draws": 760,
+            "instances": 15689,
+            "tris": 4853193,
+            "nonempty": 413,
+            "modules": 117
           },
           {
-            "draws": 984,
-            "instances": 18689,
-            "tris": 6910554,
-            "nonempty": 549,
-            "modules": 120
+            "draws": 760,
+            "instances": 15684,
+            "tris": 4853188,
+            "nonempty": 413,
+            "modules": 117
           },
           {
-            "draws": 761,
-            "instances": 15492,
-            "tris": 4748284,
-            "nonempty": 410,
-            "modules": 120
+            "draws": 983,
+            "instances": 18891,
+            "tris": 7015468,
+            "nonempty": 552,
+            "modules": 117
           },
           {
-            "draws": 761,
-            "instances": 15517,
-            "tris": 4748309,
-            "nonempty": 410,
-            "modules": 120
+            "draws": 760,
+            "instances": 15662,
+            "tris": 4853166,
+            "nonempty": 413,
+            "modules": 117
           },
           {
-            "draws": 761,
-            "instances": 15558,
-            "tris": 4748350,
-            "nonempty": 410,
-            "modules": 120
+            "draws": 760,
+            "instances": 15701,
+            "tris": 4853205,
+            "nonempty": 413,
+            "modules": 117
           },
           {
-            "draws": 761,
-            "instances": 15541,
-            "tris": 4748333,
-            "nonempty": 410,
-            "modules": 120
+            "draws": 983,
+            "instances": 18922,
+            "tris": 7015499,
+            "nonempty": 552,
+            "modules": 117
           },
           {
-            "draws": 984,
-            "instances": 18758,
-            "tris": 6910623,
-            "nonempty": 549,
-            "modules": 120
+            "draws": 760,
+            "instances": 15697,
+            "tris": 4853201,
+            "nonempty": 413,
+            "modules": 117
           },
           {
-            "draws": 761,
-            "instances": 15536,
-            "tris": 4748328,
-            "nonempty": 410,
-            "modules": 120
+            "draws": 760,
+            "instances": 15683,
+            "tris": 4853187,
+            "nonempty": 413,
+            "modules": 117
           }
         ]
       },
@@ -741,67 +743,67 @@
         },
         "frames": [
           {
-            "draws": 725,
-            "instances": 16648,
-            "tris": 4184755,
-            "nonempty": 399,
-            "modules": 120
+            "draws": 724,
+            "instances": 16920,
+            "tris": 4402974,
+            "nonempty": 412,
+            "modules": 117
           },
           {
-            "draws": 725,
-            "instances": 16634,
-            "tris": 4184741,
-            "nonempty": 399,
-            "modules": 120
+            "draws": 724,
+            "instances": 16912,
+            "tris": 4402966,
+            "nonempty": 412,
+            "modules": 117
           },
           {
-            "draws": 936,
-            "instances": 19835,
-            "tris": 5690321,
-            "nonempty": 521,
-            "modules": 120
+            "draws": 935,
+            "instances": 20108,
+            "tris": 5908541,
+            "nonempty": 534,
+            "modules": 117
           },
           {
-            "draws": 725,
-            "instances": 16653,
-            "tris": 4184760,
-            "nonempty": 399,
-            "modules": 120
+            "draws": 935,
+            "instances": 20104,
+            "tris": 5908537,
+            "nonempty": 534,
+            "modules": 117
           },
           {
-            "draws": 725,
-            "instances": 16649,
-            "tris": 4184756,
-            "nonempty": 399,
-            "modules": 120
+            "draws": 724,
+            "instances": 16932,
+            "tris": 4402986,
+            "nonempty": 412,
+            "modules": 117
           },
           {
-            "draws": 936,
-            "instances": 19821,
-            "tris": 5690307,
-            "nonempty": 521,
-            "modules": 120
+            "draws": 724,
+            "instances": 16916,
+            "tris": 4402970,
+            "nonempty": 412,
+            "modules": 117
           },
           {
-            "draws": 936,
-            "instances": 19825,
-            "tris": 5690311,
-            "nonempty": 521,
-            "modules": 120
+            "draws": 724,
+            "instances": 16953,
+            "tris": 4403007,
+            "nonempty": 412,
+            "modules": 117
           },
           {
-            "draws": 936,
-            "instances": 19878,
-            "tris": 5690364,
-            "nonempty": 521,
-            "modules": 120
+            "draws": 724,
+            "instances": 16942,
+            "tris": 4402996,
+            "nonempty": 412,
+            "modules": 117
           },
           {
-            "draws": 725,
-            "instances": 16696,
-            "tris": 4184803,
-            "nonempty": 399,
-            "modules": 120
+            "draws": 724,
+            "instances": 16977,
+            "tris": 4403031,
+            "nonempty": 412,
+            "modules": 117
           }
         ]
       }
@@ -840,67 +842,67 @@
         },
         "frames": [
           {
-            "draws": 905,
-            "instances": 30699,
-            "tris": 4296271,
-            "nonempty": 363,
-            "modules": 146
+            "draws": 1100,
+            "instances": 33637,
+            "tris": 4949994,
+            "nonempty": 430,
+            "modules": 143
           },
           {
-            "draws": 1101,
-            "instances": 33380,
-            "tris": 4949737,
-            "nonempty": 431,
-            "modules": 146
+            "draws": 904,
+            "instances": 30932,
+            "tris": 4296504,
+            "nonempty": 362,
+            "modules": 143
           },
           {
-            "draws": 905,
-            "instances": 30676,
-            "tris": 4296248,
-            "nonempty": 363,
-            "modules": 146
+            "draws": 904,
+            "instances": 30933,
+            "tris": 4296505,
+            "nonempty": 362,
+            "modules": 143
           },
           {
-            "draws": 905,
-            "instances": 30715,
-            "tris": 4296287,
-            "nonempty": 363,
-            "modules": 146
+            "draws": 1100,
+            "instances": 33623,
+            "tris": 4949980,
+            "nonempty": 430,
+            "modules": 143
           },
           {
-            "draws": 1101,
-            "instances": 33423,
-            "tris": 4949780,
-            "nonempty": 431,
-            "modules": 146
+            "draws": 904,
+            "instances": 30908,
+            "tris": 4296480,
+            "nonempty": 362,
+            "modules": 143
           },
           {
-            "draws": 905,
-            "instances": 30719,
-            "tris": 4296291,
-            "nonempty": 363,
-            "modules": 146
+            "draws": 904,
+            "instances": 30944,
+            "tris": 4296516,
+            "nonempty": 362,
+            "modules": 143
           },
           {
-            "draws": 905,
-            "instances": 30705,
-            "tris": 4296277,
-            "nonempty": 363,
-            "modules": 146
+            "draws": 904,
+            "instances": 30935,
+            "tris": 4296507,
+            "nonempty": 362,
+            "modules": 143
           },
           {
-            "draws": 905,
-            "instances": 30738,
-            "tris": 4296310,
-            "nonempty": 363,
-            "modules": 146
+            "draws": 904,
+            "instances": 30966,
+            "tris": 4296538,
+            "nonempty": 362,
+            "modules": 143
           },
           {
-            "draws": 1101,
-            "instances": 33433,
-            "tris": 4949790,
-            "nonempty": 431,
-            "modules": 146
+            "draws": 1100,
+            "instances": 33648,
+            "tris": 4950005,
+            "nonempty": 430,
+            "modules": 143
           }
         ]
       },
@@ -931,73 +933,73 @@
           },
           "meshes": {
             "built": 95,
-            "vegetation": 150,
+            "vegetation": 144,
             "props": 16
           }
         },
         "frames": [
           {
-            "draws": 918,
-            "instances": 34342,
-            "tris": 4345776,
-            "nonempty": 367,
-            "modules": 146
+            "draws": 893,
+            "instances": 34482,
+            "tris": 4387325,
+            "nonempty": 361,
+            "modules": 143
           },
           {
-            "draws": 1119,
-            "instances": 36970,
-            "tris": 4870486,
-            "nonempty": 415,
-            "modules": 146
+            "draws": 893,
+            "instances": 34465,
+            "tris": 4387308,
+            "nonempty": 361,
+            "modules": 143
           },
           {
-            "draws": 918,
-            "instances": 34317,
-            "tris": 4345751,
-            "nonempty": 367,
-            "modules": 146
+            "draws": 1088,
+            "instances": 37089,
+            "tris": 4903709,
+            "nonempty": 408,
+            "modules": 143
           },
           {
-            "draws": 918,
-            "instances": 34350,
-            "tris": 4345784,
-            "nonempty": 367,
-            "modules": 146
+            "draws": 1088,
+            "instances": 37121,
+            "tris": 4903741,
+            "nonempty": 408,
+            "modules": 143
           },
           {
-            "draws": 1119,
-            "instances": 36971,
-            "tris": 4870487,
-            "nonempty": 415,
-            "modules": 146
+            "draws": 893,
+            "instances": 34488,
+            "tris": 4387331,
+            "nonempty": 361,
+            "modules": 143
           },
           {
-            "draws": 918,
-            "instances": 34382,
-            "tris": 4345816,
-            "nonempty": 367,
-            "modules": 146
+            "draws": 1088,
+            "instances": 37166,
+            "tris": 4903786,
+            "nonempty": 408,
+            "modules": 143
           },
           {
-            "draws": 918,
-            "instances": 34365,
-            "tris": 4345799,
-            "nonempty": 367,
-            "modules": 146
+            "draws": 893,
+            "instances": 34519,
+            "tris": 4387362,
+            "nonempty": 361,
+            "modules": 143
           },
           {
-            "draws": 1119,
-            "instances": 36994,
-            "tris": 4870510,
-            "nonempty": 415,
-            "modules": 146
+            "draws": 893,
+            "instances": 34505,
+            "tris": 4387348,
+            "nonempty": 361,
+            "modules": 143
           },
           {
-            "draws": 918,
-            "instances": 34350,
-            "tris": 4345784,
-            "nonempty": 367,
-            "modules": 146
+            "draws": 893,
+            "instances": 34495,
+            "tris": 4387338,
+            "nonempty": 361,
+            "modules": 143
           }
         ]
       }
