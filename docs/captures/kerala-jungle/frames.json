@@ -1,0 +1,1006 @@
+{
+  "seed": 42,
+  "control": "f0920cc",
+  "viewport": [
+    960,
+    600
+  ],
+  "layout": {
+    "before": {
+      "nearTrees": 101,
+      "plants": 7670,
+      "farTrees": 10263,
+      "meadow": 27032,
+      "packBytes": 1039736
+    },
+    "after": {
+      "nearTrees": 206,
+      "plants": 27834,
+      "farTrees": 16640,
+      "meadow": 27032,
+      "packBytes": 1688090
+    }
+  },
+  "views": {
+    "town": {
+      "before": {
+        "entry": "preset=1",
+        "state": {
+          "mode": "held",
+          "solid": true,
+          "at": [
+            122.8,
+            -128.1
+          ],
+          "yaw": 2.41,
+          "along": 200,
+          "torch": true,
+          "hidden": false,
+          "danger": {
+            "pack": "away",
+            "intents": [],
+            "warned": 0,
+            "retreat": 0,
+            "size": 3,
+            "nerve": 0,
+            "packIn": 63,
+            "alarm": 0,
+            "charge": null,
+            "health": 1
+          },
+          "meshes": {
+            "built": 95,
+            "vegetation": 145,
+            "props": 84
+          }
+        },
+        "frames": [
+          {
+            "draws": 1429,
+            "instances": 32433,
+            "tris": 7403944,
+            "nonempty": 998,
+            "modules": 273
+          },
+          {
+            "draws": 1429,
+            "instances": 32439,
+            "tris": 7403950,
+            "nonempty": 998,
+            "modules": 273
+          },
+          {
+            "draws": 1777,
+            "instances": 35725,
+            "tris": 9586697,
+            "nonempty": 1210,
+            "modules": 273
+          },
+          {
+            "draws": 1429,
+            "instances": 32418,
+            "tris": 7403929,
+            "nonempty": 998,
+            "modules": 273
+          },
+          {
+            "draws": 1429,
+            "instances": 32492,
+            "tris": 7404003,
+            "nonempty": 998,
+            "modules": 273
+          },
+          {
+            "draws": 1429,
+            "instances": 32468,
+            "tris": 7403979,
+            "nonempty": 998,
+            "modules": 273
+          },
+          {
+            "draws": 1777,
+            "instances": 35806,
+            "tris": 9586778,
+            "nonempty": 1210,
+            "modules": 273
+          },
+          {
+            "draws": 1429,
+            "instances": 32491,
+            "tris": 7404002,
+            "nonempty": 998,
+            "modules": 273
+          },
+          {
+            "draws": 1429,
+            "instances": 32513,
+            "tris": 7404024,
+            "nonempty": 998,
+            "modules": 273
+          }
+        ]
+      },
+      "after": {
+        "entry": "preset=1",
+        "state": {
+          "mode": "held",
+          "solid": true,
+          "at": [
+            122.8,
+            -128.1
+          ],
+          "yaw": 2.41,
+          "along": 200,
+          "torch": true,
+          "hidden": false,
+          "danger": {
+            "pack": "away",
+            "intents": [],
+            "warned": 0,
+            "retreat": 0,
+            "size": 3,
+            "nerve": 0,
+            "packIn": 63,
+            "alarm": 0,
+            "charge": null,
+            "health": 1
+          },
+          "meshes": {
+            "built": 95,
+            "vegetation": 150,
+            "props": 84
+          }
+        },
+        "frames": [
+          {
+            "draws": 1442,
+            "instances": 36652,
+            "tris": 7518525,
+            "nonempty": 985,
+            "modules": 273
+          },
+          {
+            "draws": 1795,
+            "instances": 40001,
+            "tris": 9435497,
+            "nonempty": 1196,
+            "modules": 273
+          },
+          {
+            "draws": 1442,
+            "instances": 36674,
+            "tris": 7518547,
+            "nonempty": 985,
+            "modules": 273
+          },
+          {
+            "draws": 1442,
+            "instances": 36658,
+            "tris": 7518531,
+            "nonempty": 985,
+            "modules": 273
+          },
+          {
+            "draws": 1795,
+            "instances": 40059,
+            "tris": 9435555,
+            "nonempty": 1196,
+            "modules": 273
+          },
+          {
+            "draws": 1442,
+            "instances": 36697,
+            "tris": 7518570,
+            "nonempty": 985,
+            "modules": 273
+          },
+          {
+            "draws": 1442,
+            "instances": 36722,
+            "tris": 7518595,
+            "nonempty": 985,
+            "modules": 273
+          },
+          {
+            "draws": 1795,
+            "instances": 40061,
+            "tris": 9435557,
+            "nonempty": 1196,
+            "modules": 273
+          },
+          {
+            "draws": 1442,
+            "instances": 36740,
+            "tris": 7518613,
+            "nonempty": 985,
+            "modules": 273
+          }
+        ]
+      }
+    },
+    "bridge": {
+      "before": {
+        "entry": "preset=2",
+        "state": {
+          "mode": "held",
+          "solid": true,
+          "at": [
+            -160.5,
+            -113.5
+          ],
+          "yaw": 1.55,
+          "along": 500,
+          "torch": true,
+          "hidden": false,
+          "danger": {
+            "pack": "away",
+            "intents": [],
+            "warned": 0,
+            "retreat": 0,
+            "size": 3,
+            "nerve": 0,
+            "packIn": 63,
+            "alarm": 0,
+            "charge": null,
+            "health": 1
+          },
+          "meshes": {
+            "built": 95,
+            "vegetation": 154,
+            "props": 5
+          }
+        },
+        "frames": [
+          {
+            "draws": 880,
+            "instances": 15752,
+            "tris": 5416561,
+            "nonempty": 490,
+            "modules": 131
+          },
+          {
+            "draws": 682,
+            "instances": 12462,
+            "tris": 3504409,
+            "nonempty": 361,
+            "modules": 131
+          },
+          {
+            "draws": 880,
+            "instances": 15768,
+            "tris": 5416577,
+            "nonempty": 490,
+            "modules": 131
+          },
+          {
+            "draws": 682,
+            "instances": 12481,
+            "tris": 3504428,
+            "nonempty": 361,
+            "modules": 131
+          },
+          {
+            "draws": 880,
+            "instances": 15780,
+            "tris": 5416589,
+            "nonempty": 490,
+            "modules": 131
+          },
+          {
+            "draws": 880,
+            "instances": 15799,
+            "tris": 5416608,
+            "nonempty": 490,
+            "modules": 131
+          },
+          {
+            "draws": 682,
+            "instances": 12518,
+            "tris": 3504465,
+            "nonempty": 361,
+            "modules": 131
+          },
+          {
+            "draws": 682,
+            "instances": 12490,
+            "tris": 3504437,
+            "nonempty": 361,
+            "modules": 131
+          },
+          {
+            "draws": 682,
+            "instances": 12548,
+            "tris": 3504495,
+            "nonempty": 361,
+            "modules": 131
+          }
+        ]
+      },
+      "after": {
+        "entry": "preset=2",
+        "state": {
+          "mode": "held",
+          "solid": true,
+          "at": [
+            -160.5,
+            -113.5
+          ],
+          "yaw": 1.55,
+          "along": 500,
+          "torch": true,
+          "hidden": false,
+          "danger": {
+            "pack": "away",
+            "intents": [],
+            "warned": 0,
+            "retreat": 0,
+            "size": 3,
+            "nerve": 0,
+            "packIn": 63,
+            "alarm": 0,
+            "charge": null,
+            "health": 1
+          },
+          "meshes": {
+            "built": 95,
+            "vegetation": 127,
+            "props": 5
+          }
+        },
+        "frames": [
+          {
+            "draws": 601,
+            "instances": 12748,
+            "tris": 3514691,
+            "nonempty": 382,
+            "modules": 131
+          },
+          {
+            "draws": 601,
+            "instances": 12811,
+            "tris": 3514754,
+            "nonempty": 382,
+            "modules": 131
+          },
+          {
+            "draws": 772,
+            "instances": 15931,
+            "tris": 4863354,
+            "nonempty": 499,
+            "modules": 131
+          },
+          {
+            "draws": 772,
+            "instances": 15921,
+            "tris": 4863344,
+            "nonempty": 499,
+            "modules": 131
+          },
+          {
+            "draws": 601,
+            "instances": 12775,
+            "tris": 3514718,
+            "nonempty": 382,
+            "modules": 131
+          },
+          {
+            "draws": 601,
+            "instances": 12813,
+            "tris": 3514756,
+            "nonempty": 382,
+            "modules": 131
+          },
+          {
+            "draws": 772,
+            "instances": 15955,
+            "tris": 4863378,
+            "nonempty": 499,
+            "modules": 131
+          },
+          {
+            "draws": 601,
+            "instances": 12805,
+            "tris": 3514748,
+            "nonempty": 382,
+            "modules": 131
+          },
+          {
+            "draws": 601,
+            "instances": 12800,
+            "tris": 3514743,
+            "nonempty": 382,
+            "modules": 131
+          }
+        ]
+      }
+    },
+    "herd": {
+      "before": {
+        "entry": "preset=6",
+        "state": {
+          "mode": "held",
+          "solid": true,
+          "at": [
+            -114.5,
+            -258.4
+          ],
+          "yaw": -2.05,
+          "along": 745,
+          "torch": true,
+          "hidden": false,
+          "danger": {
+            "pack": "away",
+            "intents": [],
+            "warned": 0,
+            "retreat": 0,
+            "size": 3,
+            "nerve": 0,
+            "packIn": 63,
+            "alarm": 0,
+            "charge": null,
+            "health": 1
+          },
+          "meshes": {
+            "built": 95,
+            "vegetation": 150,
+            "props": 0
+          }
+        },
+        "frames": [
+          {
+            "draws": 895,
+            "instances": 32829,
+            "tris": 6140616,
+            "nonempty": 526,
+            "modules": 138
+          },
+          {
+            "draws": 895,
+            "instances": 32872,
+            "tris": 6140659,
+            "nonempty": 526,
+            "modules": 138
+          },
+          {
+            "draws": 1093,
+            "instances": 36253,
+            "tris": 8762179,
+            "nonempty": 664,
+            "modules": 138
+          },
+          {
+            "draws": 895,
+            "instances": 32893,
+            "tris": 6140680,
+            "nonempty": 526,
+            "modules": 138
+          },
+          {
+            "draws": 1093,
+            "instances": 36293,
+            "tris": 8762219,
+            "nonempty": 664,
+            "modules": 138
+          },
+          {
+            "draws": 1093,
+            "instances": 36282,
+            "tris": 8762208,
+            "nonempty": 664,
+            "modules": 138
+          },
+          {
+            "draws": 895,
+            "instances": 32918,
+            "tris": 6140705,
+            "nonempty": 526,
+            "modules": 138
+          },
+          {
+            "draws": 895,
+            "instances": 32905,
+            "tris": 6140692,
+            "nonempty": 526,
+            "modules": 138
+          },
+          {
+            "draws": 895,
+            "instances": 32956,
+            "tris": 6140743,
+            "nonempty": 526,
+            "modules": 138
+          }
+        ]
+      },
+      "after": {
+        "entry": "preset=6",
+        "state": {
+          "mode": "held",
+          "solid": true,
+          "at": [
+            -114.5,
+            -258.4
+          ],
+          "yaw": -2.05,
+          "along": 745,
+          "torch": true,
+          "hidden": false,
+          "danger": {
+            "pack": "away",
+            "intents": [],
+            "warned": 0,
+            "retreat": 0,
+            "size": 3,
+            "nerve": 0,
+            "packIn": 63,
+            "alarm": 0,
+            "charge": null,
+            "health": 1
+          },
+          "meshes": {
+            "built": 95,
+            "vegetation": 131,
+            "props": 0
+          }
+        },
+        "frames": [
+          {
+            "draws": 996,
+            "instances": 40762,
+            "tris": 7018370,
+            "nonempty": 619,
+            "modules": 138
+          },
+          {
+            "draws": 817,
+            "instances": 37556,
+            "tris": 5419972,
+            "nonempty": 501,
+            "modules": 138
+          },
+          {
+            "draws": 817,
+            "instances": 37595,
+            "tris": 5420011,
+            "nonempty": 501,
+            "modules": 138
+          },
+          {
+            "draws": 996,
+            "instances": 40786,
+            "tris": 7018394,
+            "nonempty": 619,
+            "modules": 138
+          },
+          {
+            "draws": 817,
+            "instances": 37594,
+            "tris": 5420010,
+            "nonempty": 501,
+            "modules": 138
+          },
+          {
+            "draws": 817,
+            "instances": 37606,
+            "tris": 5420022,
+            "nonempty": 501,
+            "modules": 138
+          },
+          {
+            "draws": 817,
+            "instances": 37637,
+            "tris": 5420053,
+            "nonempty": 501,
+            "modules": 138
+          },
+          {
+            "draws": 817,
+            "instances": 37650,
+            "tris": 5420066,
+            "nonempty": 501,
+            "modules": 138
+          },
+          {
+            "draws": 817,
+            "instances": 37649,
+            "tris": 5420065,
+            "nonempty": 501,
+            "modules": 138
+          }
+        ]
+      }
+    },
+    "forest": {
+      "before": {
+        "entry": "preset=forest-trail",
+        "state": {
+          "mode": "held",
+          "solid": true,
+          "at": [
+            -8.5,
+            -154.4
+          ],
+          "yaw": 1.73,
+          "along": 340,
+          "torch": true,
+          "hidden": false,
+          "danger": {
+            "pack": "away",
+            "intents": [],
+            "warned": 0,
+            "retreat": 0,
+            "size": 3,
+            "nerve": 0,
+            "packIn": 63,
+            "alarm": 0,
+            "charge": null,
+            "health": 1
+          },
+          "meshes": {
+            "built": 95,
+            "vegetation": 166,
+            "props": 22
+          }
+        },
+        "frames": [
+          {
+            "draws": 761,
+            "instances": 15458,
+            "tris": 4748250,
+            "nonempty": 410,
+            "modules": 120
+          },
+          {
+            "draws": 761,
+            "instances": 15441,
+            "tris": 4748233,
+            "nonempty": 410,
+            "modules": 120
+          },
+          {
+            "draws": 984,
+            "instances": 18689,
+            "tris": 6910554,
+            "nonempty": 549,
+            "modules": 120
+          },
+          {
+            "draws": 761,
+            "instances": 15492,
+            "tris": 4748284,
+            "nonempty": 410,
+            "modules": 120
+          },
+          {
+            "draws": 761,
+            "instances": 15517,
+            "tris": 4748309,
+            "nonempty": 410,
+            "modules": 120
+          },
+          {
+            "draws": 761,
+            "instances": 15558,
+            "tris": 4748350,
+            "nonempty": 410,
+            "modules": 120
+          },
+          {
+            "draws": 761,
+            "instances": 15541,
+            "tris": 4748333,
+            "nonempty": 410,
+            "modules": 120
+          },
+          {
+            "draws": 984,
+            "instances": 18758,
+            "tris": 6910623,
+            "nonempty": 549,
+            "modules": 120
+          },
+          {
+            "draws": 761,
+            "instances": 15536,
+            "tris": 4748328,
+            "nonempty": 410,
+            "modules": 120
+          }
+        ]
+      },
+      "after": {
+        "entry": "preset=forest-trail",
+        "state": {
+          "mode": "held",
+          "solid": true,
+          "at": [
+            -8.5,
+            -154.4
+          ],
+          "yaw": 1.73,
+          "along": 340,
+          "torch": true,
+          "hidden": false,
+          "danger": {
+            "pack": "away",
+            "intents": [],
+            "warned": 0,
+            "retreat": 0,
+            "size": 3,
+            "nerve": 0,
+            "packIn": 63,
+            "alarm": 0,
+            "charge": null,
+            "health": 1
+          },
+          "meshes": {
+            "built": 95,
+            "vegetation": 154,
+            "props": 22
+          }
+        },
+        "frames": [
+          {
+            "draws": 725,
+            "instances": 16648,
+            "tris": 4184755,
+            "nonempty": 399,
+            "modules": 120
+          },
+          {
+            "draws": 725,
+            "instances": 16634,
+            "tris": 4184741,
+            "nonempty": 399,
+            "modules": 120
+          },
+          {
+            "draws": 936,
+            "instances": 19835,
+            "tris": 5690321,
+            "nonempty": 521,
+            "modules": 120
+          },
+          {
+            "draws": 725,
+            "instances": 16653,
+            "tris": 4184760,
+            "nonempty": 399,
+            "modules": 120
+          },
+          {
+            "draws": 725,
+            "instances": 16649,
+            "tris": 4184756,
+            "nonempty": 399,
+            "modules": 120
+          },
+          {
+            "draws": 936,
+            "instances": 19821,
+            "tris": 5690307,
+            "nonempty": 521,
+            "modules": 120
+          },
+          {
+            "draws": 936,
+            "instances": 19825,
+            "tris": 5690311,
+            "nonempty": 521,
+            "modules": 120
+          },
+          {
+            "draws": 936,
+            "instances": 19878,
+            "tris": 5690364,
+            "nonempty": 521,
+            "modules": 120
+          },
+          {
+            "draws": 725,
+            "instances": 16696,
+            "tris": 4184803,
+            "nonempty": 399,
+            "modules": 120
+          }
+        ]
+      }
+    },
+    "hills": {
+      "before": {
+        "entry": "preset=forest-hills",
+        "state": {
+          "mode": "held",
+          "solid": true,
+          "at": [
+            122.8,
+            -128.1
+          ],
+          "yaw": 2.41,
+          "along": 200,
+          "torch": true,
+          "hidden": false,
+          "danger": {
+            "pack": "away",
+            "intents": [],
+            "warned": 0,
+            "retreat": 0,
+            "size": 3,
+            "nerve": 0,
+            "packIn": 63,
+            "alarm": 0,
+            "charge": null,
+            "health": 1
+          },
+          "meshes": {
+            "built": 95,
+            "vegetation": 145,
+            "props": 16
+          }
+        },
+        "frames": [
+          {
+            "draws": 905,
+            "instances": 30699,
+            "tris": 4296271,
+            "nonempty": 363,
+            "modules": 146
+          },
+          {
+            "draws": 1101,
+            "instances": 33380,
+            "tris": 4949737,
+            "nonempty": 431,
+            "modules": 146
+          },
+          {
+            "draws": 905,
+            "instances": 30676,
+            "tris": 4296248,
+            "nonempty": 363,
+            "modules": 146
+          },
+          {
+            "draws": 905,
+            "instances": 30715,
+            "tris": 4296287,
+            "nonempty": 363,
+            "modules": 146
+          },
+          {
+            "draws": 1101,
+            "instances": 33423,
+            "tris": 4949780,
+            "nonempty": 431,
+            "modules": 146
+          },
+          {
+            "draws": 905,
+            "instances": 30719,
+            "tris": 4296291,
+            "nonempty": 363,
+            "modules": 146
+          },
+          {
+            "draws": 905,
+            "instances": 30705,
+            "tris": 4296277,
+            "nonempty": 363,
+            "modules": 146
+          },
+          {
+            "draws": 905,
+            "instances": 30738,
+            "tris": 4296310,
+            "nonempty": 363,
+            "modules": 146
+          },
+          {
+            "draws": 1101,
+            "instances": 33433,
+            "tris": 4949790,
+            "nonempty": 431,
+            "modules": 146
+          }
+        ]
+      },
+      "after": {
+        "entry": "preset=forest-hills",
+        "state": {
+          "mode": "held",
+          "solid": true,
+          "at": [
+            122.8,
+            -128.1
+          ],
+          "yaw": 2.41,
+          "along": 200,
+          "torch": true,
+          "hidden": false,
+          "danger": {
+            "pack": "away",
+            "intents": [],
+            "warned": 0,
+            "retreat": 0,
+            "size": 3,
+            "nerve": 0,
+            "packIn": 63,
+            "alarm": 0,
+            "charge": null,
+            "health": 1
+          },
+          "meshes": {
+            "built": 95,
+            "vegetation": 150,
+            "props": 16
+          }
+        },
+        "frames": [
+          {
+            "draws": 918,
+            "instances": 34342,
+            "tris": 4345776,
+            "nonempty": 367,
+            "modules": 146
+          },
+          {
+            "draws": 1119,
+            "instances": 36970,
+            "tris": 4870486,
+            "nonempty": 415,
+            "modules": 146
+          },
+          {
+            "draws": 918,
+            "instances": 34317,
+            "tris": 4345751,
+            "nonempty": 367,
+            "modules": 146
+          },
+          {
+            "draws": 918,
+            "instances": 34350,
+            "tris": 4345784,
+            "nonempty": 367,
+            "modules": 146
+          },
+          {
+            "draws": 1119,
+            "instances": 36971,
+            "tris": 4870487,
+            "nonempty": 415,
+            "modules": 146
+          },
+          {
+            "draws": 918,
+            "instances": 34382,
+            "tris": 4345816,
+            "nonempty": 367,
+            "modules": 146
+          },
+          {
+            "draws": 918,
+            "instances": 34365,
+            "tris": 4345799,
+            "nonempty": 367,
+            "modules": 146
+          },
+          {
+            "draws": 1119,
+            "instances": 36994,
+            "tris": 4870510,
+            "nonempty": 415,
+            "modules": 146
+          },
+          {
+            "draws": 918,
+            "instances": 34350,
+            "tris": 4345784,
+            "nonempty": 367,
+            "modules": 146
+          }
+        ]
+      }
+    }
+  }
+}
