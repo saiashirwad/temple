@@ -2,9 +2,9 @@ import { cameras, impostors, instances, meshPool } from '@typegpu/kit';
 import { d, type TgpuRoot } from 'typegpu';
 import { yawQ } from '../math/quat.ts';
 import { FAR_KINDS, type FarKind, type FarTree, type Planted, type plantAll } from '../world/vegetation/planting.ts';
-import { farSpecimens, type Specimen } from '../world/vegetation/specimens.ts';
+import { farSpecimens, specimens, type Specimen } from '../world/vegetation/specimens.ts';
 import { crownOf, defineTree } from '../world/vegetation/trees.ts';
-import { defineGrass, meadowModels, type meadowPlaces } from '../world/vegetation/meadow.ts';
+import { defineGrass, type meadowPlaces } from '../world/vegetation/meadow.ts';
 import { Q } from './quality.ts';
 import type { Tex } from './tex.ts';
 
@@ -19,7 +19,7 @@ export { loadSpecimenGeometry } from './specimen-pack.ts';
 /** Use the same meshes for trunk colliders, visible leaves and shadows. */
 export function prepareVegetation(planted: Planting, models: Map<string, Model>) {
   const used = new Set([...planted.trees.map(t => t.specimen), ...planted.plants.map(t => t.specimen),
-    ...planted.far.map(farSpecimen), ...Object.values(farSpecimens)]);
+    ...planted.far.map(farSpecimen), ...Object.values(farSpecimens), ...specimens.shortMeadow, ...specimens.midMeadow, ...specimens.tallMeadow]);
 
   const geometry = new Map([...used].map(specimen => [specimen, models.get(specimen.id)!]));
   const trunks = new Map<Model, number>();
@@ -54,10 +54,14 @@ export function prepareVegetation(planted: Planting, models: Map<string, Model>)
 export function createVegetation(
   root: TgpuRoot, tex: Tex, planted: Planting, geometry: Map<Specimen, Model>, grassAt: ReturnType<typeof meadowPlaces>, view: Parameters<typeof cameras.eyeOf>[0],
 ) {
-  const grassModels = meadowModels();
+  const grassModels = {
+    short: specimens.shortMeadow.map(s => geometry.get(s)!),
+    mid: specimens.midMeadow.map(s => geometry.get(s)!),
+    tall: specimens.tallMeadow.map(s => geometry.get(s)!),
+  };
 
   const treePool = meshPool.create(root, {
-    ...meshPool.roomFor([...geometry.values(), ...grassModels.short, ...grassModels.mid, ...grassModels.tall, impostors.CARD]),
+    ...meshPool.roomFor([...geometry.values(), impostors.CARD]),
     extra: { pat: d.f32, col: d.vec4f },
   });
 

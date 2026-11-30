@@ -37,3 +37,5 @@ const widths = new Map(Object.entries({
 export function plantSpread(species: string) {
   return widths.get(species) ?? 0.9;
 }
+
+export const meadowWidth = 1.5;
