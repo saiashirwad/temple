@@ -1,7 +1,7 @@
 import { trailAt, TRAIL_LENGTH } from '../world/trail/trail.ts';
 import { forest, placementGroups, type ForestLayout, type ForestKnobs } from './scenarios/forest.distribution.ts';
 
-export const legend = { trees: ['Trees', '#9fcd94'], far: ['Far trees', '#5b9b86'], plants: ['Plants', '#e1bc72'], grass: ['Grass', '#8b9556'] } as const;
+export const legend = { trees: ['Trees', '#a3c99a'], far: ['Far trees', '#5f9e90'], plants: ['Plants', '#d9b46a'], grass: ['Grass', '#8a9560'] } as const;
 
 export function survey(layout: ForestLayout, knobs: ForestKnobs) {
   const { map } = forest.resolve(knobs);
@@ -34,9 +34,9 @@ export function drawPlot(canvas: HTMLCanvasElement, result: ReturnType<typeof su
   const ctx = canvas.getContext('2d')!;
   const size = canvas.width;
   const pixel = (coordinate: number, origin: number) => size * (0.5 + (coordinate - origin) / map.span);
-  ctx.fillStyle = '#23332e';
+  ctx.fillStyle = '#121211';
   ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = '#3a4943';
+  ctx.fillStyle = '#252524';
 
   for (let i = size / 4; i < size; i += size / 4) {
     ctx.fillRect(i, 0, 1, size);
@@ -49,7 +49,7 @@ export function drawPlot(canvas: HTMLCanvasElement, result: ReturnType<typeof su
     for (const { at } of group.points) ctx.fillRect(pixel(at[0], map.x), pixel(at[2], map.z), 1.5, 1.5);
   }
 
-  ctx.strokeStyle = '#f8e4bc';
+  ctx.strokeStyle = '#f4a84f';
   ctx.lineWidth = 2;
   ctx.beginPath();
 

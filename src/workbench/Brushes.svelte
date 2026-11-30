@@ -6,10 +6,19 @@
   import { applyBrush, editedHeight, edits, fields, type Brush } from './scenarios/world.edit.ts';
   import type { GroundPreview } from './ground-preview.ts';
   import Knobs from './Knobs.svelte';
+  import type { KnobValues } from './surface.ts';
+  import Knob from './ui/Knob.svelte';
+  import Palette from './ui/Palette.svelte';
+  import ToolButton from './ui/ToolButton.svelte';
 
   let { editor, target, active }: { editor: GroundPreview; target: HTMLElement; active: boolean } = $props();
   let tool = $state<Brush['tool']>('terrain');
-  const labels = { terrain: 'Terrain', vegetation: 'Vegetation', path: 'Path wear' };
+
+  const tools = [
+    { id: 'terrain', label: 'Terrain', icon: 'M1.5 13 5.5 5.5l3 4.5 2-3 3.5 6z' },
+    { id: 'vegetation', label: 'Vegetation', icon: 'M8 14V8.5M8 10C8 7 5.5 5.5 2.5 5.5c0 3 1.5 4.5 5.5 4.5M8 8.5c0-3 2-5 5.5-5 0 3.5-2 5-5.5 5' },
+    { id: 'path', label: 'Path wear', icon: 'M5 14.5c-2-3 6-3.5 6-7S6 5.5 7 1.5' },
+  ];
 
   const defaults = {
     terrain: { mode: 'raise', radius: 4, strength: 1 },
@@ -17,7 +26,7 @@
     path: { radius: 8, strength: 1 },
   };
 
-  let knobs = $state<Record<string, string | number>>({ ...defaults.terrain });
+  let knobs = $state<KnobValues>({ ...defaults.terrain });
   let data = $state.raw(authored);
   let strokes = $state.raw<Brush[]>([]);
   let busy = $state(false);
@@ -170,27 +179,28 @@
   }
 </script>
 
-<nav aria-label="Brush">
-  {#each Object.entries(labels) as [id, label]}
-    <button disabled={busy} aria-pressed={tool === id} onclick={() => select(id as Brush['tool'])}>{label}</button>
-  {/each}
-</nav>
-<form onsubmit={e => { e.preventDefault(); void paint(); }}>
+<Palette label="Brush" tiles items={tools} value={tool} disabled={busy} onpick={id => select(id === 'terrain' || id === 'vegetation' || id === 'path' ? id : tool)} />
+<form class="brush" onsubmit={e => { e.preventDefault(); void paint(); }}>
   <fieldset disabled={busy}>
-    <Knobs schema={fields[tool]} values={knobs} change={(key, value) => knobs = { ...knobs, [key]: key === 'radius' || key === 'strength' ? Number(value) : value }} />
-    <label class="knob"><span>Centre X (m)</span><input type="number" required min="-480" max="480" step="any" bind:value={x} /></label>
-    <label class="knob"><span>Centre Z (m)</span><input type="number" required min="-480" max="480" step="any" bind:value={z} /></label>
-    <button class="apply">Apply brush</button>
+    <Knobs schema={fields[tool]} values={knobs} input={(key, value) => knobs = { ...knobs, [key]: value }} />
+    <div class="centre">
+      <Knob label="X" unit="m" value={x} min={-480} max={480} step={0.1} entry oninput={value => x = value} />
+      <Knob label="Z" unit="m" value={z} min={-480} max={480} step={0.1} entry oninput={value => z = value} />
+    </div>
+    <ToolButton type="submit">Apply brush</ToolButton>
   </fieldset>
 </form>
-<p class="hint">Alt-click the ground to paint. Collapse the workbench to walk.</p>
-<button class="apply" disabled={busy || !strokes.length} onclick={save}>Save{strokes.length ? ' · ' + strokes.length + (strokes.length === 1 ? ' stroke' : ' strokes') : ''}</button>
-{#if feedback}<p role="alert">{feedback}</p>{/if}
-{#if active}<svg use:overGame class="footprint" aria-hidden="true"><path d={outline} /></svg>{/if}
+<p class="hint">Alt-click the ground to paint.</p>
+<ToolButton variant="primary" disabled={busy || !strokes.length} onclick={save}>Save{strokes.length ? ' · ' + strokes.length + (strokes.length === 1 ? ' stroke' : ' strokes') : ''}</ToolButton>
+{#if feedback}<p class="alert" role="alert">{feedback}</p>{/if}
+{#if active}<svg use:overGame class="wb footprint" aria-hidden="true"><path d={outline} /></svg>{/if}
 
 <style>
-  fieldset { margin: 0; padding: 0; border: 0 }
-  .hint { color: var(--muted); font-size: 12px }
+  fieldset { display: flex; flex-direction: column; gap: var(--sp-1); margin: 0; padding: 0; border: 0 }
+  .brush { display: contents }
+  .centre { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-1) }
+  .hint { margin: 0; color: var(--ink-3); font-size: var(--fs-sm) }
+  .alert { margin: 0; color: var(--alarm); overflow-wrap: anywhere }
   .footprint { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 20 }
-  path { fill: none; stroke: #f4d686; stroke-width: 1.5; stroke-dasharray: 6 4 }
+  path { fill: none; stroke: var(--torch-ink); stroke-width: 1.5; stroke-dasharray: 6 4 }
 </style>

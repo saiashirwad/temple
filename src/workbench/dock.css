@@ -1,74 +1,21 @@
-body:has(.workbench) #state { display: none }
-.workbench {
-  --ink: #263631; --muted: #596861; --rule: #cecfc1; --paper: #f4f2e7; --green: #315944;
-  color: var(--ink); font: 14px/1.4 "Helvetica Neue", system-ui, sans-serif;
-}
-.workbench * { box-sizing: border-box }
-.workbench :is(select,input,button) { color: inherit; font: inherit }
-.workbench button, .workbench select, .workbench summary { cursor: pointer }
-.workbench :focus-visible { outline: 3px solid #d28c3f; outline-offset: 2px }
-.dock, .restore, .map-card { position: fixed; z-index: 30; box-shadow: 0 8px 38px #0005 }
-.dock {
-  top: 20px; right: 20px; width: min(328px,calc(100vw - 24px)); max-height: calc(100dvh - 40px);
-  display: flex; flex-direction: column; overflow: hidden; border: 1px solid #dedccd; border-radius: 12px;
-  background: var(--paper);
-}
-.dock header, .dock footer, .identity, .knob, .tick, .property, .map-key div { display: flex; align-items: center }
-.dock header { padding: 11px 18px; justify-content: space-between; background: #253c31; color: #f4efdc }
-.identity { gap: 9px; font: 17px Georgia,serif }
-.mark { display: grid; place-items: center; width: 23px; height: 23px; border: 1px solid #c6bd91; color: #e5d9ab; font: 18px Georgia,serif }
-.workbench button { border: 0; border-radius: 5px }
-.dock .fold { background: transparent; color: inherit; font-size: 22px; width: 30px; line-height: 1 }
-.dock .fold:hover { background: #ffffff18 }
-.dock-body { padding: 18px 20px 14px; overflow: auto; scrollbar-width: thin }
-.dock h1 { margin: 0 0 18px; font: normal 34px/1 Georgia,serif; letter-spacing: -1.3px }
-.picker { display: grid; gap: 5px }
-.picker > span, .map-key small { text-transform: uppercase; font-size: 10px; font-weight: 650; letter-spacing: 1.4px }
-.picker > span { color: var(--muted) }
-.dock select, .knob input[type=number] { min-width: 0; background: #fffdf4; border: 1px solid #c1c5b7; border-radius: 5px; padding: 6px 9px }
-.picker select { width: 100%; height: 38px; font-weight: 550 }
-.dock nav { display: flex; gap: 16px; margin: 18px 0 10px; border-bottom: 1px solid var(--rule) }
-.dock nav button { background: transparent; color: var(--muted); padding: 0 0 8px; border-radius: 0; border-bottom: 2px solid transparent }
-.dock nav button[aria-pressed=true] { border-color: var(--green); color: var(--green); font-weight: 650 }
-.knob { min-height: 39px; justify-content: space-between; gap: 8px }
-.knob :is(select,input[type=number]) { width: 100px; padding: 3px 6px; height: 29px; font-variant-numeric: tabular-nums }
-.knob select { text-transform: capitalize }
-.knob input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--green); cursor: pointer }
-.workbench .apply { width: 100%; padding: 8px; margin-top: 9px; background: var(--green); color: white }
-.workbench .apply:disabled { color: #657164; background: #e4e7da; cursor: default }
-.verdict { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--muted); font-size: 12px }
-.verdict b { color: #355940; border: 1px solid #aabca4; padding: 1px 5px; border-radius: 3px; text-transform: uppercase; letter-spacing: .7px; font-size: 10px }
-.dock footer { padding: 11px 20px; justify-content: space-between; border-top: 1px solid var(--rule) }
-.dock footer a { color: var(--muted); font-size: 12px; text-underline-offset: 3px }
-.dock footer button, .restore { background: var(--green); color: #fffbea; padding: 7px 14px }
-.restore { right: 20px; top: 20px }
-.tick, .property { justify-content: space-between; gap: 10px }
-.tick { padding: 4px 0 12px; color: var(--muted) }
-.tick strong { color: var(--green); font: 13px ui-monospace,monospace }
-.snapshot { max-height: 42vh; overflow: auto; scrollbar-width: thin; border-top: 1px solid var(--rule) }
-.property, .snapshot details { padding: 6px 2px; border-bottom: 1px solid var(--rule); font: 12px/1.45 ui-monospace,monospace }
-.property code { max-width: 55%; overflow-wrap: anywhere; color: var(--green) }
-.snapshot pre { overflow: auto; padding: 8px; background: #e6e9dd; color: #32513d }
-.map-card { left: 20px; bottom: 20px; display: flex; align-items: stretch; background: #25372ff5; color: #eeeede; border: 1px solid #7e91816b; border-radius: 8px; overflow: hidden }
-.map-card canvas { position: static; width: 145px; height: 145px; align-self: center }
-.map-key { padding: 9px 14px; min-width: 147px; border-left: 1px solid #74877754 }
-.map-key small { font-size: 9px; color: #c3d1bf }
-.map-key strong { display: block; font: 25px/1.1 Georgia,serif; margin-bottom: 5px }
-.map-key div { gap: 6px; font: 11px/1.5 system-ui,sans-serif; color: #cfdbca }
-.map-key i { width: 6px; height: 6px; border-radius: 50% }
-.map-key b { margin-left: auto; color: #edeedc; font: 10px ui-monospace,monospace }
+body:has(.wb) #state { display: none }
+.wb .dock, .wb .restore, .wb .map { position: fixed; z-index: var(--z) }
+.wb .dock { top: var(--gap); right: var(--gap); width: min(var(--dock), calc(100vw - 2 * var(--gap))); max-height: calc(100dvh - 2 * var(--gap)); display: flex; flex-direction: column }
+.wb .restore { top: var(--gap); right: var(--gap); border: 1px solid var(--hairline); border-radius: var(--r-3); background: var(--glass); backdrop-filter: var(--blur); box-shadow: var(--shadow) }
+.wb .map { left: var(--gap); bottom: var(--gap) }
+.wb .map .plot { display: flex; align-items: center; gap: var(--sp-3) }
+.wb .map canvas { position: static; width: 132px; height: 132px; flex: none; border-radius: var(--r-2) }
+.wb .map .key { display: flex; flex-direction: column; min-width: 128px }
+.wb .map small { margin-top: var(--sp-1); color: var(--ink-3); font: var(--fs-sm) var(--font-num) }
+.wb .knobs, .wb .rows { display: flex; flex-direction: column; gap: var(--sp-1) }
+.wb .rows { gap: 0 }
+.wb pre { max-height: 220px; margin: var(--sp-1) 0; padding: var(--sp-2); overflow: auto; border-radius: var(--r-2); background: var(--wash); color: var(--ink-2); font: var(--fs-sm) / 1.45 var(--font-num); scrollbar-width: thin }
+.wb .alert { margin: 0; color: var(--alarm); overflow-wrap: anywhere }
+
 @media (max-width: 680px) {
-  .dock { top: 8px; right: 8px; max-height: 69dvh; width: min(300px,calc(100vw - 16px)) }
-  .map-card { left: 8px; bottom: 8px; max-height: 28dvh }
-  .map-card canvas { width: min(120px,28dvh); height: min(120px,28dvh) }
-  .map-key { padding: 5px 9px; overflow: auto }
+  .wb .map canvas { width: 96px; height: 96px }
 }
 
 @media (min-width: 760px) {
-  body:has(.dock) #g { margin-right: 352px }
+  body:has(.dock) #g { margin-right: 324px }
 }
-
-.breakdown { margin-top: 12px; color: var(--muted); font-size: 12px }
-.breakdown dl { margin: 6px 0; max-height: 150px; overflow: auto }
-.breakdown dl div { display: flex; justify-content: space-between; padding: 4px; border-bottom: 1px solid var(--rule) }
-.breakdown dd { margin: 0; font-variant-numeric: tabular-nums }
