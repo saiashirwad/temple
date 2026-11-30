@@ -1,0 +1,172 @@
+{
+  "entry": "/?from=veranda&scenario=story.bungalow-ending&run=1&shot=veranda&shot=reading-note&shot=seated&shot=guard-gone&shot=ending&seed=42",
+  "status": "pass",
+  "errors": [],
+  "trace": [
+    {
+      "at": 0,
+      "event": "loading"
+    },
+    {
+      "at": 1.28,
+      "event": "placed at veranda"
+    },
+    {
+      "at": 1.74,
+      "event": "examined",
+      "detail": "bungalow.note"
+    },
+    {
+      "at": 3.04,
+      "event": "closed",
+      "detail": "bungalow.note"
+    },
+    {
+      "at": 3.08,
+      "event": "walked to close note"
+    },
+    {
+      "at": 3.11,
+      "event": "examined",
+      "detail": "bungalow.chair"
+    },
+    {
+      "at": 3.11,
+      "event": "closed",
+      "detail": "bungalow.chair"
+    },
+    {
+      "at": 3.13,
+      "event": "sitting"
+    },
+    {
+      "at": 6.05,
+      "event": "guard gone"
+    },
+    {
+      "at": 8.87,
+      "event": "ended"
+    },
+    {
+      "at": 10.6,
+      "event": "pass"
+    }
+  ],
+  "checkpoints": [
+    {
+      "name": "veranda",
+      "state": {
+        "t": 0,
+        "mode": "walk",
+        "solid": true,
+        "at": [
+          20.6,
+          -395.1
+        ],
+        "interactionId": "bungalow.note",
+        "reading": false,
+        "arrived": true,
+        "ended": false,
+        "guardGone": false,
+        "story": {
+          "queued": 0,
+          "showing": 7.3,
+          "finale": 0,
+          "sitting": -1
+        }
+      }
+    },
+    {
+      "name": "reading-note",
+      "state": {
+        "t": 0,
+        "mode": "walk",
+        "solid": true,
+        "at": [
+          20.5,
+          -394.9
+        ],
+        "interactionId": "bungalow.note",
+        "reading": true,
+        "arrived": true,
+        "ended": false,
+        "guardGone": false,
+        "story": {
+          "queued": 0,
+          "showing": 7.3,
+          "finale": 0,
+          "sitting": -1
+        }
+      }
+    },
+    {
+      "name": "seated",
+      "state": {
+        "t": 0.7,
+        "mode": "walk",
+        "solid": true,
+        "at": [
+          20.7,
+          -394.2
+        ],
+        "interactionId": null,
+        "reading": false,
+        "arrived": true,
+        "ended": false,
+        "guardGone": false,
+        "story": {
+          "queued": 0,
+          "showing": 0,
+          "finale": 1,
+          "sitting": 0
+        }
+      }
+    },
+    {
+      "name": "guard-gone",
+      "state": {
+        "t": 23.4,
+        "mode": "walk",
+        "solid": true,
+        "at": [
+          20.7,
+          -394.1
+        ],
+        "interactionId": null,
+        "reading": false,
+        "arrived": true,
+        "ended": false,
+        "guardGone": true,
+        "story": {
+          "queued": 0,
+          "showing": 0,
+          "finale": 3,
+          "sitting": 22.7
+        }
+      }
+    },
+    {
+      "name": "ending",
+      "state": {
+        "t": 39.9,
+        "mode": "walk",
+        "solid": true,
+        "at": [
+          20.7,
+          -394.1
+        ],
+        "interactionId": null,
+        "reading": false,
+        "arrived": true,
+        "ended": true,
+        "guardGone": true,
+        "story": {
+          "queued": 0,
+          "showing": 0,
+          "finale": 4,
+          "sitting": 39.2
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "path": "/?preset=3&seed=42",
+  "frame": {
+    "at": [
+      -169.73,
+      -108.86
+    ],
+    "yaw": 0.981,
+    "pitch": 0.22,
+    "mode": "held",
+    "readingNote": false,
+    "ended": false,
+    "guardGone": false,
+    "sitting": -1
+  },
+  "trace": []
+}

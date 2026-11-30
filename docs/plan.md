@@ -14,11 +14,11 @@ No code is sacred. Keep the assets, shaders and the look of the world, and rewri
 
 | Entry | First frame | Downloaded | Shader modules |
 |---|---|---|---|
-| `/?seed=42` | 908 ms | 17.2 MB | 243 |
-| `/?preset=3&seed=42` | 728 ms | 11.1 MB | 189 |
-| bungalow ending | 783 ms | 10.5 MB | 221 |
+| `/?seed=42` | 1252 ms | 18.0 MB | 243 |
+| `/?preset=3&seed=42` | 1074 ms | 12.0 MB | 189 |
+| bungalow ending | 1192 ms | 11.4 MB | 221 |
 
-Measured 2026-11-26 with `npm run startup -- --detail --gpu`. Rerun after each load-path change and update this table.
+Measured 2026-11-30 with Box3D ready before the first frame. The 2026-11-26 medians before upfront collision loading were 908, 728 and 783 ms respectively. Measure with `npm run startup -- --detail --gpu`. Rerun after each load-path change and update this table.
 
 ## Order of work
 
