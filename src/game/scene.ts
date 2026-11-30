@@ -1026,12 +1026,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     },
   };
 
-  step(0);
-
   return {
     view, walker, model, test,
     send(c: Command) { pending.push(c); },
-    attachHud(consume: (f: Fact) => void) { present = consume; },
+    attachHud(consume: (f: Fact) => void) {
+      present = consume;
+      step(0);
+    },
     get fullMaterialFrame() { return drewFullMaterials; },
     inspect() {
       const [x, z] = walker.at;

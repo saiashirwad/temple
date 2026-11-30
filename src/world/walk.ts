@@ -225,7 +225,8 @@ export function createWalker(view: OrbitCamera, player: Model['player']) {
           tracking = false;
           const [x, z, yaw, pitch, height = EYE] = f.at;
           last = [x, z];
-          foot = standAt(x, z) + Math.max(0, height - EYE);
+          // Named viewpoints use an authored eye height above the terrain.
+          foot = heightAt(x, z) + Math.max(0, height - EYE);
           view.goal.target = [x, foot + Math.min(EYE, height), z];
           view.goal.distance = 0.06;
           view.goal.yaw = yaw;
