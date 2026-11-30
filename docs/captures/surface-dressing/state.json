@@ -1,0 +1,290 @@
+{
+  "baseline": "a1100dfbe43105f8549385d3945f39490a5f0a97",
+  "seed": 42,
+  "width": 1152,
+  "height": 720,
+  "views": [
+    {
+      "view": "litter",
+      "entry": "/?seed=42&materials=full&profile&state&preset=forest-soil",
+      "position": [
+        -140.4,
+        -115.2
+      ],
+      "yaw": 2.55,
+      "mode": "held",
+      "forestDepth": 0.97,
+      "torch": true,
+      "renderScale": 1,
+      "before": {
+        "meshes": {
+          "built": 95,
+          "vegetation": 161,
+          "props": 7
+        },
+        "draws": [
+          708,
+          915,
+          708,
+          708,
+          915,
+          708,
+          708,
+          915
+        ]
+      },
+      "after": {
+        "meshes": {
+          "built": 95,
+          "vegetation": 175,
+          "props": 7
+        },
+        "draws": [
+          750,
+          971,
+          750,
+          750,
+          971,
+          750,
+          750,
+          971
+        ]
+      }
+    },
+    {
+      "view": "wall",
+      "entry": "/?seed=42&materials=full&profile&state&at=11.4,7.85,-1.40,0.075,1.62",
+      "position": [
+        11.4,
+        7.8
+      ],
+      "yaw": -1.4,
+      "mode": "held",
+      "forestDepth": 0,
+      "torch": true,
+      "renderScale": 1,
+      "before": {
+        "meshes": {
+          "built": 95,
+          "vegetation": 113,
+          "props": 84
+        },
+        "draws": [
+          1604,
+          1286,
+          1286,
+          1604,
+          1286,
+          1286,
+          1604,
+          1286
+        ]
+      },
+      "after": {
+        "meshes": {
+          "built": 95,
+          "vegetation": 127,
+          "props": 84
+        },
+        "draws": [
+          1328,
+          1660,
+          1328,
+          1328,
+          1660,
+          1328,
+          1328,
+          1660
+        ]
+      }
+    },
+    {
+      "view": "steps",
+      "entry": "/?seed=42&materials=full&profile&state&at=1.9,24.7,0.25,0.29,1.62",
+      "position": [
+        1.9,
+        24.7
+      ],
+      "yaw": 0.25,
+      "mode": "held",
+      "forestDepth": 0,
+      "torch": true,
+      "renderScale": 1,
+      "before": {
+        "meshes": {
+          "built": 95,
+          "vegetation": 111,
+          "props": 84
+        },
+        "draws": [
+          1296,
+          1618,
+          1296,
+          1296,
+          1618,
+          1296,
+          1296,
+          1618
+        ]
+      },
+      "after": {
+        "meshes": {
+          "built": 95,
+          "vegetation": 125,
+          "props": 84
+        },
+        "draws": [
+          1338,
+          1674,
+          1338,
+          1338,
+          1674,
+          1338,
+          1338,
+          1674
+        ]
+      }
+    },
+    {
+      "view": "bank",
+      "entry": "/?seed=42&materials=full&profile&state&at=-175.88,-239.52,0.634,-0.51,1.62",
+      "position": [
+        -175.9,
+        -239.5
+      ],
+      "yaw": 0.63,
+      "mode": "held",
+      "forestDepth": 0.97,
+      "torch": true,
+      "renderScale": 1,
+      "before": {
+        "meshes": {
+          "built": 95,
+          "vegetation": 141,
+          "props": 0
+        },
+        "draws": [
+          633,
+          816,
+          633,
+          633,
+          816,
+          633,
+          633,
+          816
+        ]
+      },
+      "after": {
+        "meshes": {
+          "built": 95,
+          "vegetation": 154,
+          "props": 0
+        },
+        "draws": [
+          868,
+          672,
+          672,
+          868,
+          672,
+          672,
+          868,
+          672
+        ]
+      }
+    },
+    {
+      "view": "rock",
+      "entry": "/?seed=42&materials=full&profile&state&at=92.85,-137.87,0.16,0.10,1.62",
+      "position": [
+        92.8,
+        -137.9
+      ],
+      "yaw": 0.16,
+      "mode": "held",
+      "forestDepth": 0.97,
+      "torch": true,
+      "renderScale": 1,
+      "before": {
+        "meshes": {
+          "built": 95,
+          "vegetation": 160,
+          "props": 22
+        },
+        "draws": [
+          910,
+          1211,
+          910,
+          910,
+          1211,
+          910,
+          910,
+          1211
+        ]
+      },
+      "after": {
+        "meshes": {
+          "built": 95,
+          "vegetation": 177,
+          "props": 22
+        },
+        "draws": [
+          961,
+          961,
+          1279,
+          961,
+          961,
+          1279,
+          961,
+          961
+        ]
+      }
+    },
+    {
+      "view": "town",
+      "entry": "/?seed=42&materials=full&profile&state&preset=1",
+      "position": [
+        122.8,
+        -128.1
+      ],
+      "yaw": 2.41,
+      "mode": "held",
+      "forestDepth": 0.8,
+      "torch": true,
+      "renderScale": 1,
+      "before": {
+        "meshes": {
+          "built": 95,
+          "vegetation": 145,
+          "props": 84
+        },
+        "draws": [
+          1776,
+          1428,
+          1428,
+          1776,
+          1428,
+          1428,
+          1776,
+          1428
+        ]
+      },
+      "after": {
+        "meshes": {
+          "built": 95,
+          "vegetation": 162,
+          "props": 84
+        },
+        "draws": [
+          1479,
+          1844,
+          1479,
+          1479,
+          1844,
+          1479,
+          1479,
+          1844
+        ]
+      }
+    }
+  ]
+}
