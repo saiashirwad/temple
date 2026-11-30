@@ -1,3 +1,5 @@
+import { createAmbientAnimal, loadAmbientSkin } from '../render/actors/ambient.ts';
+import { wildlifeSites } from '../content/ambient-wildlife.ts';
 import { createAmbientWorld } from '../world/ambient-wildlife.ts';
 import {
   ao,
@@ -384,10 +386,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   stage('props');
 
   const ambient = createAmbientWorld(seed, trees);
-  const animalModels = ambient.pieces.map(piece => piece.mesh);
 
   const pool = meshPool.create(root, {
-    ...meshPool.roomFor([...animalModels, buildings, flameModel, ...kerbModels, ...riders.map((r) => r.model), ...riders.map(r => r.wheelModel), shutter, lanternModel]),
+    ...meshPool.roomFor([buildings, flameModel, ...kerbModels, ...riders.map((r) => r.model), ...riders.map(r => r.wheelModel), shutter, lanternModel]),
     extra: { pat: d.f32, col: d.vec4f },
   });
 
@@ -416,7 +417,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const flames = instances.create(root, pool, { kind: Flame, capacity: flameModel.meshes.length + 1 });
   flames.add(pool.add(flameModel));
   const wheelRows = riders.reduce((n, r) => n + r.wheels.length * r.wheelModel.meshes.length, 0);
-  const moving = instances.create(root, pool, { kind: Built, capacity: riders.reduce((n, r) => n + r.model.meshes.length, 0) + wheelRows + shutter.meshes.length + lanternModel.meshes.length + animalModels.reduce((sum, mesh) => sum + mesh.meshes.length, 0), history: true });
+  const moving = instances.create(root, pool, { kind: Built, capacity: riders.reduce((n, r) => n + r.model.meshes.length, 0) + wheelRows + shutter.meshes.length + lanternModel.meshes.length, history: true });
   const rideIds = riders.map((r) => moving.add(pool.add(r.model), { position: [0, -50, 0] }));
 
   const wheelIds = riders.map(r => {
@@ -426,8 +427,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   });
 
   const hidden: V3 = [0, -50, 0];
-  const animalIds = animalModels.map(mesh => moving.add(pool.add(mesh), { position: hidden }));
-  const placeAnimal = (row: number, value: Parameters<typeof moving.write>[1]) => moving.write(animalIds[row]!, value);
 
   const shutterId = moving.add(pool.add(shutter), {
     position: [provision.x, heightAt(provision.x, provision.z) + provision.opening, provision.z - 0.015],
@@ -609,6 +608,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     await Promise.all([
       vegetation.populateAround(x, z),
       pond.inView(x, heightAt(x, z) + height, z, yaw, pitch) && pond.prepare(),
+      prepareAmbient(x, z),
       propsReady(spot.shot.startsWith('town') ? undefined : spot.at),
       hasTownResidents(spot.shot) && residentsReady(),
       (spot.shot.startsWith('herd-') || (spot.shot === 'camera' && facesHerd(spot.at))) && requireWildlife('herd'),
@@ -691,7 +691,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   // Start after the first submitted picture. Each species can succeed independently; no late
   // completion may register drawings or retain resources after the scene has been destroyed.
-  const prepareWildlife = async <T extends ReturnType<typeof createHerd> | ReturnType<typeof createPack>>(
+  const prepareWildlife = async <T extends ReturnType<typeof createHerd | typeof createPack | typeof createAmbientAnimal>>(
     name: string, load: typeof loadHerd, make: (model: Awaited<ReturnType<typeof loadHerd>>) => T, accept: (made: T) => void,
   ) => {
     let made: T | undefined;
@@ -729,6 +729,27 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       throw error;
     }
   };
+
+  const skins = rng(seed + 302);
+
+  const animals = wildlifeSites.map(({ species }, i) => {
+    const second = skins() < 0.5;
+    let actor: ReturnType<typeof createAmbientAnimal> | undefined;
+    let loading: Promise<void> | undefined;
+
+    return {
+      get actor() { return actor; },
+      get loading() { return loading; },
+      load() {
+        return loading ??= prepareWildlife(species, () => loadAmbientSkin(species, second),
+          mesh => createAmbientAnimal(root, mesh, ambient.phase[i]!), made => { actor = made; });
+      },
+    };
+  });
+
+  function prepareAmbient(x: number, z: number) {
+    return Promise.all(animals.map((animal, i) => ambient.near(i, x, z) && animal.load()));
+  }
 
   const wildlife: Partial<Record<'herd' | 'dholes', Promise<void>>> = {};
 
@@ -789,6 +810,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   stage('setup');
   const firstWildlife = launch.wildlife ?? (launch.camera && boot.has('at') && facesHerd(launch.camera) ? 'herd' : undefined);
   const wildlifeSetup = firstWildlife && requireWildlife(firstWildlife);
+  const ambientSetup = prepareAmbient(walker.at[0], walker.at[1]);
   const actorSetup = addPeople(people);
   // People's skinning and every other pipeline compile side by side
   const peopleReady = people.initAsync().then(() => stage('people'));
@@ -801,7 +823,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       stage(name);
     }
   } else await pipelines.compile(Object.values(compileList));
-  await Promise.all([screenReady, peopleReady, physicsSetup, actorSetup, wildlifeSetup]);
+  await Promise.all([screenReady, peopleReady, physicsSetup, actorSetup, wildlifeSetup, ambientSetup]);
 
   let seconds = 0;
   let frames = 0;
@@ -997,7 +1019,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   function showWorld(dt: number) {
     const { x, z, yaw, eye, fwd: [fx, fy, fz] } = tick;
-    ambient.pose(model, seconds, x, z, placeAnimal);
+
+    for (const [i, animal] of animals.entries()) {
+      if (animal.actor) animal.actor.update(ambient.pose(model, i, x, z), seconds);
+      else if (!animal.loading && ambient.near(i, x, z))
+        void animal.load().catch(error => console.warn('ambient wildlife', error));
+    }
+
     const sway = Math.sin(seconds * 1.7) * 0.015;
     const source = mist.values.torchAt;
     source.x = eye[0] + fx * 0.3 + Math.cos(yaw) * 0.22;
@@ -1220,6 +1248,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       moving.flush(frame);
 
       for (const group of population) group.flush(frame);
+
+      for (const animal of animals) animal.actor?.flush(frame);
       herd?.flush(frame);
       dholes?.flush(frame);
       mark('flush');
@@ -1266,6 +1296,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       for (const c of culled) c.cull(compute);
 
       for (const group of population) group.animate(compute, seconds);
+
+      for (const animal of animals) animal.actor?.animate(compute, seconds);
       herd?.animate(compute, seconds);
       dholes?.animate(compute, seconds);
       air.spawn(compute);
@@ -1302,6 +1334,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     destroy() {
       input.abort();
       disposed = true;
+
+      for (const animal of animals) animal.actor?.destroy();
       herd?.destroy();
       dholes?.destroy();
 
