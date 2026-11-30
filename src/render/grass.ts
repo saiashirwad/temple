@@ -26,7 +26,8 @@ export function createGrass(root: TgpuRoot, field: Uint8Array, time: TgpuUniform
     return std.textureSampleLevel(map.$, linear.$, (xz + grassExtent + 0.5) / grassSamples, 0);
   };
 
-  const tufts = root.createBuffer(d.arrayOf(d.vec4f, total * 2)).$usage('storage');
+  const Tuft = d.struct({ centre: d.vec2f, habitat: d.f32, blade: d.u32 });
+  const tufts = root.createBuffer(d.arrayOf(Tuft, total * 2)).$usage('storage');
 
   const visible = liveLists.create(root, { label: 'visible grass', capacity: total * 2, draws: [
     { vertexCount: blades * 9 }, { vertexCount: outerBlades * 9, firstVertex: blades * 9 },
@@ -57,8 +58,12 @@ export function createGrass(root: TgpuRoot, field: Uint8Array, time: TgpuUniform
       const y = habitat.x * 255 + habitat.y * (255 / 256) - 64;
       const clip = view.uniform.$.viewProjection * d.vec4f(centre.x, y + 0.24, centre.y, 1);
 
-      if (randf.sample() < habitat.z * fade && clip.w > -1 && std.all(std.lt(std.abs(clip.xy), d.vec2f(clip.w + 1.6)))) {
-        place.$[id.x] = d.vec4f(centre, habitat.w, randf.sample());
+      const threshold = randf.sample();
+
+      if (threshold < habitat.z * fade && clip.w > -1 && std.all(std.lt(std.abs(clip.xy), d.vec2f(clip.w + 1.6)))) {
+        // Each tuft narrows to zero before leaving the compacted draw list.
+        const breadth = std.smoothstep(0, std.max(0.00001, (habitat.z - threshold) * 0.24), habitat.z * fade - threshold);
+        place.$[id.x] = Tuft({ centre, habitat: habitat.w, blade: std.pack2x16unorm(d.vec2f(randf.sample(), breadth)) });
         group = d.u32(outer);
       }
     }
@@ -78,8 +83,9 @@ export function createGrass(root: TgpuRoot, field: Uint8Array, time: TgpuUniform
       const local = vertex % (blades * 9);
       const step = std.select(grid.step, grid.outerStep, outer);
       const tuft = planted.$[visible.slot(d.u32(outer), instance)];
-      const centre = tuft.xy;
-      const tussock = tuft.w;
+      const centre = tuft.centre;
+      const factors = std.unpack2x16unorm(tuft.blade);
+      const tussock = factors.x;
       const phase = tussock * 6.283;
       const blade = std.floor(d.f32(local) / 9);
       randf.seed3(d.vec3f(centre, blade + 1));
@@ -90,13 +96,13 @@ export function createGrass(root: TgpuRoot, field: Uint8Array, time: TgpuUniform
       // Broad creeping leaves, fine upright meadow tillers and arching sedges
       // grow in patches across neighbouring cells rather than alternating by blade.
       const patch = std.sin(centre.x * 0.81 + std.sin(centre.y * 0.29)) * std.cos(centre.y * 0.44) + tussock * 0.32;
-      const sedge = std.smoothstep(0.42, 0.67, tuft.z + patch * 0.26);
+      const sedge = std.smoothstep(0.42, 0.67, tuft.habitat + patch * 0.26);
       const broad = (1 - sedge) * std.smoothstep(-0.18, 0.22, patch);
-      const h = (1 + sedge * 0.33 - broad * 0.22) * (0.12 + tuft.z * 0.54) * (0.52 + randf.sample() * 0.71) * (0.78 + tussock * 0.4);
-      const width = (1 + broad * 0.84 - sedge * 0.21) * std.select(1, 2.25, outer) * (0.012 + 0.012 * tussock + randf.sample() * 0.007) * (0.8 + tuft.z * 0.37);
+      const h = (1 + sedge * 0.33 - broad * 0.22) * (0.12 + tuft.habitat * 0.54) * (0.52 + randf.sample() * 0.71) * (0.78 + tussock * 0.4);
+      const width = factors.y * (1 + broad * 0.84 - sedge * 0.21) * std.select(1, 2.25, outer) * (0.012 + 0.012 * tussock + randf.sample() * 0.007) * (0.8 + tuft.habitat * 0.37);
       const spread = h * (0.14 + sedge * 0.37 + broad * 0.51 + randf.sample() * 0.57);
       const corner = corners.$[local % 9];
-      const flowering = !outer && blade < 1 && tussock > 0.75 && broad < 0.4 && tuft.z > 0.38;
+      const flowering = !outer && blade < 1 && tussock > 0.75 && broad < 0.4 && tuft.habitat > 0.38;
       const tip = std.select(std.select(0, std.select(0.55, 0.76, flowering), corner >= 2), 1, corner === 4);
       const edge = std.select(-1, 1, (corner % 2) === 1);
       const wind = std.sin(time.$ * 1.35 + centre.x * 0.47 + centre.y * 0.29) * h * 0.12;
