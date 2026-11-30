@@ -89,7 +89,6 @@ export function peopleLoader(base = import.meta.env.BASE_URL) {
   };
 }
 
-// ---- the kind: the scans' own textures, a little less clean, as the props are
 const Person = instances.define('Person', {
   host: { pose: d.u32 },
   pose: (row) => {
@@ -97,7 +96,6 @@ const Person = instances.define('Person', {
 
     return row.pose;
   },
-
 });
 
 const yawQ = (y: number): [number, number, number, number] => [0, Math.sin(y / 2), 0, Math.cos(y / 2)];
