@@ -1,0 +1,19 @@
+{
+  "path": "/?scenario=story.bungalow-ending&from=ending&seed=42",
+  "frame": {
+    "at": [
+      20.605516908220842,
+      -395.13346867107447
+    ],
+    "yaw": 2.8608353730567395,
+    "pitch": 0.07,
+    "mode": "walk",
+    "readingNote": false,
+    "ended": true,
+    "guardGone": true,
+    "sitting": 38.80000000000032
+  },
+  "trace": [
+    "[{\"at\":0,\"event\":\"loading\"},{\"at\":0.77,\"event\":\"direct entry\",\"detail\":\"ending\"},{\"at\":0.77,\"event\":\"examined\",\"detail\":\"bungalow.chair\"},{\"at\":0.77,\"event\":\"ended\"},{\"at\":0.77,\"event\":\"pass\"}]"
+  ]
+}

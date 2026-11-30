@@ -248,7 +248,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     .then((r) => r.arrayBuffer())
     .then((b) => images.decode({ bytes: new Uint8Array(b), mimeType: 'image/png' }));
 
-  const engine = launch.physics ? loadPhysics() : undefined;
+  const engine = loadPhysics();
 
   const aa = taa.create(root, {
     source: () => screen.textures.hdr,
@@ -360,7 +360,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   let physicsLoading: Promise<void> | undefined;
 
   const requirePhysics = () =>
-    physicsLoading ??= (engine ?? loadPhysics()).then((b3) => createPhysics(collisionWorld, b3)).then((p) => {
+    physicsLoading ??= engine.then((b3) => createPhysics(collisionWorld, b3)).then((p) => {
       stage('physics');
       physics = p;
       walker.physics = p;
@@ -379,7 +379,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const VEHICLE = { scooter: [0.36, 0.6, 0.95], auto: [0.72, 0.85, 1.4], bus: [1.25, 1.5, 5.3] } satisfies Record<typeof riders[number]['kind'], V3>;
   let vehicleBodies: number[] = [];
   let herdBodies: number[] = [];
-  const physicsSetup = launch.physics ? requirePhysics() : undefined;
+  const physicsSetup = requirePhysics();
   stage('props');
 
   const pool = meshPool.create(root, {
@@ -707,7 +707,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   function requireWildlife(species: 'herd' | 'dholes') {
     return wildlife[species] ??= species === 'herd'
-      ? prepareWildlife('herd', loadHerd, model => createHerd(root, model, TUNING.herd.sizes.length), made => { herd = made; })
+      ? prepareWildlife('herd', loadHerd, model => createHerd(root, model, TUNING.herd.sizes.length, random.herd), made => { herd = made; })
       : prepareWildlife('dholes', loadPack, model => createPack(root, model, TUNING.dholes.size[1]), made => { dholes = made; });
   }
 
@@ -1029,9 +1029,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       framesShown++;
       // A scripted walk or seated replay prepares its own resources. A real gesture resumes free play.
       const exploring = walker.mode !== 'held' && (!scenarioEntry || userPlaying);
-
-      if (exploring && (userPlaying || framesShown >= (PROBE_STAGES ? 2 : 30)) && !physicsLoading)
-        void requirePhysics().catch(e => console.error('physics', e));
 
       // Give the idle camera its full detail before fetching the rest of the village.
       // A player's first gesture starts the residents and props immediately.

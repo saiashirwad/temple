@@ -15,7 +15,7 @@ export function rng(seed: number) {
 /** Independent replay streams keep audio and cosmetic choices out of encounter decisions. */
 export function randomStreams(seed: string | null) {
   const value = Number(seed);
-  const stream = (offset: number) => seed !== null && Number.isSafeInteger(value) ? rng(value + offset) : Math.random;
+  const stream = (offset: number) => rng((Number.isSafeInteger(value) ? value : 0) + offset);
 
-  return { danger: stream(0), ambience: stream(1), unease: stream(2), people: stream(3), audio: stream(4) };
+  return { danger: stream(0), ambience: stream(1), unease: stream(2), people: stream(3), audio: stream(4), herd: stream(5) };
 }

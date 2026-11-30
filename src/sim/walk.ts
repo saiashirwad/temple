@@ -5,11 +5,9 @@
 // - above: the orbit over the whole temple, drifting round when left alone
 
 import type { OrbitCamera } from '@typegpu/kit';
-import { heightAt, pondQ } from '../world/terrain.ts';
+import { heightAt } from '../world/terrain.ts';
 import { TOUR } from '../content/world.ts';
 import type { Physics } from '../physics/physics.ts';
-import { CLEARING, trailDistance } from '../world/trail/trail.ts';
-import { inRiver } from '../world/trail/river.ts';
 import { onBridge } from '../world/trail/bridge.ts';
 
 export type Mode = 'tour' | 'walk' | 'above' | 'held';
@@ -435,46 +433,12 @@ export function createWalker(view: OrbitCamera) {
       vel[0] += (wx - vel[0]) * k;
       vel[1] += (wz - vel[1]) * k;
 
-      // Stay out of deep water and within the valley, or out on the forest path and the clearing
-      // at its end, and not into the river, only over it on the bridge. At an edge you slide along
-      // it rather than stopping dead.
-      const blocked = (vx: number, vz: number) => {
-        const nx = t[0] + vx * 0.25;
-        const nz = t[1] + vz * 0.25;
-        const inForest = trailDistance(nx, nz, 24) < 22 || Math.hypot(nx - CLEARING.x, nz - CLEARING.z) < 38;
-        const wading = inRiver(nx, nz, 0.2) && !onBridge(nx, nz, 0.1);
-
-        return pondQ(nx, nz) < 0.9 || wading || (Math.hypot(nx, nz) > 160 && !inForest);
-      };
-
-      let vx = vel[0]!;
-      let vz = vel[1]!;
-
-      if (Math.abs(vx) + Math.abs(vz) > 0.001 && blocked(vx, vz)) {
-        if (!blocked(vx, 0)) vz = 0;
-        else if (!blocked(0, vz)) vx = 0;
-        else {
-          vx = 0;
-          vz = 0;
-        }
-
-        vel[0] = vx;
-        vel[1] = vz;
-      }
-
       // A touch wider when running, so speed is felt
       view.goal.fov = 0.95 + Math.min(Math.max(pace - WALK_SPEED, 0) / (RUN_SPEED - WALK_SPEED), 1) * 0.06;
 
-      if (physics) {
-        const feet = physics.step(dt, vx, vz);
-        place(feet[0], feet[2], dt, feet[1]);
-
-        return;
-      }
-
-      const x = t[0] + vx * dt;
-      const z = t[1] + vz * dt;
-      place(x, z, dt);
+      if (!physics) throw new Error('Box3D is required to walk');
+      const feet = physics.step(dt, vel[0]!, vel[1]!);
+      place(feet[0], feet[2], dt, feet[1]);
     },
   };
 }

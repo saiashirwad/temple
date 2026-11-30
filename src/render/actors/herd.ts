@@ -51,7 +51,7 @@ const Elephant = instances.define('Elephant', {
   },
 });
 
-export function createHerd(root: TgpuRoot, model: ModelData, count: number) {
+export function createHerd(root: TgpuRoot, model: ModelData, count: number, random: () => number) {
   const pool = meshPool.create(root, { ...meshPool.roomFor([model]), anisotropy: 4 });
   const body = pool.add(model);
   const c = (name: string) => poses.clip(model, name);
@@ -114,7 +114,7 @@ export function createHerd(root: TgpuRoot, model: ModelData, count: number) {
         } else if (h.doing === 'threat' && seconds - h.threatT < 1.6) want = 'threat';
         else if (speed < 0.15 && e.alert < 0.3) {
           if (seconds > h.until) {
-            h.until = seconds + 8 + Math.random() * 10;
+            h.until = seconds + 8 + random() * 10;
             want = h.doing === 'eat' ? 'moving' : 'eat';
           } else want = h.doing;
         }
