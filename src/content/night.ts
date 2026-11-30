@@ -11,8 +11,8 @@ export const moon = {
   skyIntensity: 0.86,
   skyReflection: 1,
   fogColor: [0.018, 0.026, 0.044],
-  fogDensity: 0.012,
-  fogFalloff: 0.075,
+  fogDensity: 0.016,
+  fogFalloff: 0.068,
 } satisfies lighting.Options['settings'];
 
 export const nightSky = {
@@ -34,9 +34,15 @@ export const lampColor = {
   lantern: [1, 0.62, 0.32],
 } satisfies Record<string, V3>;
 
-export const torchBeam = { range: 24, inner: 0.12, outer: 0.52, intensity: 8, nearRadius: 0.85, scatter: 0.00026 };
+export const torchBeam = { range: 24, inner: 0.12, outer: 0.52, intensity: 8, nearRadius: 0.85, scatter: 0.006 };
 
 export const nightAir = {
+  drift: 0.032,
+  bandContrast: 0.45,
+  sheetAspect: 0.19,
+  sheetOpacity: 0.13,
+  sheetAlbedo: 0.46,
+  sheetSway: [2.4, 0.1, 0.8] satisfies V3,
   lampDensity: 0.0035,
   moonDensity: 0.0018,
   shaftColor: [0.45, 0.55, 0.74] satisfies V3,

@@ -1,11 +1,12 @@
 // Life in the night air: fireflies blinking low among the trees and over the pond, and moths
 // circling the sodium lamps.
 
-import { Particle, particles, type CameraBase } from '@typegpu/kit';
+import { cameras, Particle, particles, shading, type CameraBase } from '@typegpu/kit';
 import { d, std, type TgpuRoot } from 'typegpu';
 import { GROUND, POND, ROAD } from '../content/world.ts';
-import { riverLevel, riverLocal, riverPoint } from '../world/trail/river.ts';
-import { BRIDGE } from '../world/trail/bridge.ts';
+import { nightAir } from '../content/night.ts';
+import { mistBeds } from '../content/mist.ts';
+import { perlin2d } from '@typegpu/noise';
 import { Q } from './quality.ts';
 
 /** A particle pool's size and a stream's rate at this quality tier. */
@@ -66,26 +67,27 @@ const plume = (p: Particle, local: d.v2f) => {
   return d.vec4f(tone * a, a);
 };
 
-/** Night mist on the pond: wide, flat, barely moving, held down near the water. */
-const linger = (p: Particle, dt: number) => {
-  'use gpu';
-  let next = Particle(p);
-  const t = p.age * 0.05 + p.seed * 40;
-  next.velocity = d.vec3f(0.12 + std.sin(t) * 0.06, -p.position.y * 0.02 + 0.01, std.cos(t * 1.3) * 0.06);
-  next.size = p.size + dt * 0.06;
+const sheetSway = d.vec3f(...nightAir.sheetSway);
 
-  return next;
+/** Bounded wind displacement keeps each bank over its original patch of water or trail. */
+const sheet = (p: Particle, corner: d.v2f) => {
+  'use gpu';
+  const phase = p.age * 0.045 + p.seed * 40;
+  const drift = d.vec3f(std.sin(phase), std.sin(phase * 1.7), std.cos(phase)) * sheetSway;
+  const across = cameras.current.$.right * corner.x;
+  const rise = cameras.current.$.up * (corner.y * nightAir.sheetAspect);
+
+  return p.position + drift + (across + rise) * p.size * 0.5;
 };
 
-const veil = (p: Particle, local: d.v2f) => {
+const moisture = (p: Particle, local: d.v2f) => {
   'use gpu';
-  const k = std.saturate(p.age / std.max(p.life, 0.001));
-  // A flattened disc, wider than tall, so it lies on the water like a sheet
-  const r2 = local.x * local.x + local.y * local.y * 3.0;
-  const soft = std.saturate(1 - r2) * std.saturate(1 - r2) * std.saturate(1 - r2);
-  const a = soft * 0.055 * std.smoothstep(0, 0.25, k) * (1 - std.smoothstep(0.65, 1, k));
+  const edge = std.saturate(1 - std.dot(local, local));
+  const billow = perlin2d.sample(local * d.vec2f(2.1, 1.2) + d.vec2f(p.seed * 26, p.age * 0.027));
+  const alpha = edge * edge * std.smoothstep(-0.48, 0.5, billow) * nightAir.sheetOpacity;
+  const light = shading.incoming(p.position);
 
-  return d.vec4f(d.vec3f(0.07, 0.085, 0.11) * a, a);
+  return d.vec4f(light * (alpha * nightAir.sheetAlbedo), alpha);
 };
 
 const FIREFLY = d.vec3f(2.2, 3.2, 0.6);
@@ -139,18 +141,16 @@ export function createAir(root: TgpuRoot, view: CameraBase, step: number, lampHe
   const kitchen = particles.create(root, view, { capacity: cap(Math.max(16, chimneys.length * 40)), step, update: drift, shade: plume, blend: 'over', label: 'kitchen smoke', settings: { gravity: [0, 0, 0], drag: 0 } });
 
   for (const at of chimneys) kitchen.stream(rate(5), { position: [at[0], at[1] + 0.05, at[2]], area: [0.08, 0.02, 0.08], velocity: [0, 0.45, 0], scatter: 0.08, size: 0.35, life: 10, variance: 0.3 });
-  const mist = particles.create(root, view, { capacity: cap(160), step, update: linger, shade: veil, blend: 'over', label: 'pond mist', settings: { gravity: [0, 0, 0], drag: 0 } });
-  mist.stream(rate(6), { position: [POND.x, 0.35, POND.z], area: [POND.r * 0.7, 0.15, POND.r * 0.7], velocity: [0, 0, 0], scatter: 0.02, size: 2.2, life: 22, variance: 0.3 });
-  // Mist on the river too, lying in the ravine under the hanging bridge and up and down from it,
-  // the cool air pooled over the water: cut loose and drifting slowly downstream
-  const under = riverLocal(BRIDGE.x, BRIDGE.z).s;
-  const river = particles.create(root, view, { capacity: cap(420), step, update: linger, shade: veil, blend: 'over', label: 'river mist', settings: { gravity: [0, 0, 0], drag: 0 } });
+  const beds = mistBeds();
+  const count = (n: number) => Math.round(n * Q.air);
 
-  for (let k = -3; k <= 3; k++) {
-    const sAt = under + k * 14;
-    const [x, z] = riverPoint(sAt);
-    river.stream(rate(2.5), { position: [x, riverLevel(sAt) + 0.45, z], area: [4.5, 0.2, 4.5], velocity: [0, 0, 0], scatter: 0.02, size: 2.6, life: 22, variance: 0.3 });
-  }
+  const mist = particles.create(root, view, {
+    capacity: beds.reduce((sum, bed) => sum + count(bed.count), 0), bursts: beds.length, step,
+    place: sheet, shade: moisture, blend: 'over', label: 'night mist', settings: { gravity: [0, 0, 0], drag: 0 },
+  });
+
+  for (const bed of beds)
+    mist.burst({ ...bed, count: count(bed.count), velocity: [0, 0, 0], scatter: 0, life: 1e9, variance: 0.35 });
 
   const flies = particles.create(root, view, { capacity: cap(600), step, update: wander, shade: blink, label: 'fireflies', settings: { gravity: [0, 0, 0], drag: 0 } });
   const moths = particles.create(root, view, { capacity: cap(400), step, update: circle, shade: flutter, label: 'moths', settings: { gravity: [0, 0, 0], drag: 0 } });
@@ -170,9 +170,10 @@ export function createAir(root: TgpuRoot, view: CameraBase, step: number, lampHe
 
   type System = typeof flies;
 
-  /** A set of systems stepped and drawn together, so a far group can be skipped as a whole. */
-  const group = (systems: System[]) => ({
-    drawings: systems.map((s) => s.drawing),
+  const systems = [mist, smoke, kitchen, flies, moths];
+
+  return {
+    drawings: systems.map(s => s.drawing),
     spawn(pass: Parameters<System['spawn']>[0]) {
       for (const s of systems) s.spawn(pass);
     },
@@ -182,30 +183,9 @@ export function createAir(root: TgpuRoot, view: CameraBase, step: number, lampHe
     compact(pass: Parameters<System['compact']>[0], ahead: number) {
       for (const s of systems) s.compact(pass, ahead);
     },
-  });
-
-  /** Everything over the town and the pond; the river's mist, along the trail, on its own. */
-  const townAir = group([mist, smoke, kitchen, flies, moths]);
-  const riverAir = group([river]);
-  const all = group([smoke, kitchen, mist, river, flies, moths]);
-
-  return {
-    drawings: [mist.drawing, river.drawing, smoke.drawing, kitchen.drawing, flies.drawing, moths.drawing],
-    spawn: all.spawn,
-    step: all.step,
-    compact: all.compact,
-    townAir,
-    riverAir,
-    initAsync: async () => {
-      await Promise.all([smoke.initAsync(), kitchen.initAsync(), mist.initAsync(), river.initAsync(), flies.initAsync(), moths.initAsync()]);
-    },
+    async initAsync() { await Promise.all(systems.map(s => s.initAsync())); },
     destroy() {
-      smoke.destroy();
-      kitchen.destroy();
-      mist.destroy();
-      river.destroy();
-      flies.destroy();
-      moths.destroy();
+      for (const s of systems) s.destroy();
     },
   };
 }
