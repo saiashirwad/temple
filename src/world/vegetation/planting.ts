@@ -11,6 +11,7 @@
 // under them ferns, lantana and communist pacha on the open edges, wild ginger and turmeric,
 // cane. By the river and the brooks: screwpine, wild plantain, cane.
 
+import { densityCandidates, keepPlacement, masks } from './density-mask.ts';
 import { rng, type V3 } from '../../render/geo.ts';
 import { heightAt, onRoad, pondQ, riverCut, roadZ } from '../terrain.ts';
 import { inRiver, RIVER, riverPoint, WATER_HALF } from '../trail/river.ts';
@@ -713,10 +714,27 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
   for (const list of [trees, plants, far]) for (const p of list) p.tint = tintOf(t, list === plants ? 0.7 : 1);
   // Clear mature crowns from the deck and its two approaches after planting.
   // Taking out these trees leaves the rest of the seeded forest in place.
-  const canopy = far.filter(t => !onBridge(t.at[0], t.at[2], 11));
+  const groupOf = (p: Planted) => p.specimen.id.startsWith('tree/') ? 'trees' : p.specimen.species === 'fern' ? 'ferns' : 'understory';
+  const maskedTrees = trees.filter(p => keepPlacement(masks.trees, p.at));
+  const maskedPlants = plants.filter(p => keepPlacement(masks[groupOf(p)], p.at));
+
+  for (const group of ['trees', 'ferns', 'understory'] as const) {
+    const list = group === 'trees' ? teaks : group === 'ferns' ? ferns : gingers;
+
+    for (const p of densityCandidates(masks[group], seed + list[0].seed, group === 'trees' ? 0.09 : 1)) {
+      if (trailNear(p.x, p.z, 5).distance < (group === 'trees' ? 3.2 : 1.75)) continue;
+
+      const row: Planted = { at: [p.x, heightAt(p.x, p.z), p.z], yaw: p.yaw, scale: 0.85 + p.variant * 0.3,
+        specimen: list[Math.floor(p.variant * list.length)], stiff: 1, tint: [1, 1, 1] };
+
+      (group === 'trees' ? maskedTrees : maskedPlants).push(row);
+    }
+  }
+
+  const canopy = far.filter(t => keepPlacement(masks.trees, t.at) && !onBridge(t.at[0], t.at[2], 11));
   const density = options.density ?? VEGETATION.density;
 
-  if (density < 1) return { trees: trees.filter(p => inPlantingDensity(p.at, density)), plants: plants.filter(p => inPlantingDensity(p.at, density)), far: canopy.filter(p => inPlantingDensity(p.at, density)), walked: tourDistance };
+  if (density < 1) return { trees: maskedTrees.filter(p => inPlantingDensity(p.at, density)), plants: maskedPlants.filter(p => inPlantingDensity(p.at, density)), far: canopy.filter(p => inPlantingDensity(p.at, density)), walked: tourDistance };
 
-  return { trees, plants, far: canopy, walked: tourDistance };
+  return { trees: maskedTrees, plants: maskedPlants, far: canopy, walked: tourDistance };
 }

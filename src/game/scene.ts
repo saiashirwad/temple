@@ -254,7 +254,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const textures = loadTextures(root, Math.min(surface.width, surface.height) > 700);
 
   // The forest path's map, baked by tools/trail/map.ts
-  const trailPicture = fetch(`${import.meta.env.BASE_URL}tex/trail.png`)
+  const trailPicture = fetch(document.querySelector<HTMLLinkElement>('#trail-picture')!.href)
     .then((r) => r.arrayBuffer())
     .then((b) => images.decode({ bytes: new Uint8Array(b), mimeType: 'image/png' }));
 

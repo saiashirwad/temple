@@ -6,6 +6,9 @@ import { d, std } from 'typegpu';
 import { BANYAN, COMPOUND, GROUND, PADDY, POND, ROAD } from '../content/world.ts';
 import { carve } from './trail/river.ts';
 
+import { authored, heightDelta } from './authored-ground.ts';
+
+const edited = Object.keys(authored.heights).length > 0;
 const PONDS = [2, 0.7, 0.16, 3, 2.1, 0.09, 5, 0.4, 0.05] as const;
 
 /** The temple's bathing ghat: a flight of steps down the pond's west bank. */
@@ -50,6 +53,10 @@ const boxDistance = (x: number, z: number) => {
 
 /** The height of the land at x, z, with the river's ravine cut through it. */
 export function heightAt(x: number, z: number) {
+  return baseHeight(x, z) + (edited ? heightDelta(authored.heights, x, z) : 0);
+}
+
+export function baseHeight(x: number, z: number) {
   return carve(landAt(x, z), x, z);
 }
 
