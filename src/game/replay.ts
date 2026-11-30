@@ -68,6 +68,7 @@ export function gameReplay(launch: Launch) {
       if (encounter) {
         await encounter.start(s);
         prepared = true;
+        await checkpoint('encounter-start', s.inspect());
         const start = performance.now();
         let verdict: string | null = null;
 

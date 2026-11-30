@@ -22,6 +22,15 @@ const standAt = (s: Scene, spot: Spot) => {
   s.view.jump();
 };
 
+function dholePlacement(x: number, z: number, yaw: number) {
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+
+  return (ahead: number, side: number, speed: number, turn: number) => ({
+    x: x + fx * ahead + fz * side, z: z + fz * ahead - fx * side,
+    yaw: Math.atan2(fx, fz) + Math.PI + turn, speed,
+  });
+}
+
 const pass = (ok: boolean, why: string) => (ok ? 'PASS' : `FAIL: ${why}`);
 
 type Encounter = Run & { id: string; spot?: string; wildlife?: 'herd' | 'dholes' };
@@ -37,9 +46,7 @@ export const RUNS = {
       s.send({ kind: 'hold', at: [x, z, yaw, 0.12, 1.62] });
       s.test.stepJourney(0);
       s.view.jump();
-      const fx = -Math.sin(yaw);
-      const fz = -Math.cos(yaw);
-      const at = (ahead: number, side: number, speed: number, turn: number) => ({ x: x + fx * ahead + fz * side, z: z + fz * ahead - fx * side, yaw: Math.atan2(fx, fz) + Math.PI + turn, speed });
+      const at = dholePlacement(x, z, yaw);
       s.send({ kind: 'showPack', at: [at(3.2, -0.9, 0, 0.3), at(4.2, 0.9, 1.2, 1.4), at(5.5, -1.8, 2.4, -1.5), at(7, 1.6, 6.5, 1.6)] });
       s.test.stepJourney(0);
     },
@@ -63,11 +70,25 @@ export const RUNS = {
       await s.test.requireWildlife('dholes');
       standAt(s, SPOTS['2']!.at);
       s.send({ kind: 'torch', on: true });
-      s.test.timeScale = 2;
-      s.send({ kind: 'summon' });
+      const [x, z, yaw] = SPOTS['2'].at;
+      const at = dholePlacement(x, z, yaw);
+      s.send({ kind: 'showPack', at: [at(4, -1, 0, 0), at(5.5, 1, 1, 0.3), at(7, 0.3, 1.5, -0.2)] });
+      s.test.timeScale = 1;
       s.test.stepJourney(TICK_SECONDS);
     },
     judge: (st, t) => (st.danger.pack === 'leaving' || st.danger.pack === 'away' && t > 4 ? 'PASS' : t > 14 ? `FAIL: still ${st.danger.pack}, nerve ${st.danger.nerve}` : null),
+  },
+  H: {
+    id: 'herd-warning', spot: '6', wildlife: 'herd',
+    name: 'wind across the glade',
+    async start(s) {
+      await s.test.requireWildlife('herd');
+      standAt(s, SPOTS['6']!.at);
+      s.send({ kind: 'crouch' });
+      s.send({ kind: 'torch', on: false });
+      s.test.stepJourney(TICK_SECONDS);
+    },
+    judge: (st, t) => st.danger.charge === 'mock' || st.danger.retreat > 0 ? 'PASS' : t > 35 ? 'FAIL: no warning charge' : null,
   },
   h: {
     id: 'herd-charge', spot: '6', wildlife: 'herd',

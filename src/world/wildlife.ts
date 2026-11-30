@@ -1,7 +1,7 @@
 import { TUNING } from '../content/tuning.ts';
 import { approach, wrap } from '../math/math.ts';
 import { rng } from '../math/random.ts';
-import type { Danger } from '../sim/danger.ts';
+import { herdIntent, type Danger } from '../sim/danger.ts';
 import type { Fact } from '../sim/model.ts';
 import { GLADE } from './trail/jungle.ts';
 
@@ -72,7 +72,6 @@ export function createWildlife(seed: number) {
       pack.z[i] = f.z;
       pack.yaw[i] = f.yaw;
       pack.speed[i] = f.speed;
-
     } else if (f.kind === 'forage') {
       const calf = f.slot === 2;
       goalX[f.slot] = (calf ? herd.x[0]! : GLADE.x) + f.dx;
@@ -115,14 +114,18 @@ export function createWildlife(seed: number) {
     herd.rows.forEach((e, i) => {
       herd.alert[i] = approach(e.alert, m.alarm > H.alarm.alert || (i === 0 && m.charge) ? 1 : 0, H.alarm.alertRate, dt);
 
-      if (i === 0 && m.charge) herd.steer(i, m.herdX, m.herdZ, m.charge.mock ? H.charge.mockSpeed : H.charge.speed, dt, H.charge.turn);
-      else if (m.retreat > 0) {
+      const intent = herdIntent(m, i);
+
+      if (intent === 'mock' || intent === 'charge') herd.steer(i, m.herdX, m.herdZ, intent === 'mock' ? H.charge.mockSpeed : H.charge.speed, dt, H.charge.turn);
+      else if (intent === 'retreat') {
         const dx = herd.x[0]! - m.herdX, dz = herd.z[0]! - m.herdZ;
         const len = Math.hypot(dx, dz) || 1;
         herd.steer(i, herd.x[0]! + dx / len * 5 + i, herd.z[0]! + dz / len * 5, H.alert.speed, dt);
-      } else if (m.warned || m.charge) {
+      } else if (intent === 'follow') {
         const mother = herd.rows[0]!;
-        herd.steer(i, i === 2 ? mother.x - Math.sin(mother.yaw) * H.alert.calfBehind : e.x, i === 2 ? mother.z - Math.cos(mother.yaw) * H.alert.calfBehind : e.z, H.alert.speed, dt, H.alert.turn);
+        herd.steer(i, mother.x - Math.sin(mother.yaw) * H.alert.calfBehind, mother.z - Math.cos(mother.yaw) * H.alert.calfBehind, H.alert.speed, dt, H.alert.turn);
+      } else if (intent !== 'feed') {
+        herd.steer(i, e.x, e.z, 0, dt);
         herd.yaw[i] += wrap(Math.atan2(m.herdX - e.x, m.herdZ - e.z) - e.yaw) * Math.min(1, dt * H.alert.face);
       } else {
         wait[i] -= dt;

@@ -1001,8 +1001,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     const p = model.player;
     sound.body(dt, p.winded ? 1 : Math.max(0, Math.min(1, (0.7 - p.stamina) * 1.6)), danger.health < 0.4 ? (0.4 - danger.health) / 0.4 : hunting(model) ? 0.25 : 0);
     updateDholeEyes(eyes, wildlifeWorld.packPose, eyeAt, tick.fwd, model.torch);
-    herd?.update(wildlifeWorld.herdPose, seconds);
-    dholes?.update(wildlifeWorld.packPose, danger.pack, seconds);
+    herd?.update(wildlifeWorld.herdPose, danger, seconds);
+    dholes?.update(wildlifeWorld.packPose, danger, seconds);
 
   }
 
@@ -1075,7 +1075,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         ended: model.ended,
         downs: model.downs,
         guardGone: people.guard.gone,
-        danger: { pack: danger.pack, size: danger.size, nerve: +danger.nerve.toFixed(1), packIn: +danger.packIn.toFixed(1), alarm: +danger.alarm.toFixed(2), charge: danger.charge ? (danger.charge.mock ? 'mock' : 'real') : null, health: +danger.health.toFixed(2) },
+        danger: { pack: danger.pack, intents: Object.values(danger.dogs).map(dog => dog.intent), warned: danger.warned, retreat: +danger.retreat.toFixed(2), size: danger.size, nerve: +danger.nerve.toFixed(1), packIn: +danger.packIn.toFixed(1), alarm: +danger.alarm.toFixed(2), charge: danger.charge ? (danger.charge.mock ? 'mock' : 'real') : null, health: +danger.health.toFixed(2) },
         story: storyDebug(model.story),
         fps: +fpsNow.toFixed(0),
         boot: stages.slice(),
