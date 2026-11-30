@@ -40,7 +40,10 @@ The hot-path allocation fixes from the audit are part of `model-world-slice` (si
 
 ## Queued
 
-- Load-time pass, once the current visual work merges. Target: with assets already downloaded (warm HTTP cache), every entry (the town start, presets and the bungalow ending) reaches a playable first frame in under 10 seconds, every time. Measure on a quiet machine with `npm run startup`, then cut whatever stands in the way: shader compiles, decoding, uploads and anything still generated at load.
+- Load-time pass, once the current visual work merges. Target: with assets already downloaded (warm HTTP cache), every entry (the town start, presets and the bungalow ending) is **playable** in under 10 seconds, every time. Playable means the "Lighting the lamps…" screen is gone, the player can move, and the world around them is at full detail, not still streaming in. A first frame alone doesn't count.
+  - Fix the measurement first. `npm run startup` reported a 1.07 s cold first frame on 2026-12-01, but a plain Playwright load of the same build measured 11.9 s cold and 1.7–2.1 s warm. Make the tool measure time to playable as defined above, in both cold and warm modes.
+  - Then cut whatever stands in the way: shader compiles, decoding, uploads, streaming of the near world, and anything still generated at load.
+  - The Vite dev server didn't reach a first frame within 3 minutes. Dev loads should also become usable.
 
 - `workbench-redesign`: start once `world-edit-tools` and other open workbench panel work merge. The owner asked for a Sonnet agent to do it, with a `/clean-copy` pass.
 
