@@ -166,8 +166,8 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
       nearest = Math.min(nearest, senses.distance);
       fear = Math.max(fear, dog.fear);
 
-      if (!p.aloft && p.running && dog.intent === 'press' && senses.distance < DA.reach && m.clock - m.hurtAt > DA.hold) {
-        sound('yap', at(pose));
+      if (!p.safe && !p.aloft && p.running && dog.intent === 'press' && senses.distance < DA.reach && m.clock - m.hurtAt > DA.hold) {
+        sound('bite', at(pose));
         hit(DA.bite[0], pose.x, pose.z, DA.push);
         mark('bitten');
 

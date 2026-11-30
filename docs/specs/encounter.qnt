@@ -1,11 +1,11 @@
-// Modelled at 8d72b50. Coalesce 30 Hz Ticks between relevant observations.
+// Coalesce 30 Hz Ticks between relevant observations.
 // Input Commands use the previous observation. The observe Command runs the
 // Storyline, Pack and Herd, then the World applies Facts including wake.
 module encounter {
   type Pack = Away | Coming | Searching | Attack | Leaving
   type Charge = None | Mock | Real
   type TorchCommand = Keep | SwitchOn | SwitchOff
-  type Signal = Wait | Due | Notice | Hide | Stand | Contact | Sense | Beam | Cool
+  type Signal = Wait | Due | Notice | Hide | Stand | Contact | Sense | Beam | Cool | Protect
   type Model = {
     place: int, pack: Pack, alarm: int, warnings: int, charge: Charge,
     health: int, down: bool, woke: bool, torch: bool, safeBite: bool,
@@ -18,23 +18,24 @@ module encounter {
   pure def wild(p: int): bool = p == 1 or p == 4
   pure def nextPack(old: Pack, p: int, s: Signal): Pack = match old {
     | Away => if (wild(p) and s == Due) Coming else Away
-    | Coming => if (s == Due) Leaving
-        else if (s == Hide or (s == Notice and safe(p))) Searching
+    | Coming => if (safe(p) or s == Due) Leaving
+        else if (s == Hide) Searching
         else if (s == Notice) Attack else Coming
-    | Searching => if (s == Due) Leaving
+    | Searching => if (safe(p) or s == Due) Leaving
         else if (s == Notice and not(safe(p))) Attack else Searching
     | Attack => if (safe(p) or s == Stand or s == Due) Leaving else Attack
     | Leaving => if (s == Due) Away else Leaving
   }
 
   // Alarm buckets: calm, below rumble, rumble, trumpet, charge threshold.
-  pure def herd(m: Model, p: int, lit: bool, s: Signal, mock: bool): (int, int, Charge, bool) = {
+  pure def herd(m: Model, p: int, lit: bool, s: Signal): (int, int, Charge, bool) = {
     val inRange = p >= 1 and p <= 3
     val rise = p == 2 and (s == Sense or (lit and s == Beam))
-    val a = if (rise) min(4, m.alarm + 1)
+    val defending = p == 2 and s == Protect
+    val a = if (defending) 4 else if (rise) min(4, m.alarm + 1)
       else if (s == Cool) max(0, m.alarm - 1) else m.alarm
     val w = if (a == 0) 0 else if (a >= 3) 2 else if (a == 2) max(1, m.warnings) else m.warnings
-    val c = if (m.charge == None and a == 4) (if (mock) Mock else Real) else m.charge
+    val c = if (m.charge == None and a == 4) (if (defending) Real else Mock) else m.charge
     val hit = c == Real and p == 2 and s == Contact
     if (not(inRange)) (min(a, m.alarm), 0, None, false)
     else if (hit or (c != None and (s == Due or (c == Mock and s == Contact))))
@@ -42,7 +43,7 @@ module encounter {
     else (a, if (m.charge == None) w else m.warnings, c, false)
   }
 
-  pure def tick(m: Model, move: int, torchCommand: TorchCommand, interact: bool, dog: Signal, cow: Signal, mock: bool, storyDue: bool): Model = {
+  pure def tick(m: Model, move: int, torchCommand: TorchCommand, interact: bool, dog: Signal, cow: Signal, storyDue: bool): Model = {
     val lit = match torchCommand {
       | Keep => m.torch
       | SwitchOn => true
@@ -51,9 +52,9 @@ module encounter {
     val wakeAt = if (m.place >= 3) 3 else 0
     val p = min(5, max(0, m.place + move))
     val phase = if ((m.arrived or m.down) and m.pack == Away) Away else nextPack(m.pack, p, dog)
-    val bitten = m.pack == Attack and dog == Contact
+    val bitten = not(safe(p)) and m.pack == Attack and dog == Contact
     val hp = m.health - (if (bitten) 1 else 0)
-    val (alarm, warnings, charge, trampled) = herd(m, p, lit, cow, mock)
+    val (alarm, warnings, charge, trampled) = herd(m, p, lit, cow)
     val remaining = hp - (if (trampled) 5 else 0)
     val fell = remaining <= 0
     val healing = not(bitten or trampled) and cow == Cool and charge == None and (phase == Away or phase == Leaving)
@@ -83,10 +84,9 @@ module encounter {
     nondet torchCommand = Set(Keep, SwitchOn, SwitchOff).oneOf()
     nondet interact = Bool.oneOf()
     nondet dog = Set(Wait, Due, Notice, Hide, Stand, Contact).oneOf()
-    nondet cow = Set(Wait, Due, Sense, Beam, Contact, Cool).oneOf()
-    nondet mock = Bool.oneOf()
+    nondet cow = Set(Wait, Due, Sense, Beam, Contact, Cool, Protect).oneOf()
     nondet storyDue = Bool.oneOf()
-    m' = tick(m, move, torchCommand, interact, dog, cow, mock, storyDue)
+    m' = tick(m, move, torchCommand, interact, dog, cow, storyDue)
   }
 
   val noBiteInSafety = not(m.safeBite)
@@ -100,13 +100,13 @@ module encounter {
   // forward Tick is an allowed step and decreases a nonnegative distance.
   pure def distance(m: Model): int = if (m.down) 6 else 5 - m.place
   val canReachBungalow = m.place == 5 or
-    distance(tick(m, 1, SwitchOff, false, Wait, Cool, false, true)) < distance(m)
-  val safety = finaleSafe and wakeAtShrine and fallResetsDanger and
+    distance(tick(m, 1, SwitchOff, false, Wait, Cool, true)) < distance(m)
+  val safety = noBiteInSafety and finaleSafe and wakeAtShrine and fallResetsDanger and
     chargeWasWarned and endAfterLines and canReachBungalow
 
   // Time passes, and retreating animals eventually cross the distance threshold.
   // Hold position in safety and service each pending Pack deadline.
-  action settledTick = m' = tick(m, 0, Keep, false, Due, Cool, false, true)
+  action settledTick = m' = tick(m, 0, Keep, false, Due, Cool, true)
   // Start after a safe observation, including while a hunt is still active.
   action safeInit = {
     nondet phase = Set(Away, Coming, Searching, Attack, Leaving).oneOf()
