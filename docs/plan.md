@@ -8,6 +8,8 @@ What would a AAA open-world jungle game look like set in Kerala? The bar is a mo
 
 Night is art-directed, not physically literal. It's dark, with blue moonlight and warm practical lights: lamps, the torch, windows. The moon is a large hero moon with a strong halo, not its true 0.52° size. Moonlight comes through the canopy in shafts. Thick, layered fog separates dark foreground silhouettes, a glowing mid-ground haze and the sky. A faint purple-pink glow sits on the horizon. Exposure never lifts night toward day. The owner's reference is the look before 2026-12-01 (commit `c3abfe0`), pushed further.
 
+The current night is a foundation, not a final look. The owner doesn't turn knobs. They collect reference pictures (game screenshots, film stills, photos) with the mood they want, and agents tune the look to match. Control surfaces exist for agents to drive through JSON. A person's hand on a slider is optional.
+
 ## Goals
 
 1. The main output is an agent-friendly harness for designing a game. The current walk is the testbed, and none of its storyline is hard-coded into the tooling. Adding a Storyline, a character or a creature should take as little friction as possible.
