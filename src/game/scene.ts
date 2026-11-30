@@ -230,10 +230,11 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       const tolerance = std.max(0.00002, (1 - depth) * 0.04);
       const change = std.max(farthest - depth, std.abs(before - depth));
 
-      // A newly uncovered surface has no previous colour. An offscreen
-      // history coordinate lets the TAA resolve take its current sample.
-      const disoccluded = std.abs(before - depth) > tolerance * 2;
-      const motion = std.select(velocity, d.vec4f(2, 2, 0, 0), disoccluded);
+      // One history coordinate cannot represent both the leaf and the sky
+      // in a partially covered pixel. Use this frame's four colour samples
+      // there and when the reprojected surface was previously occluded.
+      const rejectHistory = change > tolerance * 2;
+      const motion = std.select(velocity, d.vec4f(2, 2, 0, 0), rejectHistory);
 
       return Sample({ depth, color: motion, reactive: std.smoothstep(tolerance, tolerance * 2, change) });
     },
