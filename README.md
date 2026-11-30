@@ -115,3 +115,5 @@ The base foot-traffic profile in `src/content/trail-wear.json` interpolates betw
 npm run build
 npm run scenario -- world.walk --game --built --seed 42 --shot town-soil --shot trail-soil --shot forest-soil --shot riverbank --out /tmp/temple-ground
 ```
+
+Open `/?heroTrees&seed=42&preset=2` for the three-species tree trial. Use `preset=tree-roots` for the torch-lit banyan or `preset=tree-leaves` for a foreground shoot. [Engine comparisons, budgets and rollout verdict](docs/captures/hero-trees/README.md)
