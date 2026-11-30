@@ -1,4 +1,6 @@
-cow.glb: from "African Elephant Bull - Rigged & Animated" by AnimalAnimator (https://animalanimator.com/the-ultimate-african-elephant-for-animal-animators/),
-CC BY 4.0, https://github.com/animalanimator/african-elephant-rig-blender
-Changed: ears reduced toward an Asian elephant's, tusks drawn back to tushes, mesh simplified,
-textures resized, roughness map removed (tools/beasts/elephant.ts). Shared under CC BY 4.0.
+elephant-cow.glb, elephant-sister.glb, elephant-calf.glb
+Adapted from "African Elephant Bull - Rigged & Animated" v3.0 by AnimalAnimator
+https://github.com/animalanimator/african-elephant-rig-blender/releases/tag/v3.0
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), including these adaptations.
+Changed body, head, ears, tusks and trunk tip for three Asian elephants. Repainted
+the hide and added display and locomotion clips. See tools/beasts/elephant.ts.

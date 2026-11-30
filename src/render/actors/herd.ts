@@ -1,6 +1,4 @@
-// The herd, drawn from a real rigged elephant (AnimalAnimator's bull, CC BY 4.0, made Asian and
-// tuskless for a cow herd by tools/beasts/elephant.ts) playing its own animations: grazing and
-// standing when at ease, walking and running by speed, the threat display when she charges.
+// The Herd shares one rig and clip library across three skinned bodies.
 import { HERD_CLIPS } from '../../content/herd-clips.ts';
 import { BEAST_FILES } from '../../content/assets.ts';
 import { gltf, instances, meshPool, poses, shading, type Frame } from '@typegpu/kit';
@@ -24,14 +22,24 @@ export interface HerdMember {
   size: number;
 }
 
-/** The model is a 3.2 m bull; an Asian cow stands about 2.4 m at the shoulder. */
+/** Convert the common rig units to an adult shoulder height around 2.4 m. The World supplies each member’s relative size. */
 const SCALE = 0.78;
 
 /** Ground speeds, in metres a second at size 1, at which the walk and the run clips look planted. */
 const WALK_PACE = 1.3;
 const RUN_PACE = 4.2;
 
-export const loadHerd = (base = import.meta.env.BASE_URL) => gltf.load(`${base}${BEAST_FILES.herd}`);
+export async function loadHerd(base = import.meta.env.BASE_URL): Promise<ModelData> {
+  const { cow, sister, calf } = BEAST_FILES.herd;
+
+  const [lead, second, young] = await Promise.all([
+    gltf.load(base + cow),
+    gltf.load(base + sister, { parts: ['elephant-sister'] }),
+    gltf.load(base + calf, { parts: ['elephant-calf'] }),
+  ]);
+
+  return { ...lead, parts: { ...second.parts, ...young.parts } };
+}
 
 // Night dust: wild elephants here wear the red laterite they throw over their backs
 const Elephant = instances.define('Elephant', {
@@ -53,8 +61,9 @@ const Elephant = instances.define('Elephant', {
 });
 
 export function createHerd(root: TgpuRoot, model: ModelData, count: number, random: () => number) {
-  const pool = meshPool.create(root, { ...meshPool.roomFor([model]), anisotropy: 4 });
-  const body = pool.add(model);
+  const members = [model, model.parts['elephant-sister']!, model.parts['elephant-calf']!];
+  const pool = meshPool.create(root, { ...meshPool.roomFor(members), anisotropy: 4 });
+  const bodies = members.map(member => pool.add(member));
   const c = (name: string) => poses.clip(model, name);
 
   const figures = poses.create(
@@ -78,7 +87,7 @@ export function createHerd(root: TgpuRoot, model: ModelData, count: number, rand
 
   const herd = Array.from({ length: count }, (_, i): ElephantAnimation => {
     const pose = figures.add('moving', 0, { from: i * 1.7 });
-    const id = set.add(body, { position: hidden, pose });
+    const id = set.add(bodies[i]!, { position: hidden, pose });
 
     return { pose, id, doing: 'moving', until: 0, shown: false, threatT: -1 };
   });
@@ -136,7 +145,7 @@ export function createHerd(root: TgpuRoot, model: ModelData, count: number, rand
     flush: (frame: Frame) => set.flush(frame),
     animate: (pass: Parameters<poses.Poses<string>['animate']>[0], time: number) => figures.animate(pass, time),
     initAsync: () => figures.initAsync(),
-    ready: body.ready,
+    ready: Promise.all(bodies.map(body => body.ready)),
     destroy() {
       figures.destroy();
       set.destroy();
