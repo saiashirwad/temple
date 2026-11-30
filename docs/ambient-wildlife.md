@@ -12,3 +12,22 @@
 The alarm rule is a gameplay convention. Muntjac and langur each call on detecting a nearby Pack. A person approaching either animal can interrupt its routine in silence. The primate voice is a licensed recording of a bonnet macaque used as a proxy. The muntjac, lapwing and owlet voices are recordings of the depicted species. Recording credits and licences are in [the sound manifest](../public/sound/CREDITS.txt).
 
 Each articulated mesh is project-authored. The asset inspector and the World build the same geometry from the rest pose.
+
+## Reproduce the walk
+
+Run the three named views through the ordinary game renderer.
+
+```sh
+npm run build
+npm run scenario -- world.walk --game --built --seed 42 --shot town-wildlife --shot river-wildlife --shot trail-wildlife --spread
+```
+
+For the warning, open `/?preset=2&seed=42&state`, press Shift to start audio, and wait for the sound readout to show seven loaded buffers. Press backquote, then lowercase **w** to bring the Pack up the trail. The state readout gives the species, Tick, nearest active Dhole distance in metres and whether the sound system scheduled the recording. The langur takes a moment to answer and falls quiet if the Pack leaves first. To reproduce a single habitat directly, use `?preset=town-wildlife`, `?preset=river-wildlife` or `?preset=trail-wildlife` with `&seed=42`.
+
+## Capture evidence
+
+The six meshes total 4,604 triangles across 24 articulated parts. They share the existing moving-mesh renderer. The four voices use recordings already in the call sheet.
+
+[Habitat views](captures/ambient-wildlife/habitats.jpg) · [World and Model trace](captures/ambient-wildlife/habitats.json) · [Six turntables](captures/ambient-wildlife/sheets/)
+
+The [recorded approach with game audio](captures/ambient-wildlife/pack-approach.webm) starts with the Pack away. The muntjac calls at Tick 126 with the nearest Dhole 10.2 m away. The langur answers at Tick 149 at 9.2 m. Both voices were scheduled by the sound system. [Alarm trace](captures/ambient-wildlife/pack-approach.json)
