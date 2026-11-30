@@ -45,7 +45,7 @@ export async function loadSpecimenGeometry() {
   }
 
   const sprays = Array.from({ length: 2 * speciesOrder.length }, () => picture(128, 128));
-  const portraits: images.DecodedImage[] = [];
+  const portraits: images.DecodedImage[] = [], crownRelief: images.DecodedImage[] = [];
   const models = new Map<string, Geometry>();
   const loading = new Map<string, Promise<Geometry>>();
   const entries = new Map(index.map(entry => [entry.id, entry]));
@@ -55,7 +55,10 @@ export async function loadSpecimenGeometry() {
   for (const { id, trunk, crown, reach, portrait } of index) {
     metrics.set(id, { trunk, crown, reach, layer: portraits.length, width: portrait?.[0] ?? 0, height: portrait?.[1] ?? 0 });
 
-    if (portrait) portraits.push(picture(3 * PORTRAIT_SIZE, PORTRAIT_SIZE));
+    if (portrait) {
+      portraits.push(picture(3 * PORTRAIT_SIZE, PORTRAIT_SIZE));
+      crownRelief.push(picture(3 * PORTRAIT_SIZE / 2, PORTRAIT_SIZE / 2));
+    }
   }
 
   if (cursor !== buffer.byteLength) throw new Error('Invalid baked specimen index');
@@ -132,7 +135,7 @@ export async function loadSpecimenGeometry() {
     return { capacity: Math.max(1, ids.size), vertices: Math.max(vertices, 1), indices: Math.max(indices, 1) };
   }
 
-  return { models, load, roomFor, metrics, portraits, sprays };
+  return { models, load, roomFor, metrics, portraits, crownRelief, sprays };
 }
 
 export type SpecimenPack = Awaited<ReturnType<typeof loadSpecimenGeometry>>;

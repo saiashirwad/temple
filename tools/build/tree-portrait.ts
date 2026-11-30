@@ -14,6 +14,7 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRA
   const width = 2 * half * 1.04;
   height *= 1.02;
   const pixels = new Uint8Array(size * size * 12);
+  const relief = new Uint8Array(pixels.length);
   const depth = new Float32Array(size * size * 3).fill(-Infinity);
   const gamma = Array.from({ length: 2048 }, (_, i) => Math.round(255 * Math.min(1, (i / 2047) ** (1 / 2.2))));
 
@@ -100,11 +101,47 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRA
         + skyRay(x, y, z - radius, radius) + skyRay(x, y, z + radius, radius);
     }
 
+    // Reconstruct the orientation of the exposed leaf clusters at two scales.
+    // Samples across open sky bend towards the silhouette. Limit the gradient
+    // where the ray crosses into a separate bough behind the first one.
+    const texelY = plane === 2 ? pixelMetres : height / size;
+
+    const neighbour = (dx: number, dy: number, metres: number) => {
+      if (col + dx < 0 || col + dx >= size || row + dy < 0 || row + dy >= size) return -metres;
+      const delta = depth[index + dx + 3 * size * dy]! - front;
+
+      return Math.max(-metres, Math.min(metres, delta));
+    };
+
+    const slope = (dx: number, dy: number, metres: number) => {
+      const fine = neighbour(-dx, -dy, metres * 2) - neighbour(dx, dy, metres * 2);
+      const coarse = neighbour(-3*dx, -3*dy, metres * 4) - neighbour(3*dx, 3*dy, metres * 4);
+
+      return 0.38 * fine / metres + 0.15 * coarse / metres;
+    };
+
+    const nx = slope(1, 0, pixelMetres), ny = slope(0, -1, texelY);
+    const length = Math.hypot(nx, ny, 1);
+    relief[4*index] = Math.round(127.5 * (1 + nx / length));
+    relief[4*index+1] = Math.round(127.5 * (1 + ny / length));
+    relief[4*index+3] = 255;
+
     // Interpolate in linear light before returning to the atlas colour space.
     const skylight = (1.18 - occlusion * 0.075) ** (1 / 2.2);
 
     for (let k = 0; k < 3; k++) pixels[4*index+k] = Math.min(255, Math.round(pixels[4*index+k]! * skylight));
   }
 
-  return { width, height, pixels };
+  // One relief texel describes a cluster of leaves. Box-filter the covered
+  // normals and alpha together so an empty neighbour adds no slope at the edge.
+  const halfSize = size / 2, normals = new Uint8Array(3 * halfSize * halfSize * 4);
+
+  for (let y = 0; y < halfSize; y++) for (let x = 0; x < 3 * halfSize; x++) {
+    const src = 4 * (2 * y * 3 * size + 2 * x), dst = 4 * (y * 3 * halfSize + x);
+    const next = src + 3 * size * 4;
+
+    for (const k of [0, 1, 3]) normals[dst+k] = Math.round((relief[src+k]! + relief[src+4+k]! + relief[next+k]! + relief[next+4+k]!) * 0.25);
+  }
+
+  return { width, height, pixels, relief: normals };
 }

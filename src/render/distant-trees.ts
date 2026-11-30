@@ -9,10 +9,10 @@ import { Q } from './quality.ts';
 /** Two intersecting axial cutouts retain parallax just outside the mesh radius.
  * A roof cutout connects crowns seen from above. At the horizon one facing cutout remains. */
 const card = {
-  positions: new Float32Array([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0, 0,0,.5,0,0,-.5,0,1,-.5,0,1,.5,  -.5,.8,-.5,.5,.8,-.5,.5,.8,.5,-.5,.8,.5]),
-  normals: new Float32Array([0,.8,.6,0,.8,.6,0,.8,.6,0,.8,.6,.6,.8,0,.6,.8,0,.6,.8,0,.6,.8,0, 0,1,0,0,1,0,0,1,0,0,1,0]),
-  uvs: new Float32Array([0,1,1,1,1,0,0,0, 0,1,1,1,1,0,0,0, 0,1,1,1,1,0,0,0]),
-  indices: new Uint32Array([0,1,2,0,2,3,4,5,6,4,6,7,8,10,9,8,11,10]),
+  positions: new Float32Array([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0, 0,0,.5,0,0,-.5,0,1,-.5,0,1,.5,  -.5,.65,-.5,.5,.65,-.5,.5,.65,.5,-.5,.65,.5, 0,.95,0]),
+  normals: new Float32Array([0,.8,.6,0,.8,.6,0,.8,.6,0,.8,.6,.6,.8,0,.6,.8,0,.6,.8,0,.6,.8,0, 0,1,0,0,1,0,0,1,0,0,1,0,0,1,0]),
+  uvs: new Float32Array([0,1,1,1,1,0,0,0, 0,1,1,1,1,0,0,0, 0,1,1,1,1,0,0,0,.5,.5]),
+  indices: new Uint32Array([0,1,2,0,2,3,4,5,6,4,6,7,8,12,9,9,12,10,10,12,11,11,12,8]),
   material: { color: [1,1,1,1], roughness: 0.86, metallic: 0, emission: [0,0,0], doubleSided: true, textures: {} },
 } satisfies meshPool.MeshData;
 
@@ -20,6 +20,8 @@ const clusterTo = Q.clusterTo;
 
 export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, forest: number, reserve: number) {
   const atlas = images.array(root, pack.portraits);
+  const reliefAtlas = images.array(root, pack.crownRelief, { color: 'linear' });
+  const slopes = reliefAtlas.createView(d.texture2dArray(d.f32));
   const tiles = atlas.createView(d.texture2dArray(d.f32));
   const smooth = images.sampler(root, { wrap: 'clamp-to-edge' });
   const pool = meshPool.create(root, meshPool.roomFor([card]));
@@ -40,9 +42,9 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, 
       const width = std.mix(1, row.canopyWidth, merge);
 
       if (vertex.normal.y > 0.95) {
-        const roof = std.clamp(row.crownHeight + (1 - row.crownHeight) * 0.53, 0.5, 0.9);
+        const roof = row.crownHeight + (1 - row.crownHeight) * (vertex.position.y - 0.35) * 1.4;
         const slope = (eye.y - row.scale.y * roof) / std.max(1, std.length(eye.xz));
-        const footprint = width * std.smoothstep(0.04, 0.32, slope);
+        const footprint = width * std.smoothstep(0.16, 0.50, slope);
 
         return d.vec3f(vertex.position.x * footprint, roof, vertex.position.z * footprint);
       }
@@ -75,12 +77,12 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, 
       'use gpu';
       const uv = d.vec2f((std.clamp(pixel.point.uv.x, 0.006, 0.994) + pixel.carried.x) / 3, pixel.point.uv.y);
 
-      return std.saturate(std.textureSample(tiles.$, smooth.$, uv, d.i32(pixel.carried.y)).w * 1.8);
+      return std.saturate(std.textureSampleBias(tiles.$, smooth.$, uv, d.i32(pixel.carried.y), -0.7).w * 1.42);
     },
     surface: (pixel, base) => {
       'use gpu';
       const uv = d.vec2f((std.clamp(pixel.point.uv.x, 0.006, 0.994) + pixel.carried.x) / 3, pixel.point.uv.y);
-      const rgba = std.textureSample(tiles.$, smooth.$, uv, d.i32(pixel.carried.y));
+      const rgba = std.textureSampleBias(tiles.$, smooth.$, uv, d.i32(pixel.carried.y), -0.7);
       const material = shading.Material(base);
       material.color = base.color * rgba.xyz / std.max(rgba.w, 0.15);
 
@@ -99,7 +101,11 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, 
       const shoulder = std.normalize(outward + d.vec3f(0, rise + .26, 0));
       const forward = std.cross(side, d.vec3f(0, 1, 0));
       const roof = std.normalize(d.vec3f(0, 1.2, 0) + side * across + forward * (1 - 2 * uv.y));
-      point.normal = std.select(shoulder, roof, pixel.carried.x > 1.5);
+      const fromAbove = pixel.carried.x > 1.5;
+      const normalTile = std.textureSampleBias(slopes.$, smooth.$, uv, d.i32(pixel.carried.y), -0.7);
+      const relief = normalTile.xy / std.max(normalTile.w, 0.15) * 2 - 1;
+      const vertical = std.select(d.vec3f(0, 1, 0), forward, fromAbove);
+      point.normal = std.normalize(std.select(shoulder, roof, fromAbove) + 1.15 * (side * relief.x + vertical * relief.y));
       material.metallic = std.select(0, -.38, rgba.g > rgba.r * 1.12);
 
       return instances.Shaded({ point, material });
@@ -133,5 +139,5 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, 
 
   fill(p, forest);
 
-  return { set, fill, destroy() { set.destroy(); pool.destroy(); atlas.destroy(); } };
+  return { set, fill, destroy() { set.destroy(); pool.destroy(); atlas.destroy(); reliefAtlas.destroy(); } };
 }
