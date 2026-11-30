@@ -1,3 +1,4 @@
+import { dholeClips } from './dholes.ts';
 import { TUNING } from './tuning.ts';
 import { HERD_CLIPS } from './herd-clips.ts';
 import { TEX_LAYERS } from '../generated/textures.gen.ts';
@@ -45,7 +46,7 @@ export const AVATARS = {
 } as const satisfies Record<string, { file: string; base: string; sex: Sex }>;
 
 export const SOUND_FILES = ['bed', 'forest', 'river', 'town', 'fire', 'calls', 'steps'] as const;
-export const BEAST_FILES = { herd: { cow: 'beasts/elephant-cow.glb', sister: 'beasts/elephant-sister.glb', calf: 'beasts/elephant-calf.glb' }, pack: 'beasts/dhole.glb' } as const;
+export const BEAST_FILES = { herd: { cow: 'beasts/elephant-cow.glb', sister: 'beasts/elephant-sister.glb', calf: 'beasts/elephant-calf.glb' }, pack: 'beasts/dhole.glb', grizzled: 'beasts/dhole-grizzled.glb' } as const;
 
 export interface InspectionFrame {
   target: [number, number, number];
@@ -100,7 +101,10 @@ export const fileAssets: readonly (Asset & { file: string })[] = [
       licence: 'CC BY 4.0', budgets: { textureSize: 2048 }, clips: Object.values(HERD_CLIPS),
     };
   }),
-  { id: 'dhole', kind: 'skinned', file: BEAST_FILES.pack, closeup: { target: [0, 0.67, 0.43], span: 0.48 }, source: 'tools/beasts/dhole.ts', licence: 'Project-authored', budgets: null },
+  ...([['dhole', BEAST_FILES.pack, dholeClips], ['dhole-grizzled', BEAST_FILES.grizzled, ['idle']]] as const).map(([id, file, clips]) => ({
+    id, file, clips, kind: 'skinned' as const, closeup: { target: [0, 0.542, 0.368] satisfies [number, number, number], span: 0.37 },
+    source: 'tools/beasts/dhole.ts', licence: 'Project-authored', budgets: null,
+  })),
   ...materialLayers.map(layer => {
     const atlas = layer.name === 'posters' || layer.name === 'signs';
     const generator = layer.name === 'posters' ? 'tools/posters/make.ts' : 'tools/posters/signs.ts';

@@ -20,7 +20,7 @@ import type { Specimen } from '../world/vegetation/specimens.ts';
 import * as web from '@typegpu/kit/web';
 import { d, type TgpuRoot } from 'typegpu';
 
-export type DrawView = (angle: number, detail: boolean, night: boolean) => void;
+export type DrawView = (angle: number, detail: boolean, night: boolean, seconds?: number) => void;
 
 interface Options {
   framing?: InspectionFrame;
@@ -28,6 +28,7 @@ interface Options {
   turntable?: (draw: DrawView) => void;
   night?: boolean;
   clipUrl?: string;
+  clipName?: string;
   specimen?: ReturnType<Specimen['build']>;
 }
 
@@ -40,7 +41,7 @@ export async function inspectModel(
   const file = options.specimen ? null : await gltf.load(url);
   const model = options.specimen ?? file!;
   const clipFile = options.clipUrl ? await gltf.load(options.clipUrl) : file;
-  const sourceClip = clipFile?.clips[0];
+  const sourceClip = options.clipName && clipFile ? poses.clip(clipFile, options.clipName) : clipFile?.clips[0];
   // External people clips share joint names but carry their source body's bone lengths.
   const rest = new Map(file?.skin?.joints.map((joint) => [joint.name, joint.position]) ?? []);
 
@@ -206,7 +207,8 @@ export async function inspectModel(
 
     return {
       view,
-      setView(angle: number, detail: boolean, night: boolean) {
+      setView(angle: number, detail: boolean, night: boolean, seconds = 0) {
+        time = seconds;
         light.settings.patch(settings(night));
         view.goal.yaw = angle * Math.PI / 180;
         view.goal.pitch = detail ? 0.14 : 0.19;
@@ -246,8 +248,8 @@ export async function inspectModel(
     schedule: options.turntable ? false : undefined,
     attach: ({ scene, loop }) => {
       if (!options.turntable) return web.orbitControls(scene.view, canvas);
-      options.turntable((angle, detail, night) => {
-        scene.setView(angle, detail, night);
+      options.turntable((angle, detail, night, seconds) => {
+        scene.setView(angle, detail, night, seconds);
         loop.run(0);
       });
       firstFrame.resolve();
