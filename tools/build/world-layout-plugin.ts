@@ -4,7 +4,7 @@ import type { Plugin } from 'vite';
 
 interface Bake { source: Uint8Array; files: string[]; assets: Map<string, Uint8Array> }
 
-type Pack = 'layout' | 'specimens' | 'surface';
+type Pack = 'layout' | 'specimens' | 'town';
 
 function bake(pack: Pack, level: number): Promise<Bake> {
   return new Promise((resolve, reject) => {

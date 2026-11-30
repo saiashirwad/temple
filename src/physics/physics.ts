@@ -53,11 +53,8 @@ export interface WorldColliders {
   props: PropAt[];
   trees: Tree[];
   heightAt: (x: number, z: number) => number;
-  /** Half size of the land mesh, and its spacing. */
-  extent: number;
-  spacing: number;
-  /** More land beyond it: squares of [x0, z0, size], overlapping a little. */
-  patches?: [number, number, number][];
+  land: { positions: Float32Array; indices: Uint32Array }[];
+
 }
 
 export type Physics = Awaited<ReturnType<typeof createPhysics>>;
@@ -75,45 +72,11 @@ export async function createPhysics(colliders: WorldColliders, engine?: Box3DMod
 
   // ---- the land: one static triangle mesh round the town, and square patches of it out along
   // the forest path
-  const landMesh = (x0: number, z0: number, size: number) => {
-    const n = Math.floor(size / colliders.spacing) + 1;
-    const positions = new Float32Array(n * n * 3);
-
-    for (let j = 0; j < n; j++)
-      for (let i = 0; i < n; i++) {
-        const x = x0 + i * colliders.spacing;
-        const z = z0 + j * colliders.spacing;
-        const k = (j * n + i) * 3;
-        positions[k] = x;
-        positions[k + 1] = heightAt(x, z);
-        positions[k + 2] = z;
-      }
-
-    const indices = new Uint32Array((n - 1) * (n - 1) * 6);
-    let t = 0;
-
-    for (let j = 0; j < n - 1; j++)
-      for (let i = 0; i < n - 1; i++) {
-        const a = j * n + i;
-        const b = a + 1;
-        const c = a + n;
-        const d = c + 1;
-        indices[t++] = a;
-        indices[t++] = c;
-        indices[t++] = b;
-        indices[t++] = b;
-        indices[t++] = c;
-        indices[t++] = d;
-      }
-
+  for (const { positions, indices } of colliders.land) {
     const mesh = b3.b3CreateMesh(positions, indices);
     const body = b3.b3CreateBody(world, b3.b3DefaultBodyDef());
     b3.b3CreateMeshShape(body, b3.b3DefaultShapeDef(), mesh, [1, 1, 1]);
-  };
-
-  landMesh(-colliders.extent, -colliders.extent, colliders.extent * 2);
-
-  for (const [x0, z0, size] of colliders.patches ?? []) landMesh(x0, z0, size);
+  }
 
   // ---- what stands on it
   const solidDef = b3.b3DefaultShapeDef();

@@ -34,7 +34,6 @@ import { loadTextures } from '../render/tex.ts';
 import { TUNING } from '../content/tuning.ts';
 import { hasTownResidents } from '../content/viewpoints.ts';
 import { provision } from '../content/shopfront.ts';
-import { provisionShutter } from '../world/town/street.ts';
 import { RIDERS, rideAt } from '../world/town/traffic.ts';
 import { kerbModels } from '../generated/kerbs.gen.ts';
 import { createGround, loadGroundGrid } from '../render/ground.ts';
@@ -57,7 +56,7 @@ import { createSound, type Rider as Heard } from '../audio/sound.ts';
 import { heightAt } from '../world/terrain.ts';
 import { createWalker } from '../world/walk.ts';
 import { createPhysics, type loadPhysics, type Physics } from '../physics/physics.ts';
-import { TRAIL_MAP, trailPatches } from '../world/trail/trail.ts';
+import { TRAIL_MAP } from '../world/trail/trail.ts';
 import { FAR_LAMPS, GLADE } from '../world/trail/jungle.ts';
 import { farLanternAt, bindStorySpeakers, observeWorld, wakePosition, type WorldPose } from '../world/journey.ts';
 import { createModel, update, hunting, TICK_SECONDS, type Command, type Fact } from '../sim/model.ts';
@@ -66,7 +65,6 @@ import { createWildlife } from '../world/wildlife.ts';
 import { forestMoments } from '../world/forest-moments.ts';
 import { trailAt } from '../world/trail/trail.ts';
 import { createCover } from '../sim/cover.ts';
-import { lantern } from '../world/trail/lantern.ts';
 import { updateDholeEyes } from '../render/dhole-eyes.ts';
 import { createEyes } from '../render/eyes.ts';
 import { qmul, qrot, yawQ } from '../math/quat.ts';
@@ -285,7 +283,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   // These passes depend only on the surface and camera. Compile while workers and downloads run.
   const screenPasses = { occlusion, aa, glow, eye, final };
   const screenReady = PROBE_STAGES ? undefined : pipelines.compile(Object.values(screenPasses));
-  const { buildings, flames: flameModel, village, placed, solids, feet, lamps: all, streetLights } = await town;
+  const { buildings, occupants, shutter, lantern: lanternModel, land: collisionLand, flames: flameModel, village, placed, solids, feet, lamps: all, streetLights } = await town;
   stage('built');
   const propGroups = splitProps(placed, launch.forest || !launch.people ? launch.camera : undefined);
   const propFiles = loadProps(propGroups.first);
@@ -307,16 +305,14 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const streamResidents = !cameraNearResidents && (launch.forest || !launch.people) && !boot.has('lineup');
   const initialPlans = streamResidents ? plans.filter(isWatcher) : plans;
   const peopleFiles = loadPeople(initialPlans);
-  const riders = RIDERS();
-  const lanternModel = lantern();
-  const shutter = provisionShutter();
+  const riders = RIDERS(occupants);
   // The solid world: walls, plinths, steps, posts and trunks, set up while the files download
   const [propModels, folk, models] = await Promise.all([propFiles, peopleFiles, vegetationReady]);
   const { geometry, trees } = prepareVegetation(planted, models);
   // The solid world is set up just after the first picture, so it never holds up the load;
   // until it's ready the walker follows the land
   let physics: Physics | null = null;
-  const collisionWorld = { solids, props: placed, trees, heightAt, extent: 165, spacing: 1.5, patches: trailPatches(165) };
+  const collisionWorld = { solids, props: placed, trees, heightAt, land: collisionLand };
   let framesShown = 0;
   let drewFullMaterials = false;
   let streamingWorld = false;
