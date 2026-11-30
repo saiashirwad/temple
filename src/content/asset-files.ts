@@ -1,9 +1,16 @@
 import { TEX_LAYERS } from '../generated/textures.gen.ts';
+import { textureRecipes } from './texture-layers.ts';
 import { propAssets } from './props.ts';
 
 /** The texture array's layers: the baked tiles, then the poster atlas painted on its own. */
 export const materialLayers = [
-  ...TEX_LAYERS,
+  ...textureRecipes.map(({ name }, index) => {
+    const baked = TEX_LAYERS[index];
+
+    if (baked?.name !== name) throw new Error(`Stale baked texture index for ${name}. Run npm run gen:tex.`);
+
+    return baked;
+  }),
   { name: 'posters', metres: 1, metal: false, mean: [0.3, 0.12, 0.08] },
   { name: 'signs', metres: 1, metal: false, mean: [0.4, 0.38, 0.3] },
 ] as const;

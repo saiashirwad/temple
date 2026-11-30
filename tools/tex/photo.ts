@@ -6,28 +6,10 @@ import { z } from 'zod';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 
+import { textureRecipes } from '../../src/content/texture-layers.ts';
 import { TEX_LAYERS } from '../../src/generated/textures.gen.ts';
 import { writeMaterialMaps } from './write-maps.ts';
 import { writeTextureIndex, type TextureLayer } from './metadata.ts';
-
-export const PHOTO = {
-  laterite: { id: 'red_sandstone_wall', metres: 2 },
-  plaster: { id: 'painted_plaster_wall', metres: 2 },
-  paint: { id: 'peeling_painted_wall', metres: 1.8 },
-  concrete: { id: 'concrete_wall_008', metres: 2.71 },
-  granite: { id: 'granite_wall', metres: 1.9 },
-  ctile: { id: 'roof_tiles_14', metres: 1.5 },
-  mtile: { id: 'clay_roof_tiles_02', metres: 2.5 },
-  tin: { id: 'corrugated_iron', metres: 1.12 },
-  teak: { id: 'fine_grained_wood', metres: 0.6 },
-  sand: { id: 'red_dirt_mud_01', metres: 1.5 },
-  earth: { id: 'red_mud_stones', metres: 1.5 },
-  grass: { id: 'sparse_grass', metres: 2 },
-  asphalt: { id: 'asphalt_02', metres: 3 },
-  gravel: { id: 'red_laterite_soil_stones', metres: 2 },
-  bark: { id: 'bark_brown_02', metres: 1 },
-  palmbark: { id: 'palm_tree_bark', metres: 1.3 },
-};
 
 const METAL = new Set(['tin']);
 const S = 1024;
@@ -58,7 +40,9 @@ const image = z.union([
 const sourceMap = z.object({ '1k': image });
 const materialFiles = z.object({ Diffuse: sourceMap, nor_dx: sourceMap, arm: sourceMap });
 
-for (const [name, { id, metres }] of Object.entries(PHOTO)) {
+for (const recipe of textureRecipes) {
+  if (!('photo' in recipe)) continue;
+  const { name, photo: id, metres } = recipe;
   const response = await fetch(`https://api.polyhaven.com/files/${id}`);
 
   if (!response.ok) throw new Error(`${id}: Poly Haven returned ${response.status}`);
