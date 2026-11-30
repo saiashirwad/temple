@@ -1,4 +1,4 @@
-// Bake both coats on the same metre-scale rig; the Pack shares the clip library.
+// Bake three coats on the same metre-scale rig; the Pack shares the clip library.
 import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { Document, NodeIO, type Node as GNode } from '@gltf-transform/core';
@@ -8,13 +8,14 @@ import { guardHairs } from './dhole-fur.ts';
 import { makeCoat } from './dhole-coat.ts';
 import { sample, seconds } from './dhole-motion.ts';
 
-const fur = guardHairs();
+const fur = await guardHairs();
 
-for (const old of [false, true]) {
-  const { pos, uv, nor, col, jnt, wgt, idx } = makeCoat(old);
+for (const coat of ['adult', 'grizzled', 'young'] as const) {
+  const { pos, uv, nor, col, jnt, wgt, idx } = makeCoat(coat);
 
   if (pos.length / 3 > 65535) throw new Error('Dhole exceeds the 16-bit index range');
   const doc = new Document();
+  doc.getRoot().getAsset().copyright = 'Fur atlas adapted from Wild dog Kabini by Karunakanth, CC BY-SA 4.0. See CREDITS.txt.';
   const buffer = doc.createBuffer();
 
   const acc = (type: 'SCALAR' | 'VEC2' | 'VEC3' | 'VEC4' | 'MAT4', array: Float32Array | Uint16Array | Uint8Array) =>
@@ -40,9 +41,9 @@ for (const old of [false, true]) {
 
   for (const n of nodes) skin.addJoint(n);
 
-  const material = doc.createMaterial('fur').setBaseColorFactor([1, 1, 1, 1]).setRoughnessFactor(0.95).setMetallicFactor(0);
+  const material = doc.createMaterial('fur').setBaseColorFactor([1, 1, 1, 1]).setRoughnessFactor(0.95).setMetallicFactor(0).setAlphaMode('MASK').setAlphaCutoff(0.3).setDoubleSided(true);
 
-  material.setBaseColorTexture(doc.createTexture('Guard hairs').setMimeType('image/jpeg').setImage(fur));
+  material.setBaseColorTexture(doc.createTexture('Guard hairs').setMimeType('image/png').setImage(fur));
 
   const prim = doc
     .createPrimitive()
@@ -75,7 +76,7 @@ for (const old of [false, true]) {
   const HZ = 60;
 
   for (const name of dholeClips) {
-    if (old && name !== 'idle') continue;
+    if (coat !== 'adult' && name !== 'idle') continue;
     const duration = seconds(name);
     const anim = doc.createAnimation(name);
     const n = Math.ceil(duration * HZ);
@@ -136,7 +137,7 @@ for (const old of [false, true]) {
 
   mkdirSync(OUT, { recursive: true });
 
-  const file = join(OUT, old ? 'dhole-grizzled.glb' : 'dhole.glb');
+  const file = join(OUT, coat === 'adult' ? 'dhole.glb' : `dhole-${coat}.glb`);
 
   await new NodeIO().write(file, doc);
 

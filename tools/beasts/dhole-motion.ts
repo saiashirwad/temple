@@ -123,8 +123,8 @@ function gait(name: Gait, t: number): Pose {
 
   const rot: Rotations = {
     pelvis: qx(pitch),
-    neck: turn((stalking ? 0.5 : bound ? 0.24 : 0.13) - pitch * 0.6, name === 'circle' ? 0.31 : 0),
-    head: qx(stalking ? -0.16 : -0.08),
+    neck: turn((stalking ? 0.69 : bound ? 0.48 : 0.43) - pitch * 0.6, name === 'circle' ? 0.31 : 0),
+    head: qx(stalking ? -0.24 : -0.17),
   };
 
   rot.tail1 = turn(bound ? 0.62 : stalking ? 0.28 : -0.09, (name === 'circle' ? -0.32 : 0) + 0.12 * wave);
@@ -178,7 +178,7 @@ export function sample(name: DholeClip, t: number): Pose {
     yaw = 0.055 * wave,
     neck = -0.05,
     head = 0.05,
-    jaw = 0,
+    jaw = 0.045 + 0.015 * breath,
     ears = 0.01,
     tail = -0.12,
     wag = 0.12 * wave,

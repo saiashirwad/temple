@@ -51,7 +51,14 @@ export const AVATARS = {
 } as const satisfies Record<string, { file: string; base: string; sex: Sex }>;
 
 export const SOUND_FILES = ['bed', 'forest', 'river', 'town', 'fire', 'calls', 'steps', 'temple', 'dogs', 'window', 'frogs', 'drops', 'bamboo'] as const;
-export const BEAST_FILES = { herd: { cow: 'beasts/elephant-cow.glb', sister: 'beasts/elephant-sister.glb', calf: 'beasts/elephant-calf.glb' }, pack: 'beasts/dhole.glb', grizzled: 'beasts/dhole-grizzled.glb' } as const;
+export const BEAST_FILES = { herd: { cow: 'beasts/elephant-cow.glb', sister: 'beasts/elephant-sister.glb', calf: 'beasts/elephant-calf.glb' }, pack: 'beasts/dhole.glb', grizzled: 'beasts/dhole-grizzled.glb', young: 'beasts/dhole-young.glb' } as const;
+
+// The Pack cycles through these coats in slot order. Scale also sets the gait rate.
+export const dholeCoats = [
+  { file: BEAST_FILES.pack, id: 'dhole', clips: dholeClips, minScale: 0.94, sizeVariation: 0.14 },
+  { file: BEAST_FILES.grizzled, id: 'dhole-grizzled', clips: ['idle'], minScale: 0.94, sizeVariation: 0.14 },
+  { file: BEAST_FILES.young, id: 'dhole-young', clips: ['idle'], minScale: 0.88, sizeVariation: 0 },
+] as const;
 
 export interface InspectionFrame {
   target: [number, number, number];
@@ -121,9 +128,9 @@ export const fileAssets: readonly (Asset & { file: string })[] = [
       licence: 'CC BY 4.0', budgets: { textureSize: 2048 }, clips: Object.values(HERD_CLIPS),
     };
   }),
-  ...([['dhole', BEAST_FILES.pack, dholeClips], ['dhole-grizzled', BEAST_FILES.grizzled, ['idle']]] as const).map(([id, file, clips]) => ({
+  ...dholeCoats.map(({ id, file, clips }) => ({
     id, file, clips, kind: 'skinned' as const, closeup: { target: [0, 0.542, 0.368] satisfies [number, number, number], span: 0.37 },
-    source: 'tools/beasts/dhole.ts', licence: 'Project-authored', budgets: null,
+    source: 'tools/beasts/dhole.ts', reference: 'beasts/dhole-reference.webp', licence: 'Project-authored mesh · CC BY-SA 4.0 fur atlas', budgets: null,
   })),
   ...materialLayers.map(layer => {
     const atlas = layer.name === 'posters' || layer.name === 'signs';

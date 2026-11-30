@@ -1,5 +1,5 @@
 import { dholeClips, dholeGaits, type DholeClip } from '../../content/dholes.ts';
-import { BEAST_FILES } from '../../content/assets.ts';
+import { dholeCoats } from '../../content/asset-files.ts';
 import { gltf, instances, meshPool, poses, shading, type Frame } from '@typegpu/kit';
 import type { TgpuRoot } from 'typegpu';
 import * as d from 'typegpu/data';
@@ -22,10 +22,10 @@ export interface Dog {
 }
 
 export async function loadPack(base = import.meta.env.BASE_URL) {
-  const [adult, elder] = await Promise.all([BEAST_FILES.pack, BEAST_FILES.grizzled].map(path => gltf.load(base + path)));
+  const [adult, ...variants] = await Promise.all(dholeCoats.map(({ file }) => gltf.load(base + file)));
 
-  // Both coats have a single material and the same joint order.
-  return { ...adult, meshes: [...adult.meshes, ...elder.meshes] };
+  // Each coat uses the same fur atlas, material and joint order.
+  return { ...adult, meshes: [...adult.meshes, ...variants.flatMap(variant => variant.meshes)] };
 }
 
 const isGait = (clip: DholeClip): clip is keyof typeof dholeGaits => Object.hasOwn(dholeGaits, clip);
@@ -93,7 +93,11 @@ export function createPack(root: TgpuRoot, model: ModelData, count: number) {
   const dogs = Array.from({ length: count }, (_, i): DholeAnimation => {
     const pose = figures.add('idle', 0, { from: i * 0.37 });
 
-    return { pose, id: set.add(coats[i % coats.length], { position: hidden, pose }), doing: 'idle', rate: 1, shown: false, scale: 0.94 + ((i * 0.37) % 1) * 0.14 };
+    const coat = i % coats.length;
+    const { minScale, sizeVariation } = dholeCoats[coat]!;
+    const scale = minScale + ((i * 0.37) % 1) * sizeVariation;
+
+    return { pose, id: set.add(coats[coat], { position: hidden, pose }), doing: 'idle', rate: 1, shown: false, scale };
   });
 
   return {
