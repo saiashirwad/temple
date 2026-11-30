@@ -29,15 +29,35 @@ function noise(x: number, y: number, z: number, scale: number) {
   return sum;
 }
 
+// Angular centres follow the toe pads of the slightly turned-out bind feet.
+const foreNails = [-1.57, -0.58, 0.42, 1.40, 2.18];
+const hindNails = [-0.64, 0.27, 1.10, 1.91];
+
+export function nailPlate(x: number, y: number, z: number) {
+  const fore = z > 0;
+  const centre = (fore ? 0.351 : 0.341) + (x < 0 ? 0.021 : 0);
+  const angle = Math.atan2((Math.abs(x) - centre) / 0.22, (z - (fore ? 1.015 : -1.075)) / 0.27);
+  let plate = 0;
+
+  for (const toe of fore ? foreNails : hindNails) {
+    const lateral = Math.abs(toe) / 2.2;
+    const dome = ((angle - toe) / (0.42 - 0.09 * lateral)) ** 2 + ((y - 0.036) / (0.096 - 0.035 * lateral)) ** 2;
+    plate = Math.max(plate, 1 - ramp(0.78, 1.02, dome));
+  }
+
+  return plate * ramp(0.006, 0.023, y);
+}
+
 export async function paintHide(prim: Primitive, pigment: Float32Array, age: number) {
   const material = prim.getMaterial()!;
   const texture = material.getBaseColorTexture()!;
   const size = 2048;
-  const raw = await sharp(texture.getImage()!).resize(size, size).removeAlpha().raw().toBuffer();
+  const raw = await sharp(texture.getImage()!).resize(size, size).sharpen({ sigma: 0.8 }).removeAlpha().raw().toBuffer();
   const uv = prim.getAttribute('TEXCOORD_0')!;
   const pos = prim.getAttribute('POSITION')!;
   const indices = prim.getIndices()!;
   const mask = new Uint8Array(size * size);
+  const nails = new Uint8Array(size * size);
   const corners: [number[], number[], number[]] = [[], [], []];
   const points: [number[], number[], number[]] = [[], [], []];
   const weights = [0, 0, 0];
@@ -50,7 +70,9 @@ export async function paintHide(prim: Primitive, pigment: Float32Array, age: num
       pos.getElement(i, points[n]!);
     }
 
-    if (Math.max(...weights) <= 0) continue;
+    const foot = points.some(point => point[1]! < 0.15);
+
+    if (!foot && Math.max(...weights) < 0.015) continue;
     const [a, b, c] = corners;
     const ax = a[0]! * size, ay = a[1]! * size;
     const bx = b[0]! * size, by = b[1]! * size;
@@ -67,10 +89,17 @@ export async function paintHide(prim: Primitive, pigment: Float32Array, age: num
 
         if (Math.min(u, v, w) < 0) continue;
         const interpolate = (axis: number) => points[0]![axis]! * u + points[1]![axis]! * v + points[2]![axis]! * w;
-        const px = interpolate(0) + age, py = interpolate(1), pz = interpolate(2);
-        const mottling = 0.48 * noise(px, py, pz, 7) + 0.52 * noise(px, py, pz, 90);
+        const xBind = interpolate(0);
+        const px = xBind + age, py = interpolate(1), pz = interpolate(2);
+
+        if (foot) {
+          nails[y * size + x] = 255 * nailPlate(xBind, py, pz);
+          continue;
+        }
+
+        const mottling = 0.34 * noise(px, py, pz, 9) + 0.66 * noise(px, py, pz, 85);
         const coverage = weights[0]! * u + weights[1]! * v + weights[2]! * w;
-        mask[y * size + x] = 255 * ramp(0.44, 0.62, mottling + 0.22 * coverage - 0.16 * (1 - age)) * coverage;
+        mask[y * size + x] = 255 * ramp(0.53, 0.61, mottling + 0.065 * coverage - 0.08 * (1 - age)) * coverage;
       }
     }
   }
@@ -78,14 +107,13 @@ export async function paintHide(prim: Primitive, pigment: Float32Array, age: num
   for (let i = 0; i < mask.length; i++) {
     const k = i * 3;
     const lum = raw[k]! * 0.3 + raw[k + 1]! * 0.58 + raw[k + 2]! * 0.12;
-    const grey = 20 + lum * (0.54 + age * 0.09);
+    const grey = 15 + lum * (0.55 + age * 0.055) + nails[i]! * 0.18;
     const pink = mask[i]! / 255 * age;
-    const tongue = Math.max(0, raw[k]! - raw[k + 1]! - 20) * 0.65;
-    raw[k] = grey + 4 + pink * 62;
-    raw[k + 1] = grey + pink * 25 - tongue;
-    raw[k + 2] = grey - 1 + pink * 24 - tongue * 0.6;
+    raw[k] = grey + 4 + pink * 75;
+    raw[k + 1] = grey + pink * 31;
+    raw[k + 2] = grey - 1 + pink * 25;
   }
 
   texture.setImage(await sharp(raw, { raw: { width: size, height: size, channels: 3 } }).jpeg({ quality: 88 }).toBuffer()).setMimeType('image/jpeg');
-  material.setNormalScale(0.35 + 0.34 * age);
+  material.setNormalScale(0.57 + 0.39 * age);
 }

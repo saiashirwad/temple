@@ -115,7 +115,9 @@ export const fileAssets: readonly (Asset & { file: string })[] = [
       id: `elephant-${member}`, kind: 'skinned', file,
       framing: { target: [0, 1.56 * stature, 0.65 * stature], span: 4.8 },
       closeup: { target: [0, 2.48 * stature, 1.95 * stature], span: 2.65 * stature },
-      source: 'AnimalAnimator / African Elephant Bull v3.0 · adapted in tools/beasts/elephant.ts',
+      reference: member === 'sister' ? 'beasts/references/periyar.webp' : 'beasts/references/mudumalai.webp',
+      source: 'AnimalAnimator / African Elephant Bull v3.0 · adapted in tools/beasts/elephant.ts · photo by ' +
+        (member === 'sister' ? 'Sanchaykumarg' : 'Timothy A. Gonsalves') + ' (CC BY-SA 4.0)',
       licence: 'CC BY 4.0', budgets: { textureSize: 2048 }, clips: Object.values(HERD_CLIPS),
     };
   }),
