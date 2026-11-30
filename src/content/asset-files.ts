@@ -1,0 +1,91 @@
+import { TEX_LAYERS } from '../generated/textures.gen.ts';
+import { propAssets } from './props.ts';
+
+/** The texture array's layers: the baked tiles, then the poster atlas painted on its own. */
+export const materialLayers = [
+  ...TEX_LAYERS,
+  { name: 'posters', metres: 1, metal: false, mean: [0.3, 0.12, 0.08] },
+  { name: 'signs', metres: 1, metal: false, mean: [0.4, 0.38, 0.3] },
+] as const;
+
+export type Sex = 'm' | 'f';
+
+export const CLIP_NAMES = ['walk_neutral_01', 'walk_slow_01', 'idle_neutral_01', 'idle_neutral_02', 'gestic_talk_neutral_01', 'sit_chair_idle_neutral_01', 'crouch_idle', 'idle_look_around_01'] as const;
+
+export type ClipName = (typeof CLIP_NAMES)[number];
+
+export const AVATARS = {
+  dev_m11: { file: 'dev_m11', base: 'Male_Adult_11', sex: 'm' },
+  lamp_m08: { file: 'lamp_m08', base: 'Male_Adult_08', sex: 'm' },
+  tea_m15: { file: 'tea_m15', base: 'Male_Adult_15', sex: 'm' },
+  home_m12: { file: 'home_m12', base: 'Male_Adult_12', sex: 'm' },
+  tea_m09: { file: 'tea_m09', base: 'Male_Adult_12', sex: 'm' },
+  tea_m01: { file: 'tea_m01', base: 'Male_Adult_01', sex: 'm' },
+  tea_m17: { file: 'tea_m17', base: 'Male_Adult_06', sex: 'm' },
+  lane_m01: { file: 'lane_m01', base: 'Male_Adult_01', sex: 'm' },
+  road_m08: { file: 'road_m08', base: 'Male_Adult_08', sex: 'm' },
+  mosque_m15: { file: 'mosque_m15', base: 'Male_Adult_15', sex: 'm' },
+  mosque_m11: { file: 'mosque_m11', base: 'Male_Adult_11', sex: 'm' },
+  home_m09: { file: 'home_m09', base: 'Male_Adult_08', sex: 'm' },
+  dev_f15: { file: 'dev_f15', base: 'Female_Adult_15', sex: 'f' },
+  dev_f06: { file: 'dev_f06', base: 'Female_Adult_04', sex: 'f' },
+  gate_f02: { file: 'gate_f02', base: 'Female_Adult_02', sex: 'f' },
+  road_f11: { file: 'road_f11', base: 'Female_Adult_11', sex: 'f' },
+  home_f06: { file: 'home_f06', base: 'Female_Adult_06', sex: 'f' },
+  home_f11: { file: 'home_f11', base: 'Female_Adult_11', sex: 'f' },
+} as const satisfies Record<string, { file: string; base: string; sex: Sex }>;
+
+export const SOUND_FILES = ['bed', 'forest', 'river', 'town', 'fire', 'calls', 'steps'] as const;
+export const BEAST_FILES = { herd: 'beasts/cow.glb', pack: 'beasts/dhole.glb' } as const;
+
+export interface Asset {
+  id: string;
+  kind: 'mesh' | 'skinned' | 'animation' | 'texture layer' | 'poster' | 'sound';
+  /** Path relative to public/. Procedural meshes are addressed by specimen id. */
+  file?: string;
+  companions?: readonly string[];
+  source: string;
+  licence: string;
+  /** Null where the authoring pipeline specifies no limit. */
+  budgets: { textureSize?: number; triangles?: number } | null;
+  reference?: string;
+}
+
+const rocketbox = { licence: 'MIT (Microsoft Rocketbox)', budgets: null };
+
+const soundLicence = {
+  bed: 'CC BY-SA 4.0', forest: 'CC BY 4.0', river: 'CC0', town: 'CC0', fire: 'CC0',
+  calls: 'Per recording, see sound/CREDITS.txt', steps: 'CC0',
+};
+
+export const fileAssets: readonly Asset[] = [
+  ...propAssets,
+  ...Object.values(AVATARS).map(({ file, base }) => ({
+    ...rocketbox, id: file, kind: 'skinned' as const, file: `people/${file}.glb`,
+    source: `Microsoft Rocketbox / ${base}`, budgets: { textureSize: 512 },
+  })),
+  ...['m', 'f'].flatMap(sex => CLIP_NAMES.map(clip => ({
+    ...rocketbox, id: `${sex}_${clip}`, kind: 'animation' as const, file: `people/clips/${sex}_${clip}.glb`,
+    source: `Microsoft Rocketbox / ${clip}`,
+  }))),
+  { id: 'cow', kind: 'skinned', file: BEAST_FILES.herd, source: 'tools/beasts/elephant.ts', licence: 'CC BY 4.0 (AnimalAnimator)', budgets: { textureSize: 2048 } },
+  { id: 'dhole', kind: 'skinned', file: BEAST_FILES.pack, source: 'tools/beasts/dhole.ts', licence: 'Project-authored', budgets: null },
+  ...materialLayers.map(layer => {
+    const atlas = layer.name === 'posters' || layer.name === 'signs';
+    const generator = layer.name === 'posters' ? 'tools/posters/make.ts' : 'tools/posters/signs.ts';
+    const photo = 'photo' in layer ? layer.photo : undefined;
+
+    return {
+      id: layer.name, kind: atlas ? 'poster' as const : 'texture layer' as const,
+      file: `tex/${layer.name}_1024_c.webp`,
+      companions: [`tex/${layer.name}_512_c.webp`, `tex/${layer.name}_512_d.jpg`],
+      source: photo ? `Poly Haven / ${photo}` : atlas ? generator : 'tools/tex/layers.ts',
+      licence: photo ? 'CC0' : atlas ? 'Project artwork (see tools/posters/assets/CREDITS.txt)' : 'Project-authored',
+      budgets: { textureSize: 1024 },
+    };
+  }),
+  { id: 'trail', kind: 'texture layer', file: 'tex/trail.png', source: 'tools/trail/map.ts', licence: 'Project-authored', budgets: null },
+  ...SOUND_FILES.map(id => ({
+    id, kind: 'sound' as const, file: `sound/${id}.mp3`, source: 'tools/sound/cut.ts', licence: soundLicence[id], budgets: null,
+  })),
+];

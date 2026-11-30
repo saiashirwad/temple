@@ -1,3 +1,4 @@
+import { AVATARS as bodies, CLIP_NAMES } from '../../src/content/assets.ts';
 // Builds the townsfolk from Microsoft's Rocketbox avatar library (MIT licence): downloads each
 // chosen avatar's FBX and colour maps, converts it with FBX2glTF, warms the skin to Kerala tones
 // dresses each in Kerala clothes (see garments.ts), packs the textures in, and converts the
@@ -24,37 +25,37 @@ const GOLD = 0xc9993f;
 const WHITE = 0xf0ede4;
 
 /** Each townsperson's look: which scan, how deep the skin, and what they wear. */
-export const AVATARS: { name: string; base: string; skin: number; outfit: Outfit }[] = [
+const outfits: { name: keyof typeof bodies; skin: number; outfit: Outfit }[] = [
   // Devotees: bare-chested in a kasavu mundu, a thorthu over the shoulder, barefoot
-  { name: 'dev_m11', base: 'Male_Adult_11', skin: 0.65, outfit: { top: { kind: 'bare', color: 0 }, skirt: { kind: 'mundu', color: KASAVU, border: GOLD }, thorthu: 0xe9e2cf, barefoot: true } },
-  { name: 'lamp_m08', base: 'Male_Adult_08', skin: 0.7, outfit: { top: { kind: 'bare', color: 0 }, skirt: { kind: 'mundu', color: WHITE, border: GOLD }, thorthu: 0xd9cfb4, barefoot: true } },
+  { name: 'dev_m11', skin: 0.65, outfit: { top: { kind: 'bare', color: 0 }, skirt: { kind: 'mundu', color: KASAVU, border: GOLD }, thorthu: 0xe9e2cf, barefoot: true } },
+  { name: 'lamp_m08', skin: 0.7, outfit: { top: { kind: 'bare', color: 0 }, skirt: { kind: 'mundu', color: WHITE, border: GOLD }, thorthu: 0xd9cfb4, barefoot: true } },
   // The tea shop
-  { name: 'tea_m15', base: 'Male_Adult_15', skin: 0.85, outfit: { top: { kind: 'half', color: 0xd8d2c0, check: 0x9a8a6a }, skirt: { kind: 'lungi', color: 0x2a3e6a, check: 0x6a8ab0, folded: true } } },
-  { name: 'home_m12', base: 'Male_Adult_12', skin: 0.9, outfit: { top: { kind: 'bare', color: 0 }, skirt: { kind: 'mundu', color: WHITE, border: 0x9a8a5a }, thorthu: 0xe9e2cf, barefoot: true } },
-  { name: 'tea_m09', base: 'Male_Adult_12', skin: 0.9, outfit: { top: { kind: 'half', color: 0xa9c4dc }, skirt: { kind: 'mundu', color: WHITE, border: 0x9a8a5a } } },
-  { name: 'tea_m01', base: 'Male_Adult_01', skin: 0.65, outfit: { top: { kind: 'half', color: 0xc9a77a, check: 0x7a5a3a }, skirt: { kind: 'lungi', color: 0x2f5a3a, check: 0x88a070 } } },
-  { name: 'tea_m17', base: 'Male_Adult_06', skin: 0.85, outfit: { top: { kind: 'shirt', color: 0xeeeeea }, skirt: { kind: 'mundu', color: WHITE, border: GOLD } } },
+  { name: 'tea_m15', skin: 0.85, outfit: { top: { kind: 'half', color: 0xd8d2c0, check: 0x9a8a6a }, skirt: { kind: 'lungi', color: 0x2a3e6a, check: 0x6a8ab0, folded: true } } },
+  { name: 'home_m12', skin: 0.9, outfit: { top: { kind: 'bare', color: 0 }, skirt: { kind: 'mundu', color: WHITE, border: 0x9a8a5a }, thorthu: 0xe9e2cf, barefoot: true } },
+  { name: 'tea_m09', skin: 0.9, outfit: { top: { kind: 'half', color: 0xa9c4dc }, skirt: { kind: 'mundu', color: WHITE, border: 0x9a8a5a } } },
+  { name: 'tea_m01', skin: 0.65, outfit: { top: { kind: 'half', color: 0xc9a77a, check: 0x7a5a3a }, skirt: { kind: 'lungi', color: 0x2f5a3a, check: 0x88a070 } } },
+  { name: 'tea_m17', skin: 0.85, outfit: { top: { kind: 'shirt', color: 0xeeeeea }, skirt: { kind: 'mundu', color: WHITE, border: GOLD } } },
   // Walking home
-  { name: 'lane_m01', base: 'Male_Adult_01', skin: 0.65, outfit: { top: { kind: 'half', color: 0x5a6a4a }, skirt: { kind: 'lungi', color: 0x4a2a3a, check: 0x9a6a5a, folded: true }, carry: { kind: 'torch', side: 'R' } } },
-  { name: 'road_m08', base: 'Male_Adult_08', skin: 0.7, outfit: { top: { kind: 'shirt', color: 0x7a3038 }, skirt: { kind: 'mundu', color: WHITE, border: 0x9a8a5a }, carry: { kind: 'bag', side: 'L', color: 0x2a6ab0 } } },
+  { name: 'lane_m01', skin: 0.65, outfit: { top: { kind: 'half', color: 0x5a6a4a }, skirt: { kind: 'lungi', color: 0x4a2a3a, check: 0x9a6a5a, folded: true }, carry: { kind: 'torch', side: 'R' } } },
+  { name: 'road_m08', skin: 0.7, outfit: { top: { kind: 'shirt', color: 0x7a3038 }, skirt: { kind: 'mundu', color: WHITE, border: 0x9a8a5a }, carry: { kind: 'bag', side: 'L', color: 0x2a6ab0 } } },
   // At the mosque: white, with a crochet thoppi
-  { name: 'mosque_m15', base: 'Male_Adult_15', skin: 0.85, outfit: { top: { kind: 'shirt', color: 0xf2f0ea }, skirt: { kind: 'mundu', color: WHITE }, cap: true } },
-  { name: 'mosque_m11', base: 'Male_Adult_11', skin: 0.65, outfit: { top: { kind: 'shirt', color: 0xe6e8ea }, skirt: { kind: 'lungi', color: 0x6a2a2a, check: 0x3a2a4a }, cap: true } },
+  { name: 'mosque_m15', skin: 0.85, outfit: { top: { kind: 'shirt', color: 0xf2f0ea }, skirt: { kind: 'mundu', color: WHITE }, cap: true } },
+  { name: 'mosque_m11', skin: 0.65, outfit: { top: { kind: 'shirt', color: 0xe6e8ea }, skirt: { kind: 'lungi', color: 0x6a2a2a, check: 0x3a2a4a }, cap: true } },
   // At his gate, in a half-sleeve shirt and lungi
-  { name: 'home_m09', base: 'Male_Adult_08', skin: 0.7, outfit: { top: { kind: 'half', color: 0x8aa0b0 }, skirt: { kind: 'lungi', color: 0x3a4a7a, check: 0xa0a8c0 }, carry: { kind: 'umbrella', side: 'R' } } },
+  { name: 'home_m09', skin: 0.7, outfit: { top: { kind: 'half', color: 0x8aa0b0 }, skirt: { kind: 'lungi', color: 0x3a4a7a, check: 0xa0a8c0 }, carry: { kind: 'umbrella', side: 'R' } } },
   // Women at the temple: the cream and gold set-sari, jasmine in the hair
-  { name: 'dev_f15', base: 'Female_Adult_15', skin: 0.65, outfit: { top: { kind: 'blouse', color: 0x2f6a3a }, skirt: { kind: 'sari', color: KASAVU, border: GOLD }, pallu: { color: KASAVU, border: GOLD }, jasmine: true, barefoot: true, carry: { kind: 'basket', side: 'L' } } },
-  { name: 'dev_f06', base: 'Female_Adult_04', skin: 0.7, outfit: { top: { kind: 'blouse', color: 0x7a1f2a }, skirt: { kind: 'sari', color: KASAVU, border: GOLD }, pallu: { color: KASAVU, border: GOLD }, jasmine: true, barefoot: true } },
-  { name: 'gate_f02', base: 'Female_Adult_02', skin: 0.65, outfit: { top: { kind: 'blouse', color: 0xa02a2a }, skirt: { kind: 'sari', color: KASAVU, border: 0xa02a2a }, pallu: { color: KASAVU, border: 0xa02a2a }, jasmine: true, carry: { kind: 'basket', side: 'L' } } },
-  { name: 'road_f11', base: 'Female_Adult_11', skin: 0.78, outfit: { top: { kind: 'blouse', color: 0x2a3f8a }, skirt: { kind: 'sari', color: 0x2a3a7a, border: GOLD }, pallu: { color: 0x2a3a7a, border: GOLD }, carry: { kind: 'tiffin', side: 'L' } } },
+  { name: 'dev_f15', skin: 0.65, outfit: { top: { kind: 'blouse', color: 0x2f6a3a }, skirt: { kind: 'sari', color: KASAVU, border: GOLD }, pallu: { color: KASAVU, border: GOLD }, jasmine: true, barefoot: true, carry: { kind: 'basket', side: 'L' } } },
+  { name: 'dev_f06', skin: 0.7, outfit: { top: { kind: 'blouse', color: 0x7a1f2a }, skirt: { kind: 'sari', color: KASAVU, border: GOLD }, pallu: { color: KASAVU, border: GOLD }, jasmine: true, barefoot: true } },
+  { name: 'gate_f02', skin: 0.65, outfit: { top: { kind: 'blouse', color: 0xa02a2a }, skirt: { kind: 'sari', color: KASAVU, border: 0xa02a2a }, pallu: { color: KASAVU, border: 0xa02a2a }, jasmine: true, carry: { kind: 'basket', side: 'L' } } },
+  { name: 'road_f11', skin: 0.78, outfit: { top: { kind: 'blouse', color: 0x2a3f8a }, skirt: { kind: 'sari', color: 0x2a3a7a, border: GOLD }, pallu: { color: 0x2a3a7a, border: GOLD }, carry: { kind: 'tiffin', side: 'L' } } },
   // At home, lighting the tulsi lamp in a nightie, one with her head covered
-  { name: 'home_f06', base: 'Female_Adult_06', skin: 0.72, outfit: { top: { kind: 'nightie', color: 0x7a2e4a, floral: 0xd8b060 }, skirt: { kind: 'nightie', color: 0x7a2e4a }, barefoot: true } },
-  { name: 'home_f11', base: 'Female_Adult_11', skin: 0.78, outfit: { top: { kind: 'nightie', color: 0x3a5a8a, floral: 0xe8e0c0 }, skirt: { kind: 'nightie', color: 0x3a5a8a }, barefoot: true } },
+  { name: 'home_f06', skin: 0.72, outfit: { top: { kind: 'nightie', color: 0x7a2e4a, floral: 0xd8b060 }, skirt: { kind: 'nightie', color: 0x7a2e4a }, barefoot: true } },
+  { name: 'home_f11', skin: 0.78, outfit: { top: { kind: 'nightie', color: 0x3a5a8a, floral: 0xe8e0c0 }, skirt: { kind: 'nightie', color: 0x3a5a8a }, barefoot: true } },
 ];
 
 /** Where each top's sleeves end, as |x| in bind space. */
 const SLEEVE = { bare: 0, shirt: 9, half: 0.36, banian: 0.2, blouse: 0.27, nightie: 0.33 } as const;
-export const CLIPS = ['walk_neutral_01', 'walk_slow_01', 'idle_neutral_01', 'idle_neutral_02', 'gestic_talk_neutral_01', 'sit_chair_idle_neutral_01', 'crouch_idle', 'idle_look_around_01'];
+
 
 mkdirSync(CACHE, { recursive: true });
 
@@ -117,7 +118,8 @@ function recolour(px: Buffer, deepen: number) {
 
 const io = new NodeIO();
 
-for (const a of AVATARS) {
+for (const outfit of outfits) {
+  const a = { ...outfit, ...bodies[outfit.name] };
   const out = `${OUT}/${a.name}.glb`;
 
   if (existsSync(out)) continue;
@@ -266,7 +268,7 @@ for (const a of AVATARS) {
 }
 
 for (const sex of ['m', 'f']) {
-  for (const c of CLIPS) {
+  for (const c of CLIP_NAMES) {
     const out = `${OUT}/clips/${sex}_${c}.glb`;
 
     if (existsSync(out)) continue;
