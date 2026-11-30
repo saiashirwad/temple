@@ -5,10 +5,10 @@ import { mergeModels, type Builder } from '../../src/render/geo.ts';
 import { specimens } from '../../src/world/vegetation/specimens.ts';
 import { crownOf } from '../../src/world/vegetation/trees.ts';
 import { leafSpray, speciesOrder } from '../../src/world/vegetation/leaf-spray.ts';
-import type { SpecimenMesh } from '../../src/render/specimen-pack.ts';
+import { DESKTOP_PORTRAIT_SIZE, type SpecimenMesh } from '../../src/render/specimen-pack.ts';
 import { barkTile } from '../../src/world/vegetation/bark.ts';
 import { specimenWind } from './specimen-wind.ts';
-import { treePortrait } from './tree-portrait.ts';
+import { desktopPortrait, treePortrait } from './tree-portrait.ts';
 
 /** The 90th percentile of vertices in the collision band around the base. */
 export function trunkRadius(model: ReturnType<Builder['model']>) {
@@ -66,7 +66,7 @@ function middleMesh(mesh: ReturnType<typeof meshFor>) {
   }
 
   return { ...mesh, indices, positions: compact(mesh.positions, 3), normals: compact(mesh.normals, 3),
-    uvs: compact(mesh.uvs, 2), extra: { pat: compact(mesh.extra!.pat!, 1), col: compact(mesh.extra!.col!, 4) } };
+    uvs: compact(mesh.uvs, 2), uvs1: mesh.uvs1 && compact(mesh.uvs1, 2), extra: { pat: compact(mesh.extra!.pat!, 1), col: compact(mesh.extra!.col!, 4) } };
 }
 
 export async function bakeSpecimens(level: number) {
@@ -85,6 +85,10 @@ export async function bakeSpecimens(level: number) {
   for (const species of speciesOrder) write(pictures, leafSpray(species).pixels);
 
   for (const species of speciesOrder) write(pictures, barkTile(species).pixels);
+
+  const desktopPictures = pictures.slice();
+  const layers = new Map<string, { layer: number; widthRatio: number }>();
+  const desktopIndex: SpecimenMesh[] = [];
 
   function append(id: string, mesh: ReturnType<typeof meshFor>, trunk: number, crown: ReturnType<typeof crownOf>, portrait: ReturnType<typeof treePortrait> | null) {
     const palette: number[][] = [];
@@ -117,7 +121,7 @@ export async function bakeSpecimens(level: number) {
     write(data, Int16Array.from(mesh.positions, x => Math.round(x * 1000)));
     write(data, Int8Array.from(mesh.normals, x => Math.round(x * 127)));
     write(data, Int16Array.from(mesh.uvs, x => Math.round(x * 1024)));
-    write(data, specimenWind(id, mesh, crown.crown, crown.reach, trunk));
+    write(data, specimenWind(id.replace(/^mid\//, ''), mesh, crown.crown, crown.reach, trunk));
     write(data, palette.length <= 256 ? Uint8Array.from(paints) : paints);
     write(data, Uint32Array.from(mesh.indices, (v, i) => v - (mesh.indices[i - 1] ?? 0)));
     const bytes = gzipSync(Buffer.concat(data), { level });
@@ -130,18 +134,41 @@ export async function bakeSpecimens(level: number) {
   for (const specimen of Object.values(specimens).flat()) {
     const model = specimen.build();
     const portrait = specimen.id.startsWith('tree/') ? treePortrait(model) : null;
+
+    // At the far handoff variants share their species portrait. Keep each
+    // placement's own dimensions and both of its individual mesh tiers.
+    if (portrait && !layers.has(specimen.species)) {
+      const atlas = desktopPortrait(model, DESKTOP_PORTRAIT_SIZE);
+      layers.set(specimen.species, { layer: layers.size, widthRatio: atlas.width / portrait.width });
+      write(desktopPictures, atlas.pixels);
+      write(desktopPictures, atlas.relief);
+    }
+
     const mesh = meshFor(model);
     const crown = crownOf({ meshes: [mesh] });
     const trunk = portrait ? trunkRadius(model) : 0;
     append(specimen.id, mesh, trunk, crown, portrait);
 
-    if (portrait) append('mid/' + specimen.id, middleMesh(mesh), trunk, crown, null);
+    const entry = index[index.length - 1]!;
+
+    if (portrait) {
+      const { layer, widthRatio } = layers.get(specimen.species)!;
+      desktopIndex.push({ ...entry, layer, portrait: [portrait.width * widthRatio, portrait.height] });
+      append('mid/' + specimen.id, middleMesh(mesh), trunk, crown, null);
+      desktopIndex.push(index.pop()!);
+    } else desktopIndex.push(entry);
   }
 
-  const json = Buffer.from(JSON.stringify(index));
-  const header = Buffer.alloc(4 + Math.ceil(json.length / 4) * 4);
-  header.writeUInt32LE(json.length);
-  json.copy(header, 4);
+  function pack(entries: SpecimenMesh[], images: Buffer[]) {
+    const json = Buffer.from(JSON.stringify(entries));
+    const header = Buffer.alloc(4 + Math.ceil(json.length / 4) * 4);
+    header.writeUInt32LE(json.length);
+    json.copy(header, 4);
 
-  return { source: gzipSync(Buffer.concat([header, ...pictures]), { level }), assets };
+    return gzipSync(Buffer.concat([header, ...images]), { level });
+  }
+
+  assets.set('specimens-desktop.bin', pack(desktopIndex, desktopPictures));
+
+  return { source: pack(index, pictures), assets };
 }

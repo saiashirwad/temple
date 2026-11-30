@@ -18,6 +18,7 @@ function bake(pack: Pack, level: number): Promise<Bake> {
 const digest = (source: Uint8Array) => createHash('sha256').update(source).digest('hex').slice(0, 12);
 
 export function worldLayout(pack: Pack = 'layout'): Plugin {
+  let desktopSpecimens = '@temple/specimens-desktop.bin';
   let townFile = '@temple/town.bin';
   let file = `@temple/${pack}.bin`;
   const groundFiles = new Map(['desktop', 'phone'].map(tier => ['ground-' + tier, '@temple/ground-' + tier + '.bin']));
@@ -34,7 +35,10 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
       for (const [name, bytes] of assets) {
         let fileName = 'assets/' + name;
 
-        if (name === 'town.bin') {
+        if (name === 'specimens-desktop.bin') {
+          desktopSpecimens = 'assets/specimens-desktop-' + digest(bytes) + '.bin';
+          fileName = desktopSpecimens;
+        } else if (name === 'town.bin') {
           townFile = 'assets/town-' + digest(bytes) + '.bin';
           fileName = townFile;
         } else if (pack === 'surface') {
@@ -91,7 +95,7 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
         const ground = pack === 'surface' && [...groundFiles.values()].some(file => path === base + file);
         const mesh = ground ? path!.split('/').at(-1) : pack === 'specimens' && path?.startsWith(base + '@temple/mesh-') ? path.slice((base + '@temple/').length) : undefined;
 
-        const asset = pack === 'layout' && path === base + townFile ? 'town.bin' : mesh;
+        const asset = pack === 'specimens' && path === base + desktopSpecimens ? 'specimens-desktop.bin' : pack === 'layout' && path === base + townFile ? 'town.bin' : mesh;
 
         if (!asset && path !== base + file) return next();
         void current().then(({ source, etag, assets }) => {
@@ -130,6 +134,10 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
 
       if (pack === 'surface') return [...groundFiles, ['trail-picture', file]].map(([id, href]) => ({
         tag: 'link', attrs: { id, href: base + href }, injectTo: 'head-prepend' as const,
+      }));
+
+      if (pack === 'specimens') return [[pack, file], ['specimens-desktop', desktopSpecimens]].map(([id, path]) => ({
+        tag: 'link', attrs: { id: 'world-' + id, href: base + path }, injectTo: 'head-prepend' as const,
       }));
 
       const files = pack === 'layout' ? [[pack, file], ['town', townFile]] : [[pack, file]];
