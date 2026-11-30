@@ -1,0 +1,89 @@
+{
+  "entry": "/?encounter=stand-your-ground&scenario=world.walk&run=1&shot=encounter-start&shot=encounter&seed=3",
+  "verdict": "pass",
+  "trace": [
+    {
+      "at": 0,
+      "event": "loading"
+    },
+    {
+      "at": 6.61,
+      "event": "reaction",
+      "detail": "attack circle circle circle"
+    },
+    {
+      "at": 10.09,
+      "event": "reaction",
+      "detail": "attack circle circle withdraw"
+    },
+    {
+      "at": 11.23,
+      "event": "reaction",
+      "detail": "attack circle withdraw withdraw"
+    },
+    {
+      "at": 14.93,
+      "event": "reaction",
+      "detail": "leaving withdraw withdraw withdraw"
+    },
+    {
+      "at": 14.93,
+      "event": "encounter",
+      "detail": "stand your ground"
+    },
+    {
+      "at": 26.7,
+      "event": "pass"
+    }
+  ],
+  "checkpoints": [
+    {
+      "name": "encounter-start",
+      "seconds": 0,
+      "position": [
+        -160.5,
+        -113.5
+      ],
+      "danger": {
+        "pack": "attack",
+        "intents": [
+          "circle",
+          "circle",
+          "circle"
+        ],
+        "warned": 0,
+        "retreat": 0,
+        "size": 3,
+        "nerve": 0,
+        "packIn": 66.6,
+        "alarm": 0,
+        "charge": null,
+        "health": 1
+      }
+    },
+    {
+      "name": "encounter",
+      "seconds": 8.4,
+      "position": [
+        -160.5,
+        -113.5
+      ],
+      "danger": {
+        "pack": "leaving",
+        "intents": [
+          "withdraw",
+          "withdraw",
+          "withdraw"
+        ],
+        "warned": 0,
+        "retreat": 0,
+        "size": 3,
+        "nerve": 0.2,
+        "packIn": 66.6,
+        "alarm": 0,
+        "charge": null,
+        "health": 1
+      }
+    }
+  ]
+}

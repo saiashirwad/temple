@@ -85,7 +85,7 @@ export const RUNS = {
       await s.test.requireWildlife('herd');
       standAt(s, SPOTS['6']!.at);
       s.send({ kind: 'crouch' });
-      s.send({ kind: 'torch', on: false });
+      s.send({ kind: 'torch', on: true });
       s.test.stepJourney(TICK_SECONDS);
     },
     judge: (st, t) => st.danger.charge === 'mock' || st.danger.retreat > 0 ? 'PASS' : t > 35 ? 'FAIL: no warning charge' : null,

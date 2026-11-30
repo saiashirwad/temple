@@ -42,99 +42,17 @@ export const TUNING = {
     /** Dog stride length, for the gait. */
     stride: 1.3,
 
-    /** Coming in on your scent. */
-    coming: {
-      trot: 4.2,
-      /** Nearer than this they slow to a stalk and fan out. */
-      stalkDist: 38,
-      stalk: 2.4,
-      /** Metres between dogs in the line: trotting, stalking. */
-      spacingTrot: 2.2,
-      spacingStalk: 5,
-      whistleEvery: [4, 8],
-      /** Nearer than this they find you, unless you're hidden. */
-      noticeDist: 22,
-      /** Hidden: they pass this far beyond you, this far to one side. */
-      passBeyond: 25,
-      passSide: 10,
-      /** They give up coming after this long. */
-      giveUp: 40,
-    },
-
-    /** Sniffing about where they lost you. */
-    searching: {
-      speed: 1.5,
-      turn: 2,
-      /** Wander: rate, phase between dogs, metres; and spacing between dogs. */
-      sniffRate: 0.7,
-      sniffPhase: 2,
-      sniffAmp: 3,
-      spacing: 1.5,
-      growlDist: 18,
-      growlEvery: [3, 6],
-      /** Up and in the open nearer than this, they see you. */
-      seeDist: 15,
-      /** They give up searching after this long (you hid). */
-      giveUp: 12,
-    },
-
-    /** They have you. */
-    attack: {
-      /** First lunge this soon: straight from coming, and after seeing you while searching. */
-      firstLunge: 1.2,
-      firstLungeSeen: 0.8,
-      lungeEvery: [1.8, 3.2],
-      /** Running makes them lunge this many times as often. */
-      runHaste: 2.2,
-      /** A dog is "in view" when the cosine to it from where you face is above this. */
-      viewCos: 0.8,
-      /** Standing tall: not crouched, not running, slower than this. */
-      tallPace: 1.6,
-      /** Hold them this long (nerve) and they give up. */
-      hold: 7,
-      /** Nerve a second: tall, facing, torch on; times this with your back to cover. */
-      nerveTorch: 1,
-      nerveTorchCover: 1.7,
-      /** Tall and facing, no torch. */
-      nerveDark: 0.4,
-      /** Lost a second otherwise, and running. */
-      nerveDecay: 0.5,
-      nerveRun: 3,
-      /** Lost per bite. */
-      nervePerBite: 2,
-      /** Ring: spin rate, radius, wider by this per second of nerve; speed and turn. */
-      ringSpin: 0.5,
-      ring: 5.5,
-      ringPerNerve: 0.35,
-      ringSpeed: 3.4,
-      ringTurn: 6,
-      /** Falling back after a lunge: radius, speed; for this long after a feint, a bite. */
-      backRing: 8,
-      backSpeed: 6,
-      backFeint: 1.2,
-      backBite: 0.8,
-      /** The lunge: speed, turn; a feint stops this short; a bite lands this close; gives up after. */
-      lungeSpeed: 7.5,
-      lungeTurn: 10,
-      feintAt: 2.6,
-      reach: 1.1,
-      lungeFor: 1.6,
-      /** Bite damage, times `seen` if you saw it coming, `behind` if not; knock-back speed. */
-      bite: [0.08, 0.13],
-      seen: 0.7,
-      behind: 1.3,
-      push: 2.2,
-      growlEvery: [1.2, 2.5],
-      /** They give up after this long anyway. */
-      giveUp: 45,
-    },
+    trot: 4.2,
+    investigateSpeed: 1.5,
+    whistleEvery: [4, 8],
+    contact: { reach: 1.1, damage: 0.08, push: 2.2, recovery: 7 },
+    encounterLimit: 45,
 
     /** Going away. */
     leaving: {
       /** Heads for a point this far beyond them, away from you. */
       ahead: 10,
       speed: 5.5,
-      turn: 3,
       /** Gone once the pack is this far off. */
       goneDist: 70,
     },
@@ -156,40 +74,7 @@ export const TUNING = {
     /** Nearer than this you're told how to pass them. */
     warnDist: 55,
 
-    /** What they notice. */
-    sense: {
-      /** Noise: standing still (slower than stillPace), crouched, walking, running. */
-      stillPace: 0.2,
-      still: 0.05,
-      crouch: 0.18,
-      walk: 1,
-      run: 3.2,
-      /** Torch on the cow (cosine above beamCos, nearer than beamDist), or merely on. */
-      beamCos: 0.9,
-      beamDist: 35,
-      lit: 0.7,
-      glow: 0.12,
-      /** Reach: full at `near` minus `span`, none past `near`; at most reachMax. */
-      near: 32,
-      span: 20,
-      reachMax: 1.5,
-      /** Wind: scent carries when the cosine upwind of her is above scentCos, within scentDist. */
-      scentCos: 0.35,
-      scentDist: 48,
-      scentGain: 0.6,
-      /** Downwind (cosine below downCos) your noise is muffled to this. */
-      downCos: -0.3,
-      downMuffle: 0.6,
-      /** Alarm a second per unit of noise and per unit of scent. */
-      gain: 0.11,
-      scentRate: 0.11,
-      /** Below this rise the alarm decays instead, at `decay` a second. */
-      riseMin: 0.012,
-      decay: 0.045,
-      /** Told she smells you: scent above this while the alarm is above scentAlarm. */
-      scentTell: 0.08,
-      scentAlarm: 0.3,
-    },
+    settleRate: 0.045,
 
     /** The alarm's steps (0..1). */
     alarm: {
@@ -208,7 +93,6 @@ export const TUNING = {
 
     /** The charge. */
     charge: {
-      mockChance: 0.45,
       speed: 6.8,
       mockSpeed: 5,
       turn: 5,

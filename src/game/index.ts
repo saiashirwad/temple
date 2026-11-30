@@ -15,7 +15,6 @@ const coarse = forcedPhone || matchMedia('(pointer: coarse)').matches;
 
 import { moving, threat, type Command } from '../sim/model.ts';
 import { sitting } from '../sim/story.ts';
-import { TUNING } from '../content/tuning.ts';
 
 /** The on-screen stick, wired to the walker. */
 function stick(send: (c: Command) => void, hud: Hud) {
@@ -255,7 +254,7 @@ if (!navigator.gpu) {
           winded: player.winded,
           hidden: state.hidden,
           threat: threat(state),
-          holding: danger.pack === 'attack' ? Math.min(1, danger.nerve / TUNING.dholes.attack.hold) : 0,
+          holding: danger.pack === 'attack' ? danger.nerve : 0,
           sinceHurt: danger.clock - danger.hurtAt,
           windDeg: (Math.atan2(right, ahead) * 180) / Math.PI,
           torchOn: !state.torchOff,

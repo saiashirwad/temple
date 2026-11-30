@@ -8,6 +8,7 @@ import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { readFirstFrame, verifyFirstFrame, type FirstFrame } from './scenario/first-frame.ts';
+import { encounterFor } from '../src/game/presets.ts';
 import { startClip, writeSheet, type Panel } from './scenario/media.ts';
 
 const { positionals, values } = parseArgs({
@@ -163,7 +164,7 @@ try {
       clip = { file: video, from: name, ...await startClip(page, join(folder, video), seconds) };
 
       // A tour moves its camera at the next instruction. Keep this viewpoint for the clip.
-      if (id === 'world.walk') await clip.done;
+      if (id === 'world.walk' && !params.has('encounter') && !encounterFor(params.get('preset') ?? '')) await clip.done;
     }
   };
 

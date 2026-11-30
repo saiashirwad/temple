@@ -17,3 +17,15 @@ A lifted trunk samples air. A raised head, spread ears, foot movements or kicked
 ## Machans
 
 The trail platforms have a three-metre floor and timber posts. We model separation from ground-level bites, a short investigation below, then departure. Evidence for a fixed Dhole waiting time is absent. Elevation still leaves scent and sounds, and a post at ground level is within an elephant's reach. A sufficiently disturbed cow arriving at the platform can bump it once and withdraw. Trees and a light timber frame can move under load. We have no local measurements of post strength or a field series on elephants shaking occupied machans, so the reaction is a bounded physical inference. Darkness, quiet and distance continue to affect detection on a platform. [Forest Department field manual on watching and early warning](https://moef.gov.in/uploads/2022/08/Fieldmanual290922.pdf)
+
+## Replaying the encounters
+
+Build the game, then record the Pack at the bridge path and the Herd at the glade. The first checkpoint installs the starting pose and Commands. Each animal continues to respond to World observations while the recorder runs.
+
+```sh
+npm run build
+npm run scenario -- world.walk --game --built --seed 3 --param encounter=stand-your-ground --shot encounter-start --shot encounter --clip 10 --out /tmp/temple-pack
+npm run scenario -- world.walk --game --built --seed 42 --param encounter=herd-warning --shot encounter-start --shot encounter --clip 10 --out /tmp/temple-herd
+```
+
+The Pack trace lists each visible Dhole's intent. The Herd trace reports its warning and charge. The lit glade replay makes the bodies visible. The fixed-Tick tests repeat a quiet approach in cover with the torch off, changing only wind direction. They also exercise calf separation, the machan and contact at the shrine boundary.
