@@ -5,7 +5,7 @@ const coat = (rgb: number) => ({ color: hex(rgb), roughness: 0.92, pattern: P.PL
 const chestnut = coat(0xad6c42), buff = coat(0xd9b689), black = coat(0x342e2a);
 const silver = coat(0x978c7d), cream = coat(0xe0d4bc), ochre = coat(0xc68c48);
 
-type Joint = 'body' | 'neck' | 'tail' | 'left' | 'right';
+type Joint = 'body' | 'neck' | 'tail' | 'left' | 'right' | 'strideA' | 'strideB';
 
 type Piece = { joint: Joint; pivot: V3; draw: (b: Builder) => void };
 
@@ -13,17 +13,21 @@ function quadruped(deer: boolean): Piece[] {
   const fur = deer ? chestnut : silver, leg = deer ? 0.34 : 0.13;
   const back = leg + (deer ? 0.18 : 0.09), length = deer ? 0.42 : 0.3;
 
+  const legs: Piece[] = [];
+
+  for (const side of [-1, 1]) for (const end of [-1, 1]) {
+    legs.push({ joint: side === end ? 'strideA' : 'strideB', pivot: [side * (deer ? 0.09 : 0.06), back, end * length * 0.68 + side * 0.025], draw(b) {
+      b.sweep(fur, [[0, 0, 0], [0, leg * 0.72 - back, -end * 0.06], [0, 0.04 - back, 0]], [leg * 0.24, leg * 0.12, 0.018]);
+      b.blob(black, [0, 0.025 - back, 0.016], [0.023, 0.023, 0.04]);
+    } });
+  }
+
   return [
+    ...legs,
     { joint: 'body', pivot: [0, 0, 0], draw(b) {
       b.blob(fur, [0, back, 0], [deer ? 0.16 : 0.1, back - leg, length], 12, 7);
 
       for (const side of [-1, 1]) {
-        for (const end of [-1, 1]) {
-          const x = side * (deer ? 0.09 : 0.06), z = end * length * 0.68 + side * 0.025;
-          b.sweep(fur, [[x, back, z], [x, leg * 0.72, z - end * 0.06], [x, 0.04, z]], [leg * 0.24, leg * 0.12, 0.018]);
-          b.blob(black, [x, 0.025, z + 0.016], [0.023, 0.023, 0.04]);
-        }
-
         if (!deer) for (let i = 0; i < 5; i++) b.blob(black, [side * 0.084, back + 0.02, (i - 2) * 0.075], [0.018, 0.021, 0.027]);
       }
     } },
@@ -60,6 +64,10 @@ function langur(): Piece[] {
     { joint: 'neck', pivot: [0, 0.48, 0], draw(b) {
       b.blob(buff, [0, 0.08, 0], [0.123, 0.14, 0.117], 12, 8);
       b.blob(black, [0, 0.073, 0.085], [0.080, 0.086, 0.065], 9, 6);
+      b.blob(coat(0x514338), [0, 0.048, 0.147], [0.046, 0.034, 0.024]);
+
+      for (const s of [-1, 1]) b.blob(ochre, [s * 0.036, 0.097, 0.138], [0.009, 0.006, 0.007]);
+
     } },
     { joint: 'tail', pivot: [0, 0.13, -0.13], draw(b) {
       b.sweep(black, [[0, 0, 0], [0.05, -0.04, -0.12], [0.12, -0.33, -0.18], [0.16, -0.66, -0.17], [0.22, -0.77, -0.12]], [0.046, 0.04, 0.032, 0.022, 0.012], 8);

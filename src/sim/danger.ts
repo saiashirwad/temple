@@ -360,8 +360,6 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
       if (m.alarm > HA.rumble && m.warned < 1) {
         m.warned = 1;
         sound('rumble', at(cow, 2));
-        // Something in the trees beyond her has seen you too
-        sound('alarm', [cow.x + rand(-40, 40), 6, cow.z + rand(-40, 40)]);
         say('The big one has stopped feeding. She is facing you.', 5);
       }
 

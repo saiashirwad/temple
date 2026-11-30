@@ -45,11 +45,7 @@ export function stepUnease(m: Model, o: Observation, seconds: number, dt: number
 
       if (random() < 0.5) u.snapAt = seconds + 3.5 + random() * 3;
     } else if (k < 0.75) facts.push({ kind: 'forestCall', call: 'rustle' });
-    else if (k < 0.92) {
-      facts.push({ kind: 'forestCall', call: 'bark' });
-      u.hushAt = seconds + 1.2;
-      u.hushFor = 9;
-    } else u.flicker = 1.2;
+    else u.flicker = 1.2;
   }
 
   u.falter = 1;
