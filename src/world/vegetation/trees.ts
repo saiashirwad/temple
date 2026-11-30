@@ -470,6 +470,12 @@ export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>
         m.color = surfaceGrowth(wood, normal, damp + fine * 0.4 - 0.13, std.dot(tx.normal - normal, d.vec3f(0.57, 0.72, 0.31)));
         m.roughness = tx.rough;
         normal = d.vec3f(tx.normal);
+      } else if (pat === P.LATERITE) {
+        const rock = tex.sampleGrad(TEX.gravel, normal, p, dpx, dpy);
+        const pore = std.dot(rock.color.xyz, d.vec3f(0.7, 1.5, 0.8));
+        m.color = tint * (0.68 + pore * 2.4 + fine * 0.18);
+        m.roughness = 0.74;
+        normal = d.vec3f(rock.normal);
       } else if (pat === P.LEAF_MOULD) {
         m.roughness = 0.44 + fine * 0.12;
       } else if (pat === P.FROND) {

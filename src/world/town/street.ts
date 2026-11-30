@@ -75,6 +75,16 @@ export function provisionShutter() {
   return b.model();
 }
 
+type Pole = { px: number; kind: 'sodium' | 'sodiumBad' | 'tube' | 'tubeBad' };
+
+export const roadPoles: Pole[] = [
+  { px: -110, kind: 'tube' }, { px: -78, kind: 'tube' }, { px: -55, kind: 'tubeBad' }, { px: -30, kind: 'sodium' },
+  { px: -9, kind: 'sodium' }, { px: 12, kind: 'sodium' }, { px: 33, kind: 'sodiumBad' }, { px: 55, kind: 'sodium' },
+  { px: 78, kind: 'tube' }, { px: 98, kind: 'tube' },
+];
+
+export const poleOffset = ROAD.half + 0.8;
+
 export function buildStreet() {
   const b = new Builder(true);
   const lamps: Lamp[] = [];
@@ -104,17 +114,9 @@ export function buildStreet() {
   };
 
   // ================================================================ poles, lamps and wires
-  type Pole = { px: number; kind: 'sodium' | 'sodiumBad' | 'tube' | 'tubeBad' };
-
-  const poles: Pole[] = [
-    { px: -110, kind: 'tube' }, { px: -78, kind: 'tube' }, { px: -55, kind: 'tubeBad' }, { px: -30, kind: 'sodium' },
-    { px: -9, kind: 'sodium' }, { px: 12, kind: 'sodium' }, { px: 33, kind: 'sodiumBad' }, { px: 55, kind: 'sodium' },
-    { px: 78, kind: 'tube' }, { px: 98, kind: 'tube' },
-  ];
-
   const tops: V3[][] = [];
-  poles.forEach(({ px, kind }, i) => {
-    const off = ROAD.half + 0.8;
+  roadPoles.forEach(({ px, kind }, i) => {
+    const off = poleOffset;
     const seed = (i * 0.137) % 0.45;
     beside(px, off, () => {
       // A tapered concrete pole, the KSEB kind, with its holes and climbing steps
@@ -151,7 +153,7 @@ export function buildStreet() {
   });
 
   // The wires sag between poles; the cable-TV line hangs lower and slacker
-  for (let i = 0; i + 1 < poles.length; i++) {
+  for (let i = 0; i + 1 < roadPoles.length; i++) {
     for (let k = 0; k < 3; k++) {
       const a = tops[i]![k]!;
       const c = tops[i + 1]![k]!;

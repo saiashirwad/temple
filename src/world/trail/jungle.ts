@@ -483,7 +483,7 @@ export function plantFree(x: number, z: number, margin = 0) {
 // ---------------------------------------------------------------- building it
 
 const GRANITE: Mat[] = [0x55524c, 0x4a4842, 0x605a50].map((h) => ({ color: hex(h), roughness: 0.75, pattern: P.GRANITE }));
-const LICHEN: Mat = { color: hex(0x4a5236), roughness: 0.85, pattern: P.GRANITE };
+const OUTCROP = GRANITE.map(mat => ({ ...mat, pattern: P.OUTCROP }));
 const WATER: Mat = { color: hex(0x0b1210), roughness: 0.05, pattern: P.BROOK };
 const WET_STONE: Mat = { color: hex(0x2e2c28), roughness: 0.25, pattern: P.GRANITE };
 const VERMILION: Mat = { color: hex(0xa8160c), roughness: 0.55, pattern: P.PLAIN };
@@ -510,12 +510,9 @@ const g = (x: number, z: number) => heightAt(x, z);
 
 function rock(b: Builder, k: Rock) {
   const y = g(k.x, k.z);
-  const mat = GRANITE[Math.floor(k.seed * 3)]!;
+  const mat = OUTCROP[Math.floor(k.seed * OUTCROP.length)]!;
   const h = k.r * k.tall;
   b.blob(mat, [k.x, y - h * 0.25, k.z], [k.r, h, k.r * (0.75 + k.seed * 0.45)], 9, 6, 0.18);
-
-  // Lichen on its shoulder
-  if (k.r > 0.8) b.blob(LICHEN, [k.x + k.r * 0.15, y + h * 0.45, k.z - k.r * 0.1], [k.r * 0.6, h * 0.42, k.r * 0.55], 7, 4, 0.2);
 
   if (k.r > 0.45) b.solids.push({ kind: 'cyl', c: [k.x, y - 0.2, k.z], r: k.r * 0.85, h: h * 0.75 + 0.2 });
 }
