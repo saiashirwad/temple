@@ -18,7 +18,7 @@ import { heightAt, onRoad, pondQ, riverCut, roadZ } from '../terrain.ts';
 import { inRiver, RIVER, riverLevel, riverPoint, WATER_HALF } from '../trail/river.ts';
 import { bridgeBamboo } from '../../content/river.ts';
 import { BRIDGE, onBridge } from '../trail/bridge.ts';
-import { BROOKS, GLADE, plantFree, treeFree } from '../trail/jungle.ts';
+import { BROOKS, GLADE, VIEWS, plantFree, treeFree } from '../trail/jungle.ts';
 import { BALIKKAL, BANYAN, CLOISTER, COMPOUND, GANAPATHI, GROUND, KOOTH, POND, ROAD, TOUR } from '../../content/world.ts';
 import { OUTER, SERPENT_GROVE, TULSI } from '../town/grounds.ts';
 import { CLEARING, trailAt as trailAtLocal, trailNear } from '../trail/trail.ts';
@@ -886,7 +886,20 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
   // Taking out these trees leaves the rest of the seeded forest in place.
   const density = options.density ?? VEGETATION.density;
   const keep = (group: keyof typeof masks, at: V3) => keepPlacement(masks[group], at) && inPlantingDensity(at, density);
-  const unmaskedCanopy = far.filter(t => !onBridge(t.at[0], t.at[2], 11));
+  // The lookout is measured at eye height. Protect the central view from
+  // overhanging crowns, including a trunk that stands just behind the eye.
+  const lookout = VIEWS[0]!;
+
+  const framesTown = (t: FarTree) => {
+    const dx = t.at[0] - lookout.at[0], dz = t.at[2] - lookout.at[1];
+    const along = dx * lookout.d[0] + dz * lookout.d[1];
+    const across = Math.abs(dx * lookout.d[1] - dz * lookout.d[0]);
+    const crown = (t.kind === 'broad' ? 11 : 6) * t.scale;
+
+    return along < -crown || along > 55 || across > crown + 1.8 + Math.max(along, 0) * 0.08;
+  };
+
+  const unmaskedCanopy = far.filter(t => !onBridge(t.at[0], t.at[2], 11) && framesTown(t));
   const canopy = unmaskedCanopy.filter(t => keep('trees', t.at));
   const floor = plants.filter(p => keep(p.specimen.id.startsWith('tree/') ? 'trees' : p.specimen.species === 'fern' ? 'ferns' : 'understory', p.at));
 
