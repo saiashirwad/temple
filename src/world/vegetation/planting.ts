@@ -14,8 +14,8 @@
 import { densityCandidates, keepPlacement, masks as authoredMasks } from './density-mask.ts';
 import { rng, type V3 } from '../../render/geo.ts';
 import { heightAt, onRoad, pondQ, riverCut, roadZ } from '../terrain.ts';
-import { inRiver, RIVER, riverPoint, WATER_HALF } from '../trail/river.ts';
-import { onBridge } from '../trail/bridge.ts';
+import { inRiver, RIVER, riverLevel, riverPoint, WATER_HALF } from '../trail/river.ts';
+import { BRIDGE, onBridge } from '../trail/bridge.ts';
 import { BROOKS, plantFree, treeFree } from '../trail/jungle.ts';
 import { BALIKKAL, BANYAN, CLOISTER, COMPOUND, GANAPATHI, GROUND, KOOTH, POND, ROAD, TOUR } from '../../content/world.ts';
 import { OUTER, SERPENT_GROVE, TULSI } from '../town/grounds.ts';
@@ -658,6 +658,39 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
         const [x, z] = riverPoint(s, side * (WATER_HALF + 0.7 + w() * 1.6));
         wetEdge(x, z);
       }
+    }
+
+    // Sedge colonies at the strand, broad leaves on benches, bamboo rooted
+    // above flood level. Cluster around nurse plants with open water between.
+    for (let s = -149; s < 149; s += 1.2 + w() * 1.8) {
+      for (const side of [-1, 1]) {
+        const offset = WATER_HALF + w() * 7;
+        const [x, z] = riverPoint(s, side * offset);
+        const rise = heightAt(x, z) - riverLevel(s);
+
+        if (rise < 0.08 || onBridge(x, z, 1.1)) continue;
+        const slope = Math.hypot(heightAt(x + 0.5, z) - heightAt(x, z), heightAt(x, z + 0.5) - heightAt(x, z)) * 2;
+
+        if (rise > 2.1 && slope < 1.7 && w() < 0.14) {
+          wetEdge(x, z);
+          continue;
+        }
+
+        const colony = rise < 0.86 ? specimens.sedges : rise < 2 && slope < 1.3 ? specimens.taros : w() < 0.52 ? ferns : gingers;
+
+        for (let i = 0; i < 5; i++) {
+          const [px, pz] = riverPoint(s + (w() - 0.5) * 3.6, side * (offset + (w() - 0.5) * 1.6));
+
+          if (heightAt(px, pz) > riverLevel(s) + 0.04) plant(pickW(colony), px, pz, 0.56 + w() * 0.68);
+        }
+      }
+    }
+
+    const across = [Math.cos(BRIDGE.heading), -Math.sin(BRIDGE.heading)] as const;
+
+    for (const [t, y, side] of [[-BRIDGE.a + 0.6, BRIDGE.ya, -1], [BRIDGE.b - 0.6, BRIDGE.yb, 1]]) {
+      const width = side * (BRIDGE.half + 0.32);
+      plants.push({ specimen: pickW(specimens.pothos), at: [BRIDGE.x - t * across[1] + width * across[0], y, BRIDGE.z + t * across[0] + width * across[1]], yaw: BRIDGE.heading + side * Math.PI / 2, scale: 0.94, stiff: 8 });
     }
 
     for (const br of BROOKS) {

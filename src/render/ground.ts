@@ -215,7 +215,7 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
 
       const bare = tr.z;
       color = std.mix(color, gEarth.color.xyz * d.vec3f(0.51, 0.66, 0.78), bare);
-      rough = std.mix(rough, 0.23 + gEarth.rough * 0.2, bare);
+      rough = std.mix(rough, 0.76 + gEarth.rough * 0.18, bare);
       slopeXZ = std.mix(slopeXZ, gEarth.slope * 0.7, bare);
 
       // The murram path from the road to the gate

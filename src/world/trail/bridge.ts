@@ -8,6 +8,7 @@ import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import { M } from '../../content/world.ts';
 import { heightAt, riverCut } from '../terrain.ts';
 import { PATCH, riverLevel, riverPoint, WATER_HALF } from './river.ts';
+import { riverStones } from './river-stones.ts';
 import { trailAt } from './trail.ts';
 
 const WATER: Mat = { color: hex(0x0b1210), roughness: 0.05, pattern: P.RIVER };
@@ -70,23 +71,11 @@ export function buildRiver(b: Builder) {
   const rows = Math.round((len * 2) / 2);
   b.surface(WATER, 3, rows, (u, v) => {
     const s = -len + v * len * 2;
-    const [x, z] = riverPoint(s, (u - 0.5) * 2 * (WATER_HALF + 0.7));
+    const [x, z] = riverPoint(s, (u - 0.5) * 2 * (WATER_HALF + 2.2));
 
     return [x, riverLevel(s), z];
   });
-  // Boulders in the stream and along its edges, the water breaking round them
-  const r = rng(91);
-
-  for (let i = 0; i < 70; i++) {
-    const s = -len + 6 + r() * (len * 2 - 12);
-    const v = (r() - 0.5) * 2 * (WATER_HALF + 1.2);
-    const [x, z] = riverPoint(s, v);
-
-    if (onBridge(x, z, 1.5)) continue;
-    const size = 0.25 + r() ** 2 * 0.9;
-    const y = Math.min(heightAt(x, z), riverLevel(s) - 0.2) + size * 0.3;
-    b.blob(ROCK, [x, y, z], [size * (1 + r() * 0.5), size * 0.6, size * (1 + r() * 0.5)], 7, 4, 0.25);
-  }
+  riverStones(b);
 
   // ---- the bridge, built in its own frame: z along the path, x across
   const { x: bx, z: bz, heading, a, b: bEnd, ya, yb, half } = BRIDGE;
@@ -105,7 +94,7 @@ export function buildRiver(b: Builder) {
     for (const [t, y, dir] of [[-a, ya, -1], [bEnd, yb, 1]] as const) {
       const g = groundAt(0, t);
       const low = Math.min(g, groundAt(0, t - dir)) - 0.4;
-      b.box(M.concrete, [0, (y + low) / 2, t - dir * 0.2], [half + 0.35, (y - low) / 2, 1.0], 'y-');
+      b.box(M.lateriteDark, [0, (y + low) / 2, t - dir * 0.2], [half + 0.35, (y - low) / 2, 1.0], 'y-');
 
       // Posts, a beam across their tops, the main cables' anchors behind on the ground
       for (const side of [-1, 1]) {
@@ -114,8 +103,23 @@ export function buildRiver(b: Builder) {
         const ax = side * (half + 0.4);
         const az = t + dir * 2.8;
         const ag = groundAt(ax, az);
-        b.box(M.concrete, [ax, ag + 0.15, az], [0.3, 0.35, 0.3], 'y-');
-        b.bar(CABLE, [side * (half + 0.18), y + 2.4, t - dir * 0.6], [ax, ag + 0.45, az], 0.018);
+        // Battered laterite courses, a granite coping and a steel anchor saddle.
+        b.block([ax, ag + 0.18, az], [0.37, 0.36, 0.40]);
+        b.open(() => {
+          for (let course = 0; course < 4; course++) {
+            const w = 0.42 - course * 0.022;
+            const split = course % 2 === 0 ? -0.07 : 0.10;
+            const h = ag - 0.1 + course * 0.165;
+            b.box(M.lateriteDark, [ax + (split - w) * 0.5, h, az], [(w + split) * 0.5 - 0.006, 0.08, w], 'y-');
+            b.box(M.laterite, [ax + (split + w) * 0.5, h, az], [(w - split) * 0.5 - 0.006, 0.08, w], 'y-');
+          }
+
+          b.box(ROCK, [ax, ag + 0.52, az], [0.38, 0.055, 0.38]);
+          b.box(M.steel, [ax, ag + 0.59, az], [0.15, 0.022, 0.12]);
+
+          for (const bolt of [-0.10, 0.10]) b.box(CABLE, [ax + bolt, ag + 0.625, az], [0.026, 0.018, 0.026]);
+        });
+        b.bar(CABLE, [side * (half + 0.18), y + 2.4, t - dir * 0.6], [ax, ag + 0.61, az], 0.018);
       }
 
       b.box(POST, [0, y + 2.42, t - dir * 0.6], [half + 0.3, 0.08, 0.1]);
