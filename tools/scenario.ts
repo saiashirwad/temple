@@ -115,7 +115,8 @@ try {
 
   if (!base) throw new Error('No local HTTP URL available.');
   const asset = params.get('asset') ?? '';
-  const needsGpu = values.game || (id === 'world.walk' && params.has('view')) || (id === 'asset.inspect' && (asset.startsWith('tree/') || asset.startsWith('plant/') || /\.(gltf|glb)$/i.test(asset)));
+  const inspectMesh = id === 'asset.inspect' && (await import('../src/content/asset-manifest.ts')).meshAssets.some(entry => entry.id === asset || entry.file === asset);
+  const needsGpu = values.game || (id === 'world.walk' && params.has('view')) || inspectMesh;
   browser = await chromium.launch({
     headless: !values.headed,
     channel: needsGpu ? 'chromium' : undefined,

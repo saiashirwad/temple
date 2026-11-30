@@ -38,7 +38,14 @@ export const AVATARS = {
 export const SOUND_FILES = ['bed', 'forest', 'river', 'town', 'fire', 'calls', 'steps'] as const;
 export const BEAST_FILES = { herd: 'beasts/cow.glb', pack: 'beasts/dhole.glb' } as const;
 
+export interface InspectionFrame {
+  target: [number, number, number];
+  span: number;
+}
+
 export interface Asset {
+  framing?: InspectionFrame;
+  closeup?: InspectionFrame;
   id: string;
   kind: 'mesh' | 'skinned' | 'animation' | 'texture layer' | 'poster' | 'sound';
   /** Path relative to public/. Procedural meshes are addressed by specimen id. */
@@ -49,6 +56,8 @@ export interface Asset {
   /** Null where the authoring pipeline specifies no limit. */
   budgets: { textureSize?: number; triangles?: number } | null;
   reference?: string;
+  /** Optional external clip to pose the mesh for a sheet. */
+  inspectionClip?: string;
 }
 
 const rocketbox = { licence: 'MIT (Microsoft Rocketbox)', budgets: null };
@@ -58,10 +67,11 @@ const soundLicence = {
   calls: 'Per recording, see sound/CREDITS.txt', steps: 'CC0',
 };
 
-export const fileAssets: readonly Asset[] = [
+export const fileAssets: readonly (Asset & { file: string })[] = [
   ...propAssets,
-  ...Object.values(AVATARS).map(({ file, base }) => ({
+  ...Object.values(AVATARS).map(({ file, base, sex }) => ({
     ...rocketbox, id: file, kind: 'skinned' as const, file: `people/${file}.glb`,
+    inspectionClip: `people/clips/${sex}_idle_neutral_01.glb`,
     source: `Microsoft Rocketbox / ${base}`, budgets: { textureSize: 512 },
   })),
   ...['m', 'f'].flatMap(sex => CLIP_NAMES.map(clip => ({
@@ -69,7 +79,7 @@ export const fileAssets: readonly Asset[] = [
     source: `Microsoft Rocketbox / ${clip}`,
   }))),
   { id: 'cow', kind: 'skinned', file: BEAST_FILES.herd, source: 'tools/beasts/elephant.ts', licence: 'CC BY 4.0 (AnimalAnimator)', budgets: { textureSize: 2048 } },
-  { id: 'dhole', kind: 'skinned', file: BEAST_FILES.pack, source: 'tools/beasts/dhole.ts', licence: 'Project-authored', budgets: null },
+  { id: 'dhole', kind: 'skinned', file: BEAST_FILES.pack, closeup: { target: [0, 0.67, 0.43], span: 0.48 }, source: 'tools/beasts/dhole.ts', licence: 'Project-authored', budgets: null },
   ...materialLayers.map(layer => {
     const atlas = layer.name === 'posters' || layer.name === 'signs';
     const generator = layer.name === 'posters' ? 'tools/posters/make.ts' : 'tools/posters/signs.ts';

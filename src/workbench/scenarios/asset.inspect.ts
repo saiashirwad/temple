@@ -1,10 +1,20 @@
 import '../assets.css';
 import { assetManifest } from '../../content/asset-manifest.ts';
-import { specimens } from '../../world/vegetation/specimens.ts';
 
 export const title = 'Asset inspector';
 
 export async function mount(root: HTMLElement, params: URLSearchParams) {
+  if (params.has('sheet')) {
+    const key = params.get('asset');
+    const asset = assetManifest.find(entry => entry.id === key || entry.file === key);
+
+    if (!asset || (asset.kind !== 'mesh' && asset.kind !== 'skinned')) throw new Error(`Expected a mesh asset: ${key}`);
+    const { renderTurntable } = await import('../turntable.ts');
+    await renderTurntable(root, asset, params.has('seed') ? Number(params.get('seed')) : undefined);
+
+    return;
+  }
+
   root.innerHTML = `
 <div class="asset-workbench">
   <aside>
@@ -13,7 +23,7 @@ export async function mount(root: HTMLElement, params: URLSearchParams) {
       <option value="model">Models</option>
       <option value="image">Textures</option>
       <option value="audio">Audio</option>
-      <option value="specimen">Trees and undergrowth</option>
+      <option value="specimen">Procedural meshes</option>
     </select>
     <div class="count"></div>
     <ul></ul>
@@ -35,7 +45,7 @@ export async function mount(root: HTMLElement, params: URLSearchParams) {
   const preview = root.querySelector<HTMLElement>('.preview')!;
   const controls = root.querySelector<HTMLElement>('.controls')!;
   const hint = root.querySelector<HTMLElement>('.hint')!;
-  const variants = new Map(Object.values(specimens).flat().map(s => [s.id, s]));
+
 
   const entries = new Map(assetManifest.flatMap(asset =>
     [asset.file ?? asset.id, ...asset.companions ?? []].map(path => [path, asset] as const),
@@ -48,7 +58,7 @@ export async function mount(root: HTMLElement, params: URLSearchParams) {
   let clipPath = params.get('clip') ?? '';
 
   const kind = (p: string) =>
-    variants.has(p) ? 'specimen' : /\.(gltf|glb)$/i.test(p) ? 'model' : /\.(mp3|wav|ogg)$/i.test(p) ? 'audio' : 'image';
+    entries.get(p)?.build ? 'specimen' : /\.(gltf|glb)$/i.test(p) ? 'model' : /\.(mp3|wav|ogg)$/i.test(p) ? 'audio' : 'image';
 
   let selected = params.get('asset') ?? '';
   let cleanup = () => {};
@@ -103,9 +113,8 @@ export async function mount(root: HTMLElement, params: URLSearchParams) {
     preview.replaceChildren();
     controls.replaceChildren();
     const url = urlOf(path);
-    const specimen = variants.get(path);
-
     const asset = entries.get(path)!;
+    const specimen = asset.build;
     hint.append(asset.source + ' · ' + asset.licence + ' · ');
 
     if (!specimen) {
@@ -129,10 +138,18 @@ export async function mount(root: HTMLElement, params: URLSearchParams) {
 
       controls.append(lighting);
 
-      if (specimen) {
+      if (asset.kind === 'mesh' || asset.kind === 'skinned') {
+        const sheet = document.createElement('a');
+        address.searchParams.set('sheet', '1');
+        sheet.href = address.href;
+        sheet.textContent = 'Turntable sheet';
+        controls.append(sheet);
+      }
+
+      if (asset.seed !== undefined) {
         const input = document.createElement('input');
         input.type = 'number';
-        input.value = String(seed ?? specimen.seed);
+        input.value = String(seed ?? asset.seed);
         input.setAttribute('aria-label', 'Specimen seed');
         input.onchange = () => {
           seed = input.value === '' ? undefined : input.valueAsNumber;
@@ -190,7 +207,8 @@ export async function mount(root: HTMLElement, params: URLSearchParams) {
           },
           {
             night,
-            specimen: specimen?.build(seed),
+            specimen: specimen?.(seed),
+            framing: asset.framing,
             clipUrl: path.startsWith('people/') && !path.startsWith('people/clips/') && clipPath ? urlOf(clipPath) : undefined,
           },
         );

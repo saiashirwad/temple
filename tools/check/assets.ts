@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import { fileURLToPath } from 'node:url';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { assetManifest } from '../../src/content/asset-manifest.ts';
 import { buildStreet } from '../../src/world/town/street.ts';
 import { buildGrounds } from '../../src/world/town/grounds.ts';
@@ -18,7 +18,7 @@ const resources = z.array(z.object({ uri: z.string().optional() })).optional();
 const modelFiles = z.object({ buffers: resources, images: resources });
 
 if (process.argv.includes('--list')) {
-  console.table(assetManifest.map(({ id, kind, file, source, licence }) => ({ id, kind, file, source, licence })));
+  console.table(assetManifest.map(({ id, kind, file, source, licence, budgets, reference }) => ({ id, kind, file, source, licence, budgets: JSON.stringify(budgets), reference })));
 }
 
 const ids = new Set<string>();
@@ -64,7 +64,7 @@ const walk = (dir: string) => {
 
 walk(PUB);
 
-const isNote = (f: string) => /CREDITS|LICENSE|README/i.test(f);
+const isNote = (f: string) => /^(CREDITS|LICENSE|README)(\.(txt|md))?$/i.test(basename(f));
 const missing = [...want].filter((f) => !have.includes(f));
 const unused = have.filter((f) => !want.has(f) && !isNote(f));
 
