@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { assetManifest } from '../../src/content/asset-manifest.ts';
+import { buildTemple } from '../../src/world/town/temple.ts';
 import { buildStreet } from '../../src/world/town/street.ts';
 import { buildGrounds } from '../../src/world/town/grounds.ts';
 import { buildVillage } from '../../src/world/town/village.ts';
@@ -44,7 +45,7 @@ for (const asset of assetManifest) {
   }
 }
 
-for (const build of [buildStreet, buildGrounds, buildVillage]) {
+for (const build of [buildTemple, buildStreet, buildGrounds, buildVillage]) {
   for (const prop of build().props) {
     if (!want.has(`models/${prop.name}.glb`) && !want.has(`models/${prop.name}.gltf`))
       throw new Error(`No manifest entry for placed prop: ${prop.name}`);
