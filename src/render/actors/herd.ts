@@ -1,6 +1,7 @@
 // The herd, drawn from a real rigged elephant (AnimalAnimator's bull, CC BY 4.0, made Asian and
 // tuskless for a cow herd by tools/beasts/elephant.ts) playing its own animations: grazing and
 // standing when at ease, walking and running by speed, the threat display when she charges.
+import { HERD_CLIPS } from '../../content/herd-clips.ts';
 import { BEAST_FILES } from '../../content/assets.ts';
 import { gltf, instances, meshPool, poses, shading, type Frame } from '@typegpu/kit';
 import type { TgpuRoot } from 'typegpu';
@@ -59,7 +60,7 @@ export function createHerd(root: TgpuRoot, model: ModelData, count: number, rand
   const figures = poses.create(
     root,
     model.skin!,
-    { moving: [c('01_Idle'), c('02_Walk'), c('03_Run')], eat: c('04_Eating'), threat: c('05_Attack') },
+    { moving: [c(HERD_CLIPS.idle), c(HERD_CLIPS.walk), c(HERD_CLIPS.run)], eat: c(HERD_CLIPS.feed), threat: c(HERD_CLIPS.attack) },
     { capacity: count },
   );
 
