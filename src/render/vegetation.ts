@@ -45,7 +45,6 @@ export async function createVegetation(
   const under = counts.plants - counts.smallTrees;
   const sprays = images.array(root, pack.sprays);
 
-
   const sampler = images.sampler(root);
   const sprayView = sprays.createView(d.texture2dArray(d.f32));
 
@@ -76,7 +75,8 @@ export async function createVegetation(
   const loaded = new Uint8Array(p.cells.length / 3);
   const inflight = new Map<number, Promise<void>>();
   const position: V3 = [0, 0, 0], color: V3 = [1, 1, 1], rotation: Quat = [0, 0, 0, 1];
-  const placement = { position, rotation, scale: 1, color, stiff: 1, crown: position, reach: 0 };
+  const scale: V3 = [1, 1, 1];
+  const placement = { position, rotation, scale, color, stiff: 1, crown: position, reach: 0 };
   let disposed = false;
 
   async function loadCell(cell: number) {
@@ -90,7 +90,7 @@ export async function createVegetation(
       const id = p.members[i], r = id * ROW_WORDS;
       const specimen = p.catalog[rows[r + 9]];
       position[0] = rows[r]; position[1] = rows[r + 1]; position[2] = rows[r + 2];
-      placement.scale = rows[r + 3];
+      scale[0] = scale[1] = scale[2] = rows[r + 3];
       rotation[1] = rows[r + 4]; rotation[3] = rows[r + 5];
       color[0] = rows[r + 6]; color[1] = rows[r + 7]; color[2] = rows[r + 8];
 

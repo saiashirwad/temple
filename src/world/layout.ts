@@ -33,7 +33,7 @@ export interface LayoutDirectory extends Pick<Placements, 'counts' | 'catalog' |
 }
 
 export function decodeWorldLayout(buffer: ArrayBuffer): WorldLayout {
-  const { directory, take, finish } = readPack<LayoutDirectory>(buffer, 3);
+  const { directory, take, finish } = readPack<LayoutDirectory>(buffer, 4);
   const { counts, catalog, canopy, ground, width, height, plans, lineup, interests, lineupInterests } = directory;
   const count = counts.far + counts.trees + counts.plants + counts.grass;
   const rows = take(Float32Array, count * ROW_WORDS);
@@ -42,10 +42,8 @@ export function decodeWorldLayout(buffer: ArrayBuffer): WorldLayout {
   const coverCells = take(Int32Array, directory.coverCells);
   const kerbs = take(Float32Array, directory.kerbs);
   const pixels = take(Uint8Array, width * height * 4, 1);
-  // Double-precision queries use their own aligned payload.
-  const doubles = take(Uint8Array, (directory.trunks + directory.circles * 3) * 8, 1).slice();
-  const radii = new Float64Array(doubles.buffer, 0, directory.trunks);
-  const circles = new Float64Array(doubles.buffer, radii.byteLength);
+  const radii = take(Float64Array, directory.trunks, 8);
+  const circles = take(Float64Array, directory.circles * 3, 8);
   finish();
 
   return { plans, lineup, interests, lineupInterests, kerbs, land: { width, height, pixels },

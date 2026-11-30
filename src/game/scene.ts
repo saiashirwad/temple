@@ -29,7 +29,7 @@ import {
 } from '@typegpu/kit';
 import { d, std, type TgpuRoot } from 'typegpu';
 import { defineBuilt, defineFlame, now } from '../render/surfaces.ts';
-import { lampAt, type Lamp } from '../render/flicker.ts';
+import { lampAt } from '../render/flicker.ts';
 import { loadTextures } from '../render/tex.ts';
 import { TUNING } from '../content/tuning.ts';
 import { hasTownResidents } from '../content/viewpoints.ts';
@@ -44,6 +44,7 @@ import { grade } from '../render/look.ts';
 import { createVegetation, preloadVegetation, type loadSpecimenGeometry } from '../render/vegetation.ts';
 import { createPond } from '../render/pond.ts';
 import { createAir } from '../render/air.ts';
+import { PROP_WORDS } from '../world/town/props.ts';
 import { KERB_WORDS, type WorldLayout } from '../world/layout.ts';
 import { LAND, townSummary } from '../world/town/town.ts';
 import type { TownData } from '../world/town/load.ts';
@@ -57,7 +58,7 @@ import { heightAt } from '../world/terrain.ts';
 import { createWalker } from '../world/walk.ts';
 import { createPhysics, type loadPhysics, type Physics } from '../physics/physics.ts';
 import { TRAIL_MAP } from '../world/trail/trail.ts';
-import { FAR_LAMPS, GLADE } from '../world/trail/jungle.ts';
+import { GLADE } from '../world/trail/jungle.ts';
 import { farLanternAt, observeWorld, wakePosition, type WorldPose } from '../world/journey.ts';
 import { createModel, update, hunting, TICK_SECONDS, type Command, type Fact } from '../sim/model.ts';
 import { sitting, storyDebug } from '../sim/story.ts';
@@ -246,7 +247,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     stages.push({ name, ms: Math.round(mark.startTime) });
   };
 
-  // Downloads first, so the files arrive while the town is being built
+  // Downloads first, so the files arrive while the World packs decode
   const loadPeople = peopleLoader();
   const textures = loadTextures(root, Math.min(surface.width, surface.height) > 700);
 
@@ -279,10 +280,10 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     settings: nightPost.finish,
   });
 
-  // These passes depend only on the surface and camera. Compile while workers and downloads run.
+  // These passes depend only on the surface and camera. Compile while the World downloads.
   const screenPasses = { occlusion, aa, glow, eye, final };
   const screenReady = PROBE_STAGES ? undefined : pipelines.compile(Object.values(screenPasses));
-  const { buildings, occupants, shutter, lantern: lanternModel, land: collisionLand, flames: flameModel, village, placed, solids, feet, lamps: all, streetLights } = await town;
+  const { buildings, occupants, shutter, lantern: lanternModel, land: collisionLand, flames: flameModel, village, placed, staticColliders, wicks, farLights: distantLamps, feet, lamps: all, streetLights } = await town;
   stage('built');
   const propGroups = splitProps(placed, launch.forest || !launch.people ? launch.camera : undefined);
   const propFiles = loadProps(propGroups.first);
@@ -308,10 +309,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   // The solid world: walls, plinths, steps, posts and trunks, set up while the files download
   const [propModels, folk, models] = await Promise.all([propFiles, peopleFiles, vegetationReady]);
 
-  // The solid world is set up just after the first picture, so it never holds up the load;
-  // until it's ready the walker follows the land
+  // Box3D owns the walker before the first frame.
   let physics: Physics | null = null;
-  const collisionWorld = { solids, props: placed, trees: placements, heightAt, land: collisionLand };
+  const collisionWorld = { staticColliders, trees: placements, heightAt, land: collisionLand };
   let framesShown = 0;
   let drewFullMaterials = false;
   let streamingWorld = false;
@@ -395,26 +395,25 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const townMeshes = pool.add(buildings);
   const stoneMeshes = kerbModels.map(stone => pool.add(stone));
 
-  function placeKerbs(kerbs: Float32Array) {
-    built.clear();
-    built.add(townMeshes);
+  const kerb = { position: d.vec3f(), rotation: d.vec4f(), scale: d.vec3f() };
 
-    for (let i = 0; i < kerbs.length; i += KERB_WORDS) {
-      built.add(stoneMeshes[kerbs[i + 10]], {
-        position: [kerbs[i], kerbs[i + 1], kerbs[i + 2]],
-        rotation: [kerbs[i + 3], kerbs[i + 4], kerbs[i + 5], kerbs[i + 6]],
-        scale: [kerbs[i + 7], kerbs[i + 8], kerbs[i + 9]],
-      });
+  for (let i = 0; i < kerbs.length; i += KERB_WORDS) {
+    for (let j = 0; j < 3; j++) {
+      kerb.position[j] = kerbs[i + j];
+      kerb.scale[j] = kerbs[i + 7 + j];
     }
+
+    for (let j = 0; j < 4; j++) kerb.rotation[j] = kerbs[i + 3 + j];
+    built.add(stoneMeshes[kerbs[i + 10]], kerb);
   }
 
   placeKerbs(kerbs);
 
   // The scanned props have a pool of their own: the scene's meshes nearly fill one
-  const budget = propBudget(placed);
+  const budget = propBudget(placed.groups);
   const propPool = meshPool.create(root, { ...budget.pool, anisotropy: 8 });
   const props = instances.create(root, propPool, { kind: Prop, capacity: budget.rows });
-  const propMeshes = placeProps(propPool, props, propModels, propGroups.first);
+  const propMeshes = placeProps(propPool, props, propModels, placed, propGroups.first);
   const Flame = defineFlame();
   const flames = instances.create(root, pool, { kind: Flame, capacity: flameModel.meshes.length + 1 });
   flames.add(pool.add(flameModel));
@@ -441,20 +440,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const { near, undergrowth, meadow, cardSets } = vegetation;
 
   // ---- lights: every lit wick and bulb that throws light, the moon, and a few lamp shadows
-  /** Where wick smoke rises: the open oil lights, thinned so no two plumes start too close. */
-  const wicksOf = (list: Lamp[]) => {
-    const out: [number, number, number][] = [];
-
-    for (const l of list) {
-      if (l.kind !== 'oil' || out.length >= 48) continue;
-      const p = l.position;
-
-      if (out.every((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) > 0.6)) out.push(p);
-    }
-
-    return out;
-  };
-
   const lamps = table.create(root, lighting.SpotLight, { capacity: all.length + 16, defaults: { ...lighting.WHITE_SPOT } });
 
   const ids = all.map((l) => {
@@ -581,20 +566,21 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   let loadingResidents: Promise<void> | undefined;
   const residentsReady = () => loadingResidents ??= streamResidents ? loadResidents() : Promise.resolve();
-  const laterProps = Map.groupBy(propGroups.later, p => p.name);
   const loadingProps = new Map<string, Promise<void>>();
 
   async function propsReady(at?: readonly number[]) {
     const near: Promise<void>[] = [];
 
-    for (const [name, placements] of laterProps) {
-      if (at && !placements.some(p => propNear(p, at))) continue;
+    for (const group of propGroups.later) {
+      const { name } = group;
+
+      if (at && !propNear(group, placed.rows, at)) continue;
       let ready = loadingProps.get(name);
 
       if (!ready) {
-        ready = loadProps(placements).then(async files => {
+        ready = loadProps([group]).then(async files => {
           if (disposed) return;
-          await Promise.all(placeProps(propPool, props, files, placements).map(mesh => mesh.ready));
+          await Promise.all(placeProps(propPool, props, files, placed, [group]).map(mesh => mesh.ready));
         });
         loadingProps.set(name, ready);
       }
@@ -645,19 +631,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const eyes = createEyes(root);
 
   // The town's lamps and the far hamlet, as points of light seen from the hills
-  const farLights = createFarLights(
-    [
-      ...all
-        .filter((l) => Math.hypot(l.position[0], l.position[2]) < 200)
-        .map((l) => ({ at: l.position, color: l.color, strength: Math.min(14, Math.max(4, l.intensity * 3)) })),
-      ...FAR_LAMPS,
-    ],
-    time,
-    farLantern,
-  );
-
+  const farLights = createFarLights(distantLamps, time, farLantern);
   const sim = clock.fixedStep({ step: 1 / 60 });
-  const wicks = wicksOf(all);
   const air = createAir(root, view, sim.step, streetLights, wicks, village.chimneys);
   const thingsDrawn = scene.add(things);
   const drawnNames = ['land', 'river', 'built', 'moving', 'nearTrees', 'canopyCards', 'plants', 'grass', 'props', 'pond', 'farLights', 'eyes', 'flames', 'sky', 'mist', 'riverAir', 'smoke', 'kitchen', 'flies', 'moths'];
@@ -908,7 +883,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   stage('compiled');
   await people.ready.catch((e) => console.warn('people textures', e));
   await Promise.all(propMeshes.map((m) => m.ready)).catch((e) => console.warn('prop textures', e));
-  console.log(`${townSummary()}, meshes ${pool.meshes.length}+${vegetation.meshCount()}+${propPool.meshes.length}, props ${placed.length}, lights ${all.length}, trees ${placements.counts.trees}, far ${placements.counts.far}, plants ${placements.counts.plants}`);
+  console.log(`${townSummary()}, meshes ${pool.meshes.length}+${vegetation.meshCount()}+${propPool.meshes.length}, props ${placed.rows.length / PROP_WORDS}, lights ${all.length}, trees ${placements.counts.trees}, far ${placements.counts.far}, plants ${placements.counts.plants}`);
 
   // ---- what the night sounds like
   const cover = createCover(placements.cover);

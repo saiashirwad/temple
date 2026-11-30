@@ -8,7 +8,6 @@ import { ROW_WORDS, type Placements } from '../world/layout.ts';
 // No GPU here; the scene hands in what it built and reads back where the feet are.
 
 import type { b3BodyId, b3Capsule, b3ShapeId as ColliderId, b3Vec3, Box3DModule, PlaneResultBuffer } from 'box3d.js';
-import type { PropAt, Solid } from '../render/geo.ts';
 
 type V3 = [number, number, number];
 
@@ -26,29 +25,11 @@ const REST = HOVER + RADIUS;
 const GRAVITY = 18;
 const JUMP = 4.6;
 
-type PropCollider = { radius: number; height: number } | { halfExtents: V3 };
-
-/** Heavy props a walker bumps into. Props outside this catalogue have no collider. */
-const PROPS = new Map<string, PropCollider>([
-  ['monobloc', { radius: 0.3, height: 0.85 }],
-  ['bench', { halfExtents: [0.85, 0.25, 0.22] }],
-  ['crate', { halfExtents: [0.25, 0.15, 0.2] }],
-  ['planter', { radius: 0.25, height: 0.5 }],
-  ['pole1', { radius: 0.16, height: 8 }],
-  ['pole2', { radius: 0.16, height: 8 }],
-  ['pole3', { radius: 0.16, height: 8 }],
-  ['lpg', { radius: 0.17, height: 0.6 }],
-  ['tyre', { radius: 0.35, height: 0.3 }],
-  ['gallon', { radius: 0.15, height: 0.45 }],
-]);
-
 export interface WorldColliders {
-  solids: Solid[];
-  props: PropAt[];
+  staticColliders: Float64Array;
   trees: Pick<Placements, 'trunks' | 'radii' | 'rows'>;
   heightAt: (x: number, z: number) => number;
   land: { positions: Float32Array; indices: Uint32Array }[];
-
 }
 
 export type Physics = Awaited<ReturnType<typeof createPhysics>>;
@@ -97,31 +78,13 @@ export async function createPhysics(colliders: WorldColliders, engine?: Box3DMod
 
   let count = 0;
 
-  for (const s of colliders.solids) {
-    const g = heightAt(s.c[0], s.c[2]);
-    const lo = s.kind === 'box' ? s.c[1] - s.h[1] : s.c[1];
-    const hi = s.kind === 'box' ? s.c[1] + s.h[1] : s.c[1] + s.h;
+  const staticColliders = colliders.staticColliders;
 
-    // Only what stands between the ground and head height, and isn't buried
-    if (!(s.kind === 'box' && s.high) && (lo > g + 2.0 || hi < g + 0.1)) continue;
+  for (let i = 0; i < staticColliders.length; i += 9) {
+    const at: V3 = [staticColliders[i + 1], staticColliders[i + 2], staticColliders[i + 3]];
 
-    if (s.kind === 'box') staticBox(s.c, s.h, s.yaw);
-    else staticCylinder(s.c, s.r, s.h);
-    count++;
-  }
-
-  for (const p of colliders.props) {
-    const k = PROPS.get(p.name);
-
-    if (!k) continue;
-    const sc = p.scale[0];
-
-    if ('radius' in k) staticCylinder(p.at, k.radius * sc, k.height * sc);
-    else {
-      const h = k.halfExtents;
-      staticBox([p.at[0], p.at[1] + h[1] * sc, p.at[2]], [h[0] * sc, h[1] * sc, h[2] * sc], p.yaw);
-    }
-
+    if (staticColliders[i] === 0) staticBox(at, [staticColliders[i + 4], staticColliders[i + 5], staticColliders[i + 6]], staticColliders[i + 7]);
+    else staticCylinder(at, staticColliders[i + 4], staticColliders[i + 5]);
     count++;
   }
 

@@ -4,13 +4,14 @@
 import { gltf, instances, shading, meshPool } from '@typegpu/kit';
 import { std } from 'typegpu';
 import sizes from 'virtual:temple-prop-sizes';
-import type { PropAt } from './geo.ts';
+import { PROP_WORDS, type PropGroup, type PropTable } from '../world/town/props.ts';
+import { d } from 'typegpu';
 
 type ModelData = Awaited<ReturnType<typeof gltf.load>>;
 
 /** Fetches every model the placements name, once each. */
-export async function loadProps(placed: readonly PropAt[]) {
-  const names = [...new Set(placed.map((p) => p.name))];
+export async function loadProps(groups: PropGroup[]) {
+  const names = groups.map(p => p.name);
   const base = import.meta.env.BASE_URL;
   // Shared maps have their content hash in the filename, so later variants can reuse the response.
   const fetchModel = (url: string) => fetch(url, url.includes('/shared/') ? { cache: 'force-cache' } : undefined);
@@ -34,44 +35,51 @@ export const Prop = instances.define('Prop', {
   },
 });
 
-const yawQ = (yaw: number): [number, number, number, number] => [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
+/** Upload every prop of a selected model using its original placement IDs. */
+export function placeProps(pool: meshPool.MeshPool, set: ReturnType<typeof instances.create<typeof Prop>>, models: Map<string, ModelData>, { rows }: PropTable, groups: PropGroup[]) {
+  const placement = { position: d.vec3f(), rotation: d.vec4f(), scale: d.vec3f(), color: d.vec3f() };
 
-/** Puts every placement into `set`, each model added to the pool once. */
-export function placeProps(pool: meshPool.MeshPool, set: ReturnType<typeof instances.create<typeof Prop>>, models: Map<string, ModelData>, placed: readonly PropAt[]) {
-  const added = new Map<string, ReturnType<typeof pool.add>>();
+  const transform = { position: placement.position, rotation: placement.rotation, scale: placement.scale };
 
-  for (const p of placed) {
-    let m = added.get(p.name);
+  return groups.map(({ name, ids }) => {
+    const mesh = pool.add(models.get(name)!);
 
-    if (!m) {
-      m = pool.add(models.get(p.name)!);
-      added.set(p.name, m);
+    for (const id of ids) {
+      const i = id * PROP_WORDS;
+
+      for (let j = 0; j < 3; j++) {
+        placement.position[j] = rows[i + j];
+        placement.scale[j] = rows[i + 3 + j];
+        placement.color[j] = rows[i + 8 + j];
+      }
+
+      placement.rotation[1] = rows[i + 6]; placement.rotation[3] = rows[i + 7];
+      set.add(mesh, rows[i + 8] < 0 ? transform : placement);
     }
 
-    const placement = { position: p.at, rotation: yawQ(p.yaw), scale: p.scale };
-    set.add(m, p.color ? { ...placement, color: p.color } : placement);
-  }
-
-  return [...added.values()];
+    return mesh;
+  });
 }
 
 /** Reserve one pool for the entire world even when distant models have yet to download. */
-export function propBudget(placed: readonly PropAt[]) {
-  const used = [...new Set(placed.map(p => p.name))].map(name => sizes[name]!);
+export function propBudget(groups: PropGroup[]) {
+  const used = groups.map(group => sizes[group.name]!);
   const pool = meshPool.roomFor(used);
   const uvs1 = used.some(size => size.uvs1) ? { uvs1: true as const } : {};
 
-  return { pool: { ...pool, ...uvs1 }, rows: placed.reduce((n, p) => n + sizes[p.name]!.meshes, 0) };
+  return { pool: { ...pool, ...uvs1 }, rows: groups.reduce((n, p) => n + sizes[p.name]!.meshes * p.ids.length, 0) };
 }
 
-export const propNear = (p: PropAt, at: readonly number[]) =>
-  Math.hypot(p.at[0] - at[0], p.at[2] - at[1]) <= 180;
+export const propNear = (group: PropGroup, rows: Float32Array, at: readonly number[]) =>
+  group.ids.some(id => Math.hypot(rows[id * PROP_WORDS] - at[0], rows[id * PROP_WORDS + 2] - at[1]) <= 180);
 
-/** A model is fetched once, even if several copies straddle the first view's radius. */
-export function splitProps(placed: readonly PropAt[], at?: readonly number[]) {
-  const visible = new Set<string>();
+export function splitProps({ groups, rows }: PropTable, at?: readonly number[]) {
+  const first: PropGroup[] = [], later: PropGroup[] = [];
 
-  for (const p of placed) if (!at || propNear(p, at)) visible.add(p.name);
+  for (const g of groups) {
+    if (!at || propNear(g, rows, at)) first.push(g);
+    else later.push(g);
+  }
 
-  return { first: placed.filter(p => visible.has(p.name)), later: placed.filter(p => !visible.has(p.name)) };
+  return { first, later };
 }
