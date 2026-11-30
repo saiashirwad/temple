@@ -1,6 +1,6 @@
 import { heightAt, roadZ } from '../world/terrain.ts';
 import { LANES, MOSQUE, PLOTS, plotPoint } from '../world/town/town.ts';
-import { parkedScooter, provision } from './shopfront.ts';
+import { parkedScooter, provision, teaBenchX } from './shopfront.ts';
 import { ROAD } from './world.ts';
 import type { Seat } from '../world/town/village.ts';
 import { trailAt } from '../world/trail/trail.ts';
@@ -79,8 +79,8 @@ export function rawPlans(tulsi: V3[], seats: Seat[], lineup = false): Plan[] {
     { kind: 'walk', who: 'gate_f02', route: [[0.9, 27], [0.6, 20], [0.4, 13.4]], speed: 0.9, pause: 9 },
     { kind: 'stay', who: 'lamp_m08', at: [-1.3, 13.2], yaw: Math.PI - 0.15, clip: 'idle_neutral_02' },
     // The tea shop: two on the bench, one at the counter, one listening
-    { kind: 'stay', who: 'home_m12', at: [TEA[0] - 1.84, TEA[1] - 0.8], yaw: Math.PI, clip: 'sit_chair_idle_neutral_01', lift: 0 },
-    { kind: 'stay', who: 'tea_m09', at: [TEA[0] + 1.25, TEA[1] - 0.8], yaw: Math.PI, clip: 'sit_chair_idle_neutral_01', lift: 0 },
+    { kind: 'stay', who: 'home_m12', at: [TEA[0] + teaBenchX.grandfather, TEA[1] - 0.8], yaw: Math.PI, clip: 'sit_chair_idle_neutral_01', lift: 0 },
+    { kind: 'stay', who: 'tea_m09', at: [TEA[0] + teaBenchX.seller, TEA[1] - 0.8], yaw: Math.PI, clip: 'sit_chair_idle_neutral_01', lift: 0 },
     { kind: 'stay', who: 'tea_m01', at: [TEA[0] + 0.2, TEA[1] - 1.9], yaw: 0.6, clip: 'gestic_talk_neutral_01', swap: 'idle_neutral_01' },
     { kind: 'stay', who: 'tea_m17', at: [TEA[0] + 1.2, TEA[1] - 1.2], yaw: Math.PI + 0.9, clip: 'idle_neutral_01', swap: 'gestic_talk_neutral_01' },
     { kind: 'stay', who: 'tea_m15', at: [TEA[0] - 0.75, TEA[1] - 1.85], yaw: 1.45, clip: 'drink_drinking', swap: 'drink_idle' },
