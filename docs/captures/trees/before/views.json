@@ -1,0 +1,76 @@
+[
+  {
+    "entry": "/?scenario=world.walk&run=1&shot=town&shot=bridge-path&shot=herd-glade&seed=42",
+    "status": "pass",
+    "errors": [],
+    "shots": [
+      {
+        "name": "town",
+        "at": [
+          122.8,
+          -128.1
+        ],
+        "yaw": 2.41,
+        "mode": "held",
+        "torch": true,
+        "meshes": {
+          "built": 94,
+          "vegetation": 184,
+          "props": 43
+        }
+      },
+      {
+        "name": "bridge-path",
+        "at": [
+          -160.5,
+          -113.5
+        ],
+        "yaw": 1.55,
+        "mode": "held",
+        "torch": true,
+        "meshes": {
+          "built": 94,
+          "vegetation": 184,
+          "props": 43
+        }
+      },
+      {
+        "name": "herd-glade",
+        "at": [
+          -114.5,
+          -258.4
+        ],
+        "yaw": -2.05,
+        "mode": "held",
+        "torch": true,
+        "meshes": {
+          "built": 94,
+          "vegetation": 199,
+          "props": 43
+        }
+      }
+    ]
+  },
+  {
+    "entry": "/?at=-22%2C33%2C-0.78%2C-0.18%2C1.62&scenario=world.walk&run=1&shot=camera&seed=42",
+    "status": "pass",
+    "errors": [],
+    "shots": [
+      {
+        "name": "camera",
+        "at": [
+          -22,
+          33
+        ],
+        "yaw": -0.78,
+        "mode": "held",
+        "torch": true,
+        "meshes": {
+          "built": 94,
+          "vegetation": 176,
+          "props": 43
+        }
+      }
+    ]
+  }
+]
