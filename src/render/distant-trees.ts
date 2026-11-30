@@ -69,7 +69,7 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, forest: FarTree
     },
   });
 
-  const set = instances.create(root, pool, { kind: Cards, capacity: forest.length });
+  const set = instances.create(root, pool, { kind: Cards, capacity: Math.max(1, forest.length) });
 
   for (const f of forest) {
     if (Q.farCards < 1 && Math.hypot(f.at[0], f.at[2]) > 200 && (((Math.sin(f.at[0] * 12.9898 + f.at[2] * 78.233) * 43758.5453) % 1) + 1) % 1 >= Q.farCards) continue;
