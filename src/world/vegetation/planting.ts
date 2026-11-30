@@ -194,7 +194,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
 
     if (!understory.ok(x, z, room)) return;
     understory.put(x, z, room);
-    plants.push({ specimen, at: [x, y ?? heightAt(x, z) - 0.02, z], yaw, scale, stiff });
+    plants.push({ specimen, at: [x, y ?? heightAt(x, z) - 0.02, z], yaw, scale, stiff: specimen.species === 'litter' ? -1 : stiff });
   };
 
   trees.push({ specimen: banyans[0], at: BANYAN, yaw: 0.4, scale: 1, stiff: 6 });
@@ -708,6 +708,11 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     plants.push({ specimen: variety(specimens.pothos), at: [COMPOUND.x - face, GROUND, z], yaw: -Math.PI / 2, scale: 1, stiff: 8 });
   }
 
+  // A shade of its own for every tree and plant, from a seed of its own
+  const t = rng(13);
+
+  for (const list of [trees, plants, far]) for (const p of list) p.tint = tintOf(t, list === plants ? 0.7 : 1);
+
   // Litter catches in pockets beneath crowns. Skip the swept town, paths and
   // steep banks. Keep an independent stream so leaf fall never moves a tree.
   const fall = rng(seed + 2821);
@@ -730,14 +735,10 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
       const px = x + (fall() - 0.5) * 2, pz = z + (fall() - 0.5) * 2;
 
       if (trailNear(px, pz, 4).distance < 2.2 || Math.hypot(heightAt(px+1,pz)-heightAt(px-1,pz), heightAt(px,pz+1)-heightAt(px,pz-1)) > 0.42) continue;
-      plants.push({ specimen: specimens.litter[Math.floor(fall() * specimens.litter.length)]!, at: [px, heightAt(px, pz) - 0.018, pz], yaw: fall() * 6.28, scale: 0.7 + fall() * 0.45, stiff: 12 });
+      plants.push({ specimen: specimens.litter[Math.floor(fall() * specimens.litter.length)]!, at: [px, heightAt(px, pz) - 0.018, pz], yaw: fall() * 6.28, scale: 0.7 + fall() * 0.45, stiff: -1, tint: tintOf(t, 0.7) });
     }
   }
 
-  // A shade of its own for every tree and plant, from a seed of its own
-  const t = rng(13);
-
-  for (const list of [trees, plants, far]) for (const p of list) p.tint = tintOf(t, list === plants ? 0.7 : 1);
   // Clear mature crowns from the deck and its two approaches after planting.
   // Taking out these trees leaves the rest of the seeded forest in place.
   const groupOf = (p: Planted) => p.specimen.id.startsWith('tree/') ? 'trees' : p.specimen.species === 'fern' ? 'ferns' : 'understory';

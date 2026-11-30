@@ -10,6 +10,7 @@ import type { TownData } from '../world/town/load.ts';
 import { kerbPlacements } from '../world/trail/footpath.ts';
 import { TRAIL_MAP, baseTrailWear, trailAt, trailNear, trailWear } from '../world/trail/trail.ts';
 import { meadowPlaces } from '../world/vegetation/meadow.ts';
+import { surfacePlanting } from '../world/vegetation/surface-placement.ts';
 import { plantAll } from '../world/vegetation/planting.ts';
 import { editedHeight, type Brush } from './scenarios/world.edit.ts';
 
@@ -81,6 +82,7 @@ export function groundPreview(scene: Scene, layout: WorldLayout, town: TownData,
           }
         }
 
+        planted.plants.push(...surfacePlanting(town.buildings.meshes, options, height));
         const table = placementTable(planted, grass, s => pack.metrics.get(s.id)!.trunk);
         await output.vegetation(table, scene.view.pose.target[0], scene.view.pose.target[2]);
 
