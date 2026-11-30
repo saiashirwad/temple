@@ -1,5 +1,10 @@
 Read node_modules/@typegpu/kit/skills/typegpu-kit/SKILL.md and node_modules/typegpu/skills/typegpu/SKILL.md before writing GPU code.
 
+## Direction
+
+- Use the terms in `GLOSSARY.md` (Model, World, Command, Fact, Tick, Storyline, Control surface) in code, docs and messages.
+- Read `docs/plan.md` for goals and order of work, and `docs/adr/` before changing game state, collision, loading, the workbench or assets. A task brief in `docs/tasks/` is self-contained; start from it when assigned one.
+
 ## Working on the game
 
 - Find the owning file and a runnable scenario in the README. Keep authored values in `src/content/`. Give the game and its workbench the same placement function, route step or story transition.

@@ -1,0 +1,40 @@
+# Plan
+
+## Goals
+
+1. The main output is an agent-friendly harness for designing a game. The current walk is the testbed, and none of its storyline is hard-coded into the tooling. Adding a Storyline, a character or a creature should take as little friction as possible.
+2. Finish this game: a curated, open-ish night world with a few hand-made Storylines, not a systemic RPG.
+3. Keep loads fast and frames allocation-light (ADR 0001, 0003, 0005).
+4. Keep the Model easy to reason about. What is rendered must reflect the Model, and a replay must be exact (ADR 0001).
+5. People and agents shape behaviour and look through Control surfaces, never through bones or single timings (ADR 0006).
+
+No code is sacred. Keep the assets, shaders and the look of the world, and rewrite anything else.
+
+## Baseline (cold Chromium, production build, median of 3)
+
+| Entry | First frame | Downloaded | Shader modules |
+|---|---|---|---|
+| `/?seed=42` | 908 ms | 17.2 MB | 243 |
+| `/?preset=3&seed=42` | 728 ms | 11.1 MB | 189 |
+| bungalow ending | 783 ms | 10.5 MB | 221 |
+
+Measured 2026-11-26 with `npm run startup -- --detail --gpu`. Rerun after each load-path change and update this table.
+
+## Order of work
+
+Each task brief in `docs/tasks/` is self-contained. Tasks in the same row can run in parallel worktrees.
+
+| Step | Tasks | Notes |
+|---|---|---|
+| 1 | `model-world-slice`, `hero-assets`, `asset-manifest` | The slice owns `src/sim/`, `src/game/` and `scene.ts`. The asset tasks stay out of them. |
+| 2 | `bake-world`, `svelte-workbench` | Both touch `scene.ts` load code after step 1. |
+| 3 | `render-consolidation`, `dhole-control-surface` | Consolidation needs the baked geometry. The Dhole surface needs the Pack in the Model. |
+| 4 | Terrain and vegetation edit tools, path-wear surface | Built on the workbench overlay and the bake step. |
+
+The hot-path allocation fixes from the audit are part of `model-world-slice` (sim code) and `render-consolidation` (actor and lamp writes).
+
+## Open questions
+
+- Whether Model parts become actor-model actors, and what to call them (ADR 0001).
+- The Storyline syntax, which waits on the owner's DSL examples (ADR 0002).
+- When to model the encounter overlap (Pack, Herd, going down, finale) in Quint or TLA+. This is a side experiment, not a priority.
