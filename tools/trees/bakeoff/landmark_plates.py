@@ -50,6 +50,8 @@ def plates(cache, out, old):
         [("Walking height / daylight", png("habitat-day")), ("Walking height / torch", png("habitat-night"))],
         [("Foreground blade / scanned material", png("blade-front")), ("Canopy from above / streamed tiers", png("overlook-landmark-day"))]
     ], 700, 450)
+    grid(out/"crown.webp", [[("Full near mesh / 25° from above", png("crown-mesh")),
+         ("Side-only impostor", png("crown-side")), ("Elevated impostor", png("crown-elevated"))]], 720, 480)
     grid(out/"leaf-maps.webp", [[("4K scanned colour", cache/"island/leaves.png"),
          ("4K leaf normals", cache/"island/textures/island_tree_01_leaves_nor_gl_4k.jpg"),
          ("4K silhouette mask", cache/"island/alpha.png")]], 480, 480)
