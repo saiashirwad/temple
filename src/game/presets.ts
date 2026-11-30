@@ -36,6 +36,23 @@ const pass = (ok: boolean, why: string) => (ok ? 'PASS' : `FAIL: ${why}`);
 type Encounter = Run & { id: string; spot?: string; wildlife?: 'herd' | 'dholes' };
 
 export const RUNS = {
+  k: {
+    id: 'tea-seller', spot: 'tea', name: 'the second glass',
+    start(s) {
+      standAt(s, SPOTS.tea.at);
+      s.send({ kind: 'examine' });
+      s.test.stepJourney(0);
+      const first = s.model.reading;
+
+      if (!first?.text || first.slot === undefined) throw Error('Tea seller unavailable');
+      s.send({ kind: 'close' });
+      s.send({ kind: 'examine' });
+      s.test.stepJourney(0);
+
+      if (!s.model.reading || s.model.reading.slot !== first.slot || s.model.reading.text === first.text)
+        throw Error('Tea seller did not reply');
+    },
+  },
   // The pack in view, held still: one standing, one stalking, one trotting, one at a gallop
   D: {
     id: 'dholes-up-close', spot: '2', wildlife: 'dholes',

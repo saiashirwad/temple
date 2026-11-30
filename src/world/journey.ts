@@ -5,6 +5,8 @@ import { CROSSING, GLADE, INTEREST, SHRINES, type Interest } from './trail/jungl
 import { TRAIL_LENGTH, trailAt, trailNear } from './trail/trail.ts';
 import { heightAt } from './terrain.ts';
 import type { Fact, Model, Observation } from '../sim/model.ts';
+import type { Plan } from '../content/npc-plans.ts';
+import { program, speakerBindings } from '../sim/story.ts';
 import { moving, TICK_SECONDS } from '../sim/model.ts';
 import type { createWildlife } from './wildlife.ts';
 import type { createWalker } from './walk.ts';
@@ -34,15 +36,33 @@ export const farLanternAt = (sat: number): [number, number, number, number] => {
 };
 
 
-export function observeWorld(m: Model, t: WorldPose, walker: Pick<ReturnType<typeof createWalker>, 'pace' | 'grounded' | 'stepHeight'>, cover: Cover, guard: V3, wildlife: ReturnType<typeof createWildlife>): Observation {
+export function bindStorySpeakers(plans: readonly Plan[]) {
+  const spots: Interest[] = [];
+
+  for (const binding of speakerBindings) {
+    const plan = plans.find(p => p.who === binding.avatar && p.kind === binding.plan);
+
+    if (plan?.kind !== 'stay') throw Error('Missing seated or standing speaker ' + binding.avatar);
+    spots.push({ input: binding.input, slot: binding.slot, x: plan.at[0], z: plan.at[1], r: 3.2,
+      label: binding.label, text: '', low: false });
+  }
+
+  return [...INTEREST, ...spots];
+}
+
+export function observeWorld(m: Model, t: WorldPose, walker: Pick<ReturnType<typeof createWalker>, 'pace' | 'grounded' | 'stepHeight'>, cover: Cover, guard: V3, wildlife: ReturnType<typeof createWildlife>, interests: readonly Interest[] = INTEREST): Observation {
   const { x, z } = t;
   const path = trailNear(x, z, 30);
   let spot: Interest | null = null, best = Infinity;
 
-  for (const it of INTEREST) {
+  for (const it of interests) {
     const d = Math.hypot(x - it.x, z - it.z);
 
-    if (d < it.r && d < best) { best = d; spot = it; }
+    if (d >= it.r || d >= best) continue;
+
+    if (it.slot !== undefined && m.reading?.input !== it.input && !program.caption(m.story, it.slot, it.input!)) continue;
+    best = d;
+    spot = it;
   }
 
   const fl = Math.hypot(t.fwd[0], t.fwd[2]) || 1;

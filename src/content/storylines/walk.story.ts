@@ -1,5 +1,5 @@
-import { TOWN, PATH, EVENTS, DOWN_TEXT, REST_TEXT } from '../../../../src/content/narrative.ts';
-import { on, line, type Output, type Rule, type Storyline } from '../format.ts';
+import { TOWN, PATH, EVENTS, DOWN_TEXT, REST_TEXT } from '../narrative.ts';
+import { on, line, type Output, type Rule, type Storyline } from '../../sim/storyline/format.ts';
 
 const once = (id: string, rules: Rule[], output: Output): Storyline => ({
   id, order: 10, initial: 'waiting', states: [

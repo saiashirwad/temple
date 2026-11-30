@@ -1,5 +1,5 @@
-import { GUARD_LINES } from '../../../../src/content/narrative.ts';
-import { line, on, type Storyline } from '../format.ts';
+import { GUARD_LINES } from '../narrative.ts';
+import { line, on, type Storyline } from '../../sim/storyline/format.ts';
 
 const gone = on('guardGone', 'gone');
 

@@ -55,7 +55,7 @@ export function rehearseBungalow() {
     return accepted;
   };
 
-  return { trace, step, examine, get interaction() { return bungalowInteraction(m); }, get sitting() { return m.story.finaleAt >= 0; } };
+  return { trace, step, examine, get interaction() { return bungalowInteraction(m); }, get sitting() { return bungalowInteraction(m) === null; } };
 }
 
 /** Replays the same deterministic sequence each time, without WebGPU. */

@@ -1,9 +1,8 @@
-import { COOK_NOTE, DOWN_TEXT, GUARD_LINES, REST_TEXT } from '../content/narrative.ts';
 import { smooth } from '../math/math.ts';
 import { draw } from '../math/random.ts';
 import { isHidden, stepDanger } from './danger.ts';
 import { bungalowInteraction, hunting, type Fact, type Model, type Observation } from './model.ts';
-import { markStory, stepStory } from './story.ts';
+import { markStory, noteCaption, program, restCaption, storyInputs, watcherCaption } from './story.ts';
 import { stepUnease } from './unease.ts';
 
 export function closeReading(m: Model, facts: Fact[]) {
@@ -44,13 +43,6 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
     facts.push({ kind: 'wake', along: m.wakeAlong });
   }
 
-  if (m.tellDownAt >= 0 && seconds >= m.tellDownAt) {
-    m.tellDownAt = -1;
-    m.story.showing = 8;
-    m.story.gap = 0;
-    facts.push({ kind: 'tell', text: DOWN_TEXT, seconds: 8 });
-  }
-
   if (o.distance < 25) m.furthest = Math.max(m.furthest, o.along);
   const along = o.distance < 30 ? o.along : 0;
   const radius = Math.hypot(o.x, o.z);
@@ -60,17 +52,21 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
 
   if (o.herdDistance < 26) {
     facts.push({ kind: 'hush', seconds: 1.5 });
-    markStory(m.story, 'hush');
+    markStory(m.story, 'hush', facts);
     m.metHerd = true;
   }
 
-  if (m.metHerd && o.distance < 20 && o.along > o.gladeAlong + 45 && o.gladeDistance > 45) markStory(m.story, 'herdPassed');
+  if (m.metHerd && o.distance < 20 && o.along > o.gladeAlong + 45 && o.gladeDistance > 45) markStory(m.story, 'herdPassed', facts);
   m.darkFor = m.torchOff && m.deep > 0.5 && o.pace > 0.4 ? m.darkFor + dt : 0;
 
-  if (m.darkFor > 14) markStory(m.story, 'dark');
+  if (m.darkFor > 14) markStory(m.story, 'dark', facts);
   m.wind[0] = o.wx;
   m.wind[1] = o.wz;
-  stepStory(m.story, dt, { along: m.furthest, moving: o.moving || o.pace > 0.3, busy: hunting(m) || m.danger.alarm > 0.45 || !!m.reading || seconds < m.alertUntil || seconds - m.arrivedAt < 9 }, facts);
+  m.story.along = m.furthest;
+  m.story.reading = Number(!!m.reading);
+
+  if (dt && (o.moving || o.pace > 0.3)) m.story.walked++;
+  program.tick(m.story, hunting(m) || m.danger.alarm > 0.45 || seconds < m.alertUntil || seconds - m.arrivedAt < 9, facts);
 
   if (o.bridge && o.pace > 0.4 && (m.creakIn -= dt * o.pace) < 0) {
     facts.push({ kind: 'creak', gain: 0.12 + draw(m.ambience) * 0.12 });
@@ -80,7 +76,7 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
   if (m.deep > 0.35 && !m.arrived) {
     if ((m.howlIn -= dt) < 0) {
       facts.push({ kind: 'howl', gain: 0.55 + draw(m.ambience) * 0.25 });
-      markStory(m.story, 'howl');
+      markStory(m.story, 'howl', facts);
       m.howlIn = 55 + draw(m.ambience) * 95;
 
       if (draw(m.ambience) < 0.35) m.replyIn = 4 + draw(m.ambience) * 5;
@@ -94,22 +90,31 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
   if (!m.guardGone && o.guardDistance < 3.2) {
     const period = Math.floor(seconds / 40);
 
-    if (m.guardPeriod !== period) { m.guardPeriod = period; m.guardTalks++; }
+    if (m.guardPeriod !== period) {
+      m.guardPeriod = period;
+      program.dispatch(m.story, storyInputs.window, facts);
+    }
 
-    m.near = { x: o.guardX, z: o.guardZ, r: 3.2, low: false, label: 'Talk', text: GUARD_LINES[(m.guardTalks - 1) % GUARD_LINES.length]! };
+    const text = watcherCaption(m.story);
+
+    if (text) m.near = { input: storyInputs.watcher, x: o.guardX, z: o.guardZ, r: 3.2, low: false, label: 'Talk', text };
   }
 
-  if (o.aloft) m.near = { x: o.x, z: o.z, r: 3, low: false, sit: true, label: 'Sit and rest', text: REST_TEXT };
+  if (o.aloft) m.near = { input: storyInputs.rest, x: o.x, z: o.z, r: 3, low: false, sit: true, label: 'Sit and rest', text: restCaption(m.story) };
 
-  if (m.noteAt >= 0 && seconds - m.noteAt > 0.6 && !m.reading) m.noteRead = true;
   const id = bungalowInteraction(m);
 
   if (o.atNote && id) {
     const chair = id === 'bungalow.chair';
-    m.near = { id, x: o.x, z: o.z, r: 2.2, low: false, sit: chair, label: chair ? 'Sit in his chair' : 'Read the note', text: chair ? ' ' : COOK_NOTE };
+    m.near = { id, x: o.x, z: o.z, r: 2.2, low: false, sit: chair, label: chair ? 'Sit in his chair' : 'Read the note', text: chair ? ' ' : noteCaption(m.story) };
   }
 
-  if (m.reading && ((o.moving && seconds - m.readAt > 0.6) || m.near?.text !== m.reading.text)) closeReading(m, facts);
+  if (m.reading) {
+    const left = m.reading.slot === undefined ? m.near?.text !== m.reading.text : m.near?.slot !== m.reading.slot;
+
+    if (left || (o.moving && seconds - m.readAt > 0.6)) closeReading(m, facts);
+  }
+
   const want = p.mode !== 'above' && !m.torchOff ? smooth(0.25, 0.6, m.deep) : 0;
   m.torch += (want - m.torch) * Math.min(1, dt * 2);
   stepUnease(m, o, seconds, dt, facts);

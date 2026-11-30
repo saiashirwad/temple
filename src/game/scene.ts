@@ -53,7 +53,7 @@ import { createWalker } from '../world/walk.ts';
 import { createPhysics, type loadPhysics, type Physics } from '../physics/physics.ts';
 import { TRAIL_MAP, trailPatches } from '../world/trail/trail.ts';
 import { FAR_LAMPS, GLADE } from '../world/trail/jungle.ts';
-import { farLanternAt, observeWorld, wakePosition, type WorldPose } from '../world/journey.ts';
+import { farLanternAt, bindStorySpeakers, observeWorld, wakePosition, type WorldPose } from '../world/journey.ts';
 import { createModel, update, hunting, TICK_SECONDS, type Command, type Fact } from '../sim/model.ts';
 import { sitting, storyDebug } from '../sim/story.ts';
 import { createWildlife } from '../world/wildlife.ts';
@@ -292,6 +292,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const { plans: bakedPlans, planted, land, grassAt } = await bakedLayout;
   stage('layout');
   const plans = boot.has('lineup') ? plansClear(village.tulsi, village.seats, solids, feet) : bakedPlans;
+  const interests = bindStorySpeakers(plans);
   const isWatcher = (p: typeof plans[number]) => p.kind === 'walk' && p.watcher;
   // A town capture includes all residents. Other views can stream them after the first frame.
   const customCamera = launch.camera && !launch.forest && !launch.people;
@@ -577,7 +578,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     await Promise.all([
       pond.inView(x, heightAt(x, z) + height, z, yaw, pitch) && pond.prepare(),
       propsReady(spot.shot === 'town' ? undefined : spot.at),
-      spot.shot === 'town' && residentsReady(),
+      (spot.shot === 'town' || spot.shot === 'tea-shop') && residentsReady(),
       (spot.shot.startsWith('herd-') || (spot.shot === 'camera' && facesHerd(spot.at))) && requireWildlife('herd'),
     ]);
   }
@@ -953,7 +954,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
     if (dt) walker.step(dt);
     samplePose();
-    const observation = observeWorld(model, tick, walker, cover, people.guard.at, wildlifeWorld);
+    const observation = observeWorld(model, tick, walker, cover, people.guard.at, wildlifeWorld, interests);
     observation.habitat = ambient.observe(tick.x, tick.z, wildlifeWorld.pack);
     applyCommand({ kind: 'observe', world: observation }, model.tick + Number(dt > 0));
     seconds = model.tick * TICK_SECONDS;
@@ -1027,7 +1028,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     },
     /** Replay seated Ticks against the stationary chair before revealing a direct entry. */
     rehearseSeated(until: 'guard-gone' | 'ending') {
-      const world = observeWorld(model, tick, walker, cover, people.guard.at, wildlifeWorld);
+      const world = observeWorld(model, tick, walker, cover, people.guard.at, wildlifeWorld, interests);
 
       for (let i = 0; i < 3600; i++) {
         if (until === 'ending' ? model.ended : model.guardGone) break;

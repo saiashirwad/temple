@@ -2,7 +2,7 @@ import { stepDanger, isHidden, type Player } from '../src/sim/danger.ts';
 import { createModel, update, threat, hunting, type Fact, type Call, TICK_SECONDS } from '../src/sim/model.ts';
 import { GLADE } from '../src/world/trail/jungle.ts';
 import { createWildlife } from '../src/world/wildlife.ts';
-import { initialStory, stepStory, storyDebug } from '../src/sim/story.ts';
+import { initialStory, program, storyDebug, storyInputs } from '../src/sim/story.ts';
 import type { StoryEvent } from '../src/content/narrative.ts';
 
 interface EncounterLog { marks: StoryEvent[]; sounds: Call[]; downs: number }
@@ -54,10 +54,27 @@ export function rehearseStory() {
   const told: string[] = [];
   const flags = { gone: false, ended: false };
 
+  let remainder = 0;
+
   const story = {
-    update(dt: number, input: Parameters<typeof stepStory>[2]) {
+    sit() {
+      program.dispatch(state, storyInputs.note, []);
+      state.tick += 19;
+      program.tick(state, false, []);
+      program.dispatch(state, storyInputs.chair, []);
+    },
+    update(dt: number, input: { along: number; moving: boolean; busy: boolean }) {
       const facts: Fact[] = [];
-      stepStory(state, dt, input, facts);
+      remainder += dt;
+
+      while (remainder + 1e-10 >= TICK_SECONDS) {
+        remainder -= TICK_SECONDS;
+        state.tick++;
+        state.along = input.along;
+
+        if (input.moving) state.walked++;
+        program.tick(state, input.busy, facts);
+      }
 
       for (const f of facts) {
         if (f.kind === 'tell') told.push(f.text);
