@@ -1,0 +1,119 @@
+{
+  "mango": {
+    "current": {
+      "runs_cpu_s": [
+        0.055,
+        0.036,
+        0.036
+      ],
+      "median_cpu_s": 0.036,
+      "generator_cpu_s": [
+        0.07662,
+        0.035891,
+        0.01609
+      ]
+    },
+    "growth": {
+      "runs_cpu_s": [
+        1.154,
+        1.139,
+        0.72
+      ],
+      "median_cpu_s": 1.139
+    },
+    "asset": {
+      "runs_cpu_s": [
+        1.048,
+        0.887,
+        0.705
+      ],
+      "median_cpu_s": 0.887
+    },
+    "hybrid": {
+      "runs_cpu_s": [
+        1.324,
+        1.457,
+        1.482
+      ],
+      "median_cpu_s": 1.457
+    }
+  },
+  "coconut": {
+    "current": {
+      "runs_cpu_s": [
+        0.029,
+        0.033,
+        0.05
+      ],
+      "median_cpu_s": 0.033,
+      "generator_cpu_s": [
+        0.039968,
+        0.011609,
+        0.007952
+      ]
+    },
+    "growth": {
+      "runs_cpu_s": [
+        0.054,
+        0.059,
+        0.051
+      ],
+      "median_cpu_s": 0.054
+    },
+    "asset": {
+      "runs_cpu_s": [
+        0.039,
+        0.045,
+        0.042
+      ],
+      "median_cpu_s": 0.042
+    },
+    "hybrid": {
+      "runs_cpu_s": [
+        0.053,
+        0.062,
+        0.062
+      ],
+      "median_cpu_s": 0.062
+    }
+  },
+  "banyan": {
+    "current": {
+      "runs_cpu_s": [
+        0.279,
+        0.54,
+        0.159
+      ],
+      "median_cpu_s": 0.279,
+      "generator_cpu_s": [
+        0.10074,
+        0.04499,
+        0.017665
+      ]
+    },
+    "growth": {
+      "runs_cpu_s": [
+        0.851,
+        1.218,
+        1.558
+      ],
+      "median_cpu_s": 1.218
+    },
+    "asset": {
+      "runs_cpu_s": [
+        0.737,
+        0.966,
+        0.57
+      ],
+      "median_cpu_s": 0.737
+    },
+    "hybrid": {
+      "runs_cpu_s": [
+        1.297,
+        1.864,
+        1.833
+      ],
+      "median_cpu_s": 1.833
+    }
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "mango": {
+    "current": {
+      "encoded_texture_bytes": 58581,
+      "texture_pixels": 32768,
+      "triangles": 15664,
+      "dimensions_m": [
+        15.64,
+        13.98,
+        10.72
+      ]
+    },
+    "growth": {
+      "growth_nodes_or_fronds": 1131,
+      "encoded_texture_bytes": 1355679,
+      "texture_pixels": 1310720,
+      "triangles": 70388,
+      "dimensions_m": [
+        13.81,
+        11.31,
+        8.91
+      ]
+    },
+    "asset": {
+      "encoded_texture_bytes": 2932013,
+      "texture_pixels": 3407872,
+      "triangles": 130451,
+      "dimensions_m": [
+        8.29,
+        8.38,
+        8.5
+      ]
+    },
+    "hybrid": {
+      "growth_nodes_or_fronds": 1131,
+      "encoded_texture_bytes": 3558089,
+      "texture_pixels": 3145728,
+      "triangles": 95020,
+      "dimensions_m": [
+        14.8,
+        12.34,
+        9.41
+      ]
+    }
+  },
+  "coconut": {
+    "current": {
+      "encoded_texture_bytes": 47646,
+      "texture_pixels": 32768,
+      "triangles": 8106,
+      "dimensions_m": [
+        9.39,
+        9.13,
+        14.68
+      ]
+    },
+    "growth": {
+      "growth_nodes_or_fronds": 23,
+      "encoded_texture_bytes": 944363,
+      "texture_pixels": 1310720,
+      "triangles": 6520,
+      "dimensions_m": [
+        9.18,
+        9.29,
+        16.32
+      ]
+    },
+    "asset": {
+      "encoded_texture_bytes": 14040688,
+      "texture_pixels": 12320768,
+      "triangles": 11997,
+      "dimensions_m": [
+        10.56,
+        7.61,
+        14.0
+      ]
+    },
+    "hybrid": {
+      "growth_nodes_or_fronds": 30,
+      "encoded_texture_bytes": 2678666,
+      "texture_pixels": 3145728,
+      "triangles": 6208,
+      "dimensions_m": [
+        8.38,
+        9.02,
+        16.49
+      ]
+    }
+  },
+  "banyan": {
+    "current": {
+      "encoded_texture_bytes": 49819,
+      "texture_pixels": 32768,
+      "triangles": 43560,
+      "dimensions_m": [
+        27.02,
+        31.49,
+        15.12
+      ]
+    },
+    "growth": {
+      "growth_nodes_or_fronds": 877,
+      "encoded_texture_bytes": 1396873,
+      "texture_pixels": 1310720,
+      "triangles": 55680,
+      "dimensions_m": [
+        26.24,
+        24.72,
+        11.3
+      ]
+    },
+    "asset": {
+      "encoded_texture_bytes": 4495468,
+      "texture_pixels": 4587520,
+      "triangles": 111392,
+      "dimensions_m": [
+        9.68,
+        9.58,
+        11.0
+      ]
+    },
+    "hybrid": {
+      "growth_nodes_or_fronds": 662,
+      "encoded_texture_bytes": 3695716,
+      "texture_pixels": 3145728,
+      "triangles": 68742,
+      "dimensions_m": [
+        36.98,
+        36.99,
+        12.28
+      ]
+    }
+  }
+}

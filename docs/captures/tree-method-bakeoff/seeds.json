@@ -1,0 +1,50 @@
+[
+  {
+    "method": "growth",
+    "species": "banyan",
+    "unique": 61,
+    "repeat_seed": 42,
+    "min_triangles": 37584,
+    "max_triangles": 80380
+  },
+  {
+    "method": "growth",
+    "species": "coconut",
+    "unique": 61,
+    "repeat_seed": 42,
+    "min_triangles": 6520,
+    "max_triangles": 6520
+  },
+  {
+    "method": "growth",
+    "species": "mango",
+    "unique": 61,
+    "repeat_seed": 42,
+    "min_triangles": 40638,
+    "max_triangles": 88286
+  },
+  {
+    "method": "hybrid",
+    "species": "banyan",
+    "unique": 61,
+    "repeat_seed": 42,
+    "min_triangles": 59672,
+    "max_triangles": 90680
+  },
+  {
+    "method": "hybrid",
+    "species": "coconut",
+    "unique": 61,
+    "repeat_seed": 42,
+    "min_triangles": 6208,
+    "max_triangles": 6208
+  },
+  {
+    "method": "hybrid",
+    "species": "mango",
+    "unique": 61,
+    "repeat_seed": 42,
+    "min_triangles": 58598,
+    "max_triangles": 117046
+  }
+]
