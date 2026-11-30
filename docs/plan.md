@@ -20,6 +20,10 @@ The current night is a foundation, not a final look. The owner dials it in by ch
 
 No code is sacred. Keep the assets, shaders and the look of the world, and rewrite anything else.
 
+## Full-detail World entry
+
+Cold production Chromium with seed 42 loaded 75.0 MB and 288 shader modules before revealing the town, and 73.1 MB and 218 modules at the bridge. Both entries now prepare nearby residents and full materials before reveal. The canopy portraits add about 38 MiB to live texture allocations across the measured walk. [Matched clips and counts for all four entries](captures/distant-detail/README.md)
+
 ## Baked World startup counts
 
 Cold production Chromium, one seed-42 run per entry. Both builds include the World brush editor, the same baked ground and the same wildlife assets. Bytes count requests completed by the first frame, including transfer overhead. Shader counts come from `npm run startup -- --detail --gpu`.

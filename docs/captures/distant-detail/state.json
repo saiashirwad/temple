@@ -1,0 +1,436 @@
+{
+  "seed": 42,
+  "baseline": "489a27b",
+  "viewport": [
+    800,
+    480
+  ],
+  "walk": {
+    "before": [
+      {
+        "view": "Town",
+        "frame": 0,
+        "camera": [
+          20,
+          25,
+          -0.018295727765558167,
+          0.07,
+          1.62
+        ],
+        "model": {
+          "at": [
+            20,
+            25
+          ],
+          "mode": "held",
+          "yaw": -0.02,
+          "torch": true,
+          "scale": 1,
+          "t": 6
+        },
+        "draws": [
+          1779,
+          1418,
+          1418,
+          1779,
+          1418,
+          1418,
+          1779,
+          1418,
+          1418
+        ],
+        "triangles": [
+          10368308,
+          7163387,
+          7163387,
+          10368312,
+          7163391,
+          7163509,
+          10368432,
+          7163511,
+          7163519
+        ],
+        "textureBytes": 633710960,
+        "shaderModules": 296
+      },
+      {
+        "view": "Forest",
+        "frame": 252,
+        "camera": [
+          -27.098947585599944,
+          -147.2668308585362,
+          1.8157634809634011,
+          0.07,
+          1.62
+        ],
+        "model": {
+          "at": [
+            -27.1,
+            -147.3
+          ],
+          "mode": "held",
+          "yaw": 1.82,
+          "torch": true,
+          "scale": 1,
+          "t": 6
+        },
+        "draws": [
+          1395,
+          1867,
+          1395,
+          1395,
+          1867,
+          1395,
+          1395,
+          1867,
+          1395
+        ],
+        "triangles": [
+          7211155,
+          10262156,
+          7211123,
+          7211111,
+          10262222,
+          7211189,
+          7211175,
+          10262192,
+          7211159
+        ],
+        "textureBytes": 633710960,
+        "shaderModules": 296
+      },
+      {
+        "view": "Bridge",
+        "frame": 440,
+        "camera": [
+          -180.08011811179662,
+          -115.7895278701001,
+          0.9809788432072636,
+          0.07,
+          10.318276582260346
+        ],
+        "model": {
+          "at": [
+            -180.1,
+            -115.8
+          ],
+          "mode": "held",
+          "yaw": 0.98,
+          "torch": true,
+          "scale": 1,
+          "t": 6
+        },
+        "draws": [
+          1418,
+          1418,
+          1899,
+          1418,
+          1418,
+          1899,
+          1418,
+          1418,
+          1899
+        ],
+        "triangles": [
+          4763099,
+          4763095,
+          7246414,
+          4763167,
+          4763155,
+          7246378,
+          4763131,
+          4763125,
+          7246338
+        ],
+        "textureBytes": 639303424,
+        "shaderModules": 312
+      },
+      {
+        "view": "Overlook",
+        "frame": 481,
+        "camera": [
+          122.82740229946994,
+          -128.138246015492,
+          2.410979170830304,
+          0.07,
+          1.62
+        ],
+        "model": {
+          "at": [
+            122.8,
+            -128.1
+          ],
+          "mode": "held",
+          "yaw": 2.41,
+          "torch": true,
+          "scale": 1,
+          "t": 6
+        },
+        "draws": [
+          1883,
+          2364,
+          2364,
+          2364,
+          2364,
+          1883,
+          1883,
+          2364,
+          1883
+        ],
+        "triangles": [
+          8994572,
+          11673273,
+          11673245,
+          11673201,
+          11673253,
+          8994606,
+          8994598,
+          11673219,
+          8994560
+        ],
+        "textureBytes": 639303424,
+        "shaderModules": 312
+      }
+    ],
+    "after": [
+      {
+        "view": "Town",
+        "frame": 0,
+        "camera": [
+          20,
+          25,
+          -0.018295727765558167,
+          0.07,
+          1.62
+        ],
+        "model": {
+          "at": [
+            20,
+            25
+          ],
+          "mode": "held",
+          "yaw": -0.02,
+          "torch": true,
+          "scale": 1,
+          "t": 6
+        },
+        "draws": [
+          1437,
+          1437,
+          1437,
+          1802,
+          1437,
+          1437,
+          1802,
+          1437,
+          1437
+        ],
+        "triangles": [
+          7246131,
+          7246251,
+          7246283,
+          10454378,
+          7246307,
+          7246315,
+          10454504,
+          7246433,
+          7246435
+        ],
+        "textureBytes": 673609992,
+        "shaderModules": 292
+      },
+      {
+        "view": "Forest",
+        "frame": 252,
+        "camera": [
+          -27.098947585599944,
+          -147.2668308585362,
+          1.8157634809634011,
+          0.07,
+          1.62
+        ],
+        "model": {
+          "at": [
+            -27.1,
+            -147.3
+          ],
+          "mode": "held",
+          "yaw": 1.82,
+          "torch": true,
+          "scale": 1,
+          "t": 6
+        },
+        "draws": [
+          1399,
+          1871,
+          1399,
+          1871,
+          1399,
+          1399,
+          1871,
+          1399,
+          1399
+        ],
+        "triangles": [
+          7440043,
+          10494344,
+          7440017,
+          10494326,
+          7440013,
+          7440003,
+          10494396,
+          7440067,
+          7440057
+        ],
+        "textureBytes": 673609992,
+        "shaderModules": 292
+      },
+      {
+        "view": "Bridge",
+        "frame": 440,
+        "camera": [
+          -180.08011811179662,
+          -115.7895278701001,
+          0.9809788432072636,
+          0.07,
+          10.318276582260346
+        ],
+        "model": {
+          "at": [
+            -180.1,
+            -115.8
+          ],
+          "mode": "held",
+          "yaw": 0.98,
+          "torch": true,
+          "scale": 1,
+          "t": 6
+        },
+        "draws": [
+          1410,
+          1887,
+          1410,
+          1410,
+          1887,
+          1410,
+          1410,
+          1887,
+          1410
+        ],
+        "triangles": [
+          4965787,
+          7452284,
+          4965865,
+          4965845,
+          7452342,
+          4965823,
+          4965817,
+          7452310,
+          4965791
+        ],
+        "textureBytes": 679202456,
+        "shaderModules": 308
+      },
+      {
+        "view": "Overlook",
+        "frame": 481,
+        "camera": [
+          122.82740229946994,
+          -128.138246015492,
+          2.410979170830304,
+          0.07,
+          1.62
+        ],
+        "model": {
+          "at": [
+            122.8,
+            -128.1
+          ],
+          "mode": "held",
+          "yaw": 2.41,
+          "torch": true,
+          "scale": 1,
+          "t": 6
+        },
+        "draws": [
+          1870,
+          2347,
+          1870,
+          1870,
+          2347,
+          1870,
+          1870,
+          2347,
+          1870
+        ],
+        "triangles": [
+          9402904,
+          12084651,
+          9402900,
+          9402880,
+          12084615,
+          9402856,
+          9402850,
+          12084591,
+          9402930
+        ],
+        "textureBytes": 679202456,
+        "shaderModules": 308
+      }
+    ]
+  },
+  "coldEntries": {
+    "before": [
+      {
+        "url": "/?seed=42",
+        "transferBytes": 42967454,
+        "shaderModules": 160,
+        "materialsReadyByReveal": true
+      },
+      {
+        "url": "/?preset=3&seed=42",
+        "transferBytes": 39873431,
+        "shaderModules": 131,
+        "materialsReadyByReveal": true
+      },
+      {
+        "url": "/?scenario=story.bungalow-ending&from=ending&seed=42",
+        "transferBytes": 37323856,
+        "shaderModules": 136,
+        "materialsReadyByReveal": true
+      },
+      {
+        "url": "/?preset=h&seed=42",
+        "transferBytes": 51385930,
+        "shaderModules": 143,
+        "materialsReadyByReveal": true
+      }
+    ],
+    "after": [
+      {
+        "url": "/?seed=42",
+        "transferBytes": 74984167,
+        "shaderModules": 288,
+        "materialsReadyByReveal": true
+      },
+      {
+        "url": "/?preset=3&seed=42",
+        "transferBytes": 73061544,
+        "shaderModules": 218,
+        "materialsReadyByReveal": true
+      },
+      {
+        "url": "/?scenario=story.bungalow-ending&from=ending&seed=42",
+        "transferBytes": 44689121,
+        "shaderModules": 142,
+        "materialsReadyByReveal": true
+      },
+      {
+        "url": "/?preset=h&seed=42",
+        "transferBytes": 58751195,
+        "shaderModules": 149,
+        "materialsReadyByReveal": true
+      }
+    ]
+  }
+}
