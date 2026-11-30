@@ -93,7 +93,7 @@ const toward = (along: number, at: XZ) => {
 /** Where the trees fall away: from beside the path, a wedge of open ground toward what's there. */
 /** @bakeWorldValue */
 export const VIEWS = [
-  { along: 200, dir: toward(200, TOWN), reach: 175, spread: jungle.townView.spread },
+  { along: 200, dir: toward(200, TOWN), reach: 175, spread: 20 },
   { along: 640, dir: toward(640, [FIRE[0], FIRE[2]]), reach: Math.hypot(FIRE[0] - trailAt(640).x, FIRE[2] - trailAt(640).z) - 12, spread: 12 },
   { along: 880, dir: 192, reach: 112, spread: 16 },
 ].map((v) => {
@@ -434,13 +434,14 @@ export function treeFree(x: number, z: number) {
     const dist = Math.hypot(dx, dz);
 
     const town = v === VIEWS[0];
+    const crownAngle = town ? jungle.townView.spread : v.spread;
 
     if (dist < (town ? jungle.townView.radius : 14)) return false;
     // A wedge widened by a crown's spread, so no branches reach in over it
     const along = dx * v.d[0] + dz * v.d[1];
     const off = Math.abs(dx * v.d[1] - dz * v.d[0]);
 
-    if (along > -6 && along < v.reach + 8 && off < Math.max(along, 0) * Math.tan(v.spread * deg) + (town ? jungle.townView.shoulder : 9)) return false;
+    if (along > -6 && along < v.reach + 8 && off < Math.max(along, 0) * Math.tan(crownAngle * deg) + (town ? jungle.townView.shoulder : 9)) return false;
   }
 
   if (Math.hypot(x - HERD.x, z - HERD.z) < HERD.r) return false;

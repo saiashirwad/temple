@@ -5,6 +5,7 @@ import { add, leaf, nrm, sc } from './foliage.ts';
 
 const leafMat = (color: number, pattern: number = P.LEAVES): Mat => ({ color: hex(color), roughness: 0.68, pattern, doubleSided: true });
 const green = [leafMat(0x386439), leafMat(0x679048), leafMat(0x467c40)];
+const shadeLeaves = [0x315b34, 0x427345, 0x658947, 0x487d44].map(color => leafMat(color, P.VEINED_LEAF));
 const stalk = leafMat(0x71864c, P.PLAIN);
 const spore = leafMat(0x937647, P.PLAIN);
 const pink = leafMat(0xdb83a4, P.FLOWER);
@@ -268,20 +269,26 @@ export function liana(b: Builder, r: () => number) {
   b.sweep(bark, nodes, nodes.map(() => 0.028), 5);
 }
 
-/** A patch of creeping aroids and newly unrolled leaves above the duff. */
+/** Mixed ages of shade seedlings, with long drip tips, leathery folds and a lighter flush. */
 export function forestFloor(b: Builder, r: () => number) {
-  for (let shoot = 0; shoot < 13; shoot++) {
-    const root = polar(r() * 6.28, Math.sqrt(r()) * 1.05, -0.04);
+  for (let shoot = 0; shoot < 9; shoot++) {
+    const root = polar(r() * 6.28, Math.sqrt(r()) * 1.08, -0.04);
     const yaw = r() * 6.28;
-    const tall = 0.22 + r() * 0.28;
+    const height = 0.19 + r() ** 2 * 0.84;
+    const top = add(root, polar(yaw, height * 0.36, height));
+    b.sweep(stalk, [root, top], [0.011 * height + 0.004, 0.003], 4);
 
-    for (let k = 0; k < 4; k++) {
-      const a = yaw + k * 2.4;
-      const node = add(root, polar(a, tall * 0.39, tall * (0.58 + r() * 0.5)));
-      const mat = green[(shoot + k) % green.length]!;
-      const tip = nrm(polar(a, 1, 0.2 - r() * 0.8));
-      b.sweep(stalk, [root, node], [0.009, 0.004], 3);
-      leaf(b, mat, node, tip, [0, 1, 0], 0.27 + r() * 0.25, 0.14 + r() * 0.08);
+    for (let k = 0; k < 5; k++) {
+      const a = yaw + k * 2.4 + r() * 0.38;
+      const node = add(root, sc(polar(yaw, height * 0.36, height), 0.39 + k * 0.15));
+      const origin = add(node, polar(a, 0.045 + height * 0.08, 0.033));
+      const rise = k / 5 - 0.25;
+      const dir = nrm(polar(a, 1, rise));
+      const normal = nrm(polar(a, -rise, 1));
+      const length = (0.24 + r() * 0.26) * (1.16 - k * 0.06);
+      const color = k === 4 ? shadeLeaves[2]! : shadeLeaves[shoot % 2]!;
+      b.sweep(stalk, [node, origin], [0.0038, 0.002], 3);
+      b.blade(color, origin, dir, normal, length, length * (0.38 + r() * 0.18), 0.31, 0.3 + r() * 0.27);
     }
   }
 }

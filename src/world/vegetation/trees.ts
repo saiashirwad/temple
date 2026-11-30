@@ -326,7 +326,7 @@ const CROTON_A = v3(0xd8a020);
 const CROTON_B = v3(0xa02818);
 
 /** Foliage pattern ids, whose vertices swing and whose leaves pass light. */
-const FOLIAGE = new Set<number>([P.FROND, P.LEAVES, P.BANANA, P.GRASS, P.CROTON, P.FLOWER]);
+const FOLIAGE = new Set<number>([P.FROND, P.LEAVES, P.BANANA, P.GRASS, P.CROTON, P.FLOWER, P.VEINED_LEAF]);
 
 /**
  * Where a model's leaves hang and how far they reach: the motion is weighted by distance from
@@ -365,7 +365,7 @@ export function crownOf(model: { meshes: readonly { positions: ArrayLike<number>
 
 export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>, tex: Tex, sprays: TgpuTextureView<d.WgslTexture2dArray<d.F32>>, sampler: TgpuSampler) {
   return instances.define('Tree', {
-    host: { stiff: d.f32, crown: d.vec3f, reach: d.f32 },
+    host: { stiff: d.f32, crown: d.vec3f, reach: d.f32, fullHeight: d.f32 },
     carry: (vertexIndex) => {
       'use gpu';
 
@@ -490,6 +490,15 @@ export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>
         m.color = std.mix(c, d.vec3f(0.24, 0.16, 0.06), tipDry * 0.7);
         m.roughness = 0.42 + across * 0.15 + tipDry * 0.3;
         m.metallic = -0.55 * (1 - tipDry);
+      } else if (pat === P.VEINED_LEAF) {
+        const offset = std.abs(uv.x - 0.5) * 2;
+        const midrib = 1 - std.smoothstep(0.012, 0.048, offset);
+        const arch = uv.y * 8 - offset * (0.48 + 0.58 * offset);
+        const rib = 1 - std.smoothstep(0.01, 0.08, std.abs(std.fract(arch) - 0.5));
+        const detail = std.saturate(1 - 12 * (std.abs(dx.y) + std.abs(dy.y)));
+        m.color = tint * (0.82 + 0.23 * uv.y + fine * 0.14 + detail * (0.2 * rib + 0.47 * midrib));
+        m.roughness = 0.37 + 0.14 * offset;
+        m.metallic = -0.49;
       } else if (pat === P.LEAVES) {
         // Clumps of leaves catching light at their tops; each leaf a shade of its own
         const clump = perlin3d.sample(p * 0.9) * 0.6 + fine * 0.4;
