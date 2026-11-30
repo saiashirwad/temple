@@ -65,6 +65,7 @@ export const P = {
   LEAF_MOULD: 46,
   OUTCROP: 47,
   RIVER_ROCK: 48,
+  VEINED_LEAF: 49,
 } as const;
 
 /**

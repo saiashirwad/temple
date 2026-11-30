@@ -545,9 +545,41 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const solid = built.renderer().pipe(withTime);
   const flaming = flames.renderer({ blend: 'translucent' }).pipe(withTime);
   const passing = moving.renderer().pipe(withTime);
-  const nearTrees = near.renderer({ cull: true, to: Q.lod, fade: Q.lodFade, eye: view }).pipe(withTime);
-  const cardsAt = { cull: true, from: Q.lod, fade: Q.lodFade, eye: view, prepass: true } as const;
-  const farCards = cardSets.map(set => set.renderer(cardsAt));
+  const lod = Q.lod;
+  const eyeUniform = view.uniform;
+
+  // The kit measures its band from the root. Measure clearance from the same
+  // vertical trunk segment on both sides of the mesh-to-portrait handoff.
+  const meshBand = (at: d.v3f, height: number) => {
+    'use gpu';
+    const delta = eyeUniform.$.position - at;
+    const above = delta.y - std.clamp(delta.y, 0, height);
+
+    return lod + std.length(delta) - std.length(d.vec3f(delta.x, above, delta.z));
+  };
+
+  const rows = near.gpu;
+
+  const nearTo = (i: number) => {
+    'use gpu';
+
+    return meshBand(rows.position(i), rows.fullHeight(i));
+  };
+
+  const nearTrees = near.renderer({ cull: true, to: nearTo, fade: Q.lodFade, eye: view }).pipe(withTime);
+
+  const farCards = cardSets.map(set => {
+    const cards = set.gpu;
+
+    const from = (i: number) => {
+      'use gpu';
+
+      return meshBand(cards.position(i), cards.scale(i).y);
+    };
+
+    return set.renderer({ cull: true, from, fade: Q.lodFade, eye: view, prepass: true });
+  });
+
   const plants = undergrowth.renderer({ cull: true, to: Q.underTo, fade: Q.underFade, eye: view }).pipe(withTime);
   const grass = meadow.renderer({ cull: true, to: Q.grassTo, fade: Q.grassFade, eye: view }).pipe(withTime);
   const things = props.renderer({ cull: true });

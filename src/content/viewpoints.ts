@@ -18,7 +18,7 @@ export const SPOTS = {
   'cut-bank': { shot: 'cut-bank', name: 'laterite cutting on the uphill verge', at: [-175.88, -239.52, 0.634, -0.51, 1.62] },
   outcrop: { shot: 'outcrop', name: 'granite shoulder beside the path', at: [92.85, -137.87, 0.16, 0.10, 1.62] },
   'forest-trail': { shot: 'forest-trail', name: 'under the canopy on the trail', at: [-8.53, -154.39, 1.73, 0.08, 1.62] },
-  'forest-hills': { shot: 'forest-hills', name: 'hills above the town', at: [122.8, -128.1, 2.41, 0.12, 26] },
+  'forest-hills': { shot: 'forest-hills', name: 'hills above the town', at: [122.8, -128.1, 2.41, 0.16, 48] },
   'forest-soil': { shot: 'forest-soil', name: 'leaf litter under the canopy', at: [-140.4, -115.15, 2.55, 0.91, 1.62] },
   'brook-crossing': { shot: 'brook-crossing', name: 'forest brook crossing', at: [34, -153, 1.25, 0.36, 3.4] },
   'bridge-deck': { shot: 'bridge-deck', name: 'downstream from the bridge deck', at: [-180.08, -115.79, 2.12, 0.78, 10.15] },

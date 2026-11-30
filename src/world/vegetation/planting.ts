@@ -588,6 +588,10 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
         const garden = f();
         const group = garden < 0.38 ? palms : garden < 0.62 ? arecas : jacks;
         far.push({ kind: 'broad', at: [x, heightAt(x, z) - 0.05, z], yaw, scale, specimen: pickF(group) });
+      } else if (trailNear(x, z, 8).distance < 7 && (t.list === jacks || t.list === mangos || t.list === figs)) {
+        // Straight, high-crowned poles beside the tread. The wide, low fruit
+        // crowns occupy the next rank, where their outer boughs can spread.
+        far.push({ kind: 'broad', at: [x, heightAt(x, z) - 0.05, z], yaw, scale, specimen: pickF(alstonias) });
       } else if (bamboo) far.push({ kind: 'areca', at: [x, heightAt(x, z) - 0.05, z], yaw, scale: scale * 0.8, specimen: pickF(bamboos) });
       else far.push({ kind: t.kind, at: [x, heightAt(x, z) - 0.1, z], yaw, scale, specimen: pickF(t.list) });
     }
@@ -607,8 +611,10 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
 
           if (riverCut(x, z) > 0.5 || inYard(x, z, 1) || inPaddy(x, z, 1) || inCompound(x, z, 1) || onLane(x, z, 1) || onRoad(x, z, 1)) continue;
 
-          if (trailNear(x, z, 5).distance < 2.3) continue;
-          const stand = Math.abs(offset) > 4 && n < 2 ? bananas : colony;
+          const tread = trailNear(x, z, 7).distance;
+
+          if (tread < 2.3) continue;
+          const stand = tread > 5.5 && n < 2 ? bananas : colony;
           plant(pickF(stand), x, z, 1.05 + f() * 0.56, 0.5);
         }
       }
@@ -880,7 +886,8 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
   // Taking out these trees leaves the rest of the seeded forest in place.
   const density = options.density ?? VEGETATION.density;
   const keep = (group: keyof typeof masks, at: V3) => keepPlacement(masks[group], at) && inPlantingDensity(at, density);
-  const canopy = far.filter(t => keep('trees', t.at) && !onBridge(t.at[0], t.at[2], 11));
+  const unmaskedCanopy = far.filter(t => !onBridge(t.at[0], t.at[2], 11));
+  const canopy = unmaskedCanopy.filter(t => keep('trees', t.at));
   const floor = plants.filter(p => keep(p.specimen.id.startsWith('tree/') ? 'trees' : p.specimen.species === 'fern' ? 'ferns' : 'understory', p.at));
 
   // Low leaves can overlap a shrub or a crown. Give this layer its own
@@ -889,16 +896,18 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
   const floorSpacing = new Spacing(2);
 
   const softFloor = (x: number, z: number) => {
-    if (!floorSpacing.ok(x, z, 1.25) || !keep('understory', [x, 0, z])) return;
+    if (!floorSpacing.ok(x, z, 1.25)) return;
 
     if (inYard(x, z, 0) || inPaddy(x, z, 0) || onRoad(x, z, 0.4) || onLane(x, z, 0.2) || inCompound(x, z, 1) || pondQ(x, z) < 1.08) return;
 
     if (trailNear(x, z, 4).distance < 2.45 || wet(x, z, true) || riverCut(x, z) > 0.5) return;
     floorSpacing.put(x, z, 1.25);
-    floor.push({ specimen: variety(specimens.floor), at: [x, heightAt(x, z), z], scale: 0.85 + runners() * 0.52, yaw: runners() * 6.28, stiff: 1.5, tint: tintOf(runners, 0.65) });
+    const row: Planted = { specimen: variety(specimens.floor), at: [x, heightAt(x, z), z], scale: 0.85 + runners() * 0.52, yaw: runners() * 6.28, stiff: 1.5, tint: tintOf(runners, 0.65) };
+
+    if (keep('understory', row.at)) floor.push(row);
   };
 
-  for (const host of canopy) {
+  for (const host of unmaskedCanopy) {
     const [x, , z] = host.at;
 
     if (trailNear(x, z, 60).distance > 56 && Math.hypot(x, z) > 140) continue;

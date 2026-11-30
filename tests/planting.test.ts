@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildGrounds } from '../src/world/town/grounds.ts';
 import { buildVillage } from '../src/world/town/village.ts';
-import { plantAll } from '../src/world/vegetation/planting.ts';
+import { inPlantingDensity, plantAll } from '../src/world/vegetation/planting.ts';
 import { farSpecimens, specimens, type Specimen } from '../src/world/vegetation/specimens.ts';
 import { trailNear } from '../src/world/trail/trail.ts';
 
@@ -87,4 +87,10 @@ test('specimens are reused, default placement repeats, and a new seed changes th
   const forest = (a: typeof p.far) => a.filter(t => Math.hypot(t.at[0], t.at[2]) > 170 && t.specimen).map(t => t.at);
   assert.notDeepEqual(forest(changed.far), forest(p.far));
   assert.equal(changed.trees[0]!.specimen, p.trees[0]!.specimen);
+});
+
+test('thinning ground cover retains the poses of surviving shoots', () => {
+  const thinned = plantAll(v.homes, g.gaps, v.tulsi, { density: 0.5 });
+  const carpet = (row: typeof p.plants[number]) => row.specimen.species === 'forest-floor';
+  assert.deepEqual(thinned.plants.filter(carpet), p.plants.filter(row => carpet(row) && inPlantingDensity(row.at, 0.5)));
 });
