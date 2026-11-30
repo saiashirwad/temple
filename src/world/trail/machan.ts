@@ -1,9 +1,10 @@
 // Machans: the forest department's raised platforms beside the path, a few metres up on rough
 // posts, with a steep wooden stair, a bamboo rail and a thatch over it. Built for watching game
-// and for sitting out the night, so for you a refuge: nothing on four legs follows you up.
+// and for sitting out the night. Their floors separate resting walkers from Dholes below.
 
 import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp } from '../../render/flicker.ts';
+import { GLADE_MACHAN } from '../../content/wildlife.ts';
 import { M } from '../../content/world.ts';
 import { heightAt } from '../terrain.ts';
 import { trailAt, trailNear } from './trail.ts';
@@ -31,14 +32,16 @@ export interface Machan {
 }
 
 /** Where they stand: beside the path, on the flatter side, a little way back from it. */
-export const MACHANS: Machan[] = [330, 560, 870].map((target) => {
+export const MACHANS: Machan[] = [330, 560, GLADE_MACHAN.along, 870].map((target) => {
   let best: Machan | null = null;
   let bestScore = Infinity;
 
-  for (let along = target - 16; along <= target + 16; along += 4) {
+  const search = target === GLADE_MACHAN.along ? 0 : 16;
+
+  for (let along = target - search; along <= target + search; along += 4) {
     const p = trailAt(along);
 
-    for (const side of [-1, 1]) {
+    for (const side of target === GLADE_MACHAN.along ? [GLADE_MACHAN.side] : [-1, 1]) {
       for (const off of [9.5, 11, 12.5]) {
         const rx = Math.cos(p.heading) * side;
         const rz = -Math.sin(p.heading) * side;

@@ -65,15 +65,15 @@ export const EVENTS: Partial<Record<StoryEvent, string>> = {
 /** What the watcher on the path says, one thing each time you stop him. */
 export const GUARD_LINES = [
   "The watcher lifts his lantern to your face and looks a long time. 'Ah. Kunje. You came back. Last time you ran all the way down.'",
-  "'The herd is in the glade past the river. Keep the wind in your face: they see poorly, but they smell everything. And if the crickets stop, you stop.'",
-  "'The red dogs are about. Don't run from them, running is the only thing they understand. Face them, light in their eyes, back to a tree. They test you from the front and bite from behind.'",
+  "'The herd is in the glade past the river. If you see a calf, look for the cow before you take another step. Give them the whole path.'",
+  "'Hear that whistle? The red dogs have business of their own. Once I stood here and watched three of them cross, one after the other.'",
   "'Me? I walk to the river and back. Every night. Until someone comes to take the beat off me.'",
   "He offers you a beedi, then laughs and tucks it behind his ear. 'Go on. Ouseppachan keeps the kettle on.'",
   "'He was proud of you, you know. He just never said it in words. Nobody does, in that family.'",
 ];
 
 export const REST_TEXT =
-  'You sit with your back against a post. The lantern ticks. Nothing down there can reach you up here: get your breath back, and let whatever is out there pass.';
+  'You sit with your back against a post. The lantern ticks. Below you, a tread creaks. You draw your feet up and listen.';
 
 export const COOK_NOTE =
   "A note in pencil, under a stone: 'Kunje. You came. Tea is in the flask, your room is on the left. Sit in his chair a while, the one by the post, nobody else sits there. Funny thing: since he went, the Department never sent another watcher. But some nights I still see a lantern on the path. — Ouseppachan.'";

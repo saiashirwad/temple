@@ -1,4 +1,4 @@
-// The Herd shares one rig and clip library across three skinned bodies.
+import { herdIntent, type Danger } from '../../sim/danger.ts';
 import { HERD_CLIPS } from '../../content/herd-clips.ts';
 import { BEAST_FILES } from '../../content/assets.ts';
 import { gltf, instances, meshPool, poses, shading, type Frame } from '@typegpu/kit';
@@ -10,6 +10,11 @@ import { heightAt } from '../../world/terrain.ts';
 type V3 = [number, number, number];
 
 type ModelData = Awaited<ReturnType<typeof gltf.load>>;
+
+const HERD_GESTURES = {
+  mock: 'Mock_Charge_Stop', charge: 'Full_Charge', retreat: 'Retreat_Walk', follow: 'Calf_Close_Follow',
+  display: 'Spread_Ears', alert: 'Sniff_Wind', feed: '',
+};
 
 /** What the herd needs from each elephant the danger module moves. */
 export interface HerdMember {
@@ -66,10 +71,12 @@ export function createHerd(root: TgpuRoot, model: ModelData, count: number, rand
   const bodies = members.map(member => pool.add(member));
   const c = (name: string) => poses.clip(model, name);
 
-  const figures = poses.create(
+  const gestures = Object.fromEntries(model.clips.filter(clip => Object.values(HERD_GESTURES).includes(clip.name)).map(clip => [clip.name, clip]));
+
+  const figures = poses.create<string>(
     root,
     model.skin!,
-    { moving: [c(HERD_CLIPS.idle), c(HERD_CLIPS.walk), c(HERD_CLIPS.run)], eat: c(HERD_CLIPS.feed), threat: c(HERD_CLIPS.attack) },
+    { ...gestures, moving: [c(HERD_CLIPS.idle), c(HERD_CLIPS.walk), c(HERD_CLIPS.run)], eat: c(HERD_CLIPS.feed), threat: c(HERD_CLIPS.attack) },
     { capacity: count },
   );
 
@@ -79,7 +86,7 @@ export function createHerd(root: TgpuRoot, model: ModelData, count: number, rand
   type ElephantAnimation = {
     pose: ReturnType<typeof figures.add>;
     id: ReturnType<typeof set.add>;
-    doing: 'moving' | 'eat' | 'threat';
+    doing: string;
     until: number;
     shown: boolean;
     threatT: number;
@@ -95,7 +102,7 @@ export function createHerd(root: TgpuRoot, model: ModelData, count: number, rand
   return {
     renderer: set.renderer().pipe(figures.inject()),
     /** Places and animates each elephant from where danger has it, once a frame. */
-    update(members: readonly HerdMember[], seconds: number) {
+    update(members: readonly HerdMember[], encounter: Danger, seconds: number) {
       members.forEach((e, i) => {
         const h = herd[i];
 
@@ -118,7 +125,12 @@ export function createHerd(root: TgpuRoot, model: ModelData, count: number, rand
         const speed = e.speed / Math.max(0.3, e.size);
         let want: typeof h.doing = 'moving';
 
-        if (e.alert > 0.8 && speed > 2.5 && h.threatT < 0) {
+        const intent = herdIntent(encounter, i);
+        const gesture = HERD_GESTURES[intent];
+
+        if (gestures[gesture]) want = gesture;
+        else if (intent === 'display') want = 'threat';
+        else if (e.alert > 0.8 && speed > 2.5 && h.threatT < 0) {
           h.threatT = seconds;
           want = 'threat';
         } else if (h.doing === 'threat' && seconds - h.threatT < 1.6) want = 'threat';
@@ -126,7 +138,7 @@ export function createHerd(root: TgpuRoot, model: ModelData, count: number, rand
           if (seconds > h.until) {
             h.until = seconds + 8 + random() * 10;
             want = h.doing === 'eat' ? 'moving' : 'eat';
-          } else want = h.doing;
+          } else want = h.doing === 'eat' ? 'eat' : 'moving';
         }
 
         if (e.alert < 0.5) h.threatT = -1;

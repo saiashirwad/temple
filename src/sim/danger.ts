@@ -71,6 +71,19 @@ export interface Danger {
   warned: number; startled: number; charge: { from: [number, number]; mock: boolean; t: number } | null; thudIn: number;
 }
 
+/** Each member acts on the family warning. The calf follows instead of facing the disturbance. */
+export function herdIntent(m: Danger, slot: number) {
+  if (slot === 0 && m.charge) return m.charge.mock ? 'mock' : 'charge';
+
+  if (m.retreat > 0) return 'retreat';
+
+  if (m.warned && slot === 2) return 'follow';
+
+  if (m.warned === 2 && slot === 0) return 'display';
+
+  return m.warned ? 'alert' : 'feed';
+}
+
 export function initialDanger(stream: RandomState): Danger {
   return { stream, said: [], pack: 'away', summoned: false, health: 1, hurtAt: -99, clock: 0,
     packIn: D.firstIn[0] + draw(stream) * (D.firstIn[1] - D.firstIn[0]), size: Number(D.size[0]),
@@ -222,6 +235,9 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
     if (!m.charge && m.retreat <= 0) {
       const rise = located ? evidence * ELEPHANT.vigilance * 0.32 : -HS.decay;
       m.alarm = clamp(Math.max(m.startled, defensive ? 1 : 0, m.alarm + dt * rise), 0, 1);
+
+      // A faint, persistent scent can merit attention without bringing the cow across the glade.
+      if (!m.startled && !defensive && ed > 12 + 12 * ELEPHANT.protectiveness) m.alarm = Math.min(m.alarm, HA.rumble + 0.05);
       m.startled = 0;
 
       if (cowSenses.scent > 0.3 && m.alarm > HA.alert && !m.said.includes('scent')) {
