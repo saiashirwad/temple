@@ -1,8 +1,8 @@
-import { PORTRAIT_SIZE } from '../../src/render/specimen-pack.ts';
+import { PORTRAIT_SIZE, PORTRAIT_VIEWS } from '../../src/render/specimen-pack.ts';
 import type { Specimen } from '../../src/world/vegetation/specimens.ts';
 import { SPRAY } from '../../src/world/vegetation/leaf-spray.ts';
 
-/** Two side elevations and a plan view share the same mesh, leaf cutouts and depth bake. */
+/** Four side elevations and a plan view share the same mesh, leaf cutouts and depth bake. */
 export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRAIT_SIZE) {
   let half = 0, height = 0;
 
@@ -13,24 +13,27 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRA
 
   const width = 2 * half * 1.04;
   height *= 1.02;
-  const pixels = new Uint8Array(size * size * 12);
+  const pixels = new Uint8Array(size * size * PORTRAIT_VIEWS * 4);
   const relief = new Uint8Array(pixels.length);
-  const depth = new Float32Array(size * size * 3).fill(-Infinity);
-  const gamma = Array.from({ length: 2048 }, (_, i) => Math.round(255 * Math.min(1, (i / 2047) ** (1 / 2.2))));
+  const depth = new Float32Array(size * size * PORTRAIT_VIEWS).fill(-Infinity);
+  const linear = Array.from({ length: 256 }, (_, i) => i <= 10 ? i / (255 * 12.92) : ((i / 255 + 0.055) / 1.055) ** 2.4);
+  const gamma = Array.from({ length: 2048 }, (_, i) => Math.round(255 * (i / 2047 < 0.0031308 ? 12.92 * i / 2047 : 1.055 * (i / 2047) ** (1 / 2.4) - 0.055)));
 
   for (const m of model.meshes) {
     const p = m.positions, uv = m.uvs, color = m.extra!.col!, mat = m.material;
-    const picture = model.images[0];
-    const tex = m.extra!.pat![0]! >= SPRAY && picture && 'pixels' in picture ? picture : null;
+    const leaf = m.extra!.pat![0]! >= SPRAY;
+    const picture = model.images[mat.textures.color?.image ?? -1];
+    const tex = picture && 'pixels' in picture ? picture : null;
 
-    for (let plane = 0; plane < 3; plane++) {
+    for (let view = 0; view < PORTRAIT_VIEWS; view++) {
+      const reverse = view >= 3, plane = reverse ? view - 3 : view;
       const x = new Float32Array(p.length / 3), y = new Float32Array(x.length), z = new Float32Array(x.length);
 
       for (let i = 0; i < x.length; i++) {
         const px = p[3*i]!, py = p[3*i+1]!, pz = p[3*i+2]!;
         x[i] = size * (0.5 + (plane === 1 ? -pz : px) / width);
         y[i] = size * (plane === 2 ? 0.5 - pz / width : 1 - py / height);
-        z[i] = plane === 2 ? py : plane === 1 ? px : pz;
+        z[i] = (plane === 2 ? py : plane === 1 ? px : pz) * (reverse ? -1 : 1);
       }
 
       for (let j = 0; j < m.indices.length; j += 3) {
@@ -50,23 +53,37 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRA
 
           if (Math.min(u, v, w) < 0) continue;
           const d = w * z[a]! + u * z[b]! + v * z[c]!;
-          const i = iy * size * 3 + ix + plane * size;
+          const i = iy * size * PORTRAIT_VIEWS + ix + view * size;
 
           if (d < depth[i]!) continue;
-          let shade = 0.87 + 0.18 * m.normals[a * 3 + 1]!;
+          let t = 0;
 
           if (tex) {
-            const tx = Math.min(tex.width - 1, Math.max(0, Math.floor((w * uv[2*a]! + u * uv[2*b]! + v * uv[2*c]!) * tex.width)));
-            const ty = Math.min(tex.height - 1, Math.max(0, Math.floor((w * uv[2*a+1]! + u * uv[2*b+1]! + v * uv[2*c+1]!) * tex.height)));
-            const t = (ty * tex.width + tx) * 4;
+            const tu = w * uv[2*a]! + u * uv[2*b]! + v * uv[2*c]!;
+            const tx = Math.floor((tu - Math.floor(tu)) * tex.width);
+            const tv = w * uv[2*a+1]! + u * uv[2*b+1]! + v * uv[2*c+1]!;
+            const ty = Math.floor((tv - Math.floor(tv)) * tex.height);
+            t = (ty * tex.width + tx) * 4;
 
-            if (tex.pixels[t+3]! < 92) continue;
-            shade *= (tex.pixels[t+1]! / 255) ** 2;
+            if (leaf && tex.pixels[t+3]! < 80) continue;
           }
 
           depth[i] = d;
 
-          for (let k = 0; k < 3; k++) pixels[4*i+k] = gamma[Math.min(2047, Math.round(2047 * shade * mat.color[k]! * color[a*4+k]!))]!;
+          for (let k = 0; k < 3; k++) {
+            const tint = w * color[a*4+k]! + u * color[b*4+k]! + v * color[c*4+k]!;
+            const tile = tex ? linear[tex.pixels[t+k]!]! : 1;
+            const paint = tex ? (leaf ? 0.37 + 1.04 * tile : tile * 1.68) : 1;
+            pixels[4*i+k] = gamma[Math.min(2047, Math.round(2047 * paint * mat.color[k]! * tint))]!;
+            const horizontal = plane === 1 ? 2 : 0;
+            const vertical = plane === 2 ? 2 : 1;
+            const sign = plane === 1 ? -1 : 1;
+            const component = w * m.normals[3*a+k]! + u * m.normals[3*b+k]! + v * m.normals[3*c+k]!;
+
+            if (k === horizontal) relief[4*i] = Math.round(127.5 * (1 + sign * component));
+
+            if (k === vertical) relief[4*i+1] = Math.round(127.5 * (1 + component));
+          }
           pixels[4*i+3] = 255;
         }
       }
@@ -80,19 +97,21 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRA
   const roofAt = (x: number, z: number) => {
     const col = Math.floor(size * (0.5 + x / width)), row = Math.floor(size * (0.5 - z / width));
 
-    return col < 0 || col >= size || row < 0 || row >= size ? -Infinity : depth[(3 * row + 2) * size + col]!;
+    return col < 0 || col >= size || row < 0 || row >= size ? -Infinity : depth[(PORTRAIT_VIEWS * row + 2) * size + col]!;
   };
 
   const skyRay = (x: number, y: number, z: number, radius: number) =>
     Math.min(1, Math.max(0, (roofAt(x, z) - y - radius * 0.45) / (radius + 0.3)));
 
-  for (let plane = 0; plane < 3; plane++) for (let row = 0; row < size; row++) for (let col = 0; col < size; col++) {
-    const index = (row * 3 + plane) * size + col, front = depth[index]!;
+  for (let view = 0; view < PORTRAIT_VIEWS; view++) for (let row = 0; row < size; row++) for (let col = 0; col < size; col++) {
+    const reverse = view >= 3, plane = reverse ? view - 3 : view;
+    const index = (row * PORTRAIT_VIEWS + view) * size + col, front = depth[index]!;
+    const coordinate = reverse ? -front : front;
 
     if (!Number.isFinite(front)) continue;
     const horizontal = (col + 0.5 - size * 0.5) * pixelMetres;
-    const x = plane === 1 ? front : horizontal;
-    const z = plane === 2 ? (size * 0.5 - row - 0.5) * pixelMetres : plane === 1 ? -horizontal : front;
+    const x = plane === 1 ? coordinate : horizontal;
+    const z = plane === 2 ? (size * 0.5 - row - 0.5) * pixelMetres : plane === 1 ? -horizontal : coordinate;
     const y = plane === 2 ? front : (1 - (row + 0.5) / size) * height;
     let occlusion = 0;
 
@@ -108,7 +127,7 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRA
 
     const neighbour = (dx: number, dy: number, metres: number) => {
       if (col + dx < 0 || col + dx >= size || row + dy < 0 || row + dy >= size) return -metres;
-      const delta = depth[index + dx + 3 * size * dy]! - front;
+      const delta = depth[index + dx + PORTRAIT_VIEWS * size * dy]! - front;
 
       return Math.max(-metres, Math.min(metres, delta));
     };
@@ -120,10 +139,13 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRA
       return 0.38 * fine / metres + 0.15 * coarse / metres;
     };
 
-    const nx = slope(1, 0, pixelMetres), ny = slope(0, -1, texelY);
-    const length = Math.hypot(nx, ny, 1);
+    const leafX = relief[4*index] / 127.5 - 1, leafY = relief[4*index+1] / 127.5 - 1;
+    const nx = leafX + 0.45 * slope(1, 0, pixelMetres);
+    const ny = leafY + 0.45 * slope(0, -1, texelY);
+    const length = Math.hypot(nx, ny, Math.sqrt(Math.max(0.001, 1 - leafX*leafX - leafY*leafY)));
     relief[4*index] = Math.round(127.5 * (1 + nx / length));
     relief[4*index+1] = Math.round(127.5 * (1 + ny / length));
+    relief[4*index+2] = Math.round(255 * (plane === 2 ? front / height : 0.5 + front / width));
     relief[4*index+3] = 255;
 
     // Interpolate in linear light before returning to the atlas colour space.
@@ -134,13 +156,13 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRA
 
   // One relief texel describes a cluster of leaves. Box-filter the covered
   // normals and alpha together so an empty neighbour adds no slope at the edge.
-  const halfSize = size / 2, normals = new Uint8Array(3 * halfSize * halfSize * 4);
+  const halfSize = size / 2, normals = new Uint8Array(PORTRAIT_VIEWS * halfSize * halfSize * 4);
 
-  for (let y = 0; y < halfSize; y++) for (let x = 0; x < 3 * halfSize; x++) {
-    const src = 4 * (2 * y * 3 * size + 2 * x), dst = 4 * (y * 3 * halfSize + x);
-    const next = src + 3 * size * 4;
+  for (let y = 0; y < halfSize; y++) for (let x = 0; x < PORTRAIT_VIEWS * halfSize; x++) {
+    const src = 4 * (2 * y * PORTRAIT_VIEWS * size + 2 * x), dst = 4 * (y * PORTRAIT_VIEWS * halfSize + x);
+    const next = src + PORTRAIT_VIEWS * size * 4;
 
-    for (const k of [0, 1, 3]) normals[dst+k] = Math.round((relief[src+k]! + relief[src+4+k]! + relief[next+k]! + relief[next+4+k]!) * 0.25);
+    for (const k of [0, 1, 2, 3]) normals[dst+k] = Math.round((relief[src+k]! + relief[src+4+k]! + relief[next+k]! + relief[next+4+k]!) * 0.25);
   }
 
   return { width, height, pixels, relief: normals };

@@ -1,4 +1,4 @@
-import { cameras, images, instances, meshPool } from '@typegpu/kit';
+import { cameras, images, instances, meshPool, type OrbitCamera } from '@typegpu/kit';
 import { d, type TgpuRoot } from 'typegpu';
 import { CELL_SIZE, ROW_WORDS, type Placements } from '../world/layout.ts';
 import { cellKey, findCell } from '../world/cells.ts';
@@ -50,7 +50,7 @@ export async function preloadVegetation(pack: SpecimenPack, p: Placements, x: nu
 }
 
 export async function createVegetation(
-  root: TgpuRoot, tex: Tex, p: Placements, pack: SpecimenPack, view: Parameters<typeof cameras.eyeOf>[0],
+  root: TgpuRoot, tex: Tex, p: Placements, pack: SpecimenPack, view: OrbitCamera,
 ) {
   const { counts } = p;
   let forest = counts.far + counts.trees + counts.smallTrees;
@@ -164,9 +164,9 @@ export async function createVegetation(
   };
 
   const eye: [number, number, number] = [0, 0, 0];
-  cameras.eyeOf(view, eye);
+  cameras.eyeOf(view.pose, eye);
   const firstCells = populateAround(eye[0], eye[2]);
-  const distant = distantTrees(root, pack, p, forest, reserve);
+  const distant = distantTrees(root, pack, p, forest, reserve, view);
   await firstCells;
 
   return {
