@@ -17,6 +17,7 @@ export function resolveLaunch(params: URLSearchParams) {
   if (name !== null && !key) throw new Error('Unknown encounter: ' + name);
   const preset = key && isReloadPreset(key) ? null : key;
   const scenario = params.get('scenario');
+  const departure = scenario === 'story.village-departure';
   const bungalow = scenario === 'story.bungalow-ending';
   const tour = scenario === 'world.walk' && params.get('run') === '1';
   const shots = params.getAll('shot');
@@ -33,7 +34,7 @@ export function resolveLaunch(params: URLSearchParams) {
   if (bungalow && shots.some(name => BUNGALOW_BEATS.some((beat, index) => beat === name && index < BUNGALOW_BEATS.indexOf(start))))
     throw new Error('Requested checkpoint precedes the bungalow starting state');
   const encounter = preset ? encounterFor(preset) : undefined;
-  const first = bungalow ? SPOTS['8'] : preset ? spotAt(encounter?.spot ?? preset) : tour ? views[0] : undefined;
+  const first = departure ? SPOTS.tea : bungalow ? SPOTS['8'] : preset ? spotAt(encounter?.spot ?? preset) : tour ? views[0] : undefined;
   const town = first?.shot === 'town' || first?.shot === 'tea-shop';
   let camera = first?.at;
   const at = params.get('at');
@@ -50,7 +51,7 @@ export function resolveLaunch(params: URLSearchParams) {
   }
 
   return {
-    preset, bungalow, tour, views, camera, beat: start,
+    preset, bungalow, departure, tour, views, camera, beat: start,
     forest: !!first && !town && at === null,
     wildlife: encounter?.wildlife ?? (first?.shot.startsWith('herd-') ? 'herd' as const : null),
     people: bungalow || town || first?.shot === 'veranda' || first?.shot === 'chair',

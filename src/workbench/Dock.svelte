@@ -3,6 +3,7 @@
   import { checkpoint, wantsCheckpoint, type Snapshot } from '../scenario/checkpoint.ts';
   import { RUNS } from '../game/presets.ts';
   import { SPOTS } from '../content/viewpoints.ts';
+  import type { State as Departure } from '../sim/departure.ts';
   import type { Model } from '../sim/model.ts';
   import type { ForestSession } from './index.ts';
   import { forest } from './scenarios/forest.distribution.ts';
@@ -23,6 +24,7 @@
   let feedback = $state('');
   let captured = $state(false);
   let replayVerdict = $state('');
+  let departure = $state.raw<Departure>();
   const distribution = $derived(session && knobs ? survey(session.layout, knobs) : undefined);
   const counts = $derived(Object.fromEntries(distribution?.plotted.map(p => [p.key, p.points.length]) ?? []));
   const total = $derived(Object.values(counts).reduce((a, b) => a + b, 0));
@@ -55,10 +57,16 @@
   onMount(() => {
     void ready().catch(error => { target.dataset.error = feedback = String(error); });
     const replay = document.getElementById('game-replay');
-    const readVerdict = () => { replayVerdict = replay?.dataset.verdict ?? ''; };
+
+    const readVerdict = () => {
+      replayVerdict = replay?.dataset.verdict ?? '';
+
+      if (replay?.dataset.departure) departure = JSON.parse(replay.dataset.departure);
+    };
+
     const observer = new MutationObserver(readVerdict);
 
-    if (replay) observer.observe(replay, { attributes: true, attributeFilter: ['data-verdict'] });
+    if (replay) observer.observe(replay, { attributes: true, attributeFilter: ['data-verdict', 'data-departure'] });
     readVerdict();
 
     const timer = setInterval(() => {
@@ -73,7 +81,7 @@
 
     if (params.has('seed')) next.set('seed', params.get('seed')!);
 
-    if (value === 'forest.distribution' || value === 'story.bungalow-ending' || value === 'world.walk') next.set('scenario', value);
+    if (value === 'forest.distribution' || value === 'story.bungalow-ending' || value === 'story.village-departure' || value === 'world.walk') next.set('scenario', value);
     else {
       next.set('scenario', 'world.walk');
 
@@ -145,7 +153,7 @@
         <label class="picker"><span>Scenario</span>
           <select value={scenario} onchange={e => choose(e.currentTarget.value)}>
             <optgroup label="Control surfaces"><option value="forest.distribution">{forest.title}</option></optgroup>
-            <optgroup label="Game"><option value="world.walk">World walk</option><option value="story.bungalow-ending">Bungalow ending</option></optgroup>
+            <optgroup label="Game"><option value="world.walk">World walk</option><option value="story.bungalow-ending">Bungalow ending</option><option value="story.village-departure">Village departure</option></optgroup>
             <optgroup label="Viewpoints">{#each Object.entries(SPOTS) as [key, spot]}<option value={key}>{spot.name}</option>{/each}</optgroup>
             <optgroup label="Encounters">{#each Object.values(RUNS) as run}<option value={run.id}>{run.name}</option>{/each}</optgroup>
           </select>
@@ -177,6 +185,13 @@
               {/if}
             {/each}
           </div>
+        {/if}
+        {#if departure}
+          <dl class="breakdown" aria-label="Village departure">
+            <div><dt>Inventory</dt><dd>{departure.inventory.join(', ') || 'empty'}</dd></div>
+            <div><dt>Equipped</dt><dd>{departure.equipped ?? 'none'}</dd></div>
+            <div><dt>Quest</dt><dd>{departure.quest}</dd></div>
+          </dl>
         {/if}
         {#if replayVerdict}<div class="verdict"><span>Replay</span><b>{replayVerdict}</b></div>{/if}
         {#if feedback}<p role="alert">{feedback}</p>{/if}

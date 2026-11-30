@@ -922,7 +922,11 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   }
 
   function applyCommand(c: Command, next = model.tick) {
-    for (const fact of update(model, c, next)) apply(fact);
+    const facts = update(model, c, next);
+
+    for (const fact of facts) apply(fact);
+
+    return facts;
   }
 
   function placePeople(dt: number) {
@@ -1011,6 +1015,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   /** For scenarios and the state readout (scenarios.ts); nothing here runs unless called. */
   const test = {
+    applyCommand,
     /** How fast the night's clock runs: movement, encounters and Storylines. */
     timeScale: 1,
     /** Initialize interactions at the launch pose before the first rendered frame. */

@@ -1,3 +1,5 @@
+import { DEPARTURE_SCRIPT, initialDeparture, departureTick, type Tick } from '../sim/departure.ts';
+import { TICK_SECONDS } from '../sim/model.ts';
 import { sitting } from '../sim/story.ts';
 import { SPOTS, spotAt } from '../content/viewpoints.ts';
 import { checkpoint, wantsCheckpoint } from '../scenario/checkpoint.ts';
@@ -8,7 +10,7 @@ import { encounterFor, type Scene } from './presets.ts';
 export function gameReplay(launch: Launch) {
   const { bungalow: auto, tour: worldTour } = launch;
   let prepared = false;
-  const replayBox = auto || worldTour ? document.createElement('pre') : null;
+  const replayBox = auto || worldTour || launch.departure ? document.createElement('pre') : null;
 
   if (replayBox) {
     replayBox.id = 'game-replay';
@@ -18,17 +20,19 @@ export function gameReplay(launch: Launch) {
     document.body.append(replayBox);
   }
 
-  type ReplayEntry = { at: number; event: string; detail?: string };
+  type ReplayEntry = { at: number; event: string; detail?: string; departure?: Tick };
 
   const trace: ReplayEntry[] = [];
   const began = performance.now();
   let finished = false;
   let scene: Scene | undefined;
 
-  const record = (event: string, detail?: string) => {
+  const record = (event: string, detail?: string, departure?: Tick) => {
     const entry: ReplayEntry = { at: +((performance.now() - began) / 1000).toFixed(2), event };
 
     if (detail) entry.detail = detail;
+
+    if (departure) entry.departure = departure;
     trace.push(entry);
 
     if (replayBox) replayBox.textContent = JSON.stringify(trace);
@@ -55,6 +59,36 @@ export function gameReplay(launch: Launch) {
 
     try {
       await checkpoint(name, s.inspect());
+    } finally {
+      s.test.timeScale = speed;
+    }
+  }
+
+  async function departure(s: Scene) {
+    const speed = s.test.timeScale;
+    s.test.timeScale = 0;
+
+    try {
+      let state = initialDeparture();
+      prepared = true;
+
+      if (replayBox) replayBox.dataset.departure = JSON.stringify(state);
+      await checkpoint('tick-0', state);
+
+      for (const command of DEPARTURE_SCRIPT) {
+        const facts = s.test.applyCommand({ kind: 'departure', command });
+        s.test.stepJourney(TICK_SECONDS);
+        const turn = departureTick(state, command, facts);
+        state = turn.state;
+
+        if (replayBox) replayBox.dataset.departure = JSON.stringify(state);
+        record(command.kind, state.quest, turn);
+        await checkpoint('tick-' + turn.tick, state);
+      }
+
+      finish(state.quest === 'departed' && state.inventory.length === 2 && state.equipped === 'torch');
+    } catch (error) {
+      finish(false, String(error));
     } finally {
       s.test.timeScale = speed;
     }
@@ -227,12 +261,12 @@ export function gameReplay(launch: Launch) {
   };
 
   return {
-    active: auto || worldTour,
+    active: auto || worldTour || launch.departure,
     get prepared() { return prepared; },
     start(s: Scene) {
       scene = s;
 
-      return worldTour ? tour(s) : replay(s);
+      return launch.departure ? departure(s) : worldTour ? tour(s) : replay(s);
     },
   };
 }

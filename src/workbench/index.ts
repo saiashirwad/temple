@@ -20,7 +20,7 @@ let session: ForestSession | undefined;
 export function configure(params: URLSearchParams) {
   const id = params.get('scenario') ?? 'forest.distribution';
 
-  if (['story.bungalow-ending', 'world.walk'].includes(id)) return;
+  if (['story.bungalow-ending', 'story.village-departure', 'world.walk'].includes(id)) return;
 
   if (id !== 'forest.distribution') throw new Error('Unknown workbench scenario: ' + id);
   knobs = readKnobs(forest.schema, forest.defaults, params);

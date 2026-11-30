@@ -66,9 +66,9 @@ Run these after a production build. The tea seller capture drives the game's exa
 
 ```sh
 npm run scenario -- world.walk --built --game --seed 42 --param encounter=tea-seller --shot encounter --out /tmp/tea-seller
-npm run scenario -- story.village-departure --built --shot tick-6
+npm run scenario -- story.village-departure --seed 42 --shot tick-6
 npm run scenario -- story.bungalow-ending --built --game --seed 42 --param from=veranda --shot ending
 npm run scenario -- story.bungalow-ending --built --game --seed 42 --shot ending
 ```
 
-The departure workbench projects inventory, equipment and quest state from the Facts emitted by the same compiled program. Duplicate acquisition is silent. If both prerequisites predate the offer, the offer and ready Facts arrive on the same Tick in that order. [Departure Storylines](../src/content/storylines/departure.story.ts) · [Workbench replay](../src/sim/departure.ts)
+Select **Village departure** in the development workbench to replay six Commands against the live Model. The dock projects inventory, equipment and quest state from the resulting Facts. The replay captures each numbered Tick before issuing the next Command. Duplicate acquisition is silent. If both prerequisites predate the offer, the offer and ready Facts arrive on the same Tick in that order. [Departure Storylines](../src/content/storylines/departure.story.ts) · [Workbench replay](../src/sim/departure.ts)
