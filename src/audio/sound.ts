@@ -598,12 +598,11 @@ export function createSound(world: SoundWorld, random: () => number) {
     const r = random();
     let item: Call;
 
-    if (deep > 0.5) item = r < 0.32 ? 'nightjar' : r < 0.6 ? 'owl' : r < 0.78 ? 'scops' : r < 0.92 ? 'cuckoo' : 'deer';
-    else if (streamAt && r < 0.35) item = 'lapwing';
-    else item = r < 0.45 ? 'owlet' : r < 0.8 ? 'scops' : 'nightjar';
+    if (deep > 0.5) item = r < 0.32 ? 'nightjar' : r < 0.6 ? 'owl' : r < 0.78 ? 'scops' : 'cuckoo';
+    else item = r < 0.5 ? 'scops' : 'nightjar';
     birdIn = deep > 0.5 ? rand(16, 45) : rand(28, 70);
-    const at: V3 = item === 'lapwing' && streamAt ? [streamAt[0] + rand(-25, 25), streamAt[1] + 1, streamAt[2] + rand(-25, 25)] : around(45, 150, rand(5, 15));
-    far(item, at, item === 'deer' ? 0.35 : 0.42);
+    const at = around(45, 150, rand(5, 15));
+    far(item, at, 0.42);
 
     // A nightjar keeps on, as they do, and an owl is often answered
     if (item === 'nightjar' && random() < 0.6) far(item, at, 0.42, rand(4, 8));
@@ -640,9 +639,10 @@ export function createSound(world: SoundWorld, random: () => number) {
       const gain = (creeping ? 0.07 : 0.16) * (pace > 2.6 ? 1.45 : 1) * (s === 'leaves' ? 1.15 : 1);
       sprite('steps', s, null, { gain, rate: creeping ? 0.92 : 1, low: creeping ? 2400 : 9000 });
     },
-    /** The jungle's warning: a barking deer, or the monkeys, shouting about something at x, z. */
-    alarm(at: V3) {
-      if (!far(random() < 0.75 ? 'deer' : 'monkey', at, 0.55)) this.bark(at);
+    wildlifeCall(item: 'deer' | 'monkey' | 'lapwing' | 'owlet', at: V3) {
+      if (Math.hypot(at[0] - ear[0], at[2] - ear[2]) > 90) return false;
+
+      return !!sprite('calls', item, at, { gain: 0.5, ref: 7, max: 90, hrtf: true, echo: 0.08 });
     },
     /** A dhole's growl at `at`: a low, rough, rising snarl. */
     growl(at: V3, gain = 0.5) {
@@ -930,32 +930,6 @@ export function createSound(world: SoundWorld, random: () => number) {
         if (random() < 0.3) continue;
         const f = i / n;
         burst(v, t0 + f * seconds + random() * 0.05, 0.07 + random() * 0.12, 1800 + random() * 2600, 0.7, 0.18 + random() * 0.2);
-      }
-    },
-    /** A sambar deer's alarm call far off: a hoarse honk, two or three times. */
-    bark(at: V3) {
-      if (sprite('calls', 'deer', at, { gain: 0.6, ref: 30, max: 1500, hrtf: true, echo: 0.3 })) return;
-
-      if (!ready()) return;
-      const c = ctx!;
-      const times = 2 + Math.floor(random() * 2);
-      const v = voice(at, { ref: 30, rolloff: 1, max: 1500, hrtf: true });
-      const lp = v.filter('lowpass', 1400);
-      lp.connect(v.out);
-
-      for (let k = 0; k < times; k++) {
-        const t = c.currentTime + 0.05 + k * (0.9 + random() * 0.7);
-        const o = v.osc('sawtooth');
-        o.frequency.setValueAtTime(330, t);
-        o.frequency.exponentialRampToValueAtTime(230, t + 0.28);
-        const g = v.gain();
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.5, t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
-        o.connect(v.filter('bandpass', 820, 2.2)).connect(g).connect(lp);
-
-        if (echo) g.connect(echo);
-        v.play(o, t, t + 0.35);
       }
     },
     /**

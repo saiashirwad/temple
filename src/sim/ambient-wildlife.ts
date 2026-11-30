@@ -1,0 +1,71 @@
+import type { Fact } from './model.ts';
+import { warningRadius, wildlifeSites, type Routine } from '../content/ambient-wildlife.ts';
+
+export type WildlifeBehaviour = Routine | 'freeze' | 'alert' | 'climb' | 'withdraw';
+
+export type HabitatObservation = {
+  intruding: number; clear: number; close: number; audible: number; deerPack: number; langurPack: number;
+};
+
+export type WildlifeCall = {
+  kind: 'wildlifeCall'; species: 'muntjac' | 'langur' | 'owlet' | 'lapwing';
+  cause: 'pack' | 'contact'; distance: number; tick: number;
+};
+
+export function initialAmbientWildlife(seed: number) {
+  return { shelter: 0, close: 0, deerAlert: false, langurAlert: false, deerCallAt: -1, langurCallAt: -1,
+    nextBird: 150 + (seed >>> 0) % 240 };
+}
+
+type Ambient = ReturnType<typeof initialAmbientWildlife>;
+
+export function behaviour(m: Ambient, index: number): WildlifeBehaviour {
+  const site = wildlifeSites[index]!;
+
+  if (m.shelter & (1 << index)) return 'withdraw';
+
+  if ((site.species === 'muntjac' && m.deerAlert) || (site.species === 'langur' && m.langurAlert)) return 'alert';
+
+  if (m.close & (1 << index)) return site.species === 'flying-fox' ? 'climb' : 'freeze';
+
+  return site.routine;
+}
+
+export function observeHabitat(m: Ambient, o: HabitatObservation, tick: number, facts: Fact[]) {
+  m.close = o.close;
+  m.shelter = (m.shelter | o.intruding) & ~o.clear;
+  // A departing Pack must clear the outer ring before another approach can call.
+  const warned = (distance: number, alert: boolean) => distance < warningRadius + (alert ? 6 : 0);
+  const deer = warned(o.deerPack, m.deerAlert), langur = warned(o.langurPack, m.langurAlert);
+
+  if (deer && !m.deerAlert && (m.deerCallAt < 0 || tick - m.deerCallAt >= 240)) {
+    facts.push({ kind: 'wildlifeCall', species: 'muntjac', cause: 'pack', distance: o.deerPack, tick });
+    m.deerCallAt = tick;
+  }
+
+  if (langur && !m.langurAlert) m.langurCallAt = tick + 23;
+
+  if (langur && tick >= m.langurCallAt && m.langurCallAt >= 0) {
+    facts.push({ kind: 'wildlifeCall', species: 'langur', cause: 'pack', distance: o.langurPack, tick });
+    m.langurCallAt = -1;
+  }
+
+  if (deer && m.deerCallAt >= 0 && tick - m.deerCallAt > 24) {
+    const deerIndex = wildlifeSites.findIndex(site => site.species === 'muntjac');
+    m.shelter |= 1 << deerIndex;
+  }
+
+  m.deerAlert = deer;
+  m.langurAlert = langur;
+
+  if (tick < m.nextBird) return;
+  m.nextBird = tick + 810;
+
+  for (const [i, site] of wildlifeSites.entries()) {
+    const id = site.species;
+
+    if (!(o.audible & (1 << i)) || (o.close & (1 << i))) continue;
+
+    if (id === 'owlet' || id === 'lapwing') facts.push({ kind: 'wildlifeCall', species: id, cause: 'contact', distance: 0, tick });
+  }
+}

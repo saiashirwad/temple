@@ -1,3 +1,4 @@
+import { initialAmbientWildlife, observeHabitat, type HabitatObservation, type WildlifeCall } from './ambient-wildlife.ts';
 import { REST_TEXT, type StoryEvent } from '../content/narrative.ts';
 import { TUNING } from '../content/tuning.ts';
 import { closeReading, observeJourney } from './journey.ts';
@@ -13,13 +14,14 @@ export type Mode = 'tour' | 'walk' | 'above' | 'held';
 
 export type BungalowInteraction = 'bungalow.note' | 'bungalow.chair';
 
-export type Call = 'whistle' | 'yap' | 'growl' | 'bite' | 'trumpet' | 'rumble' | 'thud' | 'alarm';
+export type Call = 'whistle' | 'yap' | 'growl' | 'bite' | 'trumpet' | 'rumble' | 'thud';
 
 type V3 = [number, number, number];
 
 type Placement = { x: number; z: number; yaw: number; speed: number };
 
 export type Observation = Omit<EncounterObservation, 'torch' | 'wx' | 'wz' | 'wild' | 'safe'> & {
+  habitat?: HabitatObservation;
   along: number; distance: number; trailLength: number; gladeDistance: number; gladeAlong: number;
   bungalowDistance: number; atSteps: boolean; atNote: boolean; crossing: boolean; shrine: boolean;
   guardDistance: number; guardX: number; guardZ: number; spot: Interest | null;
@@ -41,13 +43,14 @@ export type Command =
   | { kind: 'hurt'; amount: number };
 
 export type Fact =
+  | WildlifeCall
   | { kind: 'say' | 'tell'; text: string; seconds: number }
   | { kind: 'mark'; event: StoryEvent }
   | { kind: 'guardGone' | 'end' | 'arrive' | 'down' | 'sit' | 'steered' | 'land' | 'jump' | 'above' }
   | { kind: 'step'; x: number; z: number; pace: number; foot: number; crouching: boolean }
   | { kind: 'eyesGone'; from: V3; to: V3 }
   | { kind: 'sound'; call: Call; at: V3; gain: number }
-  | { kind: 'forestCall'; call: 'snap' | 'distantSnap' | 'bark' | 'rustle' }
+  | { kind: 'forestCall'; call: 'snap' | 'distantSnap' | 'rustle' }
   | { kind: 'wake'; along: number }
   | { kind: 'hush'; seconds: number }
   | { kind: 'howl' | 'creak'; gain: number }
@@ -73,6 +76,7 @@ export interface Model {
   danger: Danger;
   story: ReturnType<typeof initialStory>;
   unease: ReturnType<typeof initialUnease>;
+  wildlife: ReturnType<typeof initialAmbientWildlife>;
   ambience: RandomState;
   howlIn: number; replyIn: number; creakIn: number;
   near: Interest | null; reading: Interest | null; readAt: number;
@@ -91,7 +95,7 @@ export function createModel(seed = 0): Model {
 
   const ambience = { seed: seed + 1 };
 
-  return { tick: 0, player, danger: initialDanger({ seed }), story: initialStory(), unease: initialUnease(seed + 2),
+  return { tick: 0, wildlife: initialAmbientWildlife(seed), player, danger: initialDanger({ seed }), story: initialStory(), unease: initialUnease(seed + 2),
     ambience, howlIn: 30 + draw(ambience) * 40, replyIn: -1, creakIn: 1,
     torchOff: false, torch: 0, furthest: 0, deep: 0, near: null, reading: null, wind: [0, 1],
     arrived: false, arrivedAt: -99, ended: false, guardGone: false, guardTalks: 0, guardPeriod: -1,
@@ -120,6 +124,8 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
   switch (c.kind) {
     case 'observe': {
       if (tick !== m.tick && tick !== m.tick + 1) throw new Error('A World observation must advance at most one Tick');
+
+      if (c.world.habitat) observeHabitat(m.wildlife, c.world.habitat, tick, facts);
       observeJourney(m, c.world, seconds, (tick - m.tick) * TICK_SECONDS, facts);
       m.tick = tick;
       break;

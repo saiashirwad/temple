@@ -1,3 +1,5 @@
+import { createAmbientWorld } from '../world/ambient-wildlife.ts';
+import type { WildlifeCall } from '../sim/ambient-wildlife.ts';
 import {
   ao,
   bindings,
@@ -385,8 +387,11 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   let herdBodies: number[] = [];
   stage('props');
 
+  const ambient = createAmbientWorld(seed, trees);
+  const animalModels = ambient.pieces.map(piece => piece.mesh);
+
   const pool = meshPool.create(root, {
-    ...meshPool.roomFor([buildings, flameModel, ...riders.map((r) => r.model), ...wheelModels.values(), lanternModel]),
+    ...meshPool.roomFor([...animalModels, buildings, flameModel, ...riders.map((r) => r.model), ...wheelModels.values(), lanternModel]),
     extra: { pat: d.f32, col: d.vec4f },
   });
 
@@ -405,11 +410,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const flames = instances.create(root, pool, { kind: Flame, capacity: flameModel.meshes.length + 1 });
   flames.add(pool.add(flameModel));
   const wheelRows = riders.reduce((n, r) => n + r.wheels.reduce((k, w) => k + wheelModels.get(wheelKey(w))!.meshes.length, 0), 0);
-  const moving = instances.create(root, pool, { kind: Built, capacity: riders.reduce((n, r) => n + r.model.meshes.length, 0) + wheelRows + lanternModel.meshes.length, history: true });
+  const moving = instances.create(root, pool, { kind: Built, capacity: riders.reduce((n, r) => n + r.model.meshes.length, 0) + wheelRows + lanternModel.meshes.length + animalModels.reduce((sum, mesh) => sum + mesh.meshes.length, 0), history: true });
   const rideIds = riders.map((r) => moving.add(pool.add(r.model), { position: [0, -50, 0] }));
   const wheelOf = new Map([...wheelModels].map(([k, m]) => [k, pool.add(m)]));
   const wheelIds = riders.map((r) => r.wheels.map((w) => moving.add(wheelOf.get(wheelKey(w))!, { position: [0, -50, 0] })));
   const hidden: V3 = [0, -50, 0];
+  const animalIds = animalModels.map(mesh => moving.add(pool.add(mesh), { position: hidden }));
+  const placeAnimal = (row: number, value: Parameters<typeof moving.write>[1]) => moving.write(animalIds[row]!, value);
   const lanternId = moving.add(pool.add(lanternModel), { position: hidden });
 
   const vegetation = createVegetation(root, tex, planted, geometry, grassAt, view.pose);
@@ -873,12 +880,21 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   let fogNow = Number(MOON.fogDensity);
   const { danger } = model;
 
+  let lastWildlifeCall: (WildlifeCall & { heard: boolean }) | null = null;
+  const voices = { muntjac: 'deer', langur: 'monkey', lapwing: 'lapwing', owlet: 'owlet' } as const;
+
   function apply(f: Fact) {
     walker.apply(f);
     wildlifeWorld.apply(f);
     moments.apply(f);
 
     switch (f.kind) {
+      case 'wildlifeCall': {
+        const heard = sound.wildlifeCall(voices[f.species], ambient.position(f.species));
+        lastWildlifeCall = { ...f, heard };
+        break;
+      }
+
       case 'step': sound.step(f.x, f.z, f.pace, f.foot, f.crouching); break;
       case 'wake': walker.apply(wakePosition(f.along)); break;
       case 'hush': sound.hush(f.seconds); break;
@@ -887,7 +903,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         const at: V3 = [f.at[0], heightAt(f.at[0], f.at[2]) + f.at[1], f.at[2]];
 
         if (f.call === 'trumpet') sound.trumpet(at, !!f.gain);
-        else if (f.call === 'bite' || f.call === 'rumble' || f.call === 'alarm') sound[f.call](at);
+        else if (f.call === 'bite' || f.call === 'rumble') sound[f.call](at);
         else sound[f.call](at, f.gain);
         break;
       }
@@ -937,10 +953,12 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     if (dt) walker.step(dt);
     samplePose();
     const observation = observeWorld(model, tick, walker, cover, people.guard.at, wildlifeWorld);
+    observation.habitat = ambient.observe(tick.x, tick.z, wildlifeWorld.pack);
     applyCommand({ kind: 'observe', world: observation }, model.tick + Number(dt > 0));
     seconds = model.tick * TICK_SECONDS;
     people.guard.gone = model.guardGone;
     wildlifeWorld.step(danger, tick.x, tick.z, model.player.mode === 'walk' && model.wakeAt < 0 ? dt : 0);
+    ambient.move(model, dt);
     moments.step(dt, model.torch, pending);
     placePeople(dt);
     wildlifeWorld.herd.forEach((e, i) => {
@@ -981,6 +999,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     const p = model.player;
     sound.body(dt, p.winded ? 1 : Math.max(0, Math.min(1, (0.7 - p.stamina) * 1.6)), danger.health < 0.4 ? (0.4 - danger.health) / 0.4 : hunting(model) ? 0.25 : 0);
     updateDholeEyes(eyes, wildlifeWorld.packPose, eyeAt, tick.fwd, model.torch);
+    ambient.pose(model, seconds, x, z, placeAnimal);
     herd?.update(wildlifeWorld.herdPose, seconds);
     dholes?.update(wildlifeWorld.packPose, danger.pack, seconds);
 
@@ -1056,6 +1075,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         downs: model.downs,
         guardGone: people.guard.gone,
         danger: { pack: danger.pack, size: danger.size, nerve: +danger.nerve.toFixed(1), packIn: +danger.packIn.toFixed(1), alarm: +danger.alarm.toFixed(2), charge: danger.charge ? (danger.charge.mock ? 'mock' : 'real') : null, health: +danger.health.toFixed(2) },
+        wildlife: ambient.inspect(model), lastWildlifeCall,
         story: storyDebug(model.story),
         fps: +fpsNow.toFixed(0),
         boot: stages.slice(),

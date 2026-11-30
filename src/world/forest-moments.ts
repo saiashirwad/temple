@@ -62,11 +62,6 @@ export function forestMoments(pose: WorldPose, eyes: ReturnType<typeof createEye
 
     if (f.call === 'distantSnap') sound.snap(around(120, 180, 18, 26));
 
-    if (f.call === 'bark') {
-      const a = around(0, 180, 160, 320);
-      sound.bark([a[0], a[1] + 4, a[2]]);
-    }
-
     if (f.call === 'rustle') {
       const a = around(40, 120, 10, 15), b = around(100, 170, 16, 22);
       sound.rustle(a, [b[0], b[1] + 0.3, b[2]], 2 + random() * 1.5);
