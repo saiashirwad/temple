@@ -5,16 +5,15 @@ import { tsImport } from 'tsx/esm/api';
 
 const files = new Set([fileURLToPath(import.meta.url)]);
 
-const town = workerData.pack === 'town';
 const specimens = workerData.pack === 'specimens';
 
-const module = await tsImport(town ? './town-pack.ts' : specimens ? './specimen-pack.ts' : './world-layout.ts', {
+const module = await tsImport(specimens ? './specimen-pack.ts' : './world-layout.ts', {
   parentURL: import.meta.url,
   onImport(url) {
     if (url.startsWith('file:') && !url.includes('/node_modules/')) files.add(fileURLToPath(url));
   },
 });
 
-const result = town ? module.bakeTown(workerData.level) : specimens ? module.bakeSpecimens(workerData.level) : { source: module.bakeWorldLayout(workerData.level), assets: new Map() };
+const result = specimens ? module.bakeSpecimens(workerData.level) : module.bakeWorldLayout(workerData.level);
 
 parentPort.postMessage({ ...result, files: [...files] });

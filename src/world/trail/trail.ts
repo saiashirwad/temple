@@ -29,11 +29,13 @@ export const TRAIL_LENGTH = ALONG.at(-1)!;
 
 // The segments in 10 m cells, for asking what's near
 const CELL = 10;
-const key = (i: number, j: number) => i * 4099 + j;
 
 /** @bakeWorldValue */
 export const SEGMENTS = (() => {
-  const cells: Record<number, number[]> = {};
+  const xs = PTS.map(p => Math.floor(p[0] / CELL)), zs = PTS.map(p => Math.floor(p[1] / CELL));
+  const x0 = Math.min(...xs), z0 = Math.min(...zs);
+  const width = Math.max(...xs) - x0 + 1, height = Math.max(...zs) - z0 + 1;
+  const cells = Array.from({ length: width * height }, (): number[] => []);
 
   for (let k = 0; k + 1 < PTS.length; k++) {
     const a = PTS[k]!;
@@ -43,10 +45,14 @@ export const SEGMENTS = (() => {
     const j0 = Math.floor(Math.min(a[1], b[1]) / CELL);
     const j1 = Math.floor(Math.max(a[1], b[1]) / CELL);
 
-    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) (cells[key(i, j)] ??= []).push(k);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) cells[(j - z0) * width + i - x0].push(k);
   }
 
-  return cells;
+  const offsets = [0];
+
+  for (const list of cells) offsets.push(offsets[offsets.length - 1] + list.length);
+
+  return { x0, z0, width, height, offsets, members: cells.flat() };
 })();
 
 /** The nearest point of the path to x, z: how far off it is and how far along. */
@@ -57,9 +63,14 @@ export function trailNear(x: number, z: number, reach = 40) {
   const ci = Math.floor(x / CELL);
   const cj = Math.floor(z / CELL);
 
-  for (let i = ci - n; i <= ci + n; i++) {
-    for (let j = cj - n; j <= cj + n; j++) {
-      for (const k of SEGMENTS[key(i, j)] ?? []) {
+  const grid = SEGMENTS;
+
+  for (let i = Math.max(ci - n, grid.x0); i <= Math.min(ci + n, grid.x0 + grid.width - 1); i++) {
+    for (let j = Math.max(cj - n, grid.z0); j <= Math.min(cj + n, grid.z0 + grid.height - 1); j++) {
+      const cell = (j - grid.z0) * grid.width + i - grid.x0;
+
+      for (let index = grid.offsets[cell]; index < grid.offsets[cell + 1]; index++) {
+        const k = grid.members[index];
         const a = PTS[k]!;
         const b = PTS[k + 1]!;
         const dx = b[0] - a[0];

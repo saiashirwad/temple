@@ -4,7 +4,7 @@ import type { Plugin } from 'vite';
 
 interface Bake { source: Uint8Array; files: string[]; assets: Map<string, Uint8Array> }
 
-type Pack = 'layout' | 'specimens' | 'town';
+type Pack = 'layout' | 'specimens';
 
 function bake(pack: Pack, level: number): Promise<Bake> {
   return new Promise((resolve, reject) => {
@@ -18,6 +18,7 @@ function bake(pack: Pack, level: number): Promise<Bake> {
 const digest = (source: Uint8Array) => createHash('sha256').update(source).digest('hex').slice(0, 12);
 
 export function worldLayout(pack: Pack = 'layout'): Plugin {
+  let townFile = '@temple/town.bin';
   let file = `@temple/${pack}.bin`;
   const groundFiles = new Map(['desktop', 'phone'].map(tier => ['ground-' + tier, '@temple/ground-' + tier + '.bin']));
   let base: string;
@@ -31,11 +32,8 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
       const { source, files, assets } = await bake(pack, pack === 'layout' ? 9 : 6);
 
       for (const [name, bytes] of assets) {
-        const key = name.split('.')[0];
-        const fileName = pack === 'surface' ? 'assets/' + key + '-' + digest(bytes) + '.bin' : 'assets/' + name;
+        const fileName = name === 'town.bin' ? townFile = 'assets/town-' + digest(bytes) + '.bin' : 'assets/' + name;
         this.emitFile({ type: 'asset', fileName, source: bytes });
-
-        if (pack === 'surface') groundFiles.set(key, fileName);
       }
 
       files.forEach(path => this.addWatchFile(path));
@@ -81,10 +79,12 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
         const ground = pack === 'surface' && [...groundFiles.values()].some(file => path === base + file);
         const mesh = ground ? path!.split('/').at(-1) : pack === 'specimens' && path?.startsWith(base + '@temple/mesh-') ? path.slice((base + '@temple/').length) : undefined;
 
-        if (!mesh && path !== base + file) return next();
+        const asset = pack === 'layout' && path === base + townFile ? 'town.bin' : mesh;
+
+        if (!asset && path !== base + file) return next();
         void current().then(({ source, etag, assets }) => {
-          if (mesh) {
-            const bytes = assets.get(mesh);
+          if (asset) {
+            const bytes = assets.get(asset);
 
             if (!bytes) {
               res.writeHead(404).end();
@@ -92,6 +92,7 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
               return;
             }
 
+            res.setHeader('Cache-Control', 'no-cache');
             res.setHeader('Content-Type', 'application/octet-stream');
             res.end(bytes);
 
@@ -115,11 +116,9 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
     transformIndexHtml(_html, context) {
       if (context.path !== '/index.html') return;
 
-      if (pack === 'surface') return [...groundFiles, ['trail-picture', file]].map(([id, href]) => ({
-        tag: 'link', attrs: { id, href: base + href }, injectTo: 'head-prepend' as const,
-      }));
+      const files = pack === 'layout' ? [[pack, file], ['town', townFile]] : [[pack, file]];
 
-      return [{ tag: 'link', attrs: { id: `world-${pack}`, rel: 'preload', as: 'fetch', crossorigin: 'anonymous', href: base + file }, injectTo: 'head-prepend' }];
+      return files.map(([id, path]) => ({ tag: 'link', attrs: { id: 'world-' + id, rel: 'preload', as: 'fetch', crossorigin: 'anonymous', href: base + path }, injectTo: 'head-prepend' }));
     },
   };
 }

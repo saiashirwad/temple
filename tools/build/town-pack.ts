@@ -2,7 +2,7 @@ import { bakeColliders } from './static-colliders.ts';
 import { PROP_WORDS } from '../../src/world/town/props.ts';
 import { FAR_LAMPS } from '../../src/world/trail/jungle.ts';
 import { gzipSync } from 'node:zlib';
-import { buildTown } from '../../src/world/town/build.ts';
+import type { buildTown } from '../../src/world/town/build.ts';
 import type { TownDirectory } from '../../src/world/town/load.ts';
 import { lantern } from '../../src/world/trail/lantern.ts';
 import { autoOccupants, scooterOccupants, busOccupants } from '../../src/world/town/vehicle-meshes.ts';
@@ -14,8 +14,7 @@ import { writePack } from './pack.ts';
 // at zero and sum back to the original uint32 indices in the decoded buffer.
 const indexDeltas = (indices: Uint32Array) => Uint32Array.from(indices, (v, i) => v - (indices[i - 1] ?? 0));
 
-export function bakeTown(level: number) {
-  const town = buildTown();
+export function bakeTown(town: ReturnType<typeof buildTown>, level: number) {
   const arrays: ArrayBufferView[] = [];
   const models: TownDirectory['render']['models'] = [];
 
@@ -58,7 +57,7 @@ export function bakeTown(level: number) {
   arrays.push(staticColliders, propRows);
   const directory: TownDirectory = { render, gameplay: { staticColliders: staticColliders.length, feet, gaps, village, land } };
 
-  return { source: gzipSync(writePack(3, directory, arrays), { level }), assets: new Map() };
+  return gzipSync(writePack(3, directory, arrays), { level });
 }
 
 /** Where wick smoke rises: the open oil lights, thinned so no two plumes start too close. */

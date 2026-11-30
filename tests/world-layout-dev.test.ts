@@ -28,7 +28,8 @@ test('the dev server bakes on demand and invalidates only edited layout dependen
       import { value } from './value.ts';
       export function bakeWorldLayout() {
         appendFileSync(new URL('./runs', import.meta.url), '1');
-        return new TextEncoder().encode(value);
+        const source = new TextEncoder().encode(value);
+        return { source, assets: new Map([['town.bin', source]]) };
       }
     `);
 
@@ -45,6 +46,7 @@ test('the dev server bakes on demand and invalidates only edited layout dependen
       await assert.rejects(readFile(runs), { code: 'ENOENT' });
       const [first, duplicate] = await Promise.all([fetch(url), fetch(url)]);
       assert.equal(await first.text(), 'first');
+      assert.equal(await (await fetch(new URL('@temple/town.bin', base))).text(), 'first');
       assert.equal(await duplicate.text(), 'first');
       const etag = first.headers.get('etag')!;
       assert.equal(await readFile(runs, 'utf8'), '1');
