@@ -20,8 +20,10 @@ export const nightSky = {
   horizon: moon.fogColor,
   villageGlow: [0.033, 0.017, 0.006],
   cloud: [0.013, 0.016, 0.020],
-  phaseLight: [-0.78, 0.16, 0.605],
-  moonRadius: 0.008,
+  phaseLight: [-0.48, 0.12, 0.87],
+  moonRadius: 0.00455, // sine of the angular radius of a 0.52° disc
+  moonRadiance: [3.9, 3.85, 3.65],
+  aureole: [0.074, 0.077, 0.081],
 } satisfies Record<string, V3 | number>;
 
 export const lampColor = {
@@ -41,7 +43,7 @@ export const nightAir = {
 };
 
 export const nightPost = {
-  occlusion: { radius: 0.7, power: 2.3 },
+  occlusion: { radius: 0.7, power: 3 },
   exposure: { key: 0.030, lowest: 0.86, highest: 2.1, rise: 0.32, fall: 1.7 },
   bloom: { threshold: 1.25, knee: 0.45 },
   finish: { exposure: 1, glowIntensity: 0.16, vignette: 0.24 },
