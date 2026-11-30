@@ -1,6 +1,7 @@
 import { environment } from '@typegpu/kit';
 import { perlin2d } from '@typegpu/noise';
 import { d, std } from 'typegpu';
+import { now } from './surfaces.ts';
 import { moon, nightSky } from '../content/night.ts';
 
 const axis = std.normalize(d.vec3f(...moon.sunDirection));
@@ -13,23 +14,45 @@ const zenith = d.vec3f(...nightSky.zenith);
 const horizon = d.vec3f(...nightSky.horizon);
 const glow = d.vec3f(...nightSky.villageGlow);
 const cloud = d.vec3f(...nightSky.cloud);
-const starAt = environment.stars({ cells: 110, chance: 0.22, size: 0.75 });
+const dust = d.vec3f(...nightSky.extinction);
+const pole = std.normalize(d.vec3f(...nightSky.galacticPole));
+const galacticLight = d.vec3f(...nightSky.galacticLight);
+const cloudDrift = d.vec2f(nightSky.cloudDrift[0], nightSky.cloudDrift[1]);
+const starAt = environment.stars({ cells: 100, chance: 0.19, size: 0.57 });
 
 export const sky = environment.background((look: d.v3f) => {
   'use gpu';
   const up = std.saturate(look.y);
   const clear = std.smoothstep(0.02, 0.28, up);
   const facing = std.saturate(std.dot(look, axis));
-  const plane = look.xz / (up + 0.1);
+  const plane = look.xz / (up + 0.1) + cloudDrift * now.$;
   const vapor = perlin2d.sample(plane * 0.5) * 0.6 + perlin2d.sample(plane * 1.4 + 3) * 0.4;
-  const cover = std.smoothstep(-0.08, 0.46, vapor) * clear;
+  const filaments = perlin2d.sample(plane * d.vec2f(1.7, 6) + vapor);
+  const cover = std.smoothstep(-0.11, 0.46, vapor + filaments * 0.15) * clear;
   let c = std.mix(horizon, zenith, std.sqrt(up));
   c += glow * std.exp(-up * 15) * std.saturate(0.5 + look.z * 0.5);
   c += cloud * cover * (0.55 + 2.2 * std.pow(facing, 8));
   const transmission = 1 - cover * 0.87;
   const star = starAt(look);
-  const tint = std.mix(d.vec3f(1, 0.87, 0.75), d.vec3f(0.83, 0.9, 1), star.seed.y);
-  c += tint * (std.pow(star.seed.x, 6) * star.disc * 0.28 * clear * transmission);
+  // Sample a magnitude distribution with rising counts per magnitude bin. The
+  // brightest few points carry most of the flux, even before extinction.
+  const flux = nightSky.starPeak * std.pow(std.mix(1, 680, star.seed.x), -0.86);
+  const tint = std.mix(d.vec3f(1, 0.83, 0.68), d.vec3f(0.84, 0.92, 1), star.seed.y);
+  const airMass = 1 / std.sqrt(up * up + 0.0025);
+  const stellarAir = std.exp(-dust * airMass) * transmission * clear;
+  const shimmer = std.sin(now.$ * (1.8 + 2.1 * star.seed.z) + star.seed.y * 180);
+  // Kit sizes a point in render pixels. Conserve its energy as pixels grow
+  // under dynamic resolution or in the lower-resolution pond reflection.
+  const footprint = std.max(std.length(std.dpdx(look)), std.length(std.dpdy(look)));
+  const sampleShare = std.min(1, 0.0013 / std.max(footprint, 0.00001));
+  c += tint * stellarAir * (flux * star.disc * sampleShare * sampleShare * (1 + shimmer * (0.025 + 0.055 * (1 - up))));
+
+  const latitude = std.dot(look, pole);
+  const band = std.exp(-latitude * latitude * 54);
+  const cloudsOfStars = perlin2d.sample((look.xy + look.z * 0.34) * 6);
+  const laneOffset = (latitude + cloudsOfStars * 0.045) * 27;
+  const dustLane = std.exp(-laneOffset * laneOffset);
+  c += galacticLight * stellarAir * (band * (0.8 + 0.5 * cloudsOfStars) * (1 - dustLane * 0.54) * (1 - facing * facing));
 
   // Project the visible lunar hemisphere onto the sky and light it from one side.
   if (facing > 0.9998) {

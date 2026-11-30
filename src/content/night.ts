@@ -22,6 +22,11 @@ export const nightSky = {
   cloud: [0.013, 0.016, 0.020],
   phaseLight: [-0.48, 0.12, 0.87],
   moonRadius: 0.00455, // sine of the angular radius of a 0.52° disc
+  starPeak: 0.82,
+  extinction: [0.12, 0.16, 0.22],
+  galacticPole: [0.67, 0.35, -0.66],
+  galacticLight: [0.0048, 0.0049, 0.0058],
+  cloudDrift: [0.00065, -0.00028, 0],
   moonRadiance: [3.9, 3.85, 3.65],
   aureole: [0.074, 0.077, 0.081],
 } satisfies Record<string, V3 | number>;
