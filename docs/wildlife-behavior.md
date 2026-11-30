@@ -32,7 +32,7 @@ The Pack trace lists each visible Dhole's intent. The Herd trace reports its war
 
 ## Temperament Control surfaces
 
-On the development server, choose **Pack temperament** or **Herd temperament** in the workbench. Apply changes to restart the live encounter with those drives. The percentage defaults in `src/content/wildlife.ts` also govern ordinary play.
+On the development server, choose **Pack temperament** or **Herd temperament** in the workbench. Drag a knob to re-run the verdict at once, then select **Restart to apply** to reload the live encounter with those drives. The percentage defaults in `src/content/wildlife.ts` also govern ordinary play.
 
 The dock measures fixed World observations separately from the live camera encounter. Each run advances the same danger transition at 30 Ticks per second. For the Pack, the player stands with their back turned for 30 s to measure the first press (the lunge intent). Facing all four Dholes with the torch measures withdrawals and times the last one. A separate 36 s chase measures bites per runner pass. Across 12 passes the runner reaches the first Dhole between 12.5 and 23.5 s, one second later on each pass, then reaches a second Dhole 12 s after the first. The verdict divides the number of actual bite Facts by 12. More aggressive Dholes finish inspecting an unwary player sooner and stay interested in a runner longer. For the Herd, a lit, audible player stands 12 m ahead of the cow, then a separate quiet crossing measures the distance from the cow–calf line at the first committed charge. A dash means the response never occurred in the observation window.
 

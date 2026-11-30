@@ -65,8 +65,6 @@ The hot-path allocation fixes from the audit are part of `model-world-slice` (si
   - The Vite dev server didn't reach a first frame within 3 minutes. Dev loads should also become usable.
   - Compress GPU textures (KTX2 with BC7, ASTC or ETC2, chosen per device). The surface-dressing scan arrays from PR #29 alone take 106.67 MiB on the large tier.
 
-- `workbench-redesign`: start once `world-edit-tools` and other open workbench panel work merge. The owner asked for a Sonnet agent to do it, with a `/clean-copy` pass.
-
 - Cleanup: reference photos used only by the asset library are in `public/beasts/references/` (PR #23) and `public/beasts/dhole-reference.webp` (PR #24), so they ship with the game. Move them, and any similar dev-only reference images, out of `public/` into a dev-only path.
 
 ## Open questions
