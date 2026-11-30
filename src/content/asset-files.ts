@@ -1,4 +1,6 @@
 import { dholeClips } from './dholes.ts';
+import { wildlifeSites } from './ambient-wildlife.ts';
+import { ambientSkins, skinFile } from './ambient-skins.ts';
 import { TUNING } from './tuning.ts';
 import { HERD_CLIPS } from './herd-clips.ts';
 import { TEX_LAYERS } from '../generated/textures.gen.ts';
@@ -92,6 +94,11 @@ const soundLicence = {
 
 export const fileAssets: readonly (Asset & { file: string })[] = [
   ...propAssets,
+  ...wildlifeSites.flatMap(({ species }) => [false, true].map(second => ({
+    id: species + (second ? '-b' : ''), kind: 'skinned' as const, file: skinFile(species, second),
+    ...ambientSkins[species], source: 'tools/beasts/ambient/build.py', licence: 'Project-authored',
+    budgets: { textureSize: 512, triangles: 6000 },
+  }))),
   ...Object.values(AVATARS).map(({ file, base, sex }) => ({
     ...rocketbox, id: file, kind: 'skinned' as const, file: `people/${file}.glb`,
     inspectionClip: `people/clips/${sex}_idle_neutral_01.glb`,
