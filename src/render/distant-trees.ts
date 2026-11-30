@@ -24,7 +24,7 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, forest: FarTree
   const mesh = pool.add({ meshes: [card], images: [] });
 
   const Cards = instances.define('DistantTrees', {
-    host: { layer: d.f32, heading: d.vec2f },
+    host: { layer: d.f32, heading: d.vec2f, crownHeight: d.f32 },
     deform: (vertex, row) => {
       'use gpu';
       const eye = cameras.current.$.position - row.position;
@@ -50,7 +50,7 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, forest: FarTree
     carry: (i, row) => {
       'use gpu';
 
-      return d.vec4f(d.f32(i >= 4), row.layer, 0, 0);
+      return d.vec4f(d.f32(i >= 4), row.layer, row.crownHeight, 0);
     },
     coverage: pixel => {
       'use gpu';
@@ -58,14 +58,29 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, forest: FarTree
 
       return std.saturate(std.textureSample(tiles.$, smooth.$, uv, d.i32(pixel.carried.y)).w * 1.8);
     },
-    material: (pixel, base) => {
+    surface: (pixel, base) => {
       'use gpu';
       const uv = d.vec2f((std.clamp(pixel.point.uv.x, 0.006, 0.994) + pixel.carried.x) * 0.5, pixel.point.uv.y);
       const rgba = std.textureSample(tiles.$, smooth.$, uv, d.i32(pixel.carried.y));
       const material = shading.Material(base);
       material.color = base.color * rgba.xyz / std.max(rgba.w, 0.15);
 
-      return material;
+      // Light the cutout as a crown. Its shoulders face sideways and the
+      // upper leaves face the moon, even as the distant plane turns to the eye.
+      const point = shading.Point(pixel.point);
+      const pos = point.position;
+      const area = std.dpdx(uv.x) * std.dpdy(uv.y) - std.dpdy(uv.x) * std.dpdx(uv.y);
+      const axis = (std.dpdx(pos) * std.dpdy(uv.y) - std.dpdy(pos) * std.dpdx(uv.y)) * std.sign(area);
+      const side = axis / std.max(std.length(axis), 1e-7);
+      const across = pixel.point.uv.x * 2 - 1;
+      const crown = pixel.carried.z;
+      const rise = std.clamp((1 - uv.y - crown) / std.max(0.05, 1-crown), -0.48, 1);
+      const facing = std.normalize(d.vec3f(point.view.x, 0.01, point.view.z));
+      const outward = side * across + facing * std.sqrt(std.max(.04, 1-across*across));
+      point.normal = std.normalize(outward + d.vec3f(0, rise + .26, 0));
+      material.metallic = std.select(0, -.38, rgba.g > rgba.r * 1.12);
+
+      return instances.Shaded({ point, material });
     },
   });
 
@@ -76,7 +91,7 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, forest: FarTree
     const specimen = f.specimen ?? farSpecimens[f.kind];
     const info = pack.metrics.get(specimen.id)!;
     set.add(mesh, { position: f.at, rotation: yawQ(f.yaw), scale: [info.width * f.scale, info.height * f.scale, info.width * f.scale],
-      color: f.tint ?? [1, 1, 1], layer: info.layer, heading: [Math.cos(f.yaw), -Math.sin(f.yaw)] });
+      color: f.tint ?? [1, 1, 1], layer: info.layer, crownHeight: info.crown[1] / info.height, heading: [Math.cos(f.yaw), -Math.sin(f.yaw)] });
   }
 
   return { set, destroy() { set.destroy(); pool.destroy(); atlas.destroy(); } };
