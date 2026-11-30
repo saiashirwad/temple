@@ -15,6 +15,7 @@ import {
   type Frame,
   type Surface,
 } from '@typegpu/kit';
+import { reflectPerson } from '../render/actors/people-light.ts';
 import type { InspectionFrame } from '../content/asset-files.ts';
 import type { Specimen } from '../world/vegetation/specimens.ts';
 import * as web from '@typegpu/kit/web';
@@ -38,7 +39,8 @@ export async function inspectModel(
   report: (text: string) => void,
   options: Options = {},
 ) {
-  const file = options.specimen ? null : await gltf.load(url);
+  const person = /(?:^|\/)people\/[^/]+\.glb$/.test(url);
+  const file = options.specimen ? null : await gltf.load(url, { uvs1: person });
   const model = options.specimen ?? file!;
   const clipFile = options.clipUrl ? await gltf.load(options.clipUrl) : file;
   const sourceClip = options.clipName && clipFile ? poses.clip(clipFile, options.clipName) : clipFile?.clips[0];
@@ -200,7 +202,7 @@ export async function inspectModel(
     if (figures && posed) posed.add(object, { pose: figures.add('clip', 0) });
     else things.add(object, {});
     const renderer = figures ? things.renderer().pipe(figures.inject()) : things.renderer();
-    const drawn = [scene.add(renderer)];
+    const drawn = [scene.add(person ? renderer.pipe(cfg => cfg.with(shading.reflect, reflectPerson)) : renderer)];
     const final = finish.create(root, { format: surface.format, source: () => screen.textures.hdr, tone: tone.aces });
     await Promise.all([object.ready, figures?.initAsync(), pipelines.compile([scene, final])]);
     let time = 0;

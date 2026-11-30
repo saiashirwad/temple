@@ -1,13 +1,5 @@
-// Kerala clothes for the Rocketbox townsfolk, built onto each avatar in its own bind pose: a mundu,
-// lungi, sari skirt or nightie as a tube skinned to the hips and legs; a sari's pallu or a man's
-// thorthu laid over the left shoulder as a strip that follows the body's surface; a white
-// thoppi; a string of jasmine at the back of the head. Their cloth is drawn into one small atlas,
-// and the scan's own clothes are repainted beneath to match, so a knee pushing through a mundu
-// shows mundu.
-//
-// Bind space is Z up, the figure facing -Y, its left side at +X.
-
-import type { Document, Primitive } from '@gltf-transform/core';
+// Clothes are tailored in each avatar's Z-up bind space. The figure faces -Y.
+import type { Document } from '@gltf-transform/core';
 
 import type { Outfit } from '../../src/content/outfits.ts';
 
@@ -19,31 +11,31 @@ export interface Part {
   rough: number;
 }
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 
-const rgb = (c: number): V3 => [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
-const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
+export const rgb = (c: number): V3 => [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
+export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const norm = (a: V3): V3 => mul(a, 1 / (Math.hypot(...a) || 1));
-const lerp3 = (a: V3, b: V3, t: number): V3 => add(a, mul(sub(b, a), t));
+export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const norm = (a: V3): V3 => mul(a, 1 / (Math.hypot(...a) || 1));
+export const lerp3 = (a: V3, b: V3, t: number): V3 => add(a, mul(sub(b, a), t));
 
-const smooth = (e0: number, e1: number, x: number) => {
+export const smooth = (e0: number, e1: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
 
   return t * t * (3 - 2 * t);
 };
 
-const hash = (x: number, y: number) => {
+export const hash = (x: number, y: number) => {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
 
   return s - Math.floor(s);
 };
 
 /** Geometry for a new primitive, skinned to joints by name. */
-class Geo {
+export class Geo {
   pos: number[] = [];
   nrm: number[] = [];
   uv: number[] = [];
@@ -123,17 +115,18 @@ export const ATLAS = 512;
 const R = {
   skirt: { u0: 0.01, u1: 0.49, v0: 0.01, v1: 0.99 },
   drape: { u0: 0.51, u1: 0.99, v0: 0.01, v1: 0.74 },
-  cap: { u0: 0.52, u1: 0.73, v0: 0.77, v1: 0.98 },
+  cap: { u0: 0.52, u1: 0.71, v0: 0.77, v1: 0.98 },
   flower: { u0: 0.77, u1: 0.98, v0: 0.77, v1: 0.98 },
 };
 
 const inR = (r: typeof R.skirt, u: number, v: number): [number, number] => [r.u0 + (r.u1 - r.u0) * u, r.v0 + (r.v1 - r.v0) * v];
 
 /** Weave grain, light and fine. */
-const weave = (x: number, y: number) => 0.93 + 0.07 * ((x + y) % 2) + (hash(x, y) - 0.5) * 0.08;
+export const weave = (x: number, y: number) => 0.93 + 0.07 * ((x + y) % 2) + (hash(x, y) - 0.5) * 0.08;
 
-export function paintAtlas(o: Outfit): Buffer {
+export function paintAtlas(o: Outfit) {
   const px = Buffer.alloc(ATLAS * ATLAS * 3);
+  const response = Buffer.alloc(px.length);
 
   const put = (x: number, y: number, c: V3) => {
     const i = (y * ATLAS + x) * 3;
@@ -222,15 +215,21 @@ export function paintAtlas(o: Outfit): Buffer {
       }
 
       if (u > 0.72 && u < 0.78 && v > 0.75) c = [0.15, 0.14, 0.13];
+      // Kasavu is metallic thread woven into the cloth. Dye borders share
+      // the fabric response, including the red border on the cream sari.
+      const zari = c[0] > 0.62 && c[0] > c[1] * 1.15 && c[1] > c[2] * 1.55 && (s.border === 0xc9993f || o.pallu?.border === 0xc9993f);
+      const texel = (y * ATLAS + x) * 3;
+      response[texel + 1] = Math.round(255 * (zari ? 0.46 : o.fabric === 'synthetic' ? 0.51 : 0.83));
+      response[texel + 2] = zari ? 125 : 0;
       put(x, y, mul(c, w));
     }
   }
 
-  return px;
+  return { color: px, response };
 }
 
 // ---- the clothes' geometry
-export function buildGarments(body: Body, o: Outfit, female: boolean) {
+export function buildGarments(body: Body, o: Outfit, female: boolean, bodice: Geo | null) {
   const g = new Geo(body.jointIndex);
   const P = body.points;
   const pelvis = body.joint('Bip01 Pelvis');
@@ -254,21 +253,25 @@ export function buildGarments(body: Body, o: Outfit, female: boolean) {
   const s = o.skirt;
   const waist = s.kind === 'nightie' ? pelvis[2] + 0.12 : pelvis[2] + (female ? 0.07 : 0.1);
   const hem = s.folded ? knee[2] + (s.kind === 'kurta' ? -0.06 : 0.045) : 0.075;
-  const RINGS = 22;
-  const SEG = 72;
+
+  // Roll the waist over itself, then return the hem to its underside.
+  const rows = [-0.012, -0.006, 0, 0.012, 0.026, 0.039, 0.05,
+    ...Array.from({ length: 22 }, (_, k) => 0.06 + 0.93 * k / 21), 1, 1.006, 0.994];
+
+  const SEG = 96;
   const flare = s.kind === 'sari' ? 0.1 : s.kind === 'nightie' ? 0.13 : 0.05;
   let prev: number[] | null = null;
   const ringStart: number[] = [];
 
-  for (let k = 0; k <= RINGS; k++) {
-    const t = k / RINGS;
+  for (let k = 0; k < rows.length; k++) {
+    const t = rows[k]!;
     const z = waist + (hem - waist) * t;
     const r: number[] = [];
 
     for (let j = 0; j < SEG; j++) {
       const a = (j / SEG) * Math.PI * 2;
       const zs = Math.max(z, 0.3);
-      let rr = Math.max(sliceReach(P, zs, centre, a), sliceReach(P, zs + 0.04, centre, a)) + 0.02 + (waist - zs) * flare;
+      let rr = Math.max(sliceReach(P, zs, centre, a), sliceReach(P, zs + 0.04, centre, a)) + 0.009 + 0.010 * smooth(0.03, 0.22, t) + (waist - zs) * flare;
 
       // Hanging straight from the hips: never tighter than just above
       if (prev) rr = z < 0.3 ? prev[j]! : Math.max(rr, prev[j]! * 0.985);
@@ -280,17 +283,27 @@ export function buildGarments(body: Body, o: Outfit, female: boolean) {
     ringStart.push(g.pos.length / 3);
     // Weights: the hips at the waist, the legs below, each side to its own leg
     const tk = (waist - z) / (waist - knee[2]);
-    const hip = Math.max(0.22, 1 - smooth(0.05, 0.5, tk));
-    const calf = smooth(0.85, 1.25, tk);
+    const hip = 1 - smooth(0.04, 0.68, tk);
+    const calf = smooth(0.85, 1.12, tk);
 
     for (let j = 0; j <= SEG; j++) {
       const a = (j / SEG) * Math.PI * 2;
       const front = Math.max(0, -Math.sin(a));
       const fullness = (s.kind === 'sari' ? 0.021 : 0.011) * (0.45 + front * front);
       const crease = Math.cos(a * 9 + 0.65 * Math.sin(3 * a) + 0.9 * t);
-      const rr = r[j % SEG]! + fullness * (1 + crease) * Math.sqrt(t);
+      const pleated = s.kind === 'sari' || s.kind === 'set-mundu';
+      // Returning the leading edge over the previous column makes a stack of
+      // knife pleats across the centre front. They open out towards the hem.
+      const stack = pleated ? front ** 13 * (0.52 + 0.48 * Math.max(0, t)) : 0;
+      const pleat = j % 4;
+      const fan = stack * [0, 0.010, 0.032, 0.028][pleat]!;
+      const foldAngle = a + stack * [0, 0.018, 0.064, -0.046][pleat]!;
+      const roll = 0.0085 * Math.exp(-((t - 0.011) ** 2) / 0.00026);
+      const overlap = 0.013 * Math.max(0, Math.cos(a + 1.23 - 0.13 * t)) ** 95;
+      const inset = k === rows.length - 1 || k === 0 ? 0.009 : 0;
+      const rr = r[j % SEG]! + fullness * (1 + crease) * Math.sqrt(Math.max(0, t)) + fan + roll + overlap - inset;
       const tuck = s.folded && s.kind !== 'kurta' ? 0.065 * front ** 4 * t ** 2 : 0;
-      const p: V3 = [centre[0] + Math.cos(a) * rr, centre[1] + Math.sin(a) * rr, z + tuck + 0.007 * crease * t];
+      const p: V3 = [centre[0] + Math.cos(foldAngle) * rr, centre[1] + Math.sin(foldAngle) * rr, z + tuck + 0.007 * crease * t];
       const side = smooth(-0.6, 0.6, Math.cos(a));
       const leg = 1 - hip;
       g.vertex(p, [Math.cos(a), Math.sin(a), 0.05], inR(R.skirt, j / SEG, t), [
@@ -303,7 +316,7 @@ export function buildGarments(body: Body, o: Outfit, female: boolean) {
     }
   }
 
-  for (let k = 0; k < RINGS; k++) {
+  for (let k = 0; k < rows.length - 1; k++) {
     for (let j = 0; j < SEG; j++) {
       const a = ringStart[k]! + j;
       const b = ringStart[k + 1]! + j;
@@ -345,97 +358,88 @@ export function buildGarments(body: Body, o: Outfit, female: boolean) {
     return w;
   };
 
-  type Key = { from: V3; dir: V3; width: number; lift?: number };
+  if (o.pallu || o.thorthu !== undefined) {
+    const sari = !!o.pallu;
+    const shoulder = body.joint('Bip01 L UpperArm');
+    const crown = shoulder[2] + 0.084;
+    const sx = shoulder[0] * 0.58;
+    const wide = s.kind === 'set-mundu' ? 0.30 : 0.265;
 
-  const strip = (keys: Key[], steps: number) => {
-    const lerpKey = (t: number) => {
-      const f = t * (keys.length - 1);
-      const i = Math.min(keys.length - 2, Math.floor(f));
-      const u = f - i;
-      const a = keys[i]!;
-      const b = keys[i + 1]!;
+    // Sections of the fitted blouse support the diagonal cloth across the
+    // bust. Let the lower end hang free of the body behind the hip.
+    const overBlouse = (p: V3, sign: number) => {
+      if (!bodice) return p[1];
+      let depth = -Infinity;
 
-      return { from: lerp3(a.from, b.from, u), dir: norm(lerp3(a.dir, b.dir, u)), width: a.width + (b.width - a.width) * u, lift: (a.lift ?? 0) + ((b.lift ?? 0) - (a.lift ?? 0)) * u };
+      for (let j = 0; j < bodice.idx.length; j += 3) {
+        const a = 3 * bodice.idx[j]!, b = 3 * bodice.idx[j + 1]!, c = 3 * bodice.idx[j + 2]!;
+        const q = bodice.pos;
+        const x1 = q[b]! - q[a]!, x2 = q[c]! - q[a]!, z1 = q[b + 2]! - q[a + 2]!, z2 = q[c + 2]! - q[a + 2]!;
+        const area = x1 * z2 - x2 * z1;
+
+        if (Math.abs(area) < 1e-7) continue;
+        const x = p[0] - q[a]!, z = p[2] - q[a + 2]!;
+        const u = (x * z2 - z * x2) / area, v = (z * x1 - x * z1) / area;
+
+        if (u >= 0 && v >= 0 && u + v <= 1) depth = Math.max(depth, sign * (q[a + 1]! + u * (q[b + 1]! - q[a + 1]!) + v * (q[c + 1]! - q[a + 1]!)));
+      }
+
+      return Number.isFinite(depth) ? sign * depth : p[1];
     };
 
-    const onBody = (from: V3, dir: V3, lift: number) => add(from, mul(dir, reach(body.torso, from, dir, 0.97, 0.32) + 0.018 + lift));
-    const mid: { c: V3; k: ReturnType<typeof lerpKey> }[] = [];
+    // Centreline in front, over the crown of the shoulder and down the back.
+    // Smooth tangents keep a fold continuous as it turns away from the lamp.
+    const path: V3[] = [
+      [sari ? -0.089 : sx, cy - 0.11, sari ? waist - 0.016 : crown - 0.34],
+      [sari ? -0.035 : sx, cy - (sari ? 0.156 : 0.14), sari ? waist + 0.13 : crown - 0.21],
+      [sx * (sari ? 0.63 : 1), cy - (sari ? 0.153 : 0.139), crown - 0.14],
+      [sx, cy - 0.102, crown - 0.044],
+      [sx, cy - 0.047, crown + 0.002],
+      [sx, cy + 0.03, crown + 0.009],
+      [sx, cy + 0.092, crown - 0.02],
+      [sx, cy + 0.136, crown - 0.112],
+      [sx * 0.88, cy + 0.15, waist + 0.13],
+      [sx * 0.73, cy + (sari ? 0.212 : 0.15), sari ? pelvis[2] - 0.16 : waist + 0.04],
+    ];
 
-    for (let i = 0; i <= steps; i++) {
-      const k = lerpKey(i / steps);
-      mid.push({ c: onBody(k.from, k.dir, k.lift), k });
-    }
-
-    // Cloth lies smooth over the scan's bumps: relax the line, then keep it clear of the body
-    for (let pass = 0; pass < 6; pass++) {
-      const c = mid.map((m) => m.c);
-
-      for (let i = 1; i < steps; i++) mid[i]!.c = mul(add(add(c[i - 1]!, c[i + 1]!), mul(c[i]!, 2)), 0.25);
-    }
-
-    for (const m of mid) {
-      const need = reach(body.torso, m.k.from, m.k.dir, 0.97, 0.32) + 0.012;
-      const has = dot(sub(m.c, m.k.from), m.k.dir);
-
-      if (has < need) m.c = add(m.c, mul(m.k.dir, need - has));
-    }
-
+    const rows = 54, cols = 26;
     const first = g.pos.length / 3;
-    mid.forEach(({ c, k }, i) => {
-      const tangent = norm(sub(mid[Math.min(steps, i + 1)]!.c, mid[Math.max(0, i - 1)]!.c));
-      const across = norm(cross(tangent, k.dir));
 
-      for (let column = 0; column <= 8; column++) {
-        const e = column / 8 - 0.5;
-        // The edges fall a little away from the body, as cloth does
-        const p = add(add(c, mul(across, k.width * e)), mul(k.dir, 0.004 + 0.009 * Math.cos(e * 6 * Math.PI + i / steps)));
-        g.vertex(p, k.dir, inR(R.drape, e + 0.5, i / steps), along(p));
+    for (let row = 0; row <= rows; row++) {
+      const u = row / rows * (path.length - 1);
+      const i = Math.min(path.length - 2, Math.floor(u)), f = u - i;
+      const a = path[i]!, b = path[i + 1]!;
+      const m = mul(sub(b, path[Math.max(0, i - 1)]!), 0.5);
+      const n = mul(sub(path[Math.min(path.length - 1, i + 2)]!, a), 0.5);
+      const c = add(lerp3(a, b, f * f * (3 - 2 * f)), add(mul(m, f * (1 - f) ** 2), mul(n, f * f * (f - 1))));
+      const tangent = norm(add(mul(sub(b, a), 6 * f * (1 - f)), add(mul(m, (1 - f) * (1 - 3 * f)), mul(n, f * (3 * f - 2)))));
+      const outward = norm(cross([1, 0, 0], tangent));
+      const across = norm(cross(tangent, outward));
+      const gather = Math.exp(-((u - 4.8) ** 2) / 3.8);
+      const width = (sari ? wide + 0.04 * smooth(6, 9, u) : 0.123) * (1 - gather * 0.54);
+
+      for (let col = 0; col <= cols; col++) {
+        const hemEdge = col === 0 || col === cols;
+        const e = Math.max(0, Math.min(1, (col - 1) / (cols - 2))) - 0.5;
+        const fold = (sari ? 0.008 : 0.004) * Math.cos(e * 7 * Math.PI + 0.8 * Math.sin(u * 0.7));
+        const p = add(add(c, mul(across, e * width)), mul(outward, fold + 0.007 - 0.014 * (2 * e) ** 2));
+
+        if (sari && (u < 3.6 || u > 6.6)) {
+          const sign = u < 3.6 ? -1 : 1;
+          const support = overBlouse(p, sign) + sign * (0.010 + fold);
+          const free = u < 3.6 ? smooth(2.8, 3.6, u) : 1 - smooth(6.6, 7.4, u);
+          p[1] += sign * (1 - free) * Math.max(0, sign * (support - p[1]));
+        }
+
+        if (hemEdge) for (let k = 0; k < 3; k++) p[k]! -= 0.003 * outward[k]!;
+        g.vertex(p, outward, inR(R.drape, e + 0.5, row / rows), along(p));
+
+        if (row && col) {
+          const v = first + row * (cols + 1) + col;
+          g.quad(v - cols - 2, v - cols - 1, v, v - 1);
+        }
       }
-    });
-
-    for (let i = 0; i < steps; i++) for (let col = 0; col < 8; col++) {
-      const v = first + i * 9 + col;
-      g.quad(v, v + 1, v + 10, v + 9);
     }
-  };
-
-  const F: V3 = [0, -1, 0];
-  const B: V3 = [0, 1, 0];
-  const up: V3 = [0, 0, 1];
-  const at = (x: number, z: number): V3 => [x, cy, z];
-  const sz = body.joint('Bip01 L Clavicle')[2] - 0.08;
-
-  if (o.pallu) {
-    // The separate neriyathu of a set-mundu opens out over the blouse.
-    const panel = s.kind === 'set-mundu' ? 0.255 : 0.17;
-    // From the right hip across the front, over the left shoulder, and down the back
-    strip(
-      [
-        { from: at(-0.07, waist - 0.03), dir: norm([-0.3, -1, 0]), width: 0.13 },
-        { from: at(-0.02, waist + 0.1), dir: F, width: panel },
-        { from: at(0.05, sz - 0.12), dir: norm([0.2, -1, 0.1]), width: panel },
-        { from: at(0.11, sz), dir: norm([0, -1, 0.6]), width: 0.12 },
-        { from: at(0.12, sz), dir: up, width: 0.1 },
-        { from: at(0.11, sz), dir: norm([0, 1, 0.5]), width: 0.13 },
-        { from: at(0.08, sz - 0.2), dir: B, width: 0.22 },
-        { from: at(0.06, waist), dir: B, width: 0.25, lift: 0.01 },
-        { from: at(0.05, pelvis[2] - 0.22), dir: B, width: 0.27, lift: 0.03 },
-      ],
-      40,
-    );
-  } else if (o.thorthu !== undefined) {
-    strip(
-      [
-        { from: at(0.11, sz - 0.28), dir: F, width: 0.15 },
-        { from: at(0.12, sz - 0.1), dir: F, width: 0.15 },
-        { from: at(0.12, sz), dir: norm([0, -1, 0.6]), width: 0.13 },
-        { from: at(0.13, sz), dir: up, width: 0.12 },
-        { from: at(0.12, sz), dir: norm([0, 1, 0.5]), width: 0.13 },
-        { from: at(0.12, sz - 0.1), dir: B, width: 0.15 },
-        { from: at(0.11, sz - 0.3), dir: B, width: 0.15 },
-      ],
-      24,
-    );
   }
 
   // The head: its top and middle, from the head and hair points
@@ -733,21 +737,20 @@ export function buildCarry(body: Body, o: Outfit, glassAxis: V3): Part[] {
 }
 
 /** Adds the garments to the body's mesh, skinned with its skin. */
-export function attach(doc: Document, like: Primitive, g: Geo, material: ReturnType<Document['createMaterial']>) {
+export function attach(doc: Document, g: Geo, material: ReturnType<Document['createMaterial']>, keepNormals = false) {
   const buffer = doc.getRoot().listBuffers()[0]!;
   const acc = (type: 'VEC2' | 'VEC3' | 'VEC4' | 'SCALAR', array: Float32Array | Uint16Array | Uint32Array) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
 
   const prim = doc
     .createPrimitive()
     .setAttribute('POSITION', acc('VEC3', new Float32Array(g.pos)))
-    .setAttribute('NORMAL', acc('VEC3', new Float32Array(g.nrm.length ? normalsOf(g) : [])))
+    .setAttribute('NORMAL', acc('VEC3', new Float32Array(keepNormals ? g.nrm : normalsOf(g))))
     .setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(g.uv)))
     .setAttribute('JOINTS_0', acc('VEC4', new Uint16Array(g.joints)))
     .setAttribute('WEIGHTS_0', acc('VEC4', new Float32Array(g.weights)))
     .setIndices(acc('SCALAR', new Uint32Array(g.idx)))
     .setMaterial(material);
 
-  void like;
 
   return prim;
 }
@@ -777,9 +780,7 @@ function normalsOf(g: Geo) {
 }
 
 // ---- repainting the scan's own clothes beneath
-export type Label = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
-
-export const L = { none: 0, leg: 1, foot: 2, torso: 3, arm: 4, scalp: 5, trouser: 6, hand: 7 } as const;
+export const L = { foot: 1, arm: 2, trouser: 3, hand: 4 } as const;
 
 /** Paints each texel with the part of the body its triangle covers. */
 export function labelMap(size: number, pos: Float32Array, uv: Float32Array, idx: Uint8Array | Uint16Array | Uint32Array, label: (centroid: V3) => number) {
@@ -820,86 +821,38 @@ export function labelMap(size: number, pos: Float32Array, uv: Float32Array, idx:
   return map;
 }
 
-/** Repaints the body's texture by label: legs to the skirt's cloth, the top to its colour or to skin. */
-export function repaintBody(px: Buffer, size: number, labels: Uint8Array, out: Outfit) {
-  // The figure's own skin, averaged, to paint bare skin with
-  let sk: V3 = [0, 0, 0];
-  let n = 0;
-  const lum = (i: number) => (px[i]! * 0.3 + px[i + 1]! * 0.55 + px[i + 2]! * 0.15) / 255;
-  const mean = new Float64Array(8);
-  const count = new Float64Array(8);
+/** Preserve palm lines and shade exposed limbs to the same complexion as the face. */
+export function repaintBody(px: Buffer, size: number, labels: Uint8Array, tone: number) {
+  const palm: V3 = [0, 0, 0];
+  let count = 0;
 
-  for (let i = 0, p = 0; i < px.length; i += 3, p++) {
-    const r = px[i]! / 255;
-    const g = px[i + 1]! / 255;
-    const b = px[i + 2]! / 255;
-
-    if (labels[p] === L.hand) {
-      sk = add(sk, [r, g, b]);
-      n++;
-    } else {
-      const lab = labels[p]!;
-      mean[lab]! += lum(i);
-      count[lab]! += 1;
-    }
+  for (let i = 0; i < labels.length; i++) if (labels[i] === L.hand) {
+    for (let k = 0; k < 3; k++) palm[k]! += px[i * 3 + k]! / 255;
+    count++;
   }
 
-  if (!n) throw new Error('No palm texels found for the exposed skin');
-  sk = mul(sk, 1 / n);
-  const top = rgb(out.top.color);
-  const skirt = rgb(out.skirt.color);
+  if (!count) throw new Error('No palm texels found for the exposed skin');
+  const skin = rgb(tone);
+  const mean = mul(palm, 1 / count);
 
-  for (let i = 0, p = 0; i < px.length; i += 3, p++) {
-    if (labels[p] === L.hand) continue;
-    const lab = labels[p]!;
+  for (let i = 0; i < size * size; i++) {
+    const part = labels[i]!;
 
-    if (lab === L.none || lab === L.scalp) continue;
-    const x = p % size;
-    const y = Math.floor(p / size);
-    const rel = lum(i) / Math.max(0.02, mean[lab]! / Math.max(1, count[lab]!));
-    let c: V3;
-    const bare = (k: number) => mul(sk, Math.min(1.15, Math.max(0.7, 1 + (rel - 1) * k)));
-    const cloth = (col: V3) => mul(col, Math.min(1.3, Math.max(0.5, 1 + (rel - 1) * 0.55)));
-
-    if (lab === L.trouser) c = cloth(rgb(0xd5c5a4));
-    else if (lab === L.foot) c = mul([0.15, 0.14, 0.13], Math.min(1.3, Math.max(0.6, rel)));
-    else if (lab === L.leg) {
-      // The same cloth as the skirt above it, its checks and border, so a knee through it reads as it
-      c = cloth(skirt);
-
-      if (out.skirt.check !== undefined) {
-        const ch = rgb(out.skirt.check);
-        const sx = Math.floor(x / 6) % 2;
-        const sy = Math.floor(y / 6) % 2;
-        c = cloth(sx && sy ? ch : sx || sy ? lerp3(skirt, ch, 0.5) : skirt);
-      }
-    }
-    else if (out.top.kind === 'bare' || lab === L.arm) c = bare(0.2);
-    else {
-      c = cloth(top);
-
-      if (out.top.check !== undefined) {
-        const ch = rgb(out.top.check);
-        const sx = Math.floor(x / 6) % 2;
-        const sy = Math.floor(y / 7) % 2;
-        c = cloth(sx && sy ? ch : sx || sy ? lerp3(top, ch, 0.45) : top);
-      }
-
-      if (out.top.floral !== undefined && hash(Math.floor(x / 22), Math.floor(y / 22)) > 0.5 && Math.hypot((x % 22) - 11, (y % 22) - 11) < 5) c = cloth(rgb(out.top.floral));
+    if (part === L.hand) {
+      for (let k = 0; k < 3; k++) px[i * 3 + k] = Math.min(255, Math.round(px[i * 3 + k]! * skin[k]! / mean[k]!));
+      continue;
     }
 
-    px[i] = Math.round(255 * Math.min(1, c[0]));
-    px[i + 1] = Math.round(255 * Math.min(1, c[1]));
-    px[i + 2] = Math.round(255 * Math.min(1, c[2]));
+    const c = part === L.trouser ? rgb(0xd5c5a4) : part === L.foot ? rgb(0x292723) : skin;
+    const detail = 0.94 + 0.1 * px[i * 3]! / 255;
+
+    for (let k = 0; k < 3; k++) px[i * 3 + k] = Math.round(255 * c[k]! * detail);
   }
-
-  return px;
 }
 
 /** Darkens hair to the near-black of Kerala hair, keeping its strands' shading. */
-export function blackenHair(px: Buffer, channels: 3 | 4, only?: (p: number) => boolean, silver = false) {
-  for (let i = 0, p = 0; i < px.length; i += channels, p++) {
-    if (only && !only(p)) continue;
+export function blackenHair(px: Buffer, silver = false) {
+  for (let i = 0; i < px.length; i += 4) {
     const r = px[i]! / 255;
     const g = px[i + 1]! / 255;
     const b = px[i + 2]! / 255;

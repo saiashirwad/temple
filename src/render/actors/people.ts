@@ -10,7 +10,7 @@
 import { gltf, instances, meshPool, poses, shading, type Frame } from '@typegpu/kit';
 import type { TgpuRoot } from 'typegpu';
 import * as d from 'typegpu/data';
-import * as std from 'typegpu/std';
+import { reflectPerson } from './people-light.ts';
 import { heightAt } from '../../world/terrain.ts';
 import type { Plan, Who } from '../../content/npc-plans.ts';
 import { type Foot, pushOut } from '../../sim/routes.ts';
@@ -78,7 +78,7 @@ export function peopleLoader(base = import.meta.env.BASE_URL) {
       }
     }
 
-    for (const w of who) if (!bodies.has(w)) bodies.set(w, gltf.load(`${base}people/${AVATARS[w].file}.glb`));
+    for (const w of who) if (!bodies.has(w)) bodies.set(w, gltf.load(`${base}people/${AVATARS[w].file}.glb`, { uvs1: true }));
 
     const [models, clips] = await Promise.all([
       Promise.all(who.map(async w => [w, await bodies.get(w)!] as const)),
@@ -97,14 +97,7 @@ const Person = instances.define('Person', {
 
     return row.pose;
   },
-  material: (_pixel, base) => {
-    'use gpu';
-    const m = shading.Material(base);
-    m.roughness = std.min(1, base.roughness * 1.05 + 0.03);
-    m.color = base.color * 0.9;
 
-    return m;
-  },
 });
 
 const yawQ = (y: number): [number, number, number, number] => [0, Math.sin(y / 2), 0, Math.cos(y / 2)];
@@ -308,7 +301,7 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
     torch,
     guard,
     step,
-    renderers: all.map((g) => g.set.renderer().pipe(g.figures.inject())),
+    renderers: all.map((g) => g.set.renderer().pipe(g.figures.inject()).pipe(cfg => cfg.with(shading.reflect, reflectPerson))),
     flush: (frame: Frame) => {
       for (const g of all) g.set.flush(frame);
     },

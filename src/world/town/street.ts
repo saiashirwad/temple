@@ -9,7 +9,7 @@
 import { lampColor } from '../../content/night.ts';
 import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp, LampKind } from '../../render/flicker.ts';
-import { parkedScooter, provision } from '../../content/shopfront.ts';
+import { parkedScooter, provision, teaBenchX } from '../../content/shopfront.ts';
 import { M, ROAD } from '../../content/world.ts';
 import { heightAt, roadZ } from '../terrain.ts';
 
@@ -405,8 +405,8 @@ export function buildStreet() {
       b.box(M.steel, [0, 3.5, -0.02], [w / 2 - 0.1, 0.32, 0.03]);
       b.seeded(0.13, () => b.box(S.signRed, [0, 3.5, -0.06], [w / 2 - 0.2, 0.28, 0.01]));
       // Benches and plastic chairs out front, a newspaper on one
-      b.prop('bench', [-1.3, 0, -0.85], Math.PI);
-      b.prop('bench', [1.25, 0, -0.85], Math.PI);
+      b.prop('bench', [teaBenchX.grandfather, 0, -0.85], Math.PI);
+      b.prop('bench', [teaBenchX.seller, 0, -0.85], Math.PI);
       b.prop('monobloc', [-0.2, 0, -2.0], 2.8, 1, [0.62, 0.05, 0.04]);
       b.prop('monobloc', [0.75, 0, -2.25], -2.6, 1, [0.06, 0.16, 0.5]);
       b.prop('monobloc', [-1.9, 0, -2.1], 1.9);

@@ -17,15 +17,13 @@ import { z } from 'zod';
 import { NodeIO } from '@gltf-transform/core';
 import { prune, dedup, resample } from '@gltf-transform/functions';
 import { ATLAS, attach, blackenHair, buildCarry, buildGarments, L, labelMap, paintAtlas, repaintBody } from './garments.ts';
+import { cutTop, fitBody, neckPanel, armPanels } from './tailoring.ts';
+import { gradeFace, shirtRelief, skinAtlas, topTexture } from './surfaces.ts';
 
 const REPO = 'https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets';
 const CACHE = '/tmp/rbcache';
 const OUT = 'public/people';
 const FBX2GLTF = process.env.FBX2GLTF ?? `${homedir()}/tools/FBX2glTF`;
-
-/** Where each top's sleeves end, as |x| in bind space. */
-const SLEEVE = { bare: 0, shirt: 9, half: 0.36, banian: 0.2, blouse: 0.27, nightie: 0.33 } as const;
-
 
 mkdirSync(CACHE, { recursive: true });
 
@@ -55,29 +53,6 @@ const encode = (px: Buffer, size: number, alpha: boolean, out: string) => {
   return readFileSync(out);
 };
 
-/** Skin is warm, moderately saturated and fairly light: this finds it and deepens it, and says where it was. */
-function recolour(px: Buffer, deepen: number) {
-  const mask = new Uint8Array(px.length / 3);
-
-  for (let i = 0; i < px.length; i += 3) {
-    const r = px[i]! / 255;
-    const g = px[i + 1]! / 255;
-    const b = px[i + 2]! / 255;
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    const sat = max > 0 ? (max - min) / max : 0;
-    // A continuous grade keeps the highlights and deep creases on a face connected.
-    const warmth = Math.max(0, Math.min(1, (r - b) * 11, (r - g + 0.03) * 16));
-    const weight = deepen * warmth;
-    mask[i / 3] = Number(warmth > 0.54 && sat < 0.72 && max > 0.18);
-    px[i] = Math.round(255 * r * (1 - weight * 0.39));
-    px[i + 1] = Math.round(255 * g * (1 - weight * 0.46));
-    px[i + 2] = Math.round(255 * b * (1 - weight * 0.50));
-  }
-
-  return mask;
-}
-
 const io = new NodeIO();
 
 for (const outfit of outfits) {
@@ -91,7 +66,7 @@ for (const outfit of outfits) {
   fetchTo(fbx, `${dir}/a.fbx`);
   const tex = (part: string) => find((p) => p.startsWith('Assets/Avatars/') && p.includes(`/${a.base}/Textures/`) && p.endsWith(`_${part}.tga`))!;
 
-  for (const part of ['body_color', 'head_color', 'opacity_color']) if (tex(part)) fetchTo(tex(part), `${dir}/${part}.tga`);
+  for (const part of ['body_color', 'head_color', 'head_normal', 'head_specular', 'opacity_color']) if (tex(part)) fetchTo(tex(part), `${dir}/${part}.tga`);
 
   if (!existsSync(`${dir}/a.glb`)) execFileSync(FBX2GLTF, ['-b', '-o', `${dir}/a`, `${dir}/a.fbx`], { stdio: 'ignore' });
   const doc = await io.read(`${dir}/a.glb`);
@@ -100,7 +75,7 @@ for (const outfit of outfits) {
   const mesh = root.listMeshes()[0]!;
   const prims = mesh.listPrimitives();
   const primOf = (end: string) => prims.find((p) => p.getMaterial()!.getName().endsWith(end));
-  const bodyP = primOf('_body')!;
+  let bodyP = primOf('_body')!;
   const headP = primOf('_head')!;
   const hairP = primOf('_opacity');
 
@@ -153,36 +128,19 @@ for (const outfit of outfits) {
   const headPts = hairP && !a.outfit.scarf ? cat(attributeValues(headP, 'POSITION'), attributeValues(hairP, 'POSITION')) : attributeValues(headP, 'POSITION');
   const female = a.base.startsWith('Female');
   const o = a.outfit;
-  const pelvis = joint('Bip01 Pelvis');
-  const headJ = joint('Bip01 Head');
 
-  // The scan's clothes repainted: legs to the skirt's cloth, the top to its colour or to skin
+
   const SIZE = 512;
   const bodyPx = raw(`${dir}/body_color.tga`, SIZE, false);
-  recolour(bodyPx, a.skin);
+
+  const relief = o.top.kind === 'bare' ? null : shirtRelief(bodyP, bodyPx, SIZE);
   const wrist = joint('Bip01 L Hand')[0];
-  const sleeve = Math.min(SLEEVE[o.top.kind], wrist - 0.012);
-  const clav = joint('Bip01 L Clavicle')[2];
-  const neck = joint('Bip01 Neck');
 
-  /** A sari blouse: a scooped neck front and back, short sleeves, a band of waist bare above the skirt. */
-  const blouseBare = (x: number, y: number, z: number) => {
-    if (o.top.kind !== 'blouse') return false;
-    const front = y < neck[1];
-
-    if (z > clav + 0.015) return true;
-
-    if (front && z > clav - 0.1 + Math.abs(x) * 0.5 && Math.abs(x) < 0.13) return true;
-
-    if (!front && z > clav - 0.05 + Math.abs(x) * 0.3 && Math.abs(x) < 0.12) return true;
-
-    return z > pelvis[2] + 0.08 && z < pelvis[2] + 0.17;
-  };
 
   const knee = joint('Bip01 L Calf')[2];
   const ankle = joint('Bip01 L Foot');
   const shin = joint('Bip01 L Calf');
-  const position = attributeValues(bodyP, 'POSITION');
+  let position = attributeValues(bodyP, 'POSITION');
 
   // Take in the trouser cuffs below a raised wrap; keep the knee and ankle joint centres.
   if (o.skirt.folded) {
@@ -199,50 +157,108 @@ for (const outfit of outfits) {
     }
   }
 
+  const figure = { points: cat(position, headPts), torso: position, head: headPts, joint, jointIndex };
+  const jointNames = joints.map(j => j.getName());
+  const repaired = a.base === 'Female_Adult_06' ? bodyP : neckPanel(doc, figure, bodyP, headP, jointNames);
+
+  const arms = armPanels(doc, figure, repaired, jointNames);
+  mesh.removePrimitive(bodyP).addPrimitive(arms);
+  bodyP = arms;
+  position = attributeValues(bodyP, 'POSITION');
+  figure.torso = position;
+  fitBody(figure, indices(bodyP));
+  const top = o.top.kind === 'bare' ? null : cutTop(figure, bodyP, jointNames, o);
+
   const labels = labelMap(SIZE, attributeValues(bodyP, 'POSITION'), attributeValues(bodyP, 'TEXCOORD_0'), indices(bodyP), ([x, y, z]) =>
     Math.abs(x) > wrist + 0.006 ? L.hand :
     z < 0.03 && !o.barefoot ? L.foot :
     z < 0.13 ? (!o.barefoot && Math.abs(y - ankle[1] + 0.115 - 1.25 * Math.abs(Math.abs(x) - ankle[0])) < 0.015 ? L.foot : L.arm) :
-    o.skirt.folded && z < knee + 0.04 ? (o.skirt.kind === 'kurta' ? L.trouser : L.arm) :
-    z < pelvis[2] + (o.skirt.kind === 'nightie' ? 0.15 : 0.06) ? L.leg : Math.abs(x) > sleeve || blouseBare(x, y, z) || (o.top.kind === 'banian' && z > clav - 0.12 + Math.abs(x) * 0.7) ? L.arm : L.torso,
+    o.skirt.kind === 'kurta' && z < knee + 0.1 ? L.trouser : L.arm,
   );
 
-  repaintBody(bodyPx, SIZE, labels, o);
-  const body = image(encode(bodyPx, SIZE, false, `${dir}/body-${a.name}.jpg`), 'image/jpeg', 'body');
+  repaintBody(bodyPx, SIZE, labels, a.skin);
+  // Remove the concealed thighs, including the original trouser cuffs.
+  const hip = joint('Bip01 Pelvis')[2];
+  const visible: number[] = [];
+  const triangles = indices(bodyP);
 
-  // Hair to near black: the scalp of the head's texture, and all of the hair cards
+  for (let t = 0; t < triangles.length; t += 3) {
+    const face = [triangles[t]!, triangles[t + 1]!, triangles[t + 2]!];
+
+    if (face.some(v => position[3 * v + 2]! > hip + 0.015 || Math.abs(position[3 * v]!) > 0.30) ||
+      face.some(v => position[3 * v + 2]! < (o.skirt.folded ? knee + 0.15 : 0.15))) visible.push(...face);
+  }
+
+  bodyP.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(visible)).setBuffer(root.listBuffers()[0]!));
   const HS = 512;
   const headPx = raw(`${dir}/head_color.tga`, HS, false);
-  const headMask = recolour(headPx, a.skin);
+  const mapped = skinAtlas(doc, figure, bodyP, jointNames, bodyPx, headPx, a.skin);
+  mesh.removePrimitive(bodyP).addPrimitive(mapped.primitive);
+  bodyP = mapped.primitive;
+  const body = image(encode(mapped.color, mapped.size, false, `${dir}/body-${a.name}.jpg`), 'image/jpeg', 'body');
+  const tissue = gradeFace(headPx, HS, a.skin, a.base === 'Female_Adult_06', !!o.silver);
+  // Keep the smaller highlight on the nose and brow, and the broader one on
+  // the cheeks. The green channel is glTF perceptual roughness.
+  const roughSize = 128;
+  const roughPixels = Buffer.alloc(roughSize * roughSize * 3);
+  const specular = raw(`${dir}/head_specular.tga`, roughSize, false);
 
-  const scalp = labelMap(HS, attributeValues(headP, 'POSITION'), attributeValues(headP, 'TEXCOORD_0'), indices(headP), ([, y, z]) =>
-    z > headJ[2] + 0.1 || (y > headJ[1] + 0.03 && z > headJ[2] - 0.03) ? L.scalp : L.none,
-  );
+  for (let y = 0; y < roughSize; y++) for (let x = 0; x < roughSize; x++) {
+    const u = x / roughSize, v = y / roughSize;
+    const nose = Math.exp(-(((u - 0.5) / 0.06) ** 2 + ((v - 0.35) / 0.105) ** 2));
+    const brow = Math.exp(-(((u - 0.5) / 0.15) ** 2 + ((v - 0.21) / 0.045) ** 2));
+    const share = tissue[Math.floor(v * HS) * HS + Math.floor(u * HS)]! / 255;
+    roughPixels[(y * roughSize + x) * 3 + 1] = Math.round(255 * (0.57 + share * (0.11 - 0.19 * nose - 0.10 * brow) - 0.14 * specular[(y * roughSize + x) * 3]! / 255));
+  }
 
-  blackenHair(headPx, 3, (p) => scalp[p] === L.scalp && !headMask[p], o.silver);
+  const rough = image(encode(roughPixels, roughSize, false, `${dir}/rough-${a.name}.jpg`), 'image/jpeg', 'face roughness');
+  const facialNormals = raw(`${dir}/head_normal.tga`, HS, false);
+  const faceNormal = image(encode(facialNormals, HS, false, `${dir}/normal-${a.name}.jpg`), 'image/jpeg', 'facial relief');
   const head = image(encode(headPx, HS, false, `${dir}/head-${a.name}.jpg`), 'image/jpeg', 'head');
-  const hair = !tex('opacity_color') ? body : image(encode(blackenHair(raw(`${dir}/opacity_color.tga`, HS, true), 4, undefined, o.silver), HS, true, `${dir}/hair-${a.name}.png`), 'image/png', 'hair');
+  let hair = body;
 
-  for (const t of root.listTextures()) if (![body, head, hair].includes(t)) t.dispose();
+  if (tex('opacity_color')) {
+    const cards = raw(`${dir}/opacity_color.tga`, HS, true);
+
+    // The head-covered scan has ivory scarf fringe on its alpha cards.
+    if (a.base !== 'Female_Adult_06') blackenHair(cards, o.silver);
+    hair = image(encode(cards, HS, true, `${dir}/hair-${a.name}.png`), 'image/png', 'opacity');
+  }
+
+  for (const t of root.listTextures()) if (![body, head, hair, rough, faceNormal].includes(t)) t.dispose();
 
   for (const m of root.listMaterials()) {
     const n = m.getName();
     const t = n.endsWith('_head') ? head : n.endsWith('_opacity') ? hair : body;
-    m.setBaseColorTexture(t).setBaseColorFactor([1, 1, 1, 1]).setMetallicFactor(0).setRoughnessFactor(n.endsWith('_head') ? 0.6 : 0.85);
+    m.setBaseColorTexture(t).setBaseColorFactor([1, 1, 1, 1]).setMetallicFactor(0).setRoughnessFactor(n.endsWith('_opacity') ? 0.4 : 0.57);
     m.setNormalTexture(null).setMetallicRoughnessTexture(null).setEmissiveTexture(null);
+
+    if (n.endsWith('_head')) m.setMetallicRoughnessTexture(rough).setRoughnessFactor(1).setNormalTexture(faceNormal).setNormalScale(0.72);
 
     if (n.endsWith('_opacity')) m.setAlphaMode('MASK').setAlphaCutoff(0.4).setDoubleSided(true);
   }
 
   // The clothes themselves
-  const figure = { points: cat(position, headPts), torso: position, head: headPts, joint, jointIndex };
-  const g = buildGarments(figure, o, female);
+  if (top && relief) {
+    const maps = topTexture(o, relief);
+    const warp = image(encode(maps.normal, SIZE, false, `${dir}/weave-${a.name}.jpg`), 'image/jpeg', 'weave normal');
+    const weave = image(encode(maps.color, SIZE, false, `${dir}/top-${a.name}.jpg`), 'image/jpeg', 'weave');
+
+    const material = doc.createMaterial('bodice').setNormalTexture(warp).setBaseColorTexture(weave).setMetallicFactor(0)
+      .setRoughnessFactor(o.fabric === 'synthetic' ? 0.51 : 0.83).setDoubleSided(true);
+
+    mesh.addPrimitive(attach(doc, top, material));
+  }
+
+  const g = buildGarments(figure, o, female, top);
 
   // The bun and loose hair cards sit inside the headscarf.
   if (o.scarf && hairP) mesh.removePrimitive(hairP);
-  const cloth = image(encode(paintAtlas(o), ATLAS, false, `${dir}/cloth-${a.name}.jpg`), 'image/jpeg', 'cloth');
-  const clothMat = doc.createMaterial('garment').setBaseColorTexture(cloth).setMetallicFactor(0).setRoughnessFactor(0.9).setDoubleSided(true);
-  mesh.addPrimitive(attach(doc, bodyP, g, clothMat));
+  const atlas = paintAtlas(o);
+  const threads = image(encode(atlas.response, ATLAS, false, `${dir}/threads-${a.name}.jpg`), 'image/jpeg', 'thread response');
+  const cloth = image(encode(atlas.color, ATLAS, false, `${dir}/cloth-${a.name}.jpg`), 'image/jpeg', 'cloth');
+  const clothMat = doc.createMaterial('garment').setBaseColorTexture(cloth).setMetallicRoughnessTexture(threads).setMetallicFactor(1).setRoughnessFactor(1).setDoubleSided(true);
+  mesh.addPrimitive(attach(doc, g, clothMat));
 
   // Down in the right palm's coordinates in Rocketbox drink_idle. Bake that direction
   // into the glass so it stands upright at rest and follows the wrist during the sip.
@@ -253,10 +269,33 @@ for (const outfit of outfits) {
     const c = part.color;
     const lin = (v: number) => Math.pow(v / 255, 2.2);
     const mat = doc.createMaterial('carried').setBaseColorFactor([lin((c >> 16) & 255), lin((c >> 8) & 255), lin(c & 255), 1]).setMetallicFactor(part.metal).setRoughnessFactor(part.rough);
-    mesh.addPrimitive(attach(doc, bodyP, part.geo, mat));
+    mesh.addPrimitive(attach(doc, part.geo, mat));
   }
 
-  await doc.transform(prune(), dedup());
+  for (const primitive of mesh.listPrimitives()) {
+    const material = primitive.getMaterial()!.getName();
+    const fabric = material === 'bodice' || material === 'garment';
+
+    if (!fabric && primitive !== bodyP && primitive !== headP) continue;
+    const coords = primitive.getAttribute('TEXCOORD_0')!;
+    const response = new Float32Array(coords.getCount() * 2);
+
+    for (let v = 0; v < coords.getCount(); v++) {
+      const [u, w] = coords.getElement(v, [0, 0]);
+      const texel = Math.min(SIZE - 1, Math.max(0, Math.floor(w! * SIZE))) * SIZE + Math.min(SIZE - 1, Math.max(0, Math.floor(u! * SIZE)));
+
+      if (fabric) response[v * 2 + 1] = o.fabric === 'synthetic' ? 0.62 : 0.22;
+      else if (primitive === headP) response[v * 2] = tissue[texel]! / 255;
+      else {
+        const z = primitive.getAttribute('POSITION')!.getElement(v, [0, 0, 0])[2]!;
+        response[v * 2] = Number((o.barefoot || z > 0.13) && (o.skirt.kind !== 'kurta' || z > knee + 0.1));
+      }
+    }
+
+    primitive.setAttribute('TEXCOORD_1', doc.createAccessor().setType('VEC2').setArray(response).setBuffer(root.listBuffers()[0]!));
+  }
+
+  await doc.transform(prune({ keepAttributes: true }), dedup());
   // Written aside and moved in, so the dev server never serves half a file
   await io.write(`${out}.part.glb`, doc);
   renameSync(`${out}.part.glb`, out);
@@ -264,6 +303,8 @@ for (const outfit of outfits) {
 }
 
 for (const sex of ['m', 'f'] as const) {
+  if (process.argv.includes('--avatars-only')) break;
+
   for (const c of [...CLIP_NAMES, ...localClips[sex]]) {
     const out = `${OUT}/clips/${sex}_${c}.glb`;
 
