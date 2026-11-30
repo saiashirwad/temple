@@ -21,6 +21,7 @@ export function buildTown() {
     solids, feet: footprints(solids),
     lamps: [...temple.lamps, ...grounds.lamps, ...street.lamps, ...village.lamps],
     streetLights: street.lamps.filter(l => l.spot).map(l => l.position),
+    gaps: grounds.gaps,
     village: { homes: village.homes, tulsi: village.tulsi, seats: village.seats, chimneys: village.chimneys },
   };
 }

@@ -1,3 +1,4 @@
+import { loadWorldLayout } from '../world/layout.ts';
 import * as web from '@typegpu/kit/web';
 import { loadSpecimenGeometry } from '../render/vegetation.ts';
 import { loadPhysics } from '../physics/physics.ts';
@@ -62,9 +63,14 @@ let hudFrame: (() => void) | null = null;
 const note = document.querySelector<HTMLElement>('#note')!;
 
 // Test scenarios by key chord (` then a key), and the state readout they report in
+const dock = import.meta.env.DEV && boot.has('workbench') ? await import('../workbench/index.ts') : null;
+
 const launch = (() => {
-  try { return resolveLaunch(boot); }
-  catch (error) {
+  try {
+    dock?.configure(boot);
+
+    return resolveLaunch(boot);
+  } catch (error) {
     note.dataset.error = note.textContent = String(error);
     throw error;
   }
@@ -119,7 +125,10 @@ if (!navigator.gpu) {
   note.dataset.error = 'WebGPU unavailable';
   note.textContent = 'This scene needs WebGPU. Try a recent Chrome, Edge or Safari.';
 } else {
-  const inputs = { launch, engine: loadPhysics(), specimensReady: loadSpecimenGeometry(), town: loadTown() };
+  const town = loadTown();
+  const layout = loadWorldLayout(document.querySelector<HTMLLinkElement>('#world-layout')!.href);
+  const bakedLayout = dock ? Promise.all([layout, town]).then(([world, town]) => dock.prepare(world, town)) : layout;
+  const inputs = { launch, engine: loadPhysics(), specimensReady: loadSpecimenGeometry(), town, bakedLayout };
   web.host((root, surface) => createScene(root, surface, inputs), {
     canvas,
     // Phones have small, dense screens and modest GPUs: fewer pixels there go a long way
@@ -271,6 +280,8 @@ if (!navigator.gpu) {
         canvas.dataset.firstFrame = JSON.stringify({ at: [pose.target[0], pose.target[2]], yaw: pose.yaw, pitch: pose.pitch, mode: scene.model.player.mode,
           readingNote: document.querySelector('#caption')?.classList.contains('on') && sitting(scene.model.story) < 0, ended: scene.model.ended, guardGone: scene.test.guardGone, sitting: sitting(scene.model.story) });
         performance.mark('game:first-frame');
+
+        dock?.open(scene.model);
         delete document.body.dataset.starting;
         note.remove();
       }

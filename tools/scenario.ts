@@ -56,7 +56,10 @@ if (values.sheet) {
   process.exit(0);
 }
 
-const ids = (await readdir('src/workbench/scenarios')).filter(f => f.endsWith('.ts')).map(f => f.slice(0, -3)).sort();
+const surfaces = (await readdir('src/workbench/scenarios')).filter(f => f.endsWith('.ts')).map(f => f.slice(0, -3)).sort();
+
+const gameScenarios = ['story.bungalow-ending', 'world.walk'];
+const ids = [...surfaces, ...gameScenarios, 'asset.inspect'].sort();
 
 if (values.list || !positionals.length) {
   console.log(ids.join('\n'));
@@ -67,7 +70,7 @@ const [id] = positionals;
 
 if (!id || positionals.length !== 1 || !ids.includes(id)) throw new Error('Expected one scenario ID. Use --list.');
 
-if (values.game && !['story.bungalow-ending', 'world.walk'].includes(id))
+if (values.game && !gameScenarios.includes(id))
   throw new Error('Full-game scenarios are story.bungalow-ending and world.walk.');
 
 const seconds = Number(values.clip ?? 0);
@@ -99,7 +102,16 @@ else for (const shot of requested) params.append('shot', shot);
 
 if (values.seed !== undefined) params.set('seed', values.seed);
 
-const entry = (values.game ? '/' : '/workbench.html') + '?' + params;
+const game = gameScenarios.includes(id);
+const assets = id === 'asset.inspect';
+
+if (values.built && !game) throw new Error(id + ' requires the development server.');
+
+if (!values.game && !values.built && !assets) params.set('workbench', '1');
+
+if (id === 'world.walk' && params.has('view')) params.set('preset', params.get('view')!);
+
+const entry = (assets ? '/assets.html' : '/') + '?' + params;
 const capture = !listing && (values.out !== undefined || values.spread || values.target || requested.length > 0 || seconds > 0);
 const folder = capture ? (values.out ? resolve(values.out) : await mkdtemp(join(tmpdir(), id + '-'))) : undefined;
 
@@ -116,7 +128,7 @@ try {
   if (!base) throw new Error('No local HTTP URL available.');
   const asset = params.get('asset') ?? '';
   const inspectMesh = id === 'asset.inspect' && (await import('../src/content/asset-manifest.ts')).meshAssets.some(entry => entry.id === asset || entry.file === asset);
-  const needsGpu = values.game || (id === 'world.walk' && params.has('view')) || inspectMesh;
+  const needsGpu = !assets || inspectMesh;
   browser = await chromium.launch({
     headless: !values.headed,
     channel: needsGpu ? 'chromium' : undefined,
@@ -141,7 +153,8 @@ try {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(name) || shots.some(shot => shot.name === name))
       throw new Error(`Invalid or repeated checkpoint: ${name}`);
     const file = name === 'ready' ? 'frame.png' : name + '.png';
-    const subject = values.target ? page.locator(values.target) : page;
+    const selector = values.target === 'canvas' && !assets ? 'body > canvas' : values.target;
+    const subject = selector ? page.locator(selector) : page;
     await subject.screenshot({ path: join(folder, file), timeout: 15000, animations: 'disabled' });
     shots.push({ name, file, state });
 
@@ -160,8 +173,8 @@ try {
       await page.exposeFunction('scenarioCapture', collect);
     }
 
-    await page.goto(new URL(entry, base).href, { timeout: 90000, waitUntil: 'domcontentloaded' });
-    const selector = values.game ? '#game-replay' : '#workspace';
+    await page.goto(new URL(entry, base).href, { timeout: 90000, waitUntil: 'commit' });
+    const selector = game ? '#game-replay' : '#workspace';
     const target = page.locator(selector);
     await page.waitForFunction(selector => {
       const el = document.querySelector<HTMLElement>(selector);
@@ -173,13 +186,13 @@ try {
       if (el.dataset.error) return true;
 
       return el.dataset.verdict === undefined ? el.dataset.ready === 'true' : ['pass', 'fail'].includes(el.dataset.verdict);
-    }, selector, {timeout: values.game ? 180000 : 60000});
+    }, selector, {timeout: needsGpu ? 180000 : 60000});
     const bootError = await page.locator('#note[data-error]').evaluateAll(nodes => nodes[0]?.getAttribute('data-error'));
 
     if (bootError) throw new Error(bootError);
     status = await target.evaluate(el => el.dataset.error ?? el.dataset.verdict ?? 'ready');
 
-    if (values.game && status === 'pass') {
+    if (game && status === 'pass') {
       await page.locator('canvas[data-first-frame]').waitFor();
 
       const { ms, snapshot } = await page.evaluate(() => ({

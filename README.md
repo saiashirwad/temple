@@ -5,11 +5,27 @@ npm ci
 npm run dev
 ```
 
+## Workbench
+
+Open [the workbench](http://localhost:5173/?workbench=1) on the Vite development server. The dock shares the game canvas. Choose a Control surface, viewpoint, encounter or the bungalow replay. Collapse the dock to play, or open **Model** to inspect the latest Tick. **Capture** downloads a JSON checkpoint in the browser and calls the same capture observer used by headless scenarios.
+
+For **Forest distribution**, layout seed and placement density rebuild the World when you apply changes. Map extent, placement group and meadow grass filter the survey of the installed placements. The map runs north-up. Expand **Placement breakdown** for counts by species and placement group within the displayed extent. The verdict checks the density mask across the whole World.
+
+```sh
+npm run scenario -- --list
+npm run scenario -- forest.distribution --seed 42 --param density=65 --param region=bridge --shot distribution --out /tmp/temple-forest
+npm run scenario -- world.walk --game --built --shot bridge --out /tmp/temple-bridge
+```
+
+Pass a complete JSON object with `--param 'knobs={"seed":42,"density":65,"region":"bridge","group":"all","grass":true}'`, or use individual URL parameters to override its fields. Forest planting defaults live in `src/content/vegetation.json` (density 0–1). Map defaults live in `src/content/forest-inspection.json`. The Control surface accepts density as a percentage. Each headless capture saves the frame, applied knobs, planting JSON, placement counts, Model and verdict in the output directory.
+
+The old workbench's iframe tour and bungalow rehearsal UI now use the game viewpoints and replay. The asset inspector and turntable studio moved to the asset library. We retired the standalone bungalow placement, soil and NPC route diagrams and the village departure rehearsal UI. The authored data and simulation tests remain available.
+
 ## Inspect assets
 
 Run `npm run assets -- --list` to list asset IDs, kinds, sources and licences and check shipped files. Register a file-backed mesh in `src/content/asset-files.ts` with its path relative to `public/`. Poly Haven import recipes live in `src/content/props.ts`. An optional `reference` is an image path relative to `public/`.
 
-Open **asset.inspect** in the workbench, select a mesh, then choose **Turntable sheet** to view or save the PNG. The same sheet can be rendered headlessly from the command line.
+Open **Asset library** from the workbench, select a mesh, then choose **Turntable sheet** to view or save the PNG. The same sheet can be rendered headlessly from the command line.
 
 ```sh
 npx playwright install chromium

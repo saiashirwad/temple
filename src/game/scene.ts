@@ -37,7 +37,7 @@ import { grade } from '../render/look.ts';
 import { createVegetation, prepareVegetation, type loadSpecimenGeometry } from '../render/vegetation.ts';
 import { createPond } from '../render/pond.ts';
 import { createAir } from '../render/air.ts';
-import { loadWorldLayout } from '../world/layout.ts';
+import type { WorldLayout } from '../world/layout.ts';
 import { LAND, townSummary } from '../world/town/town.ts';
 import type { TownData } from '../world/town/load.ts';
 import { createPeople, peopleLoader } from '../render/actors/people.ts';
@@ -131,10 +131,9 @@ const occludedLamp = (point: shading.Point, toLight: d.v3f, distance: number, ra
 
 const PROBE_STAGES = boot.has('probe');
 
-type SceneInputs = { launch: Launch; engine: ReturnType<typeof loadPhysics>; specimensReady: ReturnType<typeof loadSpecimenGeometry>; town: Promise<TownData> };
+type SceneInputs = { bakedLayout: Promise<WorldLayout>; launch: Launch; engine: ReturnType<typeof loadPhysics>; specimensReady: ReturnType<typeof loadSpecimenGeometry>; town: Promise<TownData> };
 
-export async function createScene(root: TgpuRoot, surface: Surface, { launch, specimensReady, town, engine }: SceneInputs) {
-  const bakedLayout = loadWorldLayout(document.querySelector<HTMLLinkElement>('#world-layout')!.href);
+export async function createScene(root: TgpuRoot, surface: Surface, { launch, specimensReady, town, engine, bakedLayout }: SceneInputs) {
   const random = randomStreams(boot.get('seed'));
   // GPU time decides how many pixels to draw: below the budget, full size; over it, fewer,
   // which TAA builds back up to the canvas
@@ -327,6 +326,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const input = new AbortController();
 
   const beginPlay = (event: Event) => {
+    if (import.meta.env.DEV && event.target instanceof Element && event.target.closest('#workspace')) return;
+
     if (!event.isTrusted) return;
     userPlaying = true;
     input.abort();

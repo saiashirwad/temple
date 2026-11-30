@@ -1,39 +1,51 @@
-interface Scenario {
-  title: string;
-  mount(root: HTMLElement, params: URLSearchParams): void | Promise<void>;
+import { mount } from 'svelte';
+import type { Model } from '../sim/model.ts';
+import type { WorldLayout } from '../world/layout.ts';
+import type { TownData } from '../world/town/load.ts';
+import { plantAll } from '../world/vegetation/planting.ts';
+import { meadowPlaces } from '../world/vegetation/meadow.ts';
+import { forest, type ForestKnobs } from './scenarios/forest.distribution.ts';
+import { readKnobs } from './surface.ts';
+import Dock from './Dock.svelte';
+
+export interface ForestSession {
+  knobs: ForestKnobs;
+  layout: WorldLayout;
+  result: ReturnType<typeof forest.scenario>;
 }
 
-const modules = import.meta.glob<Scenario>('./scenarios/*.ts');
+let knobs: ForestKnobs | undefined;
+let session: ForestSession | undefined;
 
-const scenarios = Object.entries(modules).map(([file, load]) => ({
-  id: file.slice('./scenarios/'.length, -3), load,
-}));
+export function configure(params: URLSearchParams) {
+  const id = params.get('scenario') ?? 'forest.distribution';
 
-const params = new URLSearchParams(location.search);
-const selected = params.get('scenario') ?? 'story.bungalow-ending';
-const root = document.querySelector<HTMLElement>('#workspace')!;
-const heading = document.querySelector<HTMLHeadingElement>('#title')!;
-const nav = document.querySelector('nav')!;
+  if (['story.bungalow-ending', 'world.walk'].includes(id)) return;
 
-for (const { id } of scenarios) {
-  const link = document.createElement('a');
-  link.textContent = id.replaceAll('.', ' / ').replaceAll('-', ' ');
-  link.href = '?scenario=' + encodeURIComponent(id);
+  if (id !== 'forest.distribution') throw new Error('Unknown workbench scenario: ' + id);
+  knobs = readKnobs(forest.schema, forest.defaults, params);
+  params.set('seed', String(knobs.seed));
 
-  if (id === selected) link.setAttribute('aria-current', 'page');
-  nav.append(link);
+  if (!params.has('preset') && !params.has('at') && !params.has('encounter')) params.set('preset', '2');
 }
 
-try {
-  const entry = scenarios.find(({ id }) => id === selected);
+export function prepare(layout: WorldLayout, town: TownData) {
+  if (!knobs) return layout;
+  const values = forest.resolve(knobs);
+  const { homes, tulsi } = town.village;
+  const planted = plantAll(homes, town.gaps, tulsi, values.planting);
+  const grassAt = meadowPlaces(layout.land.pixels, planted.walked, values.planting);
+  const world = { ...layout, planted, grassAt };
+  session = { knobs, layout: world, result: forest.scenario(world, values) };
 
-  if (!entry) throw new Error('Unknown scenario: ' + selected);
-  const { title, mount } = await entry.load();
-  heading.textContent = title;
-  document.title = title + ' · Temple';
-  await mount(root, params);
-  root.dataset.ready = 'true';
-} catch (err) {
-  root.dataset.error = String(err);
-  root.textContent = String(err);
+  return world;
+}
+
+export function open(model: Model) {
+  const target = document.createElement('div');
+  target.id = 'workspace';
+  document.body.append(target);
+  // Form editing must not move the player or fire a torch Command.
+  target.addEventListener('keydown', event => event.stopPropagation());
+  mount(Dock, { target, props: { model, session, target } });
 }

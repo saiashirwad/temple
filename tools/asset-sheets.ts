@@ -35,9 +35,9 @@ try {
 
   for (const asset of assets) {
     const params = new URLSearchParams({ scenario: 'asset.inspect', sheet: '1', asset: asset.id });
-    await page.goto(`${server.resolvedUrls!.local[0]}workbench.html?${params}`);
+    await page.goto(`${server.resolvedUrls!.local[0]}assets.html?${params}`, { waitUntil: 'commit' });
     const workspace = page.locator('#workspace');
-    await page.locator('#workspace[data-ready], #workspace[data-error]').waitFor({ timeout: 60000 });
+    await page.locator('#workspace[data-ready], #workspace[data-error]').waitFor({ state: 'attached', timeout: 180000 });
     const error = await workspace.getAttribute('data-error');
 
     if (error) throw new Error(`${asset.id}: ${error}`);
