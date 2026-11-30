@@ -54,7 +54,7 @@ export async function treeMesh(part: TreeModule, tier: MeshTier, asset: TreeAsse
     normals.set(source.subarray(start + 3, start + 6), i * 3);
     uvs.set(source.subarray(start + 6, start + 8), i * 2);
     const layer = source[start + 8]!;
-    surface[i] = asset.materials[layer]!.leaf ? layer + 0.25 : layer;
+    surface[i] = (layer + 1) * (asset.materials[layer]!.leaf ? -1 : 1);
   }
 
   return {
@@ -92,7 +92,7 @@ export async function treeAtlas(root: TgpuRoot, name: string, srgb: boolean) {
     layers = u32(32),
     levels = u32(40);
 
-  if (u32(0) !== 0x58544bab || u32(12) !== (bc ? 145 : 157) + Number(srgb) || width !== u32(24) || u32(44) !== 0)
+  if (u32(0) !== 0x58544bab || u32(12) !== (bc ? 145 : 157) + Number(srgb) || width !== u32(24) || u32(44) !== 3)
     throw new Error('Unexpected KTX2 tree atlas ' + name);
 
   const texture = root
@@ -110,14 +110,23 @@ export async function treeAtlas(root: TgpuRoot, name: string, srgb: boolean) {
       const offset = Number(h.getBigUint64(entry, true)),
         length = Number(h.getBigUint64(entry + 8, true));
 
-      if (length !== blocks * blocks * 16 * layers) throw new Error('Invalid KTX2 level ' + name);
+      const rawSize = Number(h.getBigUint64(entry + 16, true));
+
+      if (rawSize !== blocks * blocks * 16 * layers) throw new Error('Invalid KTX2 level ' + name);
+      const packed = new Blob([new Uint8Array(data, offset, length)]);
+
+      const level = await new Response(
+        packed.stream().pipeThrough(new DecompressionStream('deflate')),
+      ).arrayBuffer();
+
+      if (level.byteLength !== rawSize) throw new Error('Incomplete KTX2 level ' + name);
       root.device.queue.writeTexture(
         { texture: root.unwrap(texture), mipLevel: mip },
-        new Uint8Array(data, offset, length),
+        level,
         { bytesPerRow: blocks * 16, rowsPerImage: blocks },
         { width: blocks * 4, height: blocks * 4, depthOrArrayLayers: layers },
       );
-      bytes += length;
+      bytes += rawSize;
     }
 
     return { view: texture.createView(d.texture2dArray(d.f32)), bytes, destroy: () => texture.destroy() };

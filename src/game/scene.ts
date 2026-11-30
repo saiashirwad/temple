@@ -798,11 +798,23 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     if (disposed) {
       for (const drawing of drawings) drawing.destroy();
 
-      return;
+      throw new Error('Tree scene closed');
     }
 
     drawn.splice(4, 0, main); drawnNames.splice(4, 0, 'heroTrees');
     mirrored.push(reflection); moonCast.push(shadow); early_.push(depth); culled.push(r);
+
+    return () => {
+      const index = drawn.indexOf(main);
+      drawn.splice(index, 1);
+      drawnNames.splice(index, 1);
+      mirrored.splice(mirrored.indexOf(reflection), 1);
+      moonCast.splice(moonCast.indexOf(shadow), 1);
+      early_.splice(early_.indexOf(depth), 1);
+      culled.splice(culled.indexOf(r), 1);
+
+      for (const drawing of drawings) drawing.destroy();
+    };
   });
 
   // Start after the first submitted picture. Each species can succeed independently; no late

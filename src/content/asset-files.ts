@@ -107,11 +107,13 @@ const scannedTrees = [
 ];
 
 export const fileAssets: readonly (Asset & { file: string })[] = [
+  { id: 'tree-bark-detail', kind: 'texture layer', file: 'hero-trees/bark-detail-bc7.ktx2',
+    companions: ['hero-trees/bark-detail-astc.ktx2'], source: 'Island Tree 01 by Rob Tuytel and Rico Cilliers', licence: 'CC0', budgets: { textureSize: 2048 } },
   ...scannedTrees.map(({ species, parts, source, licence }) => ({
-    id: 'scanned-' + species, kind: 'texture layer' as const, file: 'hero-trees/' + species + '-color-bc7.ktx2',
-    source, licence, budgets: { textureSize: 512 },
+    id: 'scanned-' + species, kind: 'texture layer' as const, file: 'hero-trees/' + species + '-near-color-bc7.ktx2',
+    source, licence, budgets: { textureSize: 2048 },
     companions: [species + '.json', ...parts.flatMap(p => ['near','mid'].map(t => p + '-' + t + '.bin')),
-      ...['color','normal','portrait','relief'].flatMap(map => ['bc7','astc'].map(f => species + '-' + map + '-' + f + '.ktx2'))].map(f => 'hero-trees/' + f),
+      ...['near-color','near-surface','mid-color','mid-surface','portrait','relief'].flatMap(map => ['bc7','astc'].map(f => species + '-' + map + '-' + f + '.ktx2'))].map(f => 'hero-trees/' + f),
   })),
   ...propAssets,
   ...wildlifeSites.flatMap(({ species }) => [false, true].map(second => ({

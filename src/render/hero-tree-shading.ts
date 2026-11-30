@@ -10,10 +10,23 @@ export function moduleSet(
   meshes: meshPool.MeshData[],
   count: number,
   color: Atlas,
-  normal: Atlas,
+  surface: Atlas,
+  detail?: Atlas,
 ) {
   const pool = meshPool.create(root, { ...meshPool.roomFor(meshes), extra: { surface: d.f32 } });
-  const sampler = images.sampler(root);
+  const sampler = images.sampler(root, { anisotropy: 4 });
+
+  const barkTile = detail
+    ? (uv: d.v2f) => {
+        'use gpu';
+
+        return std.textureSample(detail.$, sampler.$, uv, 0);
+      }
+    : (_uv: d.v2f) => {
+        'use gpu';
+
+        return d.vec4f(0.5, 0.5, 0.5, 0.5);
+      };
 
   const kind = instances.define('ScannedTreeModule', {
     host: { weight: d.f32 },
@@ -41,19 +54,22 @@ export function moduleSet(
     },
     coverage: (p) => {
       'use gpu';
-      const rgba = std.textureSample(color.$, sampler.$, p.point.uv, d.i32(p.carried.x));
+      const rgba = std.textureSample(color.$, sampler.$, p.point.uv, d.i32(std.round(std.abs(p.carried.x))) - 1);
 
       return rgba.w * p.instance.weight;
     },
     surface: (p, base) => {
       'use gpu';
-      const layer = d.i32(p.carried.x);
+      const layer = d.i32(std.round(std.abs(p.carried.x))) - 1;
 
       const point = shading.Point(p.point);
       const material = shading.Material(base);
 
       const rgb = std.textureSample(color.$, sampler.$, point.uv, layer).xyz;
-      const n = std.textureSample(normal.$, sampler.$, point.uv, layer).xyz * 2 - 1;
+      const data = std.textureSample(surface.$, sampler.$, point.uv, layer);
+      const xy = data.xy * 2 - 1;
+      const n = d.vec3f(xy, std.sqrt(std.max(0.001, 1 - std.dot(xy, xy))));
+      const leaf = p.carried.x < 0;
 
       const dx = std.dpdx(point.position);
       const dy = std.dpdy(point.position);
@@ -69,8 +85,24 @@ export function moduleSet(
 
       const scale = std.inverseSqrt(std.max(1e-8, std.max(std.dot(t, t), std.dot(bt, bt))));
       point.normal = std.normalize(point.normal * std.max(0.1, n.z) + (t * n.x + bt * n.y) * scale);
-      material.color = d.vec3f(rgb);
-      material.metallic = std.select(0, -0.38, std.fract(p.carried.x) > 0.12);
+      // Two vertical projections keep grain at a fixed physical scale across the scan's UV seams.
+      const wallX = barkTile(point.position.zy * 1.6);
+      const wallZ = barkTile(point.position.xy * 1.6);
+      const weight = std.abs(point.normal.z) / std.max(0.001, std.abs(point.normal.x) + std.abs(point.normal.z));
+      const fine = std.mix(wallX, wallZ, weight);
+
+      const grain = std.mix(
+        d.vec3f(0, wallX.y - 0.5, wallX.x - 0.5),
+        d.vec3f(wallZ.x - 0.5, wallZ.y - 0.5, 0),
+        weight,
+      );
+
+      point.normal = std.normalize(
+        point.normal + std.select(0.46, 0, leaf) * (grain - point.normal * std.dot(grain, point.normal)),
+      );
+      material.color = rgb * std.mix(0.64, 1, data.z) * std.select(0.84 + 0.32 * fine.z, 1, leaf);
+      material.roughness = std.clamp(std.select(0.71 * data.w + 0.15 * (fine.w - 0.5), data.w, leaf), 0.32, 0.94);
+      material.metallic = std.select(0, -0.38, leaf);
 
       return instances.Shaded({ point, material });
     },
