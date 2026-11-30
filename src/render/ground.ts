@@ -164,10 +164,8 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
 
       // Damp leaf beds collect beneath tree crowns and thin out on steep banks.
       const cover = std.saturate(std.max(tr.y, lu.z) * (1.1 + mid * 0.44) - slope * 0.8);
-      const leafChroma = std.saturate((gLitter.color.x - gLitter.color.z) * 3.6);
-      const floorTone = gLitter.color.xyz * d.vec3f(0.38, 0.38, 0.34) * (0.65 + leafChroma * 0.85);
-      color = std.mix(color, floorTone, cover);
-      rough = std.mix(rough, 0.40 + gLitter.rough * 0.28, cover);
+      color = std.mix(color, gLitter.color.xyz * (0.82 + big * 0.19), cover);
+      rough = std.mix(rough, gLitter.rough, cover);
       slopeXZ = std.mix(slopeXZ, gLitter.slope * 0.9, cover);
 
       // Foot traffic presses the fine matrix smooth between harder stone fragments.

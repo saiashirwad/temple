@@ -470,6 +470,8 @@ export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>
         m.color = surfaceGrowth(wood, normal, damp + fine * 0.4 - 0.13, std.dot(tx.normal - normal, d.vec3f(0.57, 0.72, 0.31)));
         m.roughness = tx.rough;
         normal = d.vec3f(tx.normal);
+      } else if (pat === P.LEAF_MOULD) {
+        m.roughness = 0.44 + fine * 0.12;
       } else if (pat === P.FROND) {
         // A coconut leaflet: a pale midrib down its length, glossy upper face, tips browning
         const across = std.abs(uv.x - 0.5) * 2;

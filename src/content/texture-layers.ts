@@ -23,5 +23,5 @@ export const textureRecipes = [
   { name: 'bark', photo: 'bark_brown_02', metres: 1 },
   { name: 'palmbark', photo: 'palm_tree_bark', metres: 1.3 },
   { name: 'marble' },
-  { name: 'litter', photo: 'forest_floor', metres: 2.2 },
+  { name: 'litter' },
 ] as const;

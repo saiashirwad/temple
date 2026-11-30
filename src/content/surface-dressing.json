@@ -1,0 +1,7 @@
+{
+  "litterDensity": 0.64,
+  "growthPerSquareMetre": 0.24,
+  "groundCoverDensity": 0.66,
+  "leafColours": [ "302e29", "484237", "38332d", "554e40", "423a31", "665e50" ],
+  "freshLeafColour": "727946"
+}
