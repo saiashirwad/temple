@@ -13,7 +13,7 @@ export const SPOTS = {
   'town-window': { shot: 'town-window', name: 'road beside a concrete sit-out', at: [-29.7, 27.8, 2.78, 0.03, 1.62] },
   'town-soil': { shot: 'town-soil', name: 'packed earth at the temple gate', at: [0.15, 25.2, -0.08, 0.63, 1.62] },
   'trail-soil': { shot: 'trail-soil', name: 'torchlit laterite trail', at: [-8.53, -154.39, 1.73, 0.65, 1.62] },
-  'compound-wall': { shot: 'compound-wall', name: 'laterite wall below the tile coping', at: [4.8, 20.3, -0.69, 0.045, 1.62] },
+  'compound-wall': { shot: 'compound-wall', name: 'laterite wall below the tile coping', at: [11.4, 7.85, -1.40, 0.075, 1.62] },
   'temple-steps': { shot: 'temple-steps', name: 'steps at the temple gate', at: [1.9, 24.7, 0.25, 0.29, 1.62] },
   'cut-bank': { shot: 'cut-bank', name: 'laterite cutting on the uphill verge', at: [-175.88, -239.52, 0.634, -0.51, 1.62] },
   outcrop: { shot: 'outcrop', name: 'granite shoulder beside the path', at: [92.85, -137.87, 0.16, 0.10, 1.62] },

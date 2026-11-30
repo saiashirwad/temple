@@ -102,6 +102,8 @@ The clip soundtracks use the credited recordings under their respective licences
 
 ## Ground at walking height
 
+The seed-42 comparisons show torchlit litter, a compound wall, temple steps, a laterite cutting, a boulder and the town approach. [Matched frames and geometry counts](docs/captures/surface-dressing/README.md)
+
 Open the development workbench and select the **torchlit laterite trail** viewpoint to inspect the same baked kerbs and ground as the game. The four direct views are `?preset=town-soil`, `?preset=trail-soil`, `?preset=forest-soil` and `?preset=riverbank`. Give the torch a few seconds to reach full brightness in the forest.
 
 The base foot-traffic profile in `src/content/trail-wear.json` interpolates between distances along the route. Local brush strokes blend over that profile. The build and dev server bake both terrain resolutions, the trail texture, plant placements and kerbs from the same authored World. Run `npm run gen:trail` when regenerating the route itself.
