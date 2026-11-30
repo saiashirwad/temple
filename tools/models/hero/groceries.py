@@ -55,7 +55,7 @@ def wrapper(x, z, rows, shape, index):
             px, pz = shape[j % n]
             points.append((x + w * px, y, z + depth * pz))
             # Orient letters upright around a clockwise perimeter.
-            uv.append((j / n, 1 - (index + (1 - y / rows[-1][0]) * 0.99) / 4))
+            uv.append((1 - j / n, 1 - (index + (1 - y / rows[-1][0]) * 0.99) / 4))
     for k in range(len(rows) - 1):
         for j in range(n):
             a = k * (n + 1) + j
