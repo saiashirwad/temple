@@ -50,7 +50,7 @@ export async function preloadVegetation(pack: SpecimenPack, p: Placements, x: nu
 }
 
 export async function createVegetation(
-  root: TgpuRoot, tex: Tex, p: Placements, pack: SpecimenPack, view: OrbitCamera,
+  root: TgpuRoot, tex: Tex, p: Placements, pack: SpecimenPack, view: OrbitCamera, excluded?: Set<number>,
 ) {
   const { counts } = p;
   let forest = counts.far + counts.trees + counts.smallTrees;
@@ -105,7 +105,7 @@ export async function createVegetation(
     for (let i = p.cells[cell + 1]; i < p.cells[cell + 2]; i++) {
       const id = p.members[i], r = id * ROW_WORDS;
 
-      if ((id >= forest + under) !== grass) continue;
+      if ((id >= forest + under) !== grass || excluded?.has(id)) continue;
       const specimen = p.catalog[rows[r + 9]];
       position[0] = rows[r]; position[1] = rows[r + 1]; position[2] = rows[r + 2];
       scale[0] = scale[1] = scale[2] = rows[r + 3];
@@ -184,7 +184,7 @@ export async function createVegetation(
   const eye: [number, number, number] = [0, 0, 0];
   cameras.eyeOf(view.pose, eye);
   const firstCells = populateAround(eye[0], eye[2]);
-  const distant = distantTrees(root, pack, p, forest, reserve, view);
+  const distant = distantTrees(root, pack, p, forest, reserve, view, excluded);
   await firstCells;
 
   return {

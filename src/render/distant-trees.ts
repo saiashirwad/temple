@@ -18,7 +18,7 @@ const card = {
 
 const clusterTo = Q.clusterTo;
 
-export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, forest: number, reserve: number, view: OrbitCamera) {
+export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, forest: number, reserve: number, view: OrbitCamera, excluded?: Set<number>) {
   const atlas = images.array(root, pack.portraits);
   const reliefAtlas = images.array(root, pack.crownRelief, { color: 'linear' });
   const slopes = reliefAtlas.createView(d.texture2dArray(d.f32));
@@ -121,6 +121,7 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, 
     const rows = p.rows;
 
     for (let id = 0; id < forest; id++) {
+      if (excluded?.has(id)) continue;
       const r = id * ROW_WORDS;
 
       placement.canopyWidth = rows[r + 13];

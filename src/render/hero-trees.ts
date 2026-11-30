@@ -1,0 +1,252 @@
+import type { instances } from '@typegpu/kit';
+import type { TgpuRoot } from 'typegpu';
+import { heroTreeSpots } from '../content/hero-trees.ts';
+import { yawQ } from '../math/quat.ts';
+import { ROW_WORDS, type Placements } from '../world/layout.ts';
+import type { V3 } from './geo.ts';
+import { treeFile, treeAtlas, treeMesh, type TreeAsset, type MeshTier } from './hero-tree-assets.ts';
+import { moduleSet, portraitSet } from './hero-tree-shading.ts';
+
+export function heroPlacements(p: Placements) {
+  const used = new Set<number>();
+
+  const trees = heroTreeSpots.map(({ species, x, z }) => {
+    let nearest = -1,
+      best = Infinity;
+
+    for (let i = 0; i < p.counts.far + p.counts.trees; i++) {
+      const r = i * ROW_WORDS;
+      const distance = (p.rows[r] - x) ** 2 + (p.rows[r + 2] - z) ** 2;
+
+      if (distance < best && !used.has(i)) {
+        nearest = i;
+        best = distance;
+      }
+    }
+
+    used.add(nearest);
+    const r = nearest * ROW_WORDS;
+
+    const at: V3 = [p.rows[r], p.rows[r + 1], p.rows[r + 2]];
+
+    return {
+      species,
+      at,
+      yaw: 2 * Math.atan2(p.rows[r + 4], p.rows[r + 5]),
+    };
+  });
+
+  return { trees, used };
+}
+
+type Tree = ReturnType<typeof heroPlacements>['trees'][number];
+
+function socket(tree: Tree, x: number, y: number, z: number): V3 {
+  const c = Math.cos(tree.yaw),
+    s = Math.sin(tree.yaw);
+
+  return [tree.at[0] + c * x + s * z, tree.at[1] + y, tree.at[2] + c * z - s * x];
+}
+
+export async function createHeroTrees(
+  root: TgpuRoot,
+  placements: Tree[],
+  register: (render: instances.Renderer) => Promise<void>,
+) {
+  let disposed = false,
+    textureBytes = 0;
+
+  const owned: { destroy(): void }[] = [];
+
+  function own<T extends { destroy(): void }>(item: T) {
+    if (disposed) {
+      item.destroy();
+      throw new Error('Tree scene closed');
+    }
+
+    owned.push(item);
+
+    return item;
+  }
+
+  async function atlas(species: string, name: string, srgb: boolean) {
+    const item = own(await treeAtlas(root, species + '-' + name, srgb));
+    textureBytes += item.bytes;
+
+    return item.view;
+  }
+
+  const groups = await Promise.all(
+    [...new Set(placements.map((p) => p.species))].map(async (species) => {
+      const trees = placements.filter((p) => p.species === species);
+      const asset: TreeAsset = await (await treeFile(species + '.json')).json();
+
+      const [portrait, relief] = await Promise.all([
+        atlas(species, 'portrait', true),
+        atlas(species, 'relief', false),
+      ]);
+
+      const far = portraitSet(root, trees.length, portrait, relief);
+      own(far.pool);
+      own(far.set);
+
+      const ids = trees.map((tree) =>
+        far.set.add(far.part, {
+          position: socket(tree, ...asset.centre),
+          scale: [asset.span, asset.span, asset.span],
+          yaw: tree.yaw,
+          weight: 1,
+        }),
+      );
+
+      far.set.flush();
+      await register(far.set.renderer({ cull: true }));
+      const weights = trees.map(() => ({ near: 0, mid: 0 }));
+
+      type Tier = { apply: (i: number, w: number) => void; flush: () => void };
+
+      const levels: Partial<Record<MeshTier, Tier>> = {};
+      const pending = new Set<MeshTier>();
+      const retry = { near: 0, mid: 0 };
+      const maps = new Map<string, Promise<Awaited<ReturnType<typeof atlas>>>>();
+
+      function materialMap(name: string, srgb: boolean) {
+        let pending = maps.get(name);
+
+        if (!pending) {
+          pending = atlas(species, name, srgb).catch((error) => {
+            maps.delete(name);
+            throw error;
+          });
+          maps.set(name, pending);
+        }
+
+        return pending;
+      }
+
+      async function load(tier: MeshTier) {
+        if (pending.has(tier) || levels[tier] || performance.now() < retry[tier]) return;
+        pending.add(tier);
+
+        try {
+          const [meshes, color, normal] = await Promise.all([
+            Promise.all(asset.parts.map((p) => treeMesh(p, tier, asset))),
+            materialMap('color', true),
+            materialMap('normal', false),
+          ]);
+
+          if (disposed) return;
+          const count = trees.length * asset.parts.reduce((n, p) => n + p.sockets.length, 0);
+          const { pool, set, parts } = moduleSet(root, meshes, count, color, normal);
+
+          const rows = trees.map((tree) =>
+            asset.parts.flatMap((p, i) =>
+              p.sockets.map(([x, y, z, sx, sy, sz, yaw]) =>
+                set.add(parts[i], {
+                  position: socket(tree, x, y, z),
+                  rotation: yawQ(tree.yaw + yaw),
+                  scale: [sx, sy, sz],
+                  weight: 0,
+                }),
+              ),
+            ),
+          );
+
+          try {
+            await register(set.renderer({ cull: true }));
+          } catch (error) {
+            set.destroy();
+            pool.destroy();
+            throw error;
+          }
+
+          if (disposed) {
+            set.destroy();
+            pool.destroy();
+
+            return;
+          }
+
+          own(pool);
+          own(set);
+          levels[tier] = {
+            apply: (i, w) => {
+              for (const row of rows[i]) set.fields.weight.set(row, w);
+            },
+            flush: () => set.flush(),
+          };
+        } catch (error) {
+          if (!disposed) {
+            retry[tier] = performance.now() + 5000;
+            console.error('Streaming tree tier', species, tier, error);
+          }
+        } finally {
+          pending.delete(tier);
+        }
+      }
+
+      function update(eye: V3, dt: number, lead: number) {
+        for (const [i, tree] of trees.entries()) {
+          const vertical = eye[1] - tree.at[1];
+          const clearance = vertical - Math.min(Math.max(vertical, 0), asset.centre[1] * 2);
+          const distance = Math.hypot(eye[0] - tree.at[0], clearance, eye[2] - tree.at[2]);
+
+          if (distance < 48 + lead) void load('mid');
+
+          if (distance < 20 + lead) void load('near');
+
+          const w = weights[i],
+            step = Math.min(1, dt * 3.5);
+
+          const near = levels.near ? Math.min(1, Math.max(0, (18 - distance) / 4)) : 0;
+          const mid = levels.mid ? (1 - near) * Math.min(1, Math.max(0, (43 - distance) / 6)) : 0;
+
+          if (w.near === near && w.mid === mid) continue;
+
+          for (const tier of ['near', 'mid'] as const) {
+            const target = tier === 'near' ? near : mid;
+
+            if (w[tier] === target) continue;
+            w[tier] += Math.sign(target - w[tier]) * Math.min(step, Math.abs(target - w[tier]));
+            levels[tier]?.apply(i, w[tier]);
+          }
+
+          far.set.fields.weight.set(ids[i], Math.max(0, 1 - w.mid - w.near));
+        }
+
+        far.set.flush();
+        levels.near?.flush();
+        levels.mid?.flush();
+      }
+
+      return {
+        update,
+        inspect: () => ({ species, trees, weights, loaded: Object.keys(levels), pending: [...pending] }),
+      };
+    }),
+  ).catch((error) => {
+    disposed = true;
+
+    for (const item of owned.reverse()) item.destroy();
+    throw error;
+  });
+
+  let x = NaN,
+    z = NaN;
+
+  return {
+    update(eye: V3, dt: number) {
+      const lead = Number.isFinite(x) ? Math.min(10, Math.hypot(eye[0] - x, eye[2] - z) / Math.max(0.001, dt)) : 0;
+
+      for (const group of groups) group.update(eye, dt, lead);
+      x = eye[0];
+      z = eye[2];
+    },
+    inspect: () => ({ textureBytes, groups: groups.map((g) => g.inspect()) }),
+    destroy() {
+      disposed = true;
+
+      for (const item of owned.reverse()) item.destroy();
+    },
+  };
+}
