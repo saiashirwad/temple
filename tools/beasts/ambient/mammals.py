@@ -89,6 +89,8 @@ def ground_mammal(s):
     s.bone("tip", "tail", (0, tail[2][1], tail[2][0]))
     axial(s, trunk, "body", ["body"] * (len(trunk) - 3) + ["neck", "neck", "head"])
     axial(s, skull, "portrait", "head")
+    if deer:
+        s.tile("ear")
     axial(s, tail, "tail", ["tail"] * 2 + ["tip"] * (len(tail) - 2), 12)
     _, y, z = head
     for side in (-1, 1):

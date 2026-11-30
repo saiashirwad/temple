@@ -184,7 +184,9 @@ def flying_fox(s):
         )
         first_vertex = len(s.points)
         for j, (left, right) in enumerate(zip(rays, rays[1:])):
-            for r in range(7):
+            apex = len(s.points)
+            s.vertex(palm, (0, 0.5), {wrist: 1}, s.tile("wing"))
+            for r in range(1, 7):
                 t = r / 6
                 for k in range(7):
                     f = k / 6
@@ -194,8 +196,8 @@ def flying_fox(s):
                     p[1] += 0.014 * t * np.sin(f * np.pi) + 0.017 * np.sin(t * np.pi)
                     s.vertex(p, (t, f), {arm: 1}, s.tile("wing"))
                     n = len(s.points) - 1
-                    if r and k:
-                        faces = [(n - 8, n - 7, n), (n - 8, n, n - 1)]
+                    if k:
+                        faces = [(apex, n, n - 1)] if r == 1 else [(n - 8, n - 7, n), (n - 8, n, n - 1)]
                         s.triangles.extend(faces if side > 0 else [tri[::-1] for tri in faces])
             if j:
                 mid = (palm + left) * 0.5
