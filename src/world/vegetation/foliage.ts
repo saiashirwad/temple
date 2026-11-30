@@ -191,7 +191,7 @@ export function frond(b: Builder, mat: Mat, rib: Mat, base: V3, yaw: number, ris
       const u = 0.07 + (0.93 * k) / K;
       const p = at(u);
       const T = nrm(sub(at(Math.min(u + 0.01, 1)), at(u - 0.01)));
-      const L = (reach * Math.pow(Math.sin(Math.PI * Math.min(u * 1.2, 1)), 0.5) * (1 - 0.45 * u) + 0.12) * (opts.wear ? 0.7 + 0.3 * opts.wear() : 1);
+      const L = (reach * Math.pow(Math.sin(Math.PI * u**0.86), 0.5) * (1 - 0.45 * u) + 0.12) * (opts.wear ? 0.7 + 0.3 * opts.wear() : 1);
 
       for (const s of [-1, 1]) {
         if (opts.wear && opts.wear() < 0.06) continue;

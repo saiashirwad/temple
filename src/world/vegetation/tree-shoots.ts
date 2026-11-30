@@ -35,7 +35,9 @@ export class TreeBuilder extends Builder {
         return { ...mesh, material: { ...mesh.material, roughness, textures: { color: { image: 1 } } } };
       }
 
-      if (pattern! < SPRAY) return mesh;
+      if (pattern === P.FROND && (this.species === 'coconut' || this.species === 'areca' || this.species === 'screwpine')) {
+        patterns.fill(SPRAY + layer);
+      } else if (pattern! < SPRAY) return mesh;
 
       return { ...mesh, material: { ...mesh.material, alpha: 'mask' as const, alphaCutoff: 0.36, textures: { color: { image: 0 } } } };
     });
@@ -55,6 +57,19 @@ export function shoots(b: Builder, r: () => number, clumps: Clump[], bark: Mat, 
   const radius = Math.max(...clumps.map(k => Math.hypot(k.c[0],k.c[2]) + k.r));
 
   for (const clump of clumps) {
+    // Integrate the solid angle of crowns above this shoot once at bake time.
+    // An isolated leader sees the sky; a low branch beneath two lobes sees little.
+    let shelter = 0;
+
+    for (const neighbor of clumps) {
+      const height = neighbor.c[1] - clump.c[1];
+
+      if (height <= 0) continue;
+      const distance = Math.hypot(neighbor.c[0]-clump.c[0], height, neighbor.c[2]-clump.c[2]);
+      shelter += Math.min(1, (neighbor.r / distance) ** 2) * height / distance;
+    }
+
+    const skylight = 1 / (1 + shelter * .38);
     const scale = clump.s ?? [1, 0.82, 1];
     const phase = r() * Math.PI * 2;
     const count = Math.ceil((7 + clump.r * 6) * f.density);
@@ -82,7 +97,7 @@ export function shoots(b: Builder, r: () => number, clumps: Clump[], bark: Mat, 
         const outer = Math.hypot(start[0], start[2]) / radius;
         const sky = (start[1] - bottom) / (top - bottom);
         // Quantized openness keeps the baked palette compact for streaming.
-        const openness = Math.min(1, Math.max(0, .68 * outer + .76 * sky - .18));
+        const openness = Math.min(1, Math.max(0, (.68 * outer + .76 * sky - .18) * skylight));
         const light = .33 + Math.round(openness * 8) * .102;
         const mat = { ...leaf, color: sc(leaf.color, light), pattern: SPRAY + speciesOrder.indexOf(b.species) };
         b.card(mat, add(start, sc(width, -1)), add(start, width), add(middle, width), add(middle, sc(width, -1)), up, [0, 1, 1, 0.5]);

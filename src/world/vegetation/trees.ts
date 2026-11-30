@@ -128,7 +128,7 @@ export function broadleaf(b: Builder, r: () => number, size: number, kind: 'mang
   const clumps: Clump[] = [];
   const mango = kind === 'mango';
   const axis = r() * Math.PI * 2;
-  const leader = limb(b, T.bark, trunkTop, [0.08, 1, -0.06], (mango ? 4.4 : 5.2) * size, 0.22 * size, 0.035, r, 0.13);
+  const leader = limb(b, T.bark, trunkTop, [0.08, 1, -0.06], (mango ? 4.85 : 5.2) * size, 0.22 * size, 0.035, r, 0.13);
   clumps.push({ c: leader, r: 1.34 * size });
 
   // A central leader carries progressively shorter scaffolds. Lower limbs
@@ -419,10 +419,22 @@ export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>
 
       const dx = std.dpdx(uv);
       const dy = std.dpdy(uv);
+      const across = std.cross(dpy, normal);
+      const along = std.cross(normal, dpx);
+      const tangent = across * dx.x + along * dy.x;
+      const bitangent = across * dx.y + along * dy.y;
+      const inv = std.inverseSqrt(std.max(1e-12, std.max(std.dot(tangent, tangent), std.dot(bitangent, bitangent))));
 
       if (pat >= SPRAY) {
         const paint = std.textureSampleGrad(sprays.$, sampler.$, uv, pat - SPRAY, dx, dy);
-        m.color = tint * (0.42 + paint.xyz * 0.88);
+        // The painted midrib and two blade halves bend highlights across each
+        // individual leaf instead of mirroring the silhouette of its whole card.
+        const gu = std.textureSampleGrad(sprays.$, sampler.$, uv + d.vec2f(1 / 128, 0), pat - SPRAY, dx, dy);
+        const gv = std.textureSampleGrad(sprays.$, sampler.$, uv + d.vec2f(0, 1 / 128), pat - SPRAY, dx, dy);
+        const du = (gu.g - paint.g) * std.min(gu.a, paint.a);
+        const dv = (gv.g - paint.g) * std.min(gv.a, paint.a);
+        normal = std.normalize(normal - (tangent * du + bitangent * dv) * inv * 0.86);
+        m.color = tint * (0.37 + paint.xyz * 1.04);
         const waxy = pat === mangoLayer || pat === jackLayer;
         m.roughness = std.select(0.63, 0.29, waxy) + (1 - paint.g) * 0.09;
         m.metallic = std.select(-0.62, -0.32, waxy);
@@ -432,11 +444,6 @@ export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>
         const sample = std.textureSampleGrad(sprays.$, sampler.$, uv, tile, dx, dy);
         const du = std.textureSampleGrad(sprays.$, sampler.$, uv + d.vec2f(1 / 128, 0), tile, dx, dy).a - sample.a;
         const dv = std.textureSampleGrad(sprays.$, sampler.$, uv + d.vec2f(0, 1 / 128), tile, dx, dy).a - sample.a;
-        const across = std.cross(dpy, normal);
-        const along = std.cross(normal, dpx);
-        const tangent = across * dx.x + along * dy.x;
-        const bitangent = across * dx.y + along * dy.y;
-        const inv = std.inverseSqrt(std.max(1e-12, std.max(std.dot(tangent, tangent), std.dot(bitangent, bitangent))));
         normal = std.normalize(normal - (tangent * du + bitangent * dv) * inv * 2.4);
         const damp = perlin3d.sample(p * 0.7);
         m.color = surfaceGrowth(tint * sample.rgb * 1.68, normal, damp + fine * 0.23 - 0.22, sample.a - 0.48);

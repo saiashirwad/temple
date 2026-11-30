@@ -24,8 +24,8 @@ export function leafSpray(species: TreeSpecies) {
   function paint(x: number, y: number, light: number, warm: number, alpha: number) {
     const i = 4 * (y * size + x);
     pixels[i] = Math.min(255, light * warm);
-    pixels[i + 1] = light;
-    pixels[i + 2] = light * (1.03 - warm * 0.13);
+    pixels[i + 1] = Math.min(255, light);
+    pixels[i + 2] = Math.min(255, light * (1.03 - warm * 0.13));
     pixels[i + 3] = Math.max(pixels[i + 3]!, Math.round(255 * alpha));
   }
 
@@ -58,10 +58,59 @@ export function leafSpray(species: TreeSpecies) {
     }
   }
 
+  if (species === 'papaya') {
+    // Seven deeply divided lobes meet at the petiole. Subsidiary points give
+    // each lobe its own toothed margin and leave sky between the larger ribs.
+    for (let j = 0; j < 7; j++) {
+      const a = (j - 3) * .71;
+      const dx = Math.sin(a) * .47, dy = -Math.cos(a) * .48;
+      blade(.50,.51,dx,dy,.056,.85);
+
+      for (let t = .3; t <= .75; t += .22) for (const side of [-1, 1]) {
+        blade(.5+t*dx,.51+t*dy, dx*.21 - side*dy*.19,dy*.21 + side*dx*.19,.023,.9);
+      }
+    }
+
+    return image;
+  }
+
+  if (species === 'coconut' || species === 'areca' || species === 'screwpine') {
+    // A continuous folded strap. The rachis and each leaflet already have
+    // their own curved mesh; UV y runs from its attachment to the free tip.
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const v = y / (size-1), u = (x+.5)/size - .5;
+      const edge = .49 - .25*v**5 - .035*Math.cos(v*19);
+      const rib = Math.exp(-Math.abs(u)*32);
+      const fibre = Math.sin(u*145 + v*4);
+      const light = 211 + rib*28 + fibre*7 + (u > 0 ? 12 : -20);
+      paint(x,y,light,1,Math.max(0,Math.min(1,(edge-Math.abs(u))*size+.5)));
+    }
+
+    return image;
+  }
+
+  if (species === 'gulmohar' || species === 'drumstick' || species === 'irul') {
+    // Bipinnate foliage branches again within each pinna. The texture spans
+    // an entire leaf, retaining many small leaflets on a four-triangle shoot.
+    stem(.5,.99,.5,.04);
+
+    for (let j = 0; j < 5; j++) for (const side of [-1,1]) {
+      const y = .96 - j*.166, dx = side * (.46 - j*.046);
+      stem(.5,y,.5+dx,y-.15);
+
+      for (let k = 1; k < 7; k++) for (const facing of [-1,1]) {
+        const t = k / 7;
+        blade(.5+dx*t,y-.15*t,dx*.13,-.03+facing*.043,.015,species === 'drumstick' ? 1.3 : .9);
+      }
+    }
+
+    return image;
+  }
+
   // A flush of simple leaves fans from a short shoot. Compound leaves keep a
   // continuous rachis with opposite leaflets and clear gaps between pairs.
   const fan = species === 'silk-cotton' || species === 'alstonia' || species === 'rubber';
-  const pinnate = ['rosewood', 'gulmohar', 'irul', 'tamarind', 'drumstick'].includes(species);
+  const pinnate = ['rosewood', 'tamarind'].includes(species);
 
   if (fan) {
     const count = species === 'rubber' ? 3 : 7;
