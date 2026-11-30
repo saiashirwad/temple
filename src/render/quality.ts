@@ -18,7 +18,7 @@ const DESKTOP = {
   /** scene.ts: undergrowth reach and its fade, metres. */
   underTo: 42,
   underFade: 6,
-  /** scene.ts: distance where trees swap mesh for card. */
+  /** Tree mesh handoffs, measured from the trunk segment in metres. */
   lod: 66,
   midTo: 150,
   lodFade: 4,
