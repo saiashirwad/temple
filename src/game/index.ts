@@ -133,7 +133,7 @@ if (!navigator.gpu) {
     canvas,
     // Phones have small, dense screens and modest GPUs: fewer pixels there go a long way
     maxPixelRatio: coarse ? 1.15 : 1.5,
-    optionalFeatures: ['timestamp-query', 'indirect-first-instance'],
+    optionalFeatures: ['timestamp-query', 'indirect-first-instance', ...(boot.has('heroTrees') ? ['texture-compression-bc', 'texture-compression-astc'] as const : [])],
     attach: ({ scene }) => {
       const controls = web.orbitControls(scene.view, canvas, { sensitivity: coarse ? 0.007 : 0.005, onChange: () => scene.send({ kind: 'touch' }) });
 

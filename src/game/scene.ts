@@ -1,3 +1,4 @@
+import { treeCompression } from '../render/hero-tree-assets.ts';
 import { createAmbientAnimal, loadAmbientSkin } from '../render/actors/ambient.ts';
 import { wildlifeSites } from '../content/ambient-wildlife.ts';
 import { createAmbientWorld } from '../world/ambient-wildlife.ts';
@@ -498,7 +499,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const lanternId = moving.add(pool.add(lanternModel), { position: hidden });
 
-  const vegetation = await createVegetation(root, tex, placements, models, view);
+  const heroModule = boot.has('heroTrees') && boot.get('scenario') !== 'world.edit' && treeCompression(root) ? await import('../render/hero-trees.ts') : undefined;
+  const trial = heroModule?.heroPlacements(placements);
+  const vegetation = await createVegetation(root, tex, placements, models, view, trial?.used);
   const { near, undergrowth, meadow, cardSets } = vegetation;
 
   // ---- lights: every lit wick and bulb that throws light, the moon, and a few lamp shadows
@@ -779,6 +782,26 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const early_ = [prepass.add(things), ...ground.normals.map(g => prepass.add(g)), ...[solid, solidTrees, ...solidCards, solidPlants].map((c) => prepass.add(c))];
   const moonCast = [light.shadow.add(things), ...[solid, solidTrees, ...solidCards, solidPlants].map((c) => light.shadow.add(c))];
   const lampCast = [light.pointShadow.add(things), light.pointShadow.add(solid)];
+
+  const heroTrees = heroModule && trial && await heroModule.createHeroTrees(root, trial.trees, async renderer => {
+    const r = renderer.pipe(withTime);
+    const main = scene.add(r), reflection = pond.reflection.add(r), shadow = light.shadow.add(r), depth = prepass.add(r);
+    const drawings = [main, reflection, shadow, depth];
+
+    try {
+      await pipelines.compile([main, shadow, depth, ...(pond.prepareActors ? [reflection] : [])]);
+    } catch (error) {
+      for (const drawing of drawings) drawing.destroy();
+      throw error;
+    }
+
+    if (disposed) { for (const drawing of drawings) drawing.destroy();
+
+ return; }
+
+    drawn.splice(4, 0, main); drawnNames.splice(4, 0, 'heroTrees');
+    mirrored.push(reflection); moonCast.push(shadow); early_.push(depth); culled.push(r);
+  });
 
   // Start after the first submitted picture. Each species can succeed independently; no late
   // completion may register drawings or retain resources after the scene has been destroyed.
@@ -1252,6 +1275,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         hiding: test.skip >= 0 ? (drawnNames[test.skip] ?? test.skip) : 'none',
         // Per-frame CPU ms by step, the GPU frame and the resolution scale, for perf at a glance
         cpu: Object.fromEntries([...cpu].map(([name, ms]) => [name, +(ms / Math.max(1, cpuFrames)).toFixed(2)])),
+        heroTrees: heroTrees?.inspect(),
         gpuMs: gpu.frame.ms ?? null,
         gpu: Object.fromEntries(gpu.timers.map(t => [t.name, t.ms ?? null])),
         scale: +detail.scale.toFixed(2),
@@ -1345,7 +1369,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       lamps.fields.aim.set(torchLamp, tp.aim[0], tp.aim[1], tp.aim[2]);
       lamps.fields.intensity.set(torchLamp, tp.on ? 16 : 0);
       mark('people');
+
       // Every write above lands now: lamps, the guard's lantern and the torches this frame, not the next
+      if (heroTrees && !document.body.hasAttribute('data-starting')) heroTrees.update(eyeAt, frame.dt);
       vegetation.populateAround(eyeAt[0], eyeAt[2], view.pose.yaw, frame.dt);
       lamps.flush();
 
@@ -1440,6 +1466,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     destroy() {
       input.abort();
       disposed = true;
+      heroTrees?.destroy();
 
       for (const animal of animals) animal.actor?.destroy();
       herd?.destroy();
