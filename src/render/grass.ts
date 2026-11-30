@@ -1,6 +1,6 @@
-import { cameras, materials, passes, shading } from '@typegpu/kit';
+import { cameras, liveLists, materials, passes, shading, type OrbitCamera } from '@typegpu/kit';
 import { randf } from '@typegpu/noise';
-import { d, std, type TgpuRoot, type TgpuUniform } from 'typegpu';
+import { d, std, tgpu, type TgpuComputePass, type TgpuRoot, type TgpuUniform } from 'typegpu';
 import { grassExtent, grassGrid, grassSamples } from '../content/grass.ts';
 import { phone } from './quality.ts';
 
@@ -9,49 +9,96 @@ const Pixel = d.struct({ color: d.vec4f });
 
 /** World-locked tillers. Only the square within walking distance of the eye is submitted.
  * Each instance expands into a fan of different blades from one filtered field sample. */
-export function createGrass(root: TgpuRoot, field: Uint8Array, time: TgpuUniform<d.F32>) {
+export function createGrass(root: TgpuRoot, field: Uint8Array, time: TgpuUniform<d.F32>, view: OrbitCamera) {
   const tex = root.createTexture({ size: [grassSamples, grassSamples], format: 'rgba8unorm' }).$usage('sampled');
   tex.write(field);
   const map = tex.createView(d.texture2d(d.f32));
   const linear = root.createSampler({ magFilter: 'linear', minFilter: 'linear' });
-  const { side, step, blades } = phone ? grassGrid.phone : grassGrid.desktop;
-  const reach = side * step * 0.5;
+  const grid = phone ? grassGrid.phone : grassGrid.desktop;
+  const { side, blades, outerBlades } = grid;
+  const nearReach = side * grid.step * 0.5;
+  const total = side * side;
+  const corners = tgpu.const(d.arrayOf(d.u32, 9), [0, 1, 2, 2, 1, 3, 2, 3, 4]);
+
+  const habitatAt = (xz: d.v2f) => {
+    'use gpu';
+
+    return std.textureSampleLevel(map.$, linear.$, (xz + grassExtent + 0.5) / grassSamples, 0);
+  };
+
+  const tufts = root.createBuffer(d.arrayOf(d.vec4f, total * 2)).$usage('storage');
+
+  const visible = liveLists.create(root, { label: 'visible grass', capacity: total * 2, draws: [
+    { vertexCount: blades * 9 }, { vertexCount: outerBlades * 9, firstVertex: blades * 9 },
+  ] });
+
+  const place = tufts.as('mutable');
+  const planted = tufts.as('readonly');
+
+  // Test each tuft once, before expanding its leaves. Both draws start at
+  // instance zero. The far mesh's base vertex selects its compacted list.
+  const select = tgpu.computeFn({ workgroupSize: [64], in: { id: d.builtin.globalInvocationId } })(({ id }) => {
+    'use gpu';
+    let group = d.u32(2);
+
+    if (id.x < total * 2) {
+      const outer = id.x >= total;
+      const slot = id.x % total;
+      const step = std.select(grid.step, grid.outerStep, outer);
+      const reach = step * side * 0.5;
+      const eye = view.uniform.$.position.xz;
+      const cell = std.floor(eye / step) - side * 0.5 + d.vec2f(d.f32(slot % side), std.floor(d.f32(slot) / side));
+      randf.seed2(cell + 511.7);
+      const centre = (cell + d.vec2f(randf.sample(), randf.sample())) * step;
+      const habitat = habitatAt(centre);
+      const distance = std.distance(centre, eye);
+      const overlap = std.smoothstep(nearReach * 0.66, nearReach, distance);
+      const fade = std.select(1 - overlap, overlap * (1 - std.smoothstep(reach * 0.70, reach, distance)), outer);
+      const y = habitat.x * 255 + habitat.y * (255 / 256) - 64;
+      const clip = view.uniform.$.viewProjection * d.vec4f(centre.x, y + 0.24, centre.y, 1);
+
+      if (randf.sample() < habitat.z * fade && clip.w > -1 && std.all(std.lt(std.abs(clip.xy), d.vec2f(clip.w + 1.6)))) {
+        place.$[id.x] = d.vec4f(centre, habitat.w, randf.sample());
+        group = d.u32(outer);
+      }
+    }
+
+    visible.list(group, id.x);
+  });
+
+  const selection = root.createComputePipeline({ compute: select });
 
   const drawing: passes.Drawing<typeof Corner, d.Infer<typeof Pixel>> = {
-    label: 'near grass',
+    label: 'grass carpet',
     Vertex: Corner,
     primitive: { cullMode: 'none' },
     at: (vertex, instance) => {
       'use gpu';
-      const eye = cameras.current.$.position.xz;
-      const cell = std.floor(eye / step) - side * 0.5 + d.vec2f(d.f32(instance % side), d.f32(instance / side));
-      randf.seed2(cell + 511.7);
-      const centre = (cell + d.vec2f(randf.sample(), randf.sample())) * step;
-      const habitat = std.textureSampleLevel(map.$, linear.$, (centre + grassExtent + 0.5) / grassSamples, 0);
-      const distance = std.distance(centre, eye);
-      const fade = 1 - std.smoothstep(reach * 0.64, reach, distance);
-
-      if (randf.sample() >= habitat.z * fade) {
-        return Corner({ position: d.vec4f(2, 2, 2, 1), world: d.vec3f(0), color: d.vec3f(0), normal: d.vec3f(0, 1, 0) });
-      }
-
-      const tussock = randf.sample();
-      const phase = randf.sample() * 6.283;
-      const blade = d.f32(vertex / 3);
-      randf.seed3(d.vec3f(cell, blade + 1));
+      const outer = vertex >= blades * 9;
+      const local = vertex % (blades * 9);
+      const step = std.select(grid.step, grid.outerStep, outer);
+      const tuft = planted.$[visible.slot(d.u32(outer), instance)];
+      const centre = tuft.xy;
+      const tussock = tuft.w;
+      const phase = tussock * 6.283;
+      const blade = std.floor(d.f32(local) / 9);
+      randf.seed3(d.vec3f(centre, blade + 1));
       const angle = phase + blade * 2.39996 + randf.sample() * 0.54;
       const radial = d.vec2f(std.cos(angle), std.sin(angle));
       const across = d.vec2f(-radial.y, radial.x);
-      const base = centre + radial * (0.015 + randf.sample() * 0.095);
-      const h = (0.12 + habitat.w * 0.54) * (0.52 + randf.sample() * 0.71) * (0.78 + tussock * 0.4);
-      const width = (0.008 + 0.017 * tussock + randf.sample() * 0.007) * (0.8 + habitat.w * 0.37);
+      const base = centre + radial * (step * (0.1 + randf.sample() * 0.55));
+      const h = (0.12 + tuft.z * 0.54) * (0.52 + randf.sample() * 0.71) * (0.78 + tussock * 0.4);
+      const width = std.select(1, 2.25, outer) * (0.012 + 0.012 * tussock + randf.sample() * 0.007) * (0.8 + tuft.z * 0.37);
       const spread = h * (0.14 + randf.sample() * 0.57);
-      const tip = d.f32(vertex % 3 === 2);
+      const corner = corners.$[local % 9];
+      const tip = std.select(std.select(0, 0.55, corner >= 2), 1, corner === 4);
+      const edge = std.select(-1, 1, (corner % 2) === 1);
       const wind = std.sin(time.$ * 1.35 + centre.x * 0.47 + centre.y * 0.29) * h * 0.12;
-      const xz = base + radial * spread * tip + across * width * std.select(-1, 1, vertex % 3 === 1) * (1 - tip) + d.vec2f(wind, wind * 0.47) * tip;
-      const y = habitat.x * 255 + habitat.y * (255 / 256) - 64 - 0.045 + h * tip;
+      const xz = base + radial * spread * tip * tip + across * width * edge * (1 - tip * tip) + d.vec2f(wind, wind * 0.47) * tip;
+      const soil = habitatAt(base);
+      const y = soil.x * 255 + soil.y * (255 / 256) - 64 - 0.045 + h * tip;
       const world = d.vec3f(xz.x, y, xz.y);
-      const reed = std.mix(d.vec3f(0.059, 0.133, 0.047), d.vec3f(0.15, 0.192, 0.049), randf.sample() * 0.85 + tussock * 0.15);
+      const reed = std.mix(d.vec3f(0.053, 0.14, 0.045), d.vec3f(0.16, 0.215, 0.049), randf.sample() * 0.85 + tussock * 0.15);
       const color = reed * (0.35 + tip * 0.82);
       const normal = std.normalize(d.vec3f(radial.x * 0.32, 1, radial.y * 0.32));
 
@@ -64,8 +111,25 @@ export function createGrass(root: TgpuRoot, field: Uint8Array, time: TgpuUniform
       return Pixel({ color: d.vec4f(light, 1) });
     },
     color: passes.shaded,
-    draw: pass => pass.draw(blades * 3, side * side),
+    draw: pass => {
+      visible.draw(pass, 0);
+      visible.draw(pass, 1);
+    },
   };
 
-  return { drawing, instances: side * side, blades, destroy: () => tex.destroy() };
+  return {
+    drawing, habitatAt, candidates: total, blades, outerBlades,
+    initAsync: () => Promise.all([selection.initAsync(), visible.initAsync()]).then(() => {}),
+    select(pass: TgpuComputePass) {
+      pass.setPipeline(selection);
+      pass.dispatchWorkgroups(Math.ceil(total * 2 / 64));
+      visible.finish(pass);
+    },
+    async counts() {
+      const args = await visible.args.read();
+
+      return { near: args[1], outer: args[6] };
+    },
+    destroy() { tufts.destroy(); visible.destroy(); tex.destroy(); },
+  };
 }
