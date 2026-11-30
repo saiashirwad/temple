@@ -187,13 +187,13 @@ export function leafLitter(b: Builder, r: () => number) {
 }
 
 /** Pepper on a dead standard, pothos against the +z face of a wall with a projecting plinth. */
-export function climber(b: Builder, r: () => number, kind: 'pepper' | 'pothos') {
+export function climber(b: Builder, r: () => number, kind: 'pepper' | 'pothos', standard = true) {
   const spec = herbs[kind];
   const pepper = kind === 'pepper';
   const phase = r() * 6.28;
   const height = spec.height * (0.87 + r() * 0.17);
 
-  if (pepper) b.sweep(bark, [[0, -0.12, 0], [0.04, height * 0.49, 0], [0.08, height + 0.18, 0]], [0.106, 0.086, 0.064], 8);
+  if (pepper && standard) b.sweep(bark, [[0, -0.12, 0], [0.04, height * 0.49, 0], [0.08, height + 0.18, 0]], [0.106, 0.086, 0.064], 8);
 
   for (let j = 0; j < 2; j++) {
     const nodes: V3[] = [];

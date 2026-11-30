@@ -2,6 +2,7 @@ import { gzipSync } from 'node:zlib';
 import { kerbPlacements } from '../../src/world/trail/footpath.ts';
 import { plansClear } from '../../src/content/npc-plans.ts';
 import { bindStorySpeakers } from '../../src/world/journey.ts';
+import { surfacePlanting } from '../../src/world/vegetation/surface-placement.ts';
 import { buildTown } from '../../src/world/town/build.ts';
 import { landMap } from '../../src/world/town/town.ts';
 import { plantAll } from '../../src/world/vegetation/planting.ts';
@@ -26,6 +27,7 @@ export function bakeWorldLayout(level = 9) {
   const { village, gaps, solids, feet } = town;
   const land = landMap();
   const planted = plantAll(village.homes, gaps, village.tulsi);
+  planted.plants.push(...surfacePlanting(town.buildings.meshes));
   const grass = meadowPlaces(land.pixels, planted.walked);
   const metrics = new Map<string, number>();
 

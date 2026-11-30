@@ -2,6 +2,7 @@ import { Builder, mergeModels, rng } from '../../render/geo.ts';
 import { bambooClump } from '../trail/jungle.ts';
 import { arecaPalm, banyan, broadleaf, coconutPalm, rubberTree } from './trees.ts';
 import { banana, chromolaena, ginger, rattan } from './plants.ts';
+import { spikeMoss, wallRunner, peepalShoot, cutBank, jointFern } from './surface-colonies.ts';
 import { herbs, meadowWidth } from '../../content/plants.ts';
 import { meadowPatch } from './meadow-blades.ts';
 import { shrub } from './shrubs.ts';
@@ -121,6 +122,12 @@ export const specimens = {
   shortMeadow: variants('meadow/short', 2, 191, (b, r) => meadowPatch(b, r, meadowWidth, 85, 0.22, 0, 2)),
   midMeadow: variants('meadow/mid', 3, 194, (b, r, i) => meadowPatch(b, r, meadowWidth, 85, 0.34, i === 2 ? 5 : 2, i === 1 ? 2 : 0)),
   tallMeadow: variants('meadow/tall', 2, 198, (b, r) => meadowPatch(b, r, meadowWidth, 70, 0.6, 8, 0)),
+  jointFerns: variants('growth/joint-fern', 2, 212, jointFern),
+  spikeMoss: variants('growth/spike-moss', 3, 221, spikeMoss),
+  wallRunners: variants('growth/creeping-fig', 3, 225, wallRunner),
+  peepalShoots: variants('growth/peepal-shoot', 2, 231, peepalShoot),
+  cutBanks: variants('growth/cut-bank', 3, 241, cutBank),
+  polePepper: variants('growth/pole-pepper', 1, 249, (b, r) => climber(b, r, 'pepper', false)),
 };
 
 export const farSpecimens = {

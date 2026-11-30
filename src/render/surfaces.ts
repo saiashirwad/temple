@@ -45,7 +45,7 @@ const wallUv = (p: d.v3f, nrm: d.v3f) => {
  * with the chain, and the check below stops a drift at load.
  */
 const TILED = [
-  P.LATERITE, P.WATERSTONE, P.PLASTER, P.PAINT, P.CONCRETE, P.GRANITE, P.MARBLE, P.MURAL, P.BRASS, P.GOLD, P.STEEL,
+  P.OUTCROP, P.LATERITE, P.WATERSTONE, P.PLASTER, P.PAINT, P.CONCRETE, P.GRANITE, P.MARBLE, P.MURAL, P.BRASS, P.GOLD, P.STEEL,
   P.CLOTH, P.TILE, P.MTILE, P.COPPER, P.TIN, P.WOOD, P.LACQUER, P.POSTER, P.BOARD,
 ];
 
@@ -86,6 +86,8 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
         layer = TEX.plaster;
       } else if (pat === P.PAINT) {
         layer = TEX.paint;
+      } else if (pat === P.OUTCROP) {
+        layer = TEX.gravel;
       } else if (pat === P.CONCRETE) {
         layer = TEX.concrete;
       } else if (pat === P.GRANITE) {
@@ -151,10 +153,24 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
         if (masonry) c = std.mix(c, c * d.vec3f(0.22, 0.24, 0.18), grime * 0.6);
         m.roughness = tx.rough;
 
-        if (pat === P.LATERITE || pat === P.GRANITE) {
-          const moisture = big + n3(p * 1.8) * 0.62 + grime * 0.35;
+        const stone = pat === P.LATERITE || pat === P.GRANITE || pat === P.OUTCROP;
+        const tile = pat === P.TILE || pat === P.MTILE;
+
+        if (stone || masonry || tile) {
+          // Vertical runs join the damp foot of the wall. New paint and the
+          // faster-drying upper courses of tile accumulate less than stone.
+          const flow = n3(p * d.vec3f(3.1, 0.24, 3.1));
+          const eave = 1 - std.smoothstep(0, 0.65, uv.y);
+          const shelter = std.select(-0.28, 0.0, stone) + std.select(0.0, eave * 0.55 - 0.49, tile);
+          const rockDamp = std.select(0.0, 0.17 + n3(p * 2.4) * 0.52, pat === P.OUTCROP);
+          const moisture = rockDamp + big * 0.7 + flow * (1 - std.abs(nrm.y)) * 0.68 + grime * 0.35 + shelter;
           const grain = std.dot(tx.normal - nrm, d.vec3f(0.57, 0.72, 0.31));
+          const runoff = std.smoothstep(0.09, 0.46, flow + grime * 0.46);
+          c = c * (1 - runoff * (1 - std.abs(nrm.y)) * 0.36);
+
+          if (pat === P.OUTCROP) c = tint * (0.68 + std.dot(own, d.vec3f(1.6)));
           c = surfaceGrowth(c, nrm, moisture, grain);
+          m.roughness = std.select(std.mix(m.roughness, 0.43, runoff * 0.45), 0.78 + grain * 0.09, pat === P.OUTCROP);
         }
 
         if (pat === P.WATERSTONE) {
