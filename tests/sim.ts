@@ -1,51 +1,76 @@
-// Helpers for the logic tests: a seeded random source, fake hooks that record what happened,
-// and a player you can stand where you like.
-import type { Hooks, Player } from '../src/sim/danger.ts';
+import { stepDanger, isHidden, type Player } from '../src/sim/danger.ts';
+import { createModel, update, threat, hunting, type Fact, type Call, TICK_SECONDS } from '../src/sim/model.ts';
+import { GLADE } from '../src/world/trail/jungle.ts';
+import { createWildlife } from '../src/world/wildlife.ts';
+import { initialStory, stepStory, storyDebug } from '../src/sim/story.ts';
+import type { StoryEvent } from '../src/content/narrative.ts';
 
-/** A small seeded generator (mulberry32), so a night replays exactly. */
-export function seeded(seed = 1) {
-  let a = seed >>> 0;
+interface EncounterLog { marks: StoryEvent[]; sounds: Call[]; downs: number }
 
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+/** Isolate an encounter at fixed Ticks while feeding back its World observations. */
+export function encounter(seed: number, cover = false) {
+  const m = createModel(seed);
+  const world = createWildlife(seed);
+  const log: EncounterLog = { marks: [], sounds: [], downs: 0 };
+  let remainder = 0;
 
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  const apply = (facts: Fact[]) => {
+    for (const f of facts) {
+      world.apply(f);
+
+      if (f.kind === 'mark') log.marks.push(f.event);
+
+      if (f.kind === 'sound') log.sounds.push(f.call);
+
+      if (f.kind === 'down') log.downs++;
+    }
+  };
+
+  return {
+    log, wolves: world.pack, debug: m.danger,
+    get hunting() { return hunting(m); }, get threat() { return threat(m); },
+    get health() { return m.danger.health; },
+    summon() { apply(update(m, { kind: 'summon' }, m.tick)); },
+    hurt(amount: number) { apply(update(m, { kind: 'hurt', amount }, m.tick)); },
+    startle(level: number) { apply(update(m, { kind: 'startle', level }, m.tick)); },
+    update(dt: number, p: Player) {
+      remainder += dt;
+
+      while (remainder + 1e-10 >= TICK_SECONDS) {
+        remainder -= TICK_SECONDS;
+        const facts: Fact[] = [];
+        stepDanger(m.danger, { ...p, ...world.observe(p.x, p.z), gladeDistance: Math.hypot(p.x - GLADE.x, p.z - GLADE.z), cover, safe: false, wild: true }, TICK_SECONDS, facts);
+        apply(facts);
+        world.step(m.danger, p.x, p.z, TICK_SECONDS);
+      }
+
+      return { hidden: isHidden({ ...p, safe: false, cover }) };
+    },
   };
 }
 
-interface DangerEvents {
-  said: string[];
-  marks: Parameters<Hooks['mark']>[0][];
-  downs: number;
-  sounds: (keyof Hooks['sound'])[];
-}
+export function rehearseStory() {
+  const state = initialStory();
+  const told: string[] = [];
+  const flags = { gone: false, ended: false };
 
-export function fakeHooks(over: Partial<Hooks> = {}) {
-  const log: DangerEvents = { said: [], marks: [], downs: 0, sounds: [] };
+  const story = {
+    update(dt: number, input: Parameters<typeof stepStory>[2]) {
+      const facts: Fact[] = [];
+      stepStory(state, dt, input, facts);
 
-  const record = (name: keyof Hooks['sound']) => () => { log.sounds.push(name); };
+      for (const f of facts) {
+        if (f.kind === 'tell') told.push(f.text);
 
-  const sound: Hooks['sound'] = {
-    whistle: record('whistle'), yap: record('yap'), howl: record('howl'), growl: record('growl'),
-    bite: record('bite'), trumpet: record('trumpet'), rumble: record('rumble'), thud: record('thud'), alarm: record('alarm'),
+        if (f.kind === 'guardGone') flags.gone = true;
+
+        if (f.kind === 'end') flags.ended = true;
+      }
+    },
+    get debug() { return storyDebug(state); },
   };
 
-  const hooks: Hooks = {
-    cover: () => false,
-    safe: () => false,
-    wild: () => true,
-    say: (t) => void log.said.push(t),
-    mark: (e) => void log.marks.push(e),
-    sound,
-    shove: () => {},
-    down: () => void log.downs++,
-    ...over,
-  };
-
-  return { hooks, log };
+  return { story, state, told, flags };
 }
 
 export const player = (over: Partial<Player> = {}): Player => ({

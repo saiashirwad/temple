@@ -5,12 +5,12 @@
 // - above: the orbit over the whole temple, drifting round when left alone
 
 import type { OrbitCamera } from '@typegpu/kit';
-import { heightAt } from '../world/terrain.ts';
+import { heightAt } from './terrain.ts';
 import { TOUR } from '../content/world.ts';
 import type { Physics } from '../physics/physics.ts';
-import { onBridge } from '../world/trail/bridge.ts';
+import { onBridge } from './trail/bridge.ts';
 
-export type Mode = 'tour' | 'walk' | 'above' | 'held';
+import type { Model, Fact } from '../sim/model.ts';
 
 const EYE = 1.62;
 const TOUR_SPEED = 0.95;
@@ -22,10 +22,6 @@ const START = 6;
 const STOP = 9;
 const SNEAK_SPEED = 0.95;
 
-/** A run lasts this many seconds from fresh, and you're winded until you're this far back. */
-const RUN_FOR = 9;
-const WINDED_UNTIL = 0.4;
-const IDLE_TO_TOUR = 14;
 const DRIFT = 0.025;
 
 /** The tour as a dense closed polyline with distances along it. */
@@ -99,16 +95,11 @@ export function tourPath() {
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function createWalker(view: OrbitCamera) {
+export function createWalker(view: OrbitCamera, player: Model['player']) {
   const path = tourPath();
-  let mode: Mode = 'tour';
   let s = 0;
   let idle = 0;
   let eyeY = heightAt(...path.sample(0)) + EYE;
-  const keys = new Set<string>();
-  /** The on-screen stick, -1..1 each way, +y forward. */
-  const stick = { x: 0, y: 0 };
-
   // The solid world, once it's loaded: until then the eye follows the land alone
   let physics: Physics | null = null;
   let foot = eyeY - EYE;
@@ -133,7 +124,6 @@ export function createWalker(view: OrbitCamera) {
   let pace = 0;
   /** Bending down to look at something, 0 standing to 1 crouched. */
   let crouch = 0;
-  let crouchGoal = 0;
   let last: [number, number] | null = null;
   let onStep: ((x: number, z: number, pace: number, foot: number) => void) | null = null;
   /** How you're moving over the ground now, eased toward what the keys ask. */
@@ -142,16 +132,8 @@ export function createWalker(view: OrbitCamera) {
   let dip = 0;
   let dipV = 0;
   let wasOnGround = true;
-  /** Whether anyone has steered yet: after that the tour never takes over again. */
-  let steered = false;
-  /** Breath for running, 0 to 1, and whether you've run yourself out. */
-  let stamina = 1;
   let bridgeSwing = 0;
   let bridgeT = 0;
-  let winded = false;
-  let running = false;
-  /** Crouched by choice, to sneak or hide, rather than to look at something. */
-  let sneaking = false;
 
   const place = (x: number, z: number, dt: number, footY = standAt(x, z)) => {
     // Landing: how hard you came down sets how far the head dips
@@ -162,7 +144,7 @@ export function createWalker(view: OrbitCamera) {
     dipV += (-dip * 90 - dipV * 14) * dt;
     dip += dipV * dt;
     foot = footY;
-    crouch += (crouchGoal - crouch) * Math.min(1, dt * 4);
+    crouch += (Number(player.crouching) - crouch) * Math.min(1, dt * 4);
     const goal = footY + EYE - crouch * 0.85;
     // Up and down steps quickly, so the eye never lags behind the feet
     eyeY += (goal - eyeY) * Math.min(1, dt * 16);
@@ -195,12 +177,6 @@ export function createWalker(view: OrbitCamera) {
     view.goal.target = [x - Math.cos(yaw) * sway, eyeY + bob + dip + give, z + Math.sin(yaw) * sway];
   };
 
-  const startTour = () => {
-    const t = view.goal.target;
-    s = path.nearest(t[0], t[2]);
-    mode = 'tour';
-  };
-
   /** Sets the walker's capsule down where the eye is now, before it starts walking. */
   const land = () => {
     const at = last ?? [view.goal.target[0], view.goal.target[2]];
@@ -208,79 +184,62 @@ export function createWalker(view: OrbitCamera) {
   };
 
   return {
-    get mode() {
-      return mode;
-    },
-    keys,
-    stick,
     /** Calls `fn` at each footfall, with where and how fast. */
     set onStep(fn: ((x: number, z: number, pace: number, foot: number) => void) | null) {
       onStep = fn;
     },
-    /** Crouches to look at the ground just ahead, or stands up again. */
-    crouchDown(low: boolean) {
-      crouchGoal = 1;
-
-      if (low) view.goal.pitch = Math.max(view.goal.pitch, 0.75);
-    },
-    standUp() {
-      crouchGoal = sneaking ? 1 : 0;
-    },
-    /** Crouches to creep or hide, or stands again. */
-    toggleCrouch() {
-      sneaking = !sneaking;
-      crouchGoal = sneaking ? 1 : 0;
-    },
-    get sneaking() {
-      return sneaking;
-    },
-    get stamina() {
-      return stamina;
-    },
-    get winded() {
-      return winded;
-    },
-    get running() {
-      return running;
-    },
-    /** Knocked back: thrown along vx, vz, metres a second. */
-    shove(vx: number, vz: number) {
-      vel[0] = vx;
-      vel[1] = vz;
-    },
     /** Picks you up and sets you down at x, z facing `yaw`; `fresh` also stands you up rested. */
-    moveTo(x: number, z: number, yaw: number, fresh = false) {
-      mode = 'walk';
+    apply(f: Fact) {
+      switch (f.kind) {
+        case 'move': {
+          const { x, z, yaw } = f;
+          last = [x, z];
+          foot = standAt(x, z);
+          eyeY = foot + EYE;
+          vel[0] = 0;
+          vel[1] = 0;
+          view.goal.target = [x, eyeY, z];
+          view.goal.yaw = yaw;
+          view.goal.pitch = 0;
+          physics?.teleport(x, z);
+          view.jump();
+          break;
+        }
 
-      if (fresh) {
-        // Waking up: on your feet, breath back
-        sneaking = false;
-        crouchGoal = 0;
-        winded = false;
-        stamina = 1;
+        case 'hold': {
+          const [x, z, yaw, pitch, height = EYE] = f.at;
+          last = [x, z];
+          foot = standAt(x, z) + Math.max(0, height - EYE);
+          view.goal.target = [x, foot + Math.min(EYE, height), z];
+          view.goal.distance = 0.06;
+          view.goal.yaw = yaw;
+          view.goal.pitch = pitch;
+          break;
+        }
+
+        case 'land':
+          idle = 0;
+          vel[0] = vel[1] = 0;
+          land();
+          break;
+        case 'above': {
+          idle = 0;
+          const at = last ?? [2, 4];
+          view.goal.target = Math.hypot(at[0], at[1]) < 120 ? [2, 3, 4] : [at[0], heightAt(at[0], at[1]) + 2, at[1]];
+          view.goal.distance = 42;
+          view.goal.pitch = 0.42;
+          break;
+        }
+
+        case 'examined': if (f.spot.low) view.goal.pitch = Math.max(view.goal.pitch, 0.75); break;
+        case 'jump': physics?.jump(); break;
+        case 'shove': vel[0] = f.vx; vel[1] = f.vz; break;
       }
-
-      last = [x, z];
-      foot = standAt(x, z);
-      eyeY = foot + EYE;
-      vel[0] = 0;
-      vel[1] = 0;
-      view.goal.target = [x, eyeY, z];
-      view.goal.yaw = yaw;
-      view.goal.pitch = 0;
-      physics?.teleport(x, z);
-      view.jump();
     },
-    get crouching() {
-      return crouchGoal > 0;
-    },
-    /** Whether walking keys or the stick are held. */
-    get moving() {
-      return keys.size > 0 || stick.x !== 0 || stick.y !== 0;
-    },
+    get grounded() { return physics?.onGround ?? false; },
     /** Where the feet are, x and z. */
     get at(): readonly [number, number] {
-      if (mode === 'held' || !last) return [view.goal.target[0], view.goal.target[2]];
+      if (player.mode === 'held' || !last) return [view.goal.target[0], view.goal.target[2]];
 
       return last;
     },
@@ -297,77 +256,20 @@ export function createWalker(view: OrbitCamera) {
       physics = p;
       land();
     },
-    /** Someone dragged, scrolled or pressed a key. */
-    touched() {
-      idle = 0;
-      steered = true;
-
-      if (mode === 'tour' || mode === 'held') {
-        vel[0] = 0;
-        vel[1] = 0;
-        mode = 'walk';
-        land();
-      }
-    },
-    jump() {
-      if (mode !== 'walk' || stamina < 0.15 || !(physics?.onGround ?? false)) return;
-      stamina -= 0.12;
-
-      if (sneaking) {
-        sneaking = false;
-        crouchGoal = 0;
-      }
-
-      physics?.jump();
-    },
-    /** Holds the eye still at a spot, for checking a view: `?at=x,z,yaw,pitch[,height]`. */
-    hold(x: number, z: number, yaw: number, pitch: number, height = EYE) {
-      mode = 'held';
-      last = [x, z];
-      foot = standAt(x, z) + Math.max(0, height - EYE);
-      view.goal.target = [x, standAt(x, z) + height, z];
-      view.goal.distance = 0.06;
-      view.goal.yaw = yaw;
-      view.goal.pitch = pitch;
-    },
-    /** Switches between the ground and the view from above. */
-    toggleAbove() {
-      idle = 0;
-
-      if (mode === 'above') {
-        startTour();
-        mode = 'walk';
-        land();
-      } else {
-        mode = 'above';
-        // Over the town, or over wherever you are out on the path
-        const at = last ?? [2, 4];
-        view.goal.target = Math.hypot(at[0], at[1]) < 120 ? [2, 3, 4] : [at[0], heightAt(at[0], at[1]) + 2, at[1]];
-        view.goal.distance = 42;
-        view.goal.pitch = 0.42;
-      }
-    },
-    update(dt: number) {
+    step(dt: number) {
       idle += dt;
-      const moving = keys.size > 0 || stick.x !== 0 || stick.y !== 0;
 
-      if (moving) this.touched();
+      if (player.mode === 'held') return;
 
-      if (mode === 'held') return;
-
-      if (mode === 'above') {
+      if (player.mode === 'above') {
         if (idle > 4) view.goal.yaw += DRIFT * dt * Math.min(1, (idle - 4) / 3);
 
         return;
       }
 
       ground();
-      // The tour drifts back on its own only in town: out on the path you're left where you are
-      const at = last ?? [view.goal.target[0], view.goal.target[2]];
 
-      if (mode === 'walk' && !steered && idle > IDLE_TO_TOUR && Math.hypot(at[0], at[1]) < 120) startTour();
-
-      if (mode === 'tour') {
+      if (player.mode === 'tour') {
         s += TOUR_SPEED * dt;
         const [x, z] = path.sample(s);
         const [ax, az] = path.sample(s + 6);
@@ -380,16 +282,16 @@ export function createWalker(view: OrbitCamera) {
       }
 
       // Walking: forward is where the camera looks, flattened
-      let f = stick.y;
-      let side = stick.x;
+      let f = player.stickY;
+      let side = player.stickX;
 
-      if (keys.has('w') || keys.has('arrowup')) f += 1;
+      if (player.keys.includes('w') || player.keys.includes('arrowup')) f += 1;
 
-      if (keys.has('s') || keys.has('arrowdown')) f -= 1;
+      if (player.keys.includes('s') || player.keys.includes('arrowdown')) f -= 1;
 
-      if (keys.has('d') || keys.has('arrowright')) side += 1;
+      if (player.keys.includes('d') || player.keys.includes('arrowright')) side += 1;
 
-      if (keys.has('a') || keys.has('arrowleft')) side -= 1;
+      if (player.keys.includes('a') || player.keys.includes('arrowleft')) side -= 1;
       // The same speed every way, diagonals too; a little slower going backwards
       const len = Math.hypot(f, side);
 
@@ -399,17 +301,6 @@ export function createWalker(view: OrbitCamera) {
       }
 
       if (f < 0) f *= 0.7;
-      // Running costs breath; run out and you're winded, walking slower, until you get it back
-      const wantRun = (keys.has('shift') || Math.hypot(stick.x, stick.y) > 0.96) && f > 0.2 && !sneaking;
-      running = wantRun && !winded;
-
-      if (running && pace > 2.6) stamina -= dt / RUN_FOR;
-      else stamina += dt * (pace < 0.3 ? 0.2 : 0.11);
-      stamina = Math.min(1, Math.max(0, stamina));
-
-      if (stamina <= 0) winded = true;
-
-      if (winded && stamina >= WINDED_UNTIL) winded = false;
       const yaw = view.goal.yaw;
       const fx = -Math.sin(yaw);
       const fz = -Math.cos(yaw);
@@ -419,7 +310,7 @@ export function createWalker(view: OrbitCamera) {
       let wz = fz * f + fx * side;
       // Slower climbing a slope, as legs are
       const wl = Math.hypot(wx, wz);
-      let speed = sneaking || crouchGoal > 0 ? SNEAK_SPEED : running ? RUN_SPEED : WALK_SPEED * (winded ? 0.75 : 1);
+      let speed = player.crouching ? SNEAK_SPEED : player.running ? RUN_SPEED : WALK_SPEED * (player.winded ? 0.75 : 1);
 
       if (wl > 0.01) {
         const grade = (heightAt(t[0] + (wx / wl) * 0.8, t[1] + (wz / wl) * 0.8) - heightAt(t[0], t[1])) / 0.8;

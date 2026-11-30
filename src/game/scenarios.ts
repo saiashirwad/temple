@@ -102,7 +102,7 @@ export function scenarios(stateBox: HTMLPreElement, launch: Launch) {
 
     shown = true;
     const spot = spotAt(key);
-    const r: Run | undefined = spot ? { name: spot.name, start(sc) { sc.walker.hold(...spot.at); sc.view.jump(); } } : encounterFor(key);
+    const r: Run | undefined = spot ? { name: spot.name, start(sc) { sc.send({ kind: 'hold', at: spot.at }); sc.test.stepJourney(0); sc.view.jump(); } } : encounterFor(key);
 
     if (!r) return;
     delete stateBox.dataset.error;

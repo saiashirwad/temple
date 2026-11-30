@@ -1,3 +1,4 @@
+import { sitting } from '../sim/story.ts';
 import { SPOTS, spotAt } from '../content/viewpoints.ts';
 import { checkpoint, wantsCheckpoint } from '../scenario/checkpoint.ts';
 import type { Launch } from './launch.ts';
@@ -85,7 +86,8 @@ export function gameReplay(launch: Launch) {
 
         for (const spot of spots) {
           await s.test.prepareView(spot);
-          s.walker.hold(...spot.at);
+          s.send({ kind: 'hold', at: spot.at });
+          s.test.stepJourney(0);
           s.view.jump();
           prepared = true;
           record('view', spot.shot);
@@ -121,23 +123,22 @@ export function gameReplay(launch: Launch) {
     addEventListener('temple:closed', onClosed);
 
     try {
-      if (launch.physics) await s.test.requirePhysics();
       const [x, z, yaw] = SPOTS['8']!.at;
-      s.walker.moveTo(x, z, yaw, true);
-      s.walker.touched();
-      s.test.timeScale = 16;
+      s.send({ kind: 'move', x, z, yaw, fresh: true });
+      s.test.timeScale = 1;
       s.test.stepJourney(0);
       const from = launch.beat;
       const seated = from === 'seated' || from === 'guard-gone' || from === 'ending';
 
       if (from !== 'veranda') record('direct entry', from);
-      const note = s.journey.state.near;
+      const note = s.model.near;
 
       if (note?.id !== 'bungalow.note') throw new Error('Veranda entry did not reach the note');
 
       if (seated) {
         // Compose a later starting state through the same transitions as the real walk.
-        s.journey.examine(note);
+        s.send({ kind: 'examine' });
+        s.send({ kind: 'close' });
         s.test.stepJourney(0.7);
       } else {
         record('placed at veranda');
@@ -159,28 +160,32 @@ export function gameReplay(launch: Launch) {
 
         record('walked to close note');
 
-        if (s.journey.state.near?.id !== 'bungalow.chair') {
+        if (s.model.near?.id !== 'bungalow.chair') {
           key('keydown', 'w');
 
-          try { await waitFor(() => s.journey.state.near?.id === 'bungalow.chair', 'chair', 5000); }
+          try { await waitFor(() => s.model.near?.id === 'bungalow.chair', 'chair', 5000); }
           finally { key('keyup', 'w'); }
         }
       }
 
-      await waitFor(() => s.journey.state.near?.id === 'bungalow.chair', 'chair');
+      await waitFor(() => s.model.near?.id === 'bungalow.chair', 'chair');
       key('keydown', 'e'); key('keyup', 'e');
-      await waitFor(() => examined === 'bungalow.chair' && s.journey.story.sitting >= 0, 'chair examination');
+
+      if (seated) s.test.stepJourney(0);
+      await waitFor(() => examined === 'bungalow.chair' && sitting(s.model.story) >= 0, 'chair examination');
+
+      s.test.timeScale = 16;
 
       if (seated) s.view.jump();
 
       if (from === 'guard-gone' || from === 'ending') {
         // Only the narrative clock needs to advance. Deliver its normal HUD and guard effects.
         for (let i = 0; i < 1200; i++) {
-          if (from === 'ending' ? s.journey.state.ended : s.test.guardGone) break;
-          s.journey.story.update(0.1, { along: s.journey.state.furthest, moving: false, busy: false });
+          if (from === 'ending' ? s.model.ended : s.test.guardGone) break;
+          s.test.stepJourney(0.1);
         }
 
-        if (from === 'ending' ? !s.journey.state.ended : !s.test.guardGone) throw new Error('Finale checkpoint unavailable');
+        if (from === 'ending' ? !s.model.ended : !s.test.guardGone) throw new Error('Finale checkpoint unavailable');
       }
 
       prepared = true;
@@ -196,7 +201,7 @@ export function gameReplay(launch: Launch) {
         await captureStory(s, 'guard-gone');
       }
 
-      await waitFor(() => s.journey.state.ended, 'ending', 15000);
+      await waitFor(() => s.model.ended, 'ending', 15000);
       record('ended');
       await captureStory(s, 'ending');
       finish(true);

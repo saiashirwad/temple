@@ -1,5 +1,8 @@
-import { createBungalowStory, type BungalowInteraction } from '../../sim/bungalow-story.ts';
-import { createStory } from '../../sim/story.ts';
+import { bungalowInteraction, createModel, update, TICK_SECONDS, type BungalowInteraction, type Command } from '../../sim/model.ts';
+import { observeWorld, type WorldPose } from '../../world/journey.ts';
+import { createWildlife } from '../../world/wildlife.ts';
+import { createCover } from '../../sim/cover.ts';
+import { NOTE_AT } from '../../world/trail/bungalow.ts';
 
 export type Trace = { at: number; event: string; detail?: string };
 
@@ -15,23 +18,45 @@ export function rehearseBungalow() {
     trace.push(entry);
   };
 
-  const story = createStory({ tell: (text) => add('line', text), guardGone: () => add('guard gone'), end: () => add('end') });
-  const bungalow = createBungalowStory(() => { add('sit'); story.sit(); });
+  const m = createModel(42);
+  const world = createWildlife(42);
+  const cover = createCover([], []);
+  const pose: WorldPose = { seconds: 0, dt: 0, x: NOTE_AT.x, z: NOTE_AT.z, eye: [NOTE_AT.x, 0, NOTE_AT.z], fwd: [0, 0, -1], yaw: 0 };
+  const observe = (tick: number) => send({ kind: 'observe', world: observeWorld(m, pose, { grounded: true, pace: 0 }, cover, [0, 0, 0], world) }, tick);
+
+  function send(c: Command, tick = m.tick) {
+    for (const fact of update(m, c, tick)) {
+      if (fact.kind === 'tell') add('line', fact.text);
+
+      if (fact.kind === 'sit') add('sit');
+
+      if (fact.kind === 'guardGone') add('guard gone');
+
+      if (fact.kind === 'end') add('end');
+    }
+  }
+
+  observe(0);
 
   const step = (dt: number, reading = false) => {
+    if (!reading) send({ kind: 'close' });
     time += dt;
-    bungalow.update(time, reading);
-    story.update(dt, { along: 960, moving: false, busy: reading });
+    const until = Math.round(time / TICK_SECONDS);
+
+    while (m.tick < until) observe(m.tick + 1);
   };
 
   const examine = (id: BungalowInteraction) => {
-    const accepted = bungalow.examine(id, time);
+    const accepted = id === bungalowInteraction(m) && id === m.near?.id;
+
+    if (accepted) send({ kind: 'examine' });
     add(accepted ? 'examine' : 'rejected', id);
 
     return accepted;
   };
 
-  return { trace, step, examine, get interaction() { return bungalow.interaction; }, get sitting() { return bungalow.sitting; } };
+  return { trace, step, examine, get interaction() { return bungalowInteraction(m); }, get sitting() { return m.story.finaleAt >= 0; } };
+
 }
 
 /** Replays the same deterministic sequence each time, without WebGPU. */

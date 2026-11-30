@@ -82,6 +82,7 @@ export function createPack(root: TgpuRoot, model: ModelData, count: number) {
   });
 
   return {
+    get visible() { return dogs.some(dhole => dhole.shown); },
     renderer: set.renderer().pipe(figures.inject()),
     update(list: readonly Dog[], mood: PackMood, seconds: number) {
       list.forEach((w, i) => {

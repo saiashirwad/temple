@@ -1,142 +1,95 @@
-import { stepFixed } from '../math/math.ts';
-import { TUNING } from '../content/tuning.ts';
-
 import { TOWN, PATH, EVENTS, FINALE, type StoryEvent } from '../content/narrative.ts';
+import type { Fact } from './model.ts';
 
-export interface StoryHooks {
-  /** Show a line of the story for `seconds`. */
-  tell(text: string, seconds: number): void;
-  /** The watcher's lantern goes out, for good. */
-  guardGone(): void;
-  /** The last card. */
-  end(): void;
+export function initialStory() {
+  const seen: Record<string, boolean> = {};
+  const queue: string[] = [];
+
+  return { queue, seen, showing: 0, gap: 0, walked: 0, townNext: 8, townIndex: 0, finaleAt: -1, finaleIndex: 0, clock: 0, endAt: -1 };
 }
 
-/** How long a line stays up: long enough to read slowly. */
+export type Story = ReturnType<typeof initialStory>;
+
 const readTime = (text: string) => Math.max(6, 3 + text.split(/\s+/).length * 0.33);
 
-export function createStory(hooks: StoryHooks) {
-  const queue: string[] = [];
-  const seen = new Set<string>();
-  let showing = 0;
-  let gap = 0;
-  let walked = 0;
-  let townNext = 8;
-  let townIndex = 0;
-  let finaleAt = -1;
-  let finaleIndex = 0;
-  let clock = 0;
-  /** When the end card comes up, on the story clock; -1 until the last line. */
-  let endAt = -1;
+function enqueue(s: Story, text: string, front = false) {
+  if (s.seen[text]) return;
+  s.seen[text] = true;
 
-  /** One substep, no longer than TUNING.maxStep. */
-  const step = (dt: number, s: { along: number; moving: boolean; busy: boolean }) => {
-    clock += dt;
+  if (front) s.queue.unshift(text);
+  else s.queue.push(text);
+}
 
-    if (s.moving) walked += dt;
+export function markStory(s: Story, event: StoryEvent) {
+  const text = EVENTS[event];
 
-    // In town, before the path
-    if (s.along < 2 && townIndex < TOWN.length && walked > townNext) {
-      push(TOWN[townIndex++]!);
-      townNext = walked + 30;
-    }
+  if (text) enqueue(s, text, event === 'stood' || event === 'hid' || event === 'trampled');
+}
 
-    // Straight onto the path without lingering in town: the reason still needs telling first
-    if (s.along >= 2 && s.along < 150) while (townIndex < TOWN.length) push(TOWN[townIndex++]!);
+export const sitting = (s: Story) => s.finaleAt >= 0 ? s.clock - s.finaleAt : -1;
+export const storyDebug = (s: Story) => ({ queued: s.queue.length, showing: +s.showing.toFixed(1), finale: s.finaleIndex, sitting: +sitting(s).toFixed(1) });
 
-    if (s.along >= 150) townIndex = TOWN.length;
+export function stepStory(s: Story, dt: number, input: { along: number; moving: boolean; busy: boolean }, facts: Fact[]) {
+  s.clock += dt;
 
-    // Lines well behind you (you came up fast, or were carried) are let go
-    for (const b of PATH) {
-      if (s.along - b.at > 150) seen.add(b.text);
-      else if (s.along >= b.at) push(b.text);
-    }
+  if (input.moving) s.walked += dt;
 
-    // The end
-    if (finaleAt >= 0) {
-      if (endAt >= 0 && clock >= endAt) {
-        endAt = -1;
-        hooks.end();
-      }
-
-      while (finaleIndex < FINALE.length && clock - finaleAt >= FINALE[finaleIndex]!.after) {
-        const f = FINALE[finaleIndex++]!;
-        queue.length = 0;
-        showing = 0;
-        gap = 0;
-        hooks.tell(f.text, readTime(f.text));
-
-        if (finaleIndex === 3) hooks.guardGone();
-
-        if (finaleIndex === FINALE.length) endAt = clock + readTime(f.text) + 1.5;
-      }
-
-      return;
-    }
-
-    // One at a time, a pause between, held back while something urgent is up
-    if (showing > 0) {
-      showing -= dt;
-
-      if (showing <= 0) gap = 3.5;
-
-      return;
-    }
-
-    if (gap > 0) {
-      gap -= dt;
-
-      return;
-    }
-
-    if (s.busy || !queue.length) return;
-    const text = queue.shift()!;
-    showing = readTime(text);
-    hooks.tell(text, showing);
-  };
-
-  function push(text: string, front = false) {
-    if (seen.has(text)) return;
-    seen.add(text);
-
-    if (front) queue.unshift(text);
-    else queue.push(text);
+  // In town, before the path
+  if (input.along < 2 && s.townIndex < TOWN.length && s.walked > s.townNext) {
+    enqueue(s, TOWN[s.townIndex++]!);
+    s.townNext = s.walked + 30;
   }
 
-  return {
-    /** Something happened: tell it, once. */
-    mark(e: StoryEvent) {
-      const text = EVENTS[e];
+  // Straight onto the path without lingering in town: the reason still needs telling first
+  if (input.along >= 2 && input.along < 150) while (s.townIndex < TOWN.length) enqueue(s, TOWN[s.townIndex++]!);
 
-      if (text) push(text, e === 'stood' || e === 'hid' || e === 'trampled');
-    },
-    /** Shows `text` now, ahead of anything waiting, and holds the queue while it's up. */
-    tellNow(text: string, seconds: number) {
-      showing = seconds;
-      gap = 0;
-      hooks.tell(text, seconds);
-    },
-    /** The walker has sat in his chair: the end begins. */
-    sit() {
-      if (finaleAt < 0) finaleAt = clock;
-    },
-    get ended() {
-      return finaleAt >= 0;
-    },
-    get debug() {
-      return { queued: queue.length, showing: +showing.toFixed(1), finale: finaleIndex, sitting: finaleAt >= 0 ? +(clock - finaleAt).toFixed(1) : -1 };
-    },
-    /** Seconds since you sat in his chair, or -1. */
-    get sitting() {
-      return finaleAt >= 0 ? clock - finaleAt : -1;
-    },
-    /**
-     * Each frame: `along` is the furthest you've come up the path, `moving` whether you're
-     * walking about, `busy` whether something urgent is on screen (the story waits for it).
-     * A big dt (fast-forward) is split into substeps of at most TUNING.maxStep.
-     */
-    update(dt: number, s: { along: number; moving: boolean; busy: boolean }) {
-      stepFixed(dt, (h) => step(h, s), TUNING.maxStep);
-    },
-  };
+  if (input.along >= 150) s.townIndex = TOWN.length;
+
+  // Lines well behind you (you came up fast, or were carried) are let go
+  for (const b of PATH) {
+    if (input.along - b.at > 150) s.seen[b.text] = true;
+    else if (input.along >= b.at) enqueue(s, b.text);
+  }
+
+  // The end
+  if (s.finaleAt >= 0) {
+    if (s.endAt >= 0 && s.clock >= s.endAt) {
+      s.endAt = -1;
+      facts.push({ kind: 'end' });
+    }
+
+    while (s.finaleIndex < FINALE.length && s.clock - s.finaleAt >= FINALE[s.finaleIndex]!.after) {
+      const f = FINALE[s.finaleIndex++]!;
+      s.queue.length = 0;
+      s.showing = 0;
+      s.gap = 0;
+      facts.push({ kind: 'tell', text: f.text, seconds: readTime(f.text) });
+
+      if (s.finaleIndex === 3) facts.push({ kind: 'guardGone' });
+
+      if (s.finaleIndex === FINALE.length) s.endAt = s.clock + readTime(f.text) + 1.5;
+    }
+
+    return;
+  }
+
+  // One at a time, a pause between, held back while something urgent is up
+  if (s.showing > 0) {
+    s.showing -= dt;
+
+    if (s.showing <= 0) s.gap = 3.5;
+
+    return;
+  }
+
+  if (s.gap > 0) {
+    s.gap -= dt;
+
+    return;
+  }
+
+  if (input.busy || !s.queue.length) return;
+  const text = s.queue.shift()!;
+  s.showing = readTime(text);
+  facts.push({ kind: 'tell', text, seconds: s.showing });
 }
