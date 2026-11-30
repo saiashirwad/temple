@@ -38,3 +38,12 @@ elephant branch-breaking: by lukabea, CC0, https://freesound.org/people/lukabea/
 elephant rumble: by zachrau, CC0, https://freesound.org/people/zachrau/sounds/818986/
 elephant trumpet: by ikbenraar, CC0, https://freesound.org/people/ikbenraar/sounds/819668/
 insects night: by Federico_Casazza, CC BY 4.0, https://freesound.org/people/Federico_Casazza/sounds/803556/
+
+Additional loops are mono excerpts, filtered, normalized, faded and encoded to MP3.
+The edits retain their respective source licences.
+temple.mp3: “Thakil & Nadaswaram during temple Deeparadhana” by Vis M, CC BY 4.0, https://commons.wikimedia.org/wiki/File:Thakil_%26_Nadaswaram_during_temple_Deeparadhana.ogg
+window.mp3: “Preamble to the Constitution of India Read in Malayalam” by Asdofindia, CC0, https://commons.wikimedia.org/wiki/File:ഭരണഘടനയുടെ_ആമുഖം_-_Preamble_to_the_Constitution_of_India_Read_in_Malayalam.ogg
+dogs.mp3: “Barking dog in Rome” by Nicholas Gemini, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Barking_dog_in_Rome.ogg
+frogs.mp3: “Frog croaking after rain, Kerala” by Vis M, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Frog_croaking_after_rain,_Kerala.wav
+drops.mp3: “Water drops dripping” by ZooFari, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Water_drops_dripping.ogg
+Licence terms: https://creativecommons.org/licenses/by/4.0/ https://creativecommons.org/licenses/by-sa/4.0/ https://creativecommons.org/licenses/by-sa/3.0/ https://creativecommons.org/publicdomain/zero/1.0/

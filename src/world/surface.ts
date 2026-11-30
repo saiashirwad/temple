@@ -3,12 +3,12 @@
 // bridge's planks, raised floors (machans, the bungalow's veranda) and the river's shallows.
 import { onBridge } from './trail/bridge.ts';
 import { inRiver } from './trail/river.ts';
-import { heightAt, onRoad } from './terrain.ts';
+import { GHAT, heightAt, onRoad } from './terrain.ts';
 import { inYard, onLane } from './town/town.ts';
 import { trailNear } from './trail/trail.ts';
-import { COMPOUND } from '../content/world.ts';
+import { COMPOUND, POND } from '../content/world.ts';
 
-export type Surface = 'dirt' | 'leaves' | 'gravel' | 'grass' | 'wood' | 'stone' | 'wet';
+export type Surface = 'dirt' | 'leaves' | 'gravel' | 'grass' | 'wood' | 'stone' | 'wet' | 'wetStone';
 
 /** Beyond this distance from the temple you're in the forest, where the ground is leaf litter. */
 const FOREST = 150;
@@ -18,6 +18,10 @@ const FOREST = 150;
  * Cheap enough for every step.
  */
 export function surfaceAt(x: number, z: number, y = heightAt(x, z)): Surface {
+  // The ghat's lower stone treads reach the pond. Their collision sits above carved ground.
+  if (Math.abs(z - POND.z) < GHAT.half && x >= GHAT.x0 && x < GHAT.x0 + GHAT.count * GHAT.step + 2.2)
+    return x >= GHAT.x0 + 2 * GHAT.step ? 'wetStone' : 'stone';
+
   // Feet well above the land: planks of a raised floor or the bridge
   if (onBridge(x, z, 0.2) || y - heightAt(x, z) > 0.6) return 'wood';
 

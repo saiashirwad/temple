@@ -31,20 +31,26 @@ const ss = (a: number, b: number, x: number) => {
 export const meander = (s: number) => (5 * Math.sin(s / 41 + 0.4) + 2.5 * Math.sin(s / 17 + 1.9)) * ss(12, 50, Math.abs(s));
 
 /** Downstream along the axis and across from the river's centre, in metres. */
-export function riverLocal(x: number, z: number) {
+export function riverLocal(x: number, z: number, out = { s: 0, v: 0 }) {
   const dx = x - CX;
   const dz = z - CZ;
   const s = dx * UX + dz * UZ;
   const v = -dx * UZ + dz * UX - meander(s);
 
-  return { s, v };
+  out.s = s;
+  out.v = v;
+
+  return out;
 }
 
 /** The point `v` across from the centre of the river, `s` downstream. */
-export function riverPoint(s: number, v = 0): [number, number] {
+export function riverPoint(s: number, v = 0, out: [number, number] = [0, 0]): [number, number] {
   const o = meander(s) + v;
 
-  return [CX + UX * s - UZ * o, CZ + UZ * s + UX * o];
+  out[0] = CX + UX * s - UZ * o;
+  out[1] = CZ + UZ * s + UX * o;
+
+  return out;
 }
 
 /** The water's surface height at `s`. */

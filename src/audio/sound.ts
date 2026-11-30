@@ -9,7 +9,9 @@
 
 import SPRITES from './sprites.json';
 import { surfaceAt } from '../world/surface.ts';
-import { onRoad } from '../world/terrain.ts';
+import { heightAt } from '../world/terrain.ts';
+import { createAmbience } from './ambience.ts';
+import { footfalls } from '../content/soundscape.ts';
 
 type V3 = [number, number, number];
 
@@ -44,10 +46,8 @@ export interface Rider {
 }
 
 export interface SoundWorld {
-  /** Unused; kept so existing callers still compile. */
-  homes?: V3[];
-  /** Unused; kept so existing callers still compile. */
-  walls?: V3[];
+  homes: V3[];
+  inCover(x: number, z: number): boolean;
   /** Open flames worth hearing up close. */
   fires: V3[];
 }
@@ -153,7 +153,7 @@ export function createSound(world: SoundWorld, random: () => number) {
         }
       }),
     );
-    beds();
+    mix = createAmbience(c, master!, noise!, loop, panner, world.homes);
     built();
   }
 
@@ -234,7 +234,30 @@ export function createSound(world: SoundWorld, random: () => number) {
       p.positionX.value = at[0];
       p.positionY.value = at[1];
       p.positionZ.value = at[2];
-      out.connect(p).connect(dest);
+      // Sample the direct path once at emission. Banks block highs, trunks and brush scatter them.
+      let cover = 0;
+
+      for (let i = 1; i < 8; i++) {
+        const f = i / 8;
+        const x = ear[0] + (at[0] - ear[0]) * f, z = ear[2] + (at[2] - ear[2]) * f;
+        const y = ear[1] + (at[1] - ear[1]) * f;
+        const land = heightAt(x, z);
+
+        if (land > y + 0.1) { cover = 1; break; }
+
+        if (y - land < 9 && world.inCover(x, z)) cover = Math.min(0.85, cover + 0.17);
+      }
+
+      const direct = track(c.createBiquadFilter());
+      direct.type = 'lowpass';
+      direct.frequency.value = 13500 * Math.exp(-2.7 * cover);
+      out.connect(direct).connect(p).connect(dest);
+
+      if (echo) {
+        const wet = track(c.createGain());
+        wet.gain.value = 0.04 + deep * 0.12;
+        p.connect(wet).connect(echo);
+      }
     } else out.connect(dest);
     // Everything is scheduled synchronously; once that's done, a voice that played nothing goes
     queueMicrotask(() => {
@@ -312,8 +335,6 @@ export function createSound(world: SoundWorld, random: () => number) {
     low?: number;
     /** A low shelf boost in dB under 120 Hz, for the rumbles you feel. */
     shelf?: number;
-    /** How much goes to the hills' echo. */
-    echo?: number;
     /** Seconds from now. */
     delay?: number;
   }
@@ -350,7 +371,6 @@ export function createSound(world: SoundWorld, random: () => number) {
 
     head.connect(v.gain(o.gain ?? 1)).connect(v.out);
 
-    if (o.echo && echo) v.out.connect(v.gain(o.echo)).connect(echo);
     const t = ctx!.currentTime + 0.02 + (o.delay ?? 0);
     v.play(src, t, t + len / rate + 0.05, from, len);
 
@@ -375,71 +395,9 @@ export function createSound(world: SoundWorld, random: () => number) {
     return { src, g };
   };
 
-  // ---- the beds: crickets everywhere, wind in the canopy, the river
-  let bed: ReturnType<typeof loop> = null;
-  /** The forest: wind going through the canopy high overhead, in slow swells. */
-  let canopy: { g: GainNode; f: BiquadFilterNode } | null = null;
-
-  function beds() {
-    bed = loop('bed', 0.35, null);
-    insects = loop('forest', 0, null);
-    townBed = loop('town', 0, null);
-    const c = ctx!;
-    const src = c.createBufferSource();
-    src.buffer = noise;
-    src.loop = true;
-    const f = c.createBiquadFilter();
-    f.type = 'bandpass';
-    f.frequency.value = 420;
-    f.Q.value = 0.6;
-    const lp = c.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 1400;
-    const g = c.createGain();
-    g.gain.value = 0;
-    src.connect(f).connect(lp).connect(g).connect(master!);
-    src.start();
-    canopy = { g, f };
-    // The river: a recording of water over stones, heard from the nearest bit of bank
-    const p = panner(4, 1, 200);
-    const water = loop('river', 0, p);
-
-    if (water) {
-      stream = { p, g: water.g, bp: null };
-
-      return;
-    }
-
-    // Without it, a low rush and, over it, a babble made of noise
-    const rush = c.createBufferSource();
-    rush.buffer = noise;
-    rush.loop = true;
-    const low = c.createBiquadFilter();
-    low.type = 'lowpass';
-    low.frequency.value = 520;
-    const babble = c.createBufferSource();
-    babble.buffer = noise;
-    babble.loop = true;
-    babble.playbackRate.value = 0.83;
-    const bp = c.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 1700;
-    bp.Q.value = 1.4;
-    const bg = c.createGain();
-    bg.gain.value = 0.35;
-    const sg = c.createGain();
-    sg.gain.value = 0;
-    rush.connect(low).connect(sg);
-    babble.connect(bp).connect(bg).connect(sg);
-    sg.connect(p).connect(master!);
-    rush.start();
-    babble.start(0, 1.3);
-    stream = { p, g: sg, bp };
-  }
-
-  let stream: { p: PannerNode; g: GainNode; bp: BiquadFilterNode | null } | null = null;
-  let insects: ReturnType<typeof loop> = null;
-  let townBed: ReturnType<typeof loop> = null;
+  let mix: ReturnType<typeof createAmbience> | undefined;
+  let packQuiet = 0;
+  let bambooIn = 5;
   let fireLoop: ReturnType<typeof loop> = null;
   let hushUntil = 0;
   let breathIn = 0;
@@ -457,7 +415,6 @@ export function createSound(world: SoundWorld, random: () => number) {
     v.play(src, when, when + dur + 0.05);
   };
 
-  let streamAt: V3 | null = null;
   /** How deep in the forest the ear is, 0 in town to 1 under the old trees. */
   let deep = 0;
 
@@ -582,14 +539,14 @@ export function createSound(world: SoundWorld, random: () => number) {
   const far = (item: Call, at: V3, gain: number, delay = 0) => {
     const d = Math.hypot(at[0] - ear[0], at[2] - ear[2]);
 
-    return sprite('calls', item, at, { gain, ref: 25, max: 2500, low: Math.max(1800, 12000 - d * 55), echo: 0.18, delay });
+    return sprite('calls', item, at, { gain, ref: 25, max: 2500, low: Math.max(1800, 12000 - d * 55), delay });
   };
 
   function birds(dt: number, t: number) {
     if ((birdIn -= dt) > 0) return;
 
     // Nothing calls while the forest holds its breath
-    if (t < hushUntil) {
+    if (t < hushUntil || packQuiet > 0.2) {
       birdIn = 5;
 
       return;
@@ -625,9 +582,8 @@ export function createSound(world: SoundWorld, random: () => number) {
     set forest(v: number) {
       deep = Math.min(1, Math.max(0, v));
     },
-    /** The nearest bit of river, heard from there; null when it's too far to hear. */
-    set river(at: V3 | null) {
-      streamAt = at;
+    set packDistance(metres: number) {
+      packQuiet = Math.min(1, Math.max(0, (60 - metres) / 36));
     },
     /**
      * A footfall of yours at x, z with feet at height `y`: sandals on whatever is underfoot, soft
@@ -636,13 +592,15 @@ export function createSound(world: SoundWorld, random: () => number) {
     step(x: number, z: number, pace: number, y?: number, creeping = false) {
       const s = surfaceAt(x, z, y);
       lastStep = s;
-      const gain = (creeping ? 0.07 : 0.16) * (pace > 2.6 ? 1.45 : 1) * (s === 'leaves' ? 1.15 : 1);
-      sprite('steps', s, null, { gain, rate: creeping ? 0.92 : 1, low: creeping ? 2400 : 9000 });
+      const gait = creeping ? footfalls.sneak : pace > 2.6 ? footfalls.run : footfalls.walk;
+      sprite('steps', s === 'wetStone' ? 'stone' : s, null, gait);
+
+      if (s === 'wetStone') sprite('steps', 'wet', null, { gain: gait.gain * 0.55, rate: gait.rate, low: gait.low });
     },
     wildlifeCall(item: 'deer' | 'monkey' | 'lapwing' | 'owlet', at: V3) {
       if (Math.hypot(at[0] - ear[0], at[2] - ear[2]) > 90) return false;
 
-      return !!sprite('calls', item, at, { gain: 0.5, ref: 7, max: 90, hrtf: true, echo: 0.08 });
+      return !!sprite('calls', item, at, { gain: 0.5, ref: 7, max: 90, hrtf: true });
     },
     /** A dhole's growl at `at`: a low, rough, rising snarl. */
     growl(at: V3, gain = 0.5) {
@@ -730,8 +688,8 @@ export function createSound(world: SoundWorld, random: () => number) {
     /** An elephant trumpeting at `at`: a brassy blare, rising and breaking. */
     trumpet(at: V3, long = true) {
       // A real trumpet; the long one, close, is a roar after it
-      if (sprite('calls', 'trumpet', at, { gain: long ? 1 : 0.75, ref: 20, max: 1500, hrtf: true, echo: 0.35, rate: long ? 1 : 1.04 })) {
-        if (long && random() < 0.5) sprite('calls', 'roar', at, { gain: 0.7, ref: 15, max: 800, echo: 0.2, delay: rand(1.4, 2) });
+      if (sprite('calls', 'trumpet', at, { gain: long ? 1 : 0.75, ref: 20, max: 1500, hrtf: true, rate: long ? 1 : 1.04 })) {
+        if (long && random() < 0.5) sprite('calls', 'roar', at, { gain: 0.7, ref: 15, max: 800, delay: rand(1.4, 2) });
 
         return;
       }
@@ -746,7 +704,6 @@ export function createSound(world: SoundWorld, random: () => number) {
       out.gain.setValueAtTime(0.8, t + dur * 0.7);
       out.gain.exponentialRampToValueAtTime(0.001, t + dur);
 
-      if (echo) out.connect(echo);
 
       for (const k of [1, 1.5, 2.01]) {
         const o = v.osc('sawtooth');
@@ -887,7 +844,7 @@ export function createSound(world: SoundWorld, random: () => number) {
     },
     /** A dry stick breaking under a weight at `at`: a crack, sometimes a second. */
     snap(at: V3) {
-      if (sprite('calls', 'branch', at, { gain: 0.8, ref: 6, rolloff: 1.1, max: 300, hrtf: true, echo: 0.1 })) return;
+      if (sprite('calls', 'branch', at, { gain: 0.8, ref: 6, rolloff: 1.1, max: 300, hrtf: true })) return;
 
       if (!ready()) return;
       const t = ctx!.currentTime + 0.02;
@@ -983,7 +940,6 @@ export function createSound(world: SoundWorld, random: () => number) {
       v.out.gain.value = gain;
       env.connect(v.filter('lowpass', 1100)).connect(v.out);
 
-      if (echo) v.out.connect(v.gain(gain * 0.22)).connect(echo);
 
       for (const o of [cry, over, lfo]) v.play(o, t, end + 0.1);
     },
@@ -1030,27 +986,12 @@ export function createSound(world: SoundWorld, random: () => number) {
         L.setOrientation(-Math.sin(yaw), 0, -Math.cos(yaw), 0, 1, 0);
       }
 
-      // Crickets, a little fewer out on the tar, and thinning out in the deep forest, where the
-      // wind in the canopy takes over, rising and falling
-      const crickets = (onRoad(eye[0], eye[2], 4) ? 0.25 : 0.35) * (1 - deep * 0.7) * (t < hushUntil ? 0.04 : 1);
-      // Quiet falls fast and comes back slowly, insect by insect
-      bed?.g.gain.setTargetAtTime(crickets, t, t < hushUntil ? 0.6 : 3.5);
-      // The forest's own insects take over from the town's crickets as you go in, and fall
-      // silent with them; the far town's traffic fades behind you
-      insects?.g.gain.setTargetAtTime(deep * 0.5 * (t < hushUntil ? 0.03 : 1), t, t < hushUntil ? 0.6 : 3.5);
-      townBed?.g.gain.setTargetAtTime((1 - deep) ** 2 * 0.22, t, 2);
+      mix?.(eye, deep, t < hushUntil ? 1 : packQuiet, t);
       birds(step, t);
 
-      if (stream) {
-        if (streamAt) put(stream.p, streamAt, 0.2);
-        stream.g.gain.setTargetAtTime(streamAt ? (stream.bp ? 0.5 : 0.9) : 0, t, 0.8);
-        stream.bp?.frequency.setTargetAtTime(1500 + 400 * Math.sin(t * 0.7) * Math.sin(t * 0.31), t, 0.3);
-      }
-
-      if (canopy) {
-        const swell = 0.55 + 0.45 * Math.sin(t * 0.11) * Math.sin(t * 0.047 + 1.3);
-        canopy.g.gain.setTargetAtTime(deep * 0.09 * swell, t, 1.5);
-        canopy.f.frequency.setTargetAtTime(320 + swell * 260, t, 2);
+      if (deep > 0.5 && (bambooIn -= step) <= 0) {
+        bambooIn = rand(12, 34);
+        sprite('calls', 'creak', around(5, 16, 3), { gain: 0.26, ref: 5, rate: 0.77, low: 2600 });
       }
 
       // Fire near enough to hear
