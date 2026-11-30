@@ -9,6 +9,7 @@
 import { lampColor } from '../../content/night.ts';
 import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp, LampKind } from '../../render/flicker.ts';
+import { parkedScooter, provision } from '../../content/shopfront.ts';
 import { M, ROAD } from '../../content/world.ts';
 import { heightAt, roadZ } from '../terrain.ts';
 
@@ -60,6 +61,19 @@ const posterAt = (x: number, z: number, k = 0) => {
 
   return list[Math.floor(hashed(x, z, k + 1) * list.length)]!;
 };
+
+// The upper sheet and sill stay in the street mesh. These slats unroll into the opening.
+export function provisionShutter() {
+  const b = new Builder(true);
+  const count = 12;
+
+  for (let i = 0; i < count; i++) {
+    b.box(M.tin, [0, -(i + 0.5) / count, 0], [1.8, 0.5 / count, 0.018]);
+    b.box(M.steel, [0, -(i + 1) / count, -0.021], [1.8, 0.009, 0.012]);
+  }
+
+  return b.model();
+}
 
 export function buildStreet() {
   const b = new Builder(true);
@@ -413,7 +427,7 @@ export function buildStreet() {
 
   // ---------------------------------------------------------------- the provision store, shutter half up
   {
-    const x = -1.6;
+    const x = provision.x;
     const w = 4;
     beside(x, FRONT, () => {
       shell(w, WALLS[0]!);
@@ -514,8 +528,8 @@ export function buildStreet() {
       b.block([0, 0.57, -0.05], [0.62, 0.34, 1.03]);
     });
   });
-  beside(-0.9, ROAD.half + 0.38, () => {
-    b.prop('scooter', [0, 0, 0], Math.PI / 2 + 0.25);
+  beside(parkedScooter.x, parkedScooter.z - ROAD.z, () => {
+    b.prop('scooter', [0, 0, 0], parkedScooter.yaw);
     b.bar(M.steel, [-0.12, 0.30, 0], [-0.28, 0.01, -0.20], 0.012);
   });
   beside(-9, ROAD.half + 0.6, () => b.prop('roadster', [0.25, 0, 0], Math.PI / 2));

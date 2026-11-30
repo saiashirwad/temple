@@ -38,3 +38,7 @@ function isSpotKey(key: string): key is keyof typeof SPOTS {
 export function spotAt(key: string): Viewpoint | undefined {
   return isSpotKey(key) ? SPOTS[key] : undefined;
 }
+
+export function hasTownResidents(shot?: string) {
+  return !!shot?.startsWith('town') || shot === 'parked-rickshaw' || shot === 'parked-scooter' || shot === 'tea-shop';
+}

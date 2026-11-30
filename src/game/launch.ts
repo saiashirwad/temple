@@ -1,5 +1,5 @@
 import { isReloadPreset } from './boot.ts';
-import { SPOTS, spotAt } from '../content/viewpoints.ts';
+import { SPOTS, hasTownResidents, spotAt } from '../content/viewpoints.ts';
 import { encounterFor, encounterKeyFor } from './presets.ts';
 
 export const BUNGALOW_BEATS = ['veranda', 'reading-note', 'seated', 'guard-gone', 'ending'] as const;
@@ -35,7 +35,7 @@ export function resolveLaunch(params: URLSearchParams) {
     throw new Error('Requested checkpoint precedes the bungalow starting state');
   const encounter = preset ? encounterFor(preset) : undefined;
   const first = departure ? SPOTS.tea : bungalow ? SPOTS['8'] : preset ? spotAt(encounter?.spot ?? preset) : tour ? views[0] : undefined;
-  const town = first?.shot.startsWith('town') || first?.shot === 'tea-shop';
+  const town = hasTownResidents(first?.shot);
   let camera = first?.at;
   const at = params.get('at');
 

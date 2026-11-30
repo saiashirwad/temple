@@ -1,5 +1,6 @@
 import { heightAt, roadZ } from '../world/terrain.ts';
 import { LANES, MOSQUE, PLOTS, plotPoint } from '../world/town/town.ts';
+import { parkedScooter, provision } from './shopfront.ts';
 import { ROAD } from './world.ts';
 import type { Seat } from '../world/town/village.ts';
 import { trailAt } from '../world/trail/trail.ts';
@@ -14,7 +15,7 @@ export const WATCHER = 'tea_m01';
 
 /** How a person spends the evening. */
 export type Plan =
-  | { kind: 'walk'; who: Who; watcher?: boolean; route: readonly XZ[]; loop?: boolean; speed: number; from?: number; pause?: number; side?: number; lift?: number }
+  | { kind: 'walk'; who: Who; watcher?: boolean; route: readonly XZ[]; loop?: boolean; speed: number; from?: number; pause?: number; stopClip?: ClipName; side?: number; lift?: number }
   | { kind: 'stay'; who: Who; at: XZ; yaw: number; clip: ClipName; lift?: number; swap?: ClipName };
 
 // ---- where everyone is
@@ -52,7 +53,7 @@ export function plansClear(tulsi: V3[], seats: Seat[], solids: readonly Solid[],
       return { ...p, side: 0, route: clear(line, feet, { loop: p.loop, radius: 0.3 }) };
     }
 
-    if (p.clip === 'sit_chair_idle_neutral_01') return p;
+    if (p.clip.startsWith('sit_') || p.clip === 'close_shutter') return p;
 
     return { ...p, at: pushOut(p.at, feet, 0.25) };
   });
@@ -81,10 +82,14 @@ export function rawPlans(tulsi: V3[], seats: Seat[]): Plan[] {
     { kind: 'walk', who: 'gate_f02', route: [[0.9, 27], [0.6, 20], [0.4, 13.4]], speed: 0.9, pause: 9 },
     { kind: 'stay', who: 'lamp_m08', at: [-1.3, 13.2], yaw: Math.PI - 0.15, clip: 'idle_neutral_02' },
     // The tea shop: two on the bench, one at the counter, one listening
-    { kind: 'stay', who: 'tea_m15', at: [TEA[0] - 1.3, TEA[1] - 0.8], yaw: Math.PI, clip: 'sit_chair_idle_neutral_01', lift: 0 },
+    { kind: 'stay', who: 'home_m12', at: [TEA[0] - 1.84, TEA[1] - 0.8], yaw: Math.PI, clip: 'sit_chair_idle_neutral_01', lift: 0 },
     { kind: 'stay', who: 'tea_m09', at: [TEA[0] + 1.25, TEA[1] - 0.8], yaw: Math.PI, clip: 'sit_chair_idle_neutral_01', lift: 0 },
     { kind: 'stay', who: 'tea_m01', at: [TEA[0] + 0.2, TEA[1] - 1.9], yaw: 0.6, clip: 'gestic_talk_neutral_01', swap: 'idle_neutral_01' },
     { kind: 'stay', who: 'tea_m17', at: [TEA[0] + 1.2, TEA[1] - 1.2], yaw: Math.PI + 0.9, clip: 'idle_neutral_01', swap: 'gestic_talk_neutral_01' },
+    { kind: 'stay', who: 'tea_m15', at: [TEA[0] - 0.75, TEA[1] - 1.85], yaw: 1.45, clip: 'drink_drinking', swap: 'drink_idle' },
+    { kind: 'stay', who: 'mosque_m11', at: [parkedScooter.x, parkedScooter.z], yaw: parkedScooter.yaw, lift: 0.27, clip: 'sit_table_idle_neutral_01' },
+    { kind: 'stay', who: 'tea_m17', at: [provision.x, provision.z - 0.27], yaw: 0, clip: 'close_shutter' },
+    { kind: 'walk', who: 'sweep_f06', route: [shoulder(-5.8, 1, 1.1), shoulder(-3.9, 1, 1.1)], speed: 0.55, pause: 12, stopClip: 'sweep' },
     // Walking home along the road
     { kind: 'walk', who: 'road_m08', route: roadside(-80, 70, 1), speed: 1.25, from: 60, pause: 4 },
     { kind: 'walk', who: 'road_f11', route: roadside(50, -75, -1), speed: 0.95, from: 20, pause: 6 },

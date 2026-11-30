@@ -30,6 +30,9 @@ import { defineBuilt, defineFlame, now } from '../render/surfaces.ts';
 import { lampAt, type Lamp } from '../render/flicker.ts';
 import { loadTextures } from '../render/tex.ts';
 import { TUNING } from '../content/tuning.ts';
+import { hasTownResidents } from '../content/viewpoints.ts';
+import { provision } from '../content/shopfront.ts';
+import { provisionShutter } from '../world/town/street.ts';
 import { RIDERS, rideAt } from '../world/town/traffic.ts';
 import { kerbModels } from '../generated/kerbs.gen.ts';
 import { createGround, loadGroundGrid } from '../render/ground.ts';
@@ -304,6 +307,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const peopleFiles = loadPeople(initialPlans);
   const riders = RIDERS();
   const lanternModel = lantern();
+  const shutter = provisionShutter();
   // The solid world: walls, plinths, steps, posts and trunks, set up while the files download
   const [propModels, folk, models] = await Promise.all([propFiles, peopleFiles, vegetationReady]);
   const { geometry, trees } = prepareVegetation(planted, models);
@@ -383,7 +387,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const animalModels = ambient.pieces.map(piece => piece.mesh);
 
   const pool = meshPool.create(root, {
-    ...meshPool.roomFor([...animalModels, buildings, flameModel, ...kerbModels, ...riders.map((r) => r.model), ...riders.map(r => r.wheelModel), lanternModel]),
+    ...meshPool.roomFor([...animalModels, buildings, flameModel, ...kerbModels, ...riders.map((r) => r.model), ...riders.map(r => r.wheelModel), shutter, lanternModel]),
     extra: { pat: d.f32, col: d.vec4f },
   });
 
@@ -412,7 +416,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const flames = instances.create(root, pool, { kind: Flame, capacity: flameModel.meshes.length + 1 });
   flames.add(pool.add(flameModel));
   const wheelRows = riders.reduce((n, r) => n + r.wheels.length * r.wheelModel.meshes.length, 0);
-  const moving = instances.create(root, pool, { kind: Built, capacity: riders.reduce((n, r) => n + r.model.meshes.length, 0) + wheelRows + lanternModel.meshes.length + animalModels.reduce((sum, mesh) => sum + mesh.meshes.length, 0), history: true });
+  const moving = instances.create(root, pool, { kind: Built, capacity: riders.reduce((n, r) => n + r.model.meshes.length, 0) + wheelRows + shutter.meshes.length + lanternModel.meshes.length + animalModels.reduce((sum, mesh) => sum + mesh.meshes.length, 0), history: true });
   const rideIds = riders.map((r) => moving.add(pool.add(r.model), { position: [0, -50, 0] }));
 
   const wheelIds = riders.map(r => {
@@ -424,6 +428,12 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const hidden: V3 = [0, -50, 0];
   const animalIds = animalModels.map(mesh => moving.add(pool.add(mesh), { position: hidden }));
   const placeAnimal = (row: number, value: Parameters<typeof moving.write>[1]) => moving.write(animalIds[row]!, value);
+
+  const shutterId = moving.add(pool.add(shutter), {
+    position: [provision.x, heightAt(provision.x, provision.z) + provision.opening, provision.z - 0.015],
+    scale: [1, 0.001, 1],
+  });
+
   const lanternId = moving.add(pool.add(lanternModel), { position: hidden });
 
   const vegetation = await createVegetation(root, tex, planted, geometry, grassAt, view.pose);
@@ -600,7 +610,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       vegetation.populateAround(x, z),
       pond.inView(x, heightAt(x, z) + height, z, yaw, pitch) && pond.prepare(),
       propsReady(spot.shot.startsWith('town') ? undefined : spot.at),
-      (spot.shot.startsWith('town') || spot.shot === 'tea-shop') && residentsReady(),
+      hasTownResidents(spot.shot) && residentsReady(),
       (spot.shot.startsWith('herd-') || (spot.shot === 'camera' && facesHerd(spot.at))) && requireWildlife('herd'),
     ]);
   }
@@ -1192,6 +1202,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       cellsLow.x = eyeAt[0] - 150;
       cellsLow.z = eyeAt[2] - 130;
       cells.move(cellsLow);
+      moving.write(shutterId, { scale: [1, Math.max(0.001, (residents ?? people).shutterDrop), 1] });
       const lp = people.guard.lantern;
       moving.write(lanternId, { position: lp, rotation: yawQ(people.guard.yaw) });
       lamps.fields.position.set(guardLamp, lp[0], lp[1] + 0.05, lp[2]);
