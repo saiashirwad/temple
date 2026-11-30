@@ -33,6 +33,7 @@ export interface Machan {
 }
 
 /** Where they stand: beside the path, on the flatter side, a little way back from it. */
+/** @bakeWorldValue */
 export const MACHANS: Machan[] = [330, 560, GLADE_MACHAN.along, 870].map((target) => {
   let best: Machan | null = null;
   let bestScore = Infinity;
