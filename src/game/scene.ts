@@ -120,9 +120,9 @@ const occludedLamp = (point: shading.Point, toLight: d.v3f, distance: number, ra
 
 const PROBE_STAGES = boot.has('probe');
 
-type SceneInputs = { bakedLayout: Promise<WorldLayout>; launch: Launch; engine: ReturnType<typeof loadPhysics>; specimensReady: ReturnType<typeof loadSpecimenGeometry>; town: Promise<TownData> };
+type SceneInputs = { temperament?: Parameters<typeof createModel>[1]; bakedLayout: Promise<WorldLayout>; launch: Launch; engine: ReturnType<typeof loadPhysics>; specimensReady: ReturnType<typeof loadSpecimenGeometry>; town: Promise<TownData> };
 
-export async function createScene(root: TgpuRoot, surface: Surface, { launch, specimensReady, town, engine, bakedLayout }: SceneInputs) {
+export async function createScene(root: TgpuRoot, surface: Surface, { launch, specimensReady, town, engine, bakedLayout, temperament }: SceneInputs) {
   const groundGrid = loadGroundGrid();
   const random = randomStreams(boot.get('seed'));
   // GPU time decides how many pixels to draw: below the budget, full size; over it, fewer,
@@ -195,7 +195,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   });
 
   const seed = randomSeed(boot.get('seed'));
-  const model = createModel(seed);
+  const model = createModel(seed, temperament);
   const walker = createWalker(view, model.player);
   const wildlifeWorld = createWildlife(seed);
 

@@ -90,13 +90,13 @@ export interface Model {
   huntingGround: boolean; alertUntil: number; releaseForwardAt: number;
 }
 
-export function createModel(seed = 0): Model {
+export function createModel(seed = 0, temperament?: Danger['temperament']): Model {
   const player: PlayerMode = { mode: 'tour', keys: [], stickX: 0, stickY: 0, sneaking: false, crouching: false,
     stamina: 1, winded: false, running: false, grounded: true };
 
   const ambience = { seed: seed + 1 };
 
-  return { tick: 0, wildlife: initialAmbientWildlife(seed), player, danger: initialDanger({ seed }), story: initialStory(), unease: initialUnease(seed + 2),
+  return { tick: 0, wildlife: initialAmbientWildlife(seed), player, danger: initialDanger({ seed }, temperament), story: initialStory(), unease: initialUnease(seed + 2),
     ambience, howlIn: 30 + draw(ambience) * 40, replyIn: -1, creakIn: 1,
     torchOff: false, torch: 0, furthest: 0, deep: 0, near: null, reading: null, wind: [0, 1],
     arrived: false, arrivedAt: -99, ended: false, guardGone: false, guardPeriod: -1,
