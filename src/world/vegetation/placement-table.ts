@@ -23,19 +23,17 @@ export function placementTable(planted: ReturnType<typeof plantAll>, meadow: Ret
   const groups = new Map<number, number[]>();
   let row = 0;
 
-  function append(at: V3, yaw: number, scale: number, specimen: Specimen, stiff: number, tint: V3 = [1, 1, 1]) {
-    const x = Math.fround(at[0]), z = Math.fround(at[2]);
+  function append(at: V3, yaw: number, scale: number, specimen: Specimen, stiff: number, tint: V3 = [1, 1, 1], canopyWidth = 1) {
     const angle = Math.fround(yaw);
     const card = row < far.length + trees.length + small.length;
-    const sample = !card || Math.hypot(x, z) <= 200 ? -1 : (((Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) + 1) % 1;
-    rows.set([...at, scale, Math.sin(angle / 2), Math.cos(angle / 2), ...tint, indices.get(specimen.id)!, stiffness.get(specimen.species) ?? stiff, card ? Math.cos(angle) : 0, card ? -Math.sin(angle) : 0, sample], row * ROW_WORDS);
+    rows.set([...at, scale, Math.sin(angle / 2), Math.cos(angle / 2), ...tint, indices.get(specimen.id)!, stiffness.get(specimen.species) ?? stiff, card ? Math.cos(angle) : 0, card ? -Math.sin(angle) : 0, canopyWidth], row * ROW_WORDS);
     row++;
   }
 
   for (const p of far) {
     const s = p.specimen ?? farSpecimens[p.kind];
     canopy.add(s.id);
-    append(p.at, p.yaw, p.scale, s, 2, p.tint);
+    append(p.at, p.yaw, p.scale, s, 2, p.tint, p.canopyWidth);
   }
 
   for (const p of [...trees, ...small, ...under]) {

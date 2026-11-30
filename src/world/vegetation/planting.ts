@@ -915,7 +915,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
 
     if (trailNear(x, z, 4).distance < 2.45 || wet(x, z, true) || riverCut(x, z) > 0.5) return;
     floorSpacing.put(x, z, 1.25);
-    const row: Planted = { specimen: variety(specimens.floor), at: [x, heightAt(x, z), z], scale: 0.85 + runners() * 0.52, yaw: runners() * 6.28, stiff: 1.5, tint: tintOf(runners, 0.65) };
+    const row: Planted = { cover: false, specimen: variety(specimens.floor), at: [x, heightAt(x, z), z], scale: 0.85 + runners() * 0.52, yaw: runners() * 6.28, stiff: 1.5, tint: tintOf(runners, 0.65) };
 
     if (keep('understory', row.at)) floor.push(row);
   };
@@ -959,7 +959,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
 
     if (span < 3 || span > 9 || Math.abs(y - other.at[1]) > 1.8 || !keep('understory', host.at)) continue;
     const lift = Math.max(y, other.at[1]) + 4.3;
-    floor.push({ specimen: variety(specimens.lianas), at: [x, lift, z], yaw: Math.atan2(dx, dz), scale: span / 6, stiff: 30, tint: host.tint });
+    floor.push({ cover: false, specimen: variety(specimens.lianas), at: [x, lift, z], yaw: Math.atan2(dx, dz), scale: span / 6, stiff: 30, tint: host.tint });
     floor.push({ specimen: variety(specimens.nests), at: [x, y + 1.7, z], yaw: host.yaw, scale: 0.82, stiff: 30, tint: host.tint });
     hosts.delete(key);
   }

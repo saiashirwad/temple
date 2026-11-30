@@ -11,7 +11,7 @@ test('a baked layout restores the authored ground, routes, specimen identities a
 
   const world: WorldLayout = {
     placements: placementTable( { trees: [tree], plants: [{ ...tree, specimen: specimens.ferns[1] }],
-      far: [{ at: tree.at, yaw: 3, scale: 1, tint: tree.tint, kind: 'rubber' }], walked: tourDistance }, [{ at: [4, 5, 6], scale: 1, yaw: 1, length: 'tall' }], () => 0.25),
+      far: [{ at: tree.at, yaw: 3, scale: 1, tint: tree.tint, kind: 'rubber', canopyWidth: 1.5 }], walked: tourDistance }, [{ at: [4, 5, 6], scale: 1, yaw: 1, length: 'tall' }], () => 0.25),
     grassField: Uint8Array.of(24, 2, 148, 80),
     lineup: [], interests: [], lineupInterests: [],
     kerbs: Float32Array.of(1, 2, 3, 0, 0, 0, 1, 0.25, 0.125, 0.5, 1),
@@ -27,6 +27,7 @@ test('a baked layout restores the authored ground, routes, specimen identities a
   assert.deepEqual([...p.trunks], [1, 0]);
   assert.deepEqual([...p.radii], [0.25, 0.2]);
   assert.deepEqual([...p.members], [3, 2, 0, 1]);
+  assert.equal(p.rows[13], 1.5);
   assert.strictEqual(p.rows.buffer, buffer);
   assert.strictEqual(loaded.grassField.buffer, buffer);
   assert.throws(() => decodeWorldLayout(buffer.slice(0, -1)));

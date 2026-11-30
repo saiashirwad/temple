@@ -13,25 +13,36 @@ import type { Tex } from './tex.ts';
 
 export { loadSpecimenGeometry } from './specimen-pack.ts';
 
-const reach = Math.ceil(Math.max(Q.lod + Q.lodFade, Q.grassTo + Q.grassFade, Q.underTo + Q.underFade) / CELL_SIZE);
+const meshReach = Math.max(Q.lod + Q.lodFade, Q.underTo + Q.underFade);
+const grassReach = Q.grassTo + Q.grassFade;
 
-function nearbyCells(p: Placements, cx: number, cz: number, visit: (cell: number) => void) {
+// Measure from the nearest two cell edges. A walker at the very corner of a
+// cell must still see every instance in its fade band.
+function nearbyCells(p: Placements, cx: number, cz: number, radius: number, visit: (cell: number) => void) {
+  const reach = Math.ceil(radius / CELL_SIZE) + 1;
+
   for (let dx = -reach; dx <= reach; dx++) for (let dz = -reach; dz <= reach; dz++) {
+    const x = Math.max(0, Math.abs(dx) - 1), z = Math.max(0, Math.abs(dz) - 1);
+
+    if ((x*x + z*z) * CELL_SIZE * CELL_SIZE > radius * radius) continue;
     const cell = findCell(p.cells, cellKey(cx + dx, cz + dz));
 
     if (cell >= 0) visit(cell);
   }
 }
 
-function cellMeshes(p: Placements, cell: number, ids: Set<string>) {
+function cellMeshes(p: Placements, cell: number, grass: boolean, ids: Set<string>) {
+  const meadow = p.counts.far + p.counts.trees + p.counts.plants;
+
   for (let i = p.cells[cell + 1]; i < p.cells[cell + 2]; i++) {
-    ids.add(p.catalog[p.rows[p.members[i] * ROW_WORDS + 9]]);
+    const id = p.members[i];
+    if ((id >= meadow) === grass) ids.add(p.catalog[p.rows[id * ROW_WORDS + 9]]);
   }
 }
 
 export async function preloadVegetation(pack: SpecimenPack, p: Placements, x: number, z: number) {
   const ids = new Set(p.ground.filter(id => id.startsWith('meadow/')));
-  nearbyCells(p, Math.floor(x / CELL_SIZE), Math.floor(z / CELL_SIZE), cell => cellMeshes(p, cell, ids));
+  nearbyCells(p, Math.floor(x / CELL_SIZE), Math.floor(z / CELL_SIZE), meshReach, cell => cellMeshes(p, cell, false, ids));
   await Promise.all([...ids].map(id => pack.load(id)));
 
   return pack;
@@ -74,16 +85,16 @@ export async function createVegetation(
   const meadow = instances.create(root, ground.pool, { kind: Grass, capacity: counts.grass + 1 + reserve });
   const undergrowth = instances.create(root, ground.pool, { kind: ground.kind, capacity: under + 1 + reserve });
   const near = instances.create(root, canopy.pool, { kind: canopy.kind, capacity: forest + 1 + reserve });
-  let loaded = new Uint8Array(p.cells.length / 3);
+  let loaded = new Uint8Array(p.cells.length / 3 * 2);
   let inflight = new Map<number, Promise<void>>();
   const position: V3 = [0, 0, 0], color: V3 = [1, 1, 1], rotation: Quat = [0, 0, 0, 1];
   const scale: V3 = [1, 1, 1];
-  const placement = { position, rotation, scale, color, stiff: 1, crown: position, reach: 0 };
+  const placement = { position, rotation, scale, color, stiff: 1, crown: position, reach: 0, fullHeight: 0 };
   let disposed = false;
 
-  async function loadCell(cell: number, table: Placements) {
+  async function loadCell(cell: number, table: Placements, grass: boolean) {
     const ids = new Set<string>();
-    cellMeshes(table, cell, ids);
+    cellMeshes(table, cell, grass, ids);
     await Promise.all([...ids].map(id => pack.load(id)));
 
     if (disposed || table !== p) return;
@@ -92,6 +103,7 @@ export async function createVegetation(
 
     for (let i = p.cells[cell + 1]; i < p.cells[cell + 2]; i++) {
       const id = p.members[i], r = id * ROW_WORDS;
+      if ((id >= forest + under) !== grass) continue;
       const specimen = p.catalog[rows[r + 9]];
       position[0] = rows[r]; position[1] = rows[r + 1]; position[2] = rows[r + 2];
       scale[0] = scale[1] = scale[2] = rows[r + 3];
@@ -105,6 +117,7 @@ export async function createVegetation(
 
       const metrics = pack.metrics.get(specimen)!;
       placement.stiff = rows[r + 10]; placement.crown = metrics.crown; placement.reach = metrics.reach;
+      placement.fullHeight = metrics.height * rows[r + 3];
 
       if (id < forest) near.add(canopy.mesh(specimen), placement);
       else undergrowth.add(ground.mesh(specimen), placement);
@@ -122,18 +135,24 @@ export async function createVegetation(
     const waits: Promise<void>[] = [];
 
     const pending = inflight, done = loaded;
-    nearbyCells(p, cx, cz, cell => {
-      if (done[cell / 3]) return;
-      let task = pending.get(cell);
+    function populate(radius: number, grass: boolean) {
+      nearbyCells(p, cx, cz, radius, cell => {
+        const key = (cell / 3) * 2 + Number(grass);
 
-      if (!task) {
-        task = loadCell(cell, p).then(() => { done[cell / 3] = 1; }).finally(() => { pending.delete(cell); });
-        pending.set(cell, task);
-      }
+        if (done[key]) return;
+        let task = pending.get(key);
 
-      waits.push(task);
-    });
+        if (!task) {
+          task = loadCell(cell, p, grass).then(() => { done[key] = 1; }).finally(() => { pending.delete(key); });
+          pending.set(key, task);
+        }
 
+        waits.push(task);
+      });
+    }
+
+    populate(meshReach, false);
+    populate(grassReach, true);
     ready = Promise.all(waits).then(() => {});
     // The scene awaits direct entries. A failed streaming cell retries on re-entry.
     void ready.catch(error => console.error('Loading vegetation cell', error));
@@ -157,7 +176,7 @@ export async function createVegetation(
       p = table;
       forest = trees;
       under = plants;
-      loaded = new Uint8Array(table.cells.length / 3);
+      loaded = new Uint8Array(table.cells.length / 3 * 2);
       inflight = new Map();
       near.clear();
       undergrowth.clear();

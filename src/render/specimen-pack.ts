@@ -3,6 +3,8 @@ import type { Specimen } from '../world/vegetation/specimens.ts';
 import type { V3 } from './geo.ts';
 import { speciesOrder } from '../world/vegetation/leaf-spray.ts';
 
+export const PORTRAIT_SIZE = 96;
+
 type Geometry = ReturnType<Specimen['build']>;
 
 export interface SpecimenMesh {
@@ -12,7 +14,6 @@ export interface SpecimenMesh {
   indices: number;
   palette: number[][];
   trunk: number;
-  fallenTrunk?: [number, number];
   crown: V3;
   reach: number;
   portrait: [number, number] | null;
@@ -48,16 +49,13 @@ export async function loadSpecimenGeometry() {
   const models = new Map<string, Geometry>();
   const loading = new Map<string, Promise<Geometry>>();
   const entries = new Map(index.map(entry => [entry.id, entry]));
-  const windfalls = new Map<string, [number, number]>();
   const metrics = new Map<string, { trunk: number; crown: V3; reach: number; layer: number; width: number; height: number }>();
   const material = { color: [1, 1, 1, 1], roughness: 0.85, metallic: 0, emission: [0, 0, 0], textures: {}, doubleSided: true } as const;
 
-  for (const { id, trunk, fallenTrunk, crown, reach, portrait } of index) {
+  for (const { id, trunk, crown, reach, portrait } of index) {
     metrics.set(id, { trunk, crown, reach, layer: portraits.length, width: portrait?.[0] ?? 0, height: portrait?.[1] ?? 0 });
 
-    if (fallenTrunk) windfalls.set(id, fallenTrunk);
-
-    if (portrait) portraits.push(picture(192, 96));
+    if (portrait) portraits.push(picture(3 * PORTRAIT_SIZE, PORTRAIT_SIZE));
   }
 
   if (cursor !== buffer.byteLength) throw new Error('Invalid baked specimen index');
@@ -134,7 +132,7 @@ export async function loadSpecimenGeometry() {
     return { capacity: Math.max(1, ids.size), vertices: Math.max(vertices, 1), indices: Math.max(indices, 1) };
   }
 
-  return { models, load, roomFor, metrics, windfalls, portraits, sprays };
+  return { models, load, roomFor, metrics, portraits, sprays };
 }
 
 export type SpecimenPack = Awaited<ReturnType<typeof loadSpecimenGeometry>>;

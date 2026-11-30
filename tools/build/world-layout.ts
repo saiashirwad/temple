@@ -1,3 +1,5 @@
+import type { Solid } from '../../src/render/geo.ts';
+import { specimens } from '../../src/world/vegetation/specimens.ts';
 import { gzipSync } from 'node:zlib';
 import { kerbPlacements } from '../../src/world/trail/footpath.ts';
 import { plansClear } from '../../src/content/npc-plans.ts';
@@ -20,7 +22,7 @@ export function encodeWorldLayout({ plans, lineup, interests, lineupInterests, p
   const directory: LayoutDirectory = { counts, catalog, canopy, ground, plans, lineup, interests, lineupInterests, width: land.width, height: land.height,
     grassBytes: field.byteLength, kerbs: kerbs.length, cells: cells.length, trunks: trunks.length, coverCells: cover.cells.length, circles: cover.circles.length / 3 };
 
-  return writePack(5, directory, [rows, cells, members, trunks, cover.cells, kerbs, land.pixels, radii, cover.circles, field]);
+  return writePack(6, directory, [rows, cells, members, trunks, cover.cells, kerbs, land.pixels, radii, cover.circles, field]);
 }
 
 export function bakeWorldLayout(level = 9) {
@@ -38,10 +40,22 @@ export function bakeWorldLayout(level = 9) {
     return metrics.get(s.id)!;
   });
 
+  const logSizes = new Map(specimens.logs.map(s => [s.id, s.build().fallenTrunk!]));
+  const windfalls: Solid[] = [];
+
+  for (const p of planted.plants) {
+    const size = logSizes.get(p.specimen.id);
+
+    if (!size) continue;
+    const half = size[0] * p.scale * 0.5, radius = size[1] * p.scale;
+    windfalls.push({ kind: 'box', yaw: p.yaw, h: [radius * 0.8, radius * 0.8, half],
+      c: [p.at[0] + Math.sin(p.yaw) * half, p.at[1] + radius * 0.7, p.at[2] + Math.cos(p.yaw) * half] });
+  }
+
   const plans = plansClear(village.tulsi, village.seats, solids, feet);
   const lineup = plansClear(village.tulsi, village.seats, solids, feet, true);
 
   const source = gzipSync(encodeWorldLayout({ plans, lineup, interests: bindStorySpeakers(plans), lineupInterests: bindStorySpeakers(lineup), placements, land, grassField: grassField(land.pixels, planted), kerbs: kerbPlacements() }), { level });
 
-  return { source, assets: new Map([['town.bin', bakeTown(town, level)]]) };
+  return { source, assets: new Map([['town.bin', bakeTown({ ...town, solids: [...solids, ...windfalls] }, level)]]) };
 }
