@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
 
   let { variant = 'plain', type = 'button', pressed, current, disabled = false, label, href, onclick, icon, children }: {
-    variant?: 'plain' | 'primary' | 'ghost' | 'icon'; type?: 'button' | 'submit'; pressed?: boolean; current?: boolean; disabled?: boolean; label?: string; href?: string;
+    variant?: 'plain' | 'primary' | 'accent' | 'ghost' | 'icon'; type?: 'button' | 'submit'; pressed?: boolean; current?: boolean; disabled?: boolean; label?: string; href?: string;
     onclick?: (event: MouseEvent) => void; icon?: Snippet; children?: Snippet;
   } = $props();
 </script>
@@ -25,6 +25,8 @@
   .primary { background: var(--torch); color: #21160a; font-weight: 600 }
   .primary:hover:not(:disabled) { background: #ffb866 }
   .primary:disabled { background: var(--wash); color: var(--ink-3) }
+  .accent { background: var(--torch-wash); color: var(--torch-ink); box-shadow: inset 0 0 0 1px var(--torch-line) }
+  .accent:hover:not(:disabled) { background: var(--torch-fill) }
   .ghost { background: transparent; color: var(--ink-2) }
   .ghost:hover:not(:disabled) { background: var(--wash); color: var(--ink) }
   .icon { width: var(--row); padding: 0; background: transparent; color: var(--ink-2) }
