@@ -25,6 +25,10 @@ const recipes: { name: string; id: string; size: number; tris: number; keep?: st
   { name: 'claypot', id: 'ceramic_pot', size: 512, tris: 2500 },
   { name: 'bucket', id: 'wooden_bucket_01', size: 512, tris: 2500 },
   { name: 'rickshaw', id: 'rickshaw', size: 256, tris: 6000, authored: true },
+  { name: 'scooter', id: 'scooter', size: 256, tris: 6000, authored: true },
+  { name: 'groceries', id: 'groceries', size: 512, tris: 1800, authored: true },
+  { name: 'sachets', id: 'sachets', size: 256, tris: 1600, authored: true },
+  { name: 'roadster', id: 'roadster', size: 256, tris: 8000, authored: true },
   { name: 'nandi', id: 'nandi', size: 256, tris: 6000, authored: true },
   // the street
   { name: 'pole1', id: 'modular_electricity_poles', size: 1024, tris: 5000, keep: 'preset_01' },

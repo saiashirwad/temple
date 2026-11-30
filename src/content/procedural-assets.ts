@@ -12,7 +12,7 @@ import { buildMosque } from '../world/town/mosque.ts';
 import { buildPond } from '../world/town/pond.ts';
 import { buildStreet } from '../world/town/street.ts';
 import { buildTemple } from '../world/town/temple.ts';
-import { proceduralVehicle, wheelInto } from '../world/town/vehicle-meshes.ts';
+import { ordinaryBus, wheelInto } from '../world/town/vehicle-meshes.ts';
 import { buildBungalow } from '../world/trail/bungalow.ts';
 import { BRIDGE, buildRiver } from '../world/trail/bridge.ts';
 import { lantern } from '../world/trail/lantern.ts';
@@ -29,8 +29,8 @@ function assembly(draw: (builder: Builder) => void) {
   };
 }
 
-function vehicle(kind: 'scooter' | 'bus') {
-  const rider = proceduralVehicle(kind);
+function bus() {
+  const rider = ordinaryBus();
   const wheels = new Builder(true);
 
   for (const wheel of rider.wheels) wheelInto(wheels, wheel.at, wheel.rad, wheel.wid);
@@ -62,5 +62,5 @@ export const proceduralAssets = [
   procedural('trail/bungalow', 'trail/bungalow.ts', assembly(buildBungalow)),
   { ...procedural('trail/bridge', 'trail/bridge.ts', assembly(buildRiver)), framing: bridge },
   procedural('trail/lantern', 'trail/lantern.ts', lantern),
-  ...(['scooter', 'bus'] as const).map(kind => procedural('traffic/' + kind, 'town/vehicle-meshes.ts', () => vehicle(kind))),
+  procedural('traffic/bus', 'town/vehicle-meshes.ts', bus),
 ];

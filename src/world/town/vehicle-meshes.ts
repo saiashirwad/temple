@@ -126,46 +126,8 @@ function figure(b: Builder, hip: V3, o: { shirt: Mat; lower: Mat; hands?: V3; he
   }
 }
 
-/** A Honda-style scooter, a man riding and his wife side-saddle behind; facing +z, wheels on y = 0. */
-function scooter() {
+export function scooterOccupants() {
   const b = new Builder(true);
-  const body = paint(0x6a1218);
-  const black = plain(0x161616, 0.55);
-  // Front apron and leg shield: one curved panel, narrow at the floor, wide at the bar
-  b.surface(body, 8, 6, (u, v) => {
-    const w = 0.12 + v * 0.12;
-    const a = (u - 0.5) * 2;
-
-    return [a * w, 0.3 + v * 0.72, 0.5 + (1 - a * a) * 0.08 - v * 0.04 + Math.pow(1 - v, 2) * 0.06];
-  });
-  b.surface(black, 8, 6, (u, v) => {
-    const w = 0.12 + v * 0.12;
-    const a = (u - 0.5) * 2;
-
-    return [a * w, 0.3 + v * 0.72, 0.47 + (1 - a * a) * 0.05 - v * 0.04 + Math.pow(1 - v, 2) * 0.05];
-  }, true);
-  // Floorboard, the rear body under the seat, the seat
-  b.box(black, [0, 0.33, 0.18], [0.16, 0.03, 0.3]);
-  b.blob(body, [0, 0.55, -0.38], [0.19, 0.2, 0.46], 10, 6);
-  b.blob(plain(0x1c1a18, 0.7), [0, 0.76, -0.33], [0.165, 0.06, 0.4], 10, 4);
-  b.box(CHROME, [0, 0.72, -0.82], [0.12, 0.012, 0.05]);
-  b.blob(TAIL, [0, 0.62, -0.84], [0.09, 0.035, 0.02], 6, 3);
-  b.box(PLATE, [0, 0.47, -0.86], [0.1, 0.05, 0.005]);
-  // Front fender, the fork and the handlebar cover with its lamp, the mirrors
-  b.blob(body, [0, 0.36, 0.64], [0.07, 0.1, 0.2], 6, 4);
-  b.bar(black, [0, 0.3, 0.66], [0, 1.0, 0.5], 0.03);
-  b.blob(body, [0, 1.05, 0.52], [0.2, 0.07, 0.11], 10, 4);
-  b.blob(HEAD, [0, 1.06, 0.63], [0.07, 0.045, 0.02], 6, 3);
-
-  for (const s of [-1, 1]) {
-    b.bar(black, [s * 0.18, 1.05, 0.5], [s * 0.32, 1.04, 0.48], 0.016);
-    b.blob(AMBER, [s * 0.17, 1.04, 0.62], [0.03, 0.015, 0.012], 5, 2);
-    b.bar(CHROME, [s * 0.15, 1.08, 0.48], [s * 0.2, 1.3, 0.44], 0.006);
-    b.blob(GLASS, [s * 0.21, 1.32, 0.44], [0.05, 0.035, 0.008], 6, 3);
-  }
-
-  wheel(b, [0, 0.25, 0.62], 0.25, 0.09);
-  wheel(b, [0, 0.25, -0.5], 0.25, 0.1);
   // The man in a helmet, white shirt and mundu; his wife behind in a sari, sitting sideways
   figure(b, [0, 0.8, -0.12], { shirt: plain(0xe4e0d6, 0.85), lower: plain(0xe8e4da, 0.85), hands: [0, 1.04, 0.47], helmet: paint(0x1c2030, 0.3), knees: 0.38, feet: 0.36 });
   b.with({ at: [0, 0, -0.5], yaw: 0 }, () => figure(b, [-0.05, 0.8, 0], { shirt: plain(0x2a6a3a, 0.8), lower: { color: hex(0xe8dcc0), roughness: 0.85, pattern: P.CLOTH }, side: true, feet: 0.32, hair: 'long' }));
@@ -287,8 +249,8 @@ const withWheels = (make: () => ReturnType<Builder['model']>) => {
   return { model, wheels: spots };
 };
 
-export function proceduralVehicle(kind: 'scooter' | 'bus') {
-  return withWheels(kind === 'bus' ? bus : scooter);
+export function ordinaryBus() {
+  return withWheels(bus);
 }
 
 export function autoOccupants() {

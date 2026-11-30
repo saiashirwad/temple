@@ -264,22 +264,12 @@ export function buildStreet() {
       const y = 0.7 + k * 0.55;
       b.box(M.teak, [0, y, z], [w / 2 - 0.25, 0.02, 0.22]);
 
-      for (let x = -w / 2 + 0.35; x < w / 2 - 0.35; x += 0.12 + r() * 0.1) {
-        const hh = 0.08 + r() * 0.16;
+      const count = Math.floor((w - 0.55) / 0.92);
 
-        if (r() < 0.3) b.tube(GOODS[Math.floor(r() * GOODS.length)]!, [x, y + 0.02, z], 0.04, 0.04, hh * 1.2, 6, { cap: true });
-        else b.box(GOODS[Math.floor(r() * GOODS.length)]!, [x, y + 0.02 + hh / 2, z + (r() - 0.5) * 0.1], [0.04 + r() * 0.03, hh / 2, 0.06]);
+      for (let i = 0; i < count; i++) {
+        const x = (i - (count - 1) / 2) * 0.96;
+        b.prop('groceries', [x, y + 0.02, z - 0.08], (k + i) % 2 * Math.PI + 0.04 * Math.sin(i + k));
       }
-    }
-  };
-
-  /** Strips of snack sachets hanging from the front beam. */
-  const sachets = (x: number, z: number, n: number) => {
-    for (let i = 0; i < n; i++) {
-      const mat = GOODS[Math.floor(r() * GOODS.length)]!;
-      b.bar(M.dark, [x + i * 0.14, 2.7, z], [x + i * 0.14, 1.5, z], 0.004);
-
-      for (let k = 0; k < 9; k++) b.box(mat, [x + i * 0.14, 2.6 - k * 0.13, z], [0.05, 0.055, 0.004]);
     }
   };
 
@@ -328,7 +318,7 @@ export function buildStreet() {
         }
       }
 
-      sachets(-2.0, -0.05, 3);
+      b.prop('sachets', [-2.0, 2.72, -0.05]);
       // A stray asleep on the swept ground by the corner of the shop, curled nose to tail the way
       // the tan pariah dogs of every Kerala junction sleep, ignored by everyone and ignoring them
       b.with({ at: [-2.6, 0, -0.95], yaw: Math.PI + 0.35 }, () => {
@@ -429,9 +419,15 @@ export function buildStreet() {
       shelves(w, 3.6);
 
       for (const s of [-1, 1]) {
-        b.box(M.teak, [s * (w / 2 - 0.4), 1.4, 1.9], [0.2, 1.15, 1.4]);
+        const sx = s * (w / 2 - 0.36);
+        b.box(M.teak, [sx + s * 0.2, 1.4, 1.9], [0.025, 1.15, 1.4]);
 
-        for (let k = 0; k < 4; k++) for (let i = 0; i < 9; i++) b.box(GOODS[(i + k) % GOODS.length]!, [s * (w / 2 - 0.62), 0.6 + k * 0.5, 0.7 + i * 0.28], [0.03, 0.09, 0.1]);
+        for (let k = 0; k < 4; k++) {
+          const y = 0.55 + k * 0.50;
+          b.box(M.teak, [sx, y, 1.9], [0.21, 0.018, 1.4]);
+
+          for (const z of [0.95, 1.91, 2.87]) b.prop('groceries', [sx, y + 0.018, z], s * Math.PI / 2);
+        }
       }
 
       // The shutter rolled two-thirds up, sacks of rice and a scale at the front
@@ -453,7 +449,7 @@ export function buildStreet() {
       b.prop('cleaner', [-1.5, 0.26, 0.2], -0.4);
       b.prop('jerrycan', [-1.7, 0, -0.6], 0.9);
       b.lathe(S.aluminium, [0.9, 1.0, 0.4], [[0, 0], [0.2, 0.02], [0.22, 0.06], [0, 0.04]], 12);
-      sachets(1.0, -0.06, 4);
+      b.prop('sachets', [1.0, 2.72, -0.06]);
       b.seeded(0.17, () => b.box(S.cfl, [0, 3.18, 1.8], [0.35, 0.02, 0.02]));
       b.blob(S.bulb, [-1.3, 2.62, -0.6], [0.04, 0.055, 0.04], 6, 4);
       b.bar(M.dark, [-1.3, 2.68, -0.6], [-1.3, 3.0, -0.6], 0.004);
@@ -511,52 +507,17 @@ export function buildStreet() {
   light(world(-15.5, ROAD.half + 1.3, [0, 2.55, 0.6]), TUBE, 1.6, 7, 'tubeBad', 0.37);
 
   // ================================================================ parked: an auto, a scooter, a bicycle
-  const wheel = (c: V3, rad: number, wid: number) => {
-    b.with({ at: c, yaw: Math.PI / 2 }, () => {
-      b.lathe(S.rubber, [0, -wid / 2, 0], [[0, 0], [rad * 0.6, 0], [rad, wid * 0.2], [rad, wid * 0.8], [rad * 0.6, wid], [0, wid]], 12);
-    });
-  };
-
   beside(7.2, ROAD.half + 1.2, () => {
     b.with({ at: [0, 0, -0.1], yaw: Math.PI / 2 }, () => {
       b.prop('rickshaw', [0, 0, 0]);
       b.block([0, 0.57, -0.05], [0.62, 0.34, 1.03]);
     });
   });
-  beside(-0.6, ROAD.half + 0.9, () => {
-    b.with({ at: [0, 0, 0], yaw: Math.PI / 2 + 0.25 }, () => {
-      // A scooter on its stand
-      b.box(S.blue, [0, 0.45, 0.0], [0.17, 0.15, 0.45]);
-      b.blob(S.blue, [0, 0.62, -0.3], [0.2, 0.15, 0.35], 8, 4);
-      b.box(S.black, [0, 0.8, -0.25], [0.15, 0.04, 0.3]);
-      b.box(S.blue, [0, 0.75, 0.5], [0.16, 0.35, 0.06]);
-      b.bar(M.steel, [0, 1.05, 0.52], [0, 1.18, 0.58], 0.02);
-      b.box(S.chrome, [0, 1.2, 0.58], [0.32, 0.015, 0.015]);
-      b.blob(S.chrome, [0, 1.1, 0.64], [0.06, 0.05, 0.03], 6, 3);
-      wheel([0, 0.2, 0.6], 0.2, 0.09);
-      wheel([0, 0.2, -0.55], 0.2, 0.09);
-    });
+  beside(-0.9, ROAD.half + 0.38, () => {
+    b.prop('scooter', [0, 0, 0], Math.PI / 2 + 0.25);
+    b.bar(M.steel, [-0.12, 0.30, 0], [-0.28, 0.01, -0.20], 0.012);
   });
-  beside(-9.0, ROAD.half + 0.95, () => {
-    b.with({ at: [0.25, 0, 0], yaw: Math.PI / 2 }, () => {
-      // A black roadster bicycle leaning on the pole
-      for (const z of [-0.5, 0.5]) {
-        const ring: V3[] = [];
-
-        for (let i = 0; i <= 16; i++) ring.push([0, 0.34 + Math.cos((i / 16) * Math.PI * 2) * 0.33, z + Math.sin((i / 16) * Math.PI * 2) * 0.33]);
-        b.sweep(S.black, ring, ring.map(() => 0.012), 4);
-      }
-
-      b.bar(S.black, [0, 0.34, -0.5], [0, 0.9, -0.1], 0.015);
-      b.bar(S.black, [0, 0.34, -0.5], [0, 0.4, 0.05], 0.015);
-      b.bar(S.black, [0, 0.4, 0.05], [0, 0.9, -0.1], 0.015);
-      b.bar(S.black, [0, 0.9, -0.1], [0, 0.92, 0.42], 0.015);
-      b.bar(S.black, [0, 0.4, 0.05], [0, 0.92, 0.42], 0.015);
-      b.bar(S.black, [0, 0.92, 0.42], [0, 0.34, 0.5], 0.015);
-      b.bar(S.chrome, [-0.25, 1.05, 0.42], [0.25, 1.05, 0.42], 0.012);
-      b.box(S.black, [0, 0.95, -0.12], [0.06, 0.03, 0.1]);
-    });
-  });
+  beside(-9, ROAD.half + 0.6, () => b.prop('roadster', [0.25, 0, 0], Math.PI / 2));
 
   return { model: b.model(), lamps, props: b.props, solids: b.solids };
 }

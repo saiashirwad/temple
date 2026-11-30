@@ -313,7 +313,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const wheelModels = new Map<string, ReturnType<typeof wheelModel>>();
   const wheelKey = (w: { rad: number; wid: number }) => `${w.rad}/${w.wid}`;
 
-  for (const r of riders) for (const w of r.wheels) if (!wheelModels.has(wheelKey(w))) wheelModels.set(wheelKey(w), wheelModel(w.rad, w.wid));
+  for (const r of riders) for (const w of r.wheels) if (!wheelModels.has(wheelKey(w))) wheelModels.set(wheelKey(w), wheelModel(r.kind, w.rad, w.wid));
   // The solid world: walls, plinths, steps, posts and trunks, set up while the files download
   const [propModels, folk, models] = await Promise.all([propFiles, peopleFiles, specimensReady]);
   const { geometry, trees } = prepareVegetation(planted, models);

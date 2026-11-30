@@ -3,3 +3,12 @@ marigolds, sign artwork and lamp lens are authored in tools/models/hero.
 The rickshaw lettering uses Pillow's rasterization of Aileron Regular by
 Sora Sagano (dot colon), published as No Rights Reserved.
 https://dotcolon.net/fonts/aileron/
+
+scooter.glb and roadster.glb were modelled for Temple. Geometry, paint and
+hardware are original project work in tools/models/hero/scooter.py and roadster.py.
+
+groceries.glb packs original tea cartons, spice tins, coffee and rice sacks.
+The geometry and wrapper illustrations are authored in tools/models/hero/groceries.py.
+The lettering uses Pillow's rasterization of Aileron Regular, credited above.
+sachets.glb uses the same original-art and lettering credits. Its foil packet
+geometry and label artwork are authored in tools/models/hero/sachets.py.
