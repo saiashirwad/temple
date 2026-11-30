@@ -17,7 +17,7 @@ export function encodeWorldLayout({ plans, lineup, interests, lineupInterests, p
   const directory: LayoutDirectory = { counts, catalog, canopy, ground, plans, lineup, interests, lineupInterests, width: land.width, height: land.height,
     kerbs: kerbs.length, cells: cells.length, trunks: trunks.length, coverCells: cover.cells.length, circles: cover.circles.length / 3 };
 
-  return writePack(3, directory, [rows, cells, members, trunks, cover.cells, kerbs, land.pixels, radii, cover.circles]);
+  return writePack(4, directory, [rows, cells, members, trunks, cover.cells, kerbs, land.pixels, radii, cover.circles]);
 }
 
 export function bakeWorldLayout(level = 9) {
