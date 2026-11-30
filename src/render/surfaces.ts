@@ -11,7 +11,8 @@ import { P, TEXTURED } from './geo.ts';
 import { POSTER_LAYER, SIGN_LAYER, type Tex } from './tex.ts';
 import { surfaceGrowth } from './surface-growth.ts';
 import { TEX } from '../generated/textures.gen.ts';
-import { RIVER } from '../generated/river.gen.ts';
+import { RIVER, riverLocalGpu, riffleStone, WATER_HALF } from '../world/trail/river.ts';
+import { channel } from '../content/river.ts';
 import { breezeGpu, mainsGpu, oilGpu, sodiumBadGpu, tubeBadGpu, tubeGpu, tvGpu } from './flicker.ts';
 
 /** Seconds since the scene started, filled by each renderer. */
@@ -198,17 +199,32 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
         // pale foam where it breaks, catching the moon and a torch
         const flow = d.vec2f(RIVER.u[0], RIVER.u[1]);
         const side = d.vec2f(-flow.y, flow.x);
-        const q = d.vec2f(std.dot(p.xz, flow), std.dot(p.xz, side));
-        const e = d.f32(0.06);
-        const h0 = riverWave(q, t);
-        const ga = (riverWave(q + d.vec2f(e, 0), t) - h0) / e;
-        const gb = (riverWave(q + d.vec2f(0, e), t) - h0) / e;
-        const g = flow * ga + side * gb;
+        const q = riverLocalGpu(p.xz);
+        const offset = q - riffleStone(std.round(q.x / channel.riffleSpacing));
+        const lee = std.max(offset.x, 0);
+
+        const wake = std.exp(-lee * 0.69 - std.abs(std.abs(offset.y) - 0.46 - lee * 0.17) * 3.6)
+          * std.smoothstep(-1.0, -0.35, offset.x);
+
+        const shallows = std.smoothstep(WATER_HALF * 0.35, WATER_HALF, std.abs(q.y));
+        // Blend two short passes of moving water so shear never stretches a ripple indefinitely.
+        const speed = 1.35 - shallows * 0.85 + wake * 0.45;
+        const phase = std.fract(t * 0.25);
+        const drift = d.vec2f(speed, 0.17 * std.sin(q.x * 0.32) + 0.32 * wake * std.sign(offset.y));
+        const a = q - drift * phase * 4;
+        const b = q - drift * std.fract(phase + 0.5) * 4;
+        const blend = std.abs(phase * 2 - 1);
+        const wav = std.mix(perlin3d.sample(d.vec3f(a * d.vec2f(1.8, 3.6), 0.8)), perlin3d.sample(d.vec3f(b * d.vec2f(1.8, 3.6), 0.8)), blend);
+        const crest = std.sin(q.x * 6.2 + q.y * 1.5 + wav * 5.5 - t * 4.2);
+        const g = flow * (crest * (0.045 + wake * 0.14)) + side * wav * 0.31;
         normal = std.normalize(d.vec3f(-g.x, 1, -g.y));
-        const foam = std.smoothstep(0.32, 0.6, perlin3d.sample(d.vec3f(q.x * 0.9 - t * 1.4, q.y * 2.2, t * 0.3)) + h0 * 4);
-        m.color = std.mix(d.vec3f(0.012, 0.018, 0.016), d.vec3f(0.35, 0.38, 0.36), foam * 0.6);
-        m.roughness = std.mix(0.04, 0.55, foam);
-        m.metallic = 0;
+        const foam = std.smoothstep(0.21, 0.78, wake * (0.95 + crest * 0.35 + wav * 0.80));
+        const sky = 1 - std.saturate(std.dot(normal, pixel.point.view));
+        m.color = std.mix(d.vec3f(0.014, 0.049, 0.052), d.vec3f(0.12, 0.15, 0.115), shallows * 0.68 + wav * 0.1);
+        m.color = std.mix(m.color, d.vec3f(0.47, 0.57, 0.55), foam);
+        m.emission = d.vec3f(0.012, 0.024, 0.039) * (0.30 + sky * sky + wav * 0.21) + d.vec3f(0.046, 0.061, 0.072) * foam;
+        m.roughness = 0.12 + 0.11 * shallows + foam * 0.43;
+        m.metallic = 0.16;
       } else if (pat === P.BROOK) {
         // A brook running down the hill: its flow is down the sheet's own slope, quicker where
         // it's steep, broken white over the stones

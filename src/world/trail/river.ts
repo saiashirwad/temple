@@ -4,14 +4,20 @@
 // ever falls downstream. The land is carved to it on the CPU and on the GPU alike.
 
 import { d, std, tgpu } from 'typegpu';
+import { channel } from '../../content/river.ts';
 import { RIVER, RIVER_LEVEL } from '../../generated/river.gen.ts';
 
 export { RIVER };
 
 /** Half the water's width, how much the bed dips, and how steep the ravine's walls rise. */
-export const WATER_HALF = 3.2;
-const BED = 0.8;
-const BANK = 1.3;
+export const WATER_HALF = channel.half;
+
+// Each riffle forms around the same stone in the baked mesh and in the water shader.
+export function riffleStone(row: number) {
+  'use gpu';
+
+  return d.vec2f(row * channel.riffleSpacing + 1.3 * std.sin(row * 2.34), WATER_HALF * 0.71 * std.sin(row * 1.75 + 0.4));
+}
 
 /** The finer strip of ground drawn along it, either side of the water and up and down. */
 export const PATCH = { length: 150, half: 25, step: 1 };
@@ -74,9 +80,18 @@ export function carve(h: number, x: number, z: number) {
   if (Math.abs(s) > L) return h;
   const a = Math.abs(v);
   const level = riverLevel(s);
-  const t = Math.min(a / WATER_HALF, 1);
-  const profile = level - 0.15 - BED * (1 - t * t) + Math.max(a - WATER_HALF - 0.8, 0) * BANK + Math.max(a - WATER_HALF, 0) * 0.15;
-  const cut = smin(h, profile, 0.8);
+  // Alternate inside bars and undercut banks. The break in slope leaves small
+  // benches for sedges. Keep the crossing on its existing firm abutments.
+  const bar = Math.sin(s * 0.12 + 0.8) * Math.sign(v);
+  const shore = WATER_HALF - 1.1 * bar + 0.38 * Math.sin(s * 0.56 + v * 0.14);
+  const rise = Math.max(a - shore, 0);
+  const shelf = ss(0.5, 2.2, rise) * (0.48 + bar * 0.30);
+  const bed = channel.depth * (1 - Math.min(a / shore, 1) ** 2);
+  const ledges = ss(0, 2.4, rise) * (0.30 * Math.sin(rise * 2.4 + s * 0.38) + 0.18 * Math.sin(s * 1.3));
+  const profile = level - 0.14 - bed + rise * (1.36 - bar * 0.23) - shelf + ledges;
+  // Keep the old upper rim where the towers stand and the footpath meets them.
+  const rim = level - 0.15 + Math.max(a - 4, 0) * 1.3 + Math.max(a - 3.2, 0) * 0.15;
+  const cut = smin(h, profile + (rim - profile) * ss(6.4, 9, a), 0.8);
 
   return h + (cut - h) * (1 - ss(L - 30, L, Math.abs(s)));
 }
