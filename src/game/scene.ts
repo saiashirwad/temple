@@ -1002,7 +1002,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     sound.body(dt, p.winded ? 1 : Math.max(0, Math.min(1, (0.7 - p.stamina) * 1.6)), danger.health < 0.4 ? (0.4 - danger.health) / 0.4 : hunting(model) ? 0.25 : 0);
     updateDholeEyes(eyes, wildlifeWorld.packPose, eyeAt, tick.fwd, model.torch);
     herd?.update(wildlifeWorld.herdPose, danger, seconds);
-    dholes?.update(wildlifeWorld.packPose, danger, seconds);
+    dholes?.update(wildlifeWorld.packPose, danger.pack === 'attack' ? 'coming' : danger.pack, seconds);
 
   }
 

@@ -7,8 +7,25 @@ import { GLADE } from './trail/jungle.ts';
 
 const D = TUNING.dholes, H = TUNING.herd;
 
+/** Optional authored clips. The original body selects its available gait from ground speed. */
+function dholeClip(m: Danger, slot: number, speed: number) {
+  const dog = m.dogs[slot];
+
+  if (!dog) return undefined;
+
+  if (m.clock < dog.callUntil && speed < 0.45) return 'whistle';
+
+  switch (dog.intent) {
+    case 'wait': return speed < 0.25 ? 'sniff' : 'walk';
+    case 'withdraw': return speed > 3.7 ? 'flee' : 'trot';
+    case 'circle': return speed < 0.12 ? 'look' : 'circle';
+    case 'press': return speed > 3.7 ? 'gallop' : 'trot';
+    case 'travel': return undefined;
+  }
+}
+
 /** Columns used by steering, with stable read-only rows for the renderers. */
-function bodies(count: number) {
+function bodies(count: number, clip?: (slot: number, speed: number) => ReturnType<typeof dholeClip>) {
   const column = () => new Float64Array(count);
   const x = column(), z = column(), yaw = column(), speed = column(), phase = column(), alert = column(), size = column();
   const on = new Uint8Array(count);
@@ -23,6 +40,7 @@ function bodies(count: number) {
   let alpha = 1;
 
   const poses = rows.map((row, i) => ({
+    get clip() { return clip?.(i, row.speed); },
     get x() { return lastX[i]! + (row.x - lastX[i]!) * alpha; },
     get z() { return lastZ[i]! + (row.z - lastZ[i]!) * alpha; },
     get yaw() { return lastYaw[i]! + (row.yaw - lastYaw[i]!) * alpha; },
@@ -46,7 +64,9 @@ function bodies(count: number) {
 }
 
 export function createWildlife(seed: number) {
-  const pack = bodies(D.size[1]), herd = bodies(H.sizes.length);
+  let encounter: Danger | undefined;
+  const pack = bodies(D.size[1], (i, speed) => encounter && dholeClip(encounter, i, speed));
+  const herd = bodies(H.sizes.length);
   const random = rng(seed);
   const range = (lo: number, hi: number) => lo + random() * (hi - lo);
 
@@ -81,6 +101,7 @@ export function createWildlife(seed: number) {
   }
 
   function step(m: Danger, x: number, z: number, dt: number) {
+    encounter = m;
     pack.remember();
     herd.remember();
 
@@ -95,7 +116,8 @@ export function createWildlife(seed: number) {
       const dx = dog.x - w.x, dz = dog.z - w.z, len = Math.hypot(dx, dz) || 1;
       const side = i - (m.size - 1) / 2;
 
-      if (dog.intent === 'withdraw') {
+      if (m.clock < dog.callUntil && dog.intent !== 'withdraw') pack.steer(i, w.x, w.z, 0, dt);
+      else if (dog.intent === 'withdraw') {
         pack.steer(i, w.x - dx / len * D.leaving.ahead, w.z - dz / len * D.leaving.ahead, D.leaving.speed, dt);
       } else if (dog.intent === 'wait') {
         pack.steer(i, dog.x - dx / len * 4, dog.z - dz / len * 4, D.investigateSpeed, dt);

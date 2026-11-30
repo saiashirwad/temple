@@ -194,7 +194,13 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
 
     if (m.whistleIn < 0 && interested) {
       m.whistleIn = randIn(D.whistleEvery);
-      sound('whistle', at(packAt[Math.floor(random() * m.size)]!), 0.45);
+      const slot = Math.floor(random() * m.size);
+      const caller = m.dogs[slot]!;
+
+      if (caller.intent !== 'withdraw') {
+        caller.callUntil = m.clock + 0.8;
+        sound('whistle', at(packAt[slot]!), 0.45);
+      }
     }
 
     if (retiring === m.size) {
