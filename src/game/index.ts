@@ -11,10 +11,12 @@ const canvas = document.querySelector('canvas')!;
 const forcedPhone = boot.has('phone');
 const coarse = forcedPhone || matchMedia('(pointer: coarse)').matches;
 
-type Walker = ReturnType<typeof import('../sim/walk.ts').createWalker>;
+import { moving, threat, type Command } from '../sim/model.ts';
+import { sitting } from '../sim/story.ts';
+import { TUNING } from '../content/tuning.ts';
 
 /** The on-screen stick, wired to the walker. */
-function stick(walker: Walker, hud: Hud) {
+function stick(send: (c: Command) => void, hud: Hud) {
   const { pad, knob } = hud;
   let held: number | null = null;
 
@@ -30,8 +32,7 @@ function stick(walker: Walker, hud: Hud) {
       y /= l;
     }
 
-    walker.stick.x = Math.abs(x) < 0.15 ? 0 : x;
-    walker.stick.y = Math.abs(y) < 0.15 ? 0 : -y;
+    send({ kind: 'stick', x: Math.abs(x) < 0.15 ? 0 : x, y: Math.abs(y) < 0.15 ? 0 : -y });
     knob.style.transform = `translate(${x * r * 0.6}px, ${y * r * 0.6}px)`;
   };
 
@@ -47,8 +48,7 @@ function stick(walker: Walker, hud: Hud) {
   const release = (e: PointerEvent) => {
     if (e.pointerId !== held) return;
     held = null;
-    walker.stick.x = 0;
-    walker.stick.y = 0;
+    send({ kind: 'stick', x: 0, y: 0 });
     knob.style.transform = '';
   };
 
@@ -125,50 +125,21 @@ if (!navigator.gpu) {
     maxPixelRatio: coarse ? 1.15 : 1.5,
     optionalFeatures: ['timestamp-query', 'indirect-first-instance'],
     attach: ({ scene }) => {
-      const controls = web.orbitControls(scene.view, canvas, { sensitivity: coarse ? 0.007 : 0.005, onChange: () => scene.walker.touched() });
+      const controls = web.orbitControls(scene.view, canvas, { sensitivity: coarse ? 0.007 : 0.005, onChange: () => scene.send({ kind: 'touch' }) });
 
-      const { state, danger } = scene.journey;
-      const walker = scene.walker;
-      let shown: string | null = null;
-      let shownId: string | undefined;
-      let since = 0;
-
-      // Bending down to look at something by the path: dung, prints, a shrine, a view
-      const examine = () => {
-        const it = state.near;
-
-        if (!it) return;
-        walker.touched();
-
-        if (it.low || it.sit) walker.crouchDown(it.low);
-        scene.journey.examine(it);
-        hud.caption(it.text);
-        shown = it.text;
-        state.reading = true;
-        shownId = it.id;
-        window.dispatchEvent(new CustomEvent('temple:examined', { detail: it.id }));
-        since = performance.now();
-        hud.look(null);
-      };
-
-      const jump = () => {
-        walker.touched();
-        walker.jump();
-      };
-
-      const crouch = () => {
-        walker.touched();
-        walker.toggleCrouch();
-      };
-
-      const torch = () => { state.torchOff = !state.torchOff; };
+      const { model: state, send } = scene;
+      const { player, danger } = state;
+      const examine = () => send({ kind: 'examine' });
+      const jump = () => send({ kind: 'jump' });
+      const crouch = () => send({ kind: 'crouch' });
+      const torch = () => send({ kind: 'torch' });
 
       const hud = createHud(
         {
           mode: () => {
-            walker.toggleAbove();
+            send({ kind: 'above' });
 
-            if (walker.mode === 'above' && document.pointerLockElement) document.exitPointerLock();
+            if (player.mode !== 'above' && document.pointerLockElement) document.exitPointerLock();
           },
           jump,
           crouch,
@@ -178,13 +149,13 @@ if (!navigator.gpu) {
         coarse,
       );
 
-      stick(walker, hud);
+      stick(send, hud);
       // Touch layout follows the input in use: a finger on the screen, or a key pressed
       addEventListener('pointerdown', (e) => e.pointerType === 'touch' && hud.setTouch(true), true);
       // On a computer, a click on the scene takes the mouse for looking round, as in any game on
       // foot; Esc gives it back. Where the browser won't, dragging still looks
       canvas.addEventListener('click', () => {
-        if (hud.touch || walker.mode === 'above' || document.pointerLockElement) return;
+        if (hud.touch || player.mode === 'above' || document.pointerLockElement) return;
 
         try {
           const p = canvas.requestPointerLock();
@@ -197,7 +168,7 @@ if (!navigator.gpu) {
         const g = scene.view.goal;
         g.yaw -= e.movementX * 0.0022;
         g.pitch = Math.min(1.3, Math.max(-1.1, g.pitch + e.movementY * 0.0022));
-        scene.walker.touched();
+        scene.send({ kind: 'touch' });
       });
       // Every key in one place
       const moveKeys = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift']);
@@ -207,7 +178,7 @@ if (!navigator.gpu) {
 
         if (moveKeys.has(k)) {
           if (k.startsWith('arrow')) e.preventDefault();
-          walker.keys.add(k);
+          send({ kind: 'key', key: k, pressed: true });
 
           return;
         }
@@ -215,13 +186,13 @@ if (!navigator.gpu) {
         // Leave browser shortcuts (Ctrl+F, Cmd+E…) to the browser
         if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-        if (k === ' ' && walker.mode !== 'above') e.preventDefault();
+        if (k === ' ' && player.mode !== 'above') e.preventDefault();
 
         if (e.repeat) return;
 
         switch (k) {
           case ' ':
-            if (walker.mode !== 'above') jump();
+            if (player.mode !== 'above') jump();
             break;
           case 'e':
             examine();
@@ -237,46 +208,48 @@ if (!navigator.gpu) {
             break;
         }
       });
-      addEventListener('keyup', (e) => walker.keys.delete(e.key.toLowerCase()));
+      addEventListener('keyup', (e) => send({ kind: 'key', key: e.key.toLowerCase(), pressed: false }));
       // Keys let go while the window was away would otherwise keep you walking
-      addEventListener('blur', () => walker.keys.clear());
-      setInterval(() => {
-        const it = state.near;
-
-        // Up again and the words gone once you walk on, or move away
-        if (state.reading && ((walker.moving && performance.now() - since > 600) || !it || it.text !== shown)) {
-          shown = null;
-          state.reading = false;
-          window.dispatchEvent(new CustomEvent('temple:closed', { detail: shownId }));
-          shownId = undefined;
-          hud.caption(null);
-          walker.standUp();
+      addEventListener('blur', () => send({ kind: 'releaseKeys' }));
+      scene.attachHud(f => {
+        switch (f.kind) {
+          case 'say': hud.say(f.text, f.seconds); break;
+          case 'tell': hud.tell(f.text, f.seconds); break;
+          case 'end': hud.end(); break;
+          case 'arrive': hud.arrive(); break;
+          case 'down': hud.down(); break;
+          case 'examined':
+            hud.caption(f.spot.text);
+            window.dispatchEvent(new CustomEvent('temple:examined', { detail: f.spot.id }));
+            break;
+          case 'closed':
+            hud.caption(null);
+            window.dispatchEvent(new CustomEvent('temple:closed', { detail: f.id }));
+            break;
         }
-
-        hud.look(!it || shown !== null || walker.mode === 'above' ? null : (it.label ?? 'Look closer'));
-      }, 150);
-      scene.journey.attachHud(hud);
-      // Health, breath, and what the forest is telling you
+      });
       hudFrame = () => {
+        const it = state.near;
+        hud.look(!it || state.reading || player.mode === 'above' ? null : (it.label ?? 'Look closer'));
         // The wind on screen: which way it blows, turned to the way you face
         const yaw = scene.view.pose.yaw;
         const [wx, wz] = state.wind;
         const right = wx * Math.cos(yaw) - wz * Math.sin(yaw);
         const ahead = -wx * Math.sin(yaw) - wz * Math.cos(yaw);
         hud.update({
-          above: walker.mode === 'above',
+          above: player.mode === 'above',
           forest: state.furthest > 60 || danger.health < 1,
-          moving: walker.moving,
+          moving: moving(player),
           health: danger.health,
-          stamina: walker.stamina,
-          winded: walker.winded,
+          stamina: player.stamina,
+          winded: player.winded,
           hidden: state.hidden,
-          threat: danger.threat,
-          holding: danger.holding,
-          sinceHurt: danger.sinceHurt,
+          threat: threat(state),
+          holding: danger.pack === 'attack' ? Math.min(1, danger.nerve / TUNING.dholes.attack.hold) : 0,
+          sinceHurt: danger.clock - danger.hurtAt,
           windDeg: (Math.atan2(right, ahead) * 180) / Math.PI,
           torchOn: !state.torchOff,
-          sneaking: walker.sneaking,
+          sneaking: player.sneaking,
         });
       };
 
@@ -294,8 +267,8 @@ if (!navigator.gpu) {
       if (canvas.dataset.ready === undefined && tests.prepared) {
         canvas.dataset.ready = '';
         const pose = scene.view.pose;
-        canvas.dataset.firstFrame = JSON.stringify({ at: [pose.target[0], pose.target[2]], yaw: pose.yaw, pitch: pose.pitch, mode: scene.walker.mode,
-          readingNote: document.querySelector('#caption')?.classList.contains('on') && scene.journey.story.sitting < 0, ended: scene.journey.state.ended, guardGone: scene.test.guardGone, sitting: scene.journey.story.sitting });
+        canvas.dataset.firstFrame = JSON.stringify({ at: [pose.target[0], pose.target[2]], yaw: pose.yaw, pitch: pose.pitch, mode: scene.model.player.mode,
+          readingNote: document.querySelector('#caption')?.classList.contains('on') && sitting(scene.model.story) < 0, ended: scene.model.ended, guardGone: scene.test.guardGone, sitting: sitting(scene.model.story) });
         performance.mark('game:first-frame');
         delete document.body.dataset.starting;
         note.remove();

@@ -12,7 +12,6 @@ test('a selected world spread starts at its first requested location', () => {
   const launch = open('scenario=world.walk&run=1&shot=bridge&shot=chair');
   assert.deepEqual(launch.views.map(s => s.shot), ['bridge', 'chair']);
   assert.equal(launch.camera, SPOTS['3'].at);
-  assert.equal(launch.physics, false);
   assert.equal(launch.wildlife, null);
 });
 
@@ -20,8 +19,6 @@ test('story, encounter and free-camera entries resolve before scene creation', (
   assert.equal(open('').camera, undefined);
   const ending = open('scenario=story.bungalow-ending&shot=ending');
   assert.equal(ending.beat, 'ending');
-  assert.equal(ending.physics, false);
-  assert.equal(open('scenario=story.bungalow-ending&from=reading-note').physics, true);
   assert.equal(ending.camera, SPOTS['8'].at);
   assert.equal(open('preset=h').wildlife, 'herd');
   assert.equal(open('preset=h').camera, SPOTS['6'].at);

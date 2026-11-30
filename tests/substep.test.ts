@@ -1,16 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createDanger } from '../src/sim/danger.ts';
-import { createStory } from '../src/sim/story.ts';
 import { GLADE } from '../src/world/trail/jungle.ts';
-import { fakeHooks, player, seeded } from './sim.ts';
+import { encounter, player, rehearseStory } from './sim.ts';
 
 const P = { x: GLADE.x + 400, z: GLADE.z };
 
 /** A summoned pack closing on you, stepped `n` frames of `dt` each. */
 const approach = (dt: number, n: number, seed = 1) => {
-  const { hooks, log } = fakeHooks();
-  const danger = createDanger(GLADE, hooks, seeded(seed));
+  const danger = encounter(seed);
+  const { log } = danger;
   danger.summon();
   const p = player(P);
 
@@ -47,8 +45,7 @@ test('big steps replay exactly with the same seed', () => {
 
 test('the story keeps its pace at 16x', () => {
   const tell = (dt: number, n: number) => {
-    const told: string[] = [];
-    const story = createStory({ tell: (t) => void told.push(t), guardGone: () => {}, end: () => {} });
+    const { story, told } = rehearseStory();
 
     for (let i = 0; i < n; i++) story.update(dt, { along: 100, moving: true, busy: false });
 

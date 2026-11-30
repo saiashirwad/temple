@@ -14,85 +14,88 @@ export type Run = {
 };
 
 /** Held at a spot, then on your feet there (danger only runs while you walk). */
-const standAt = async (s: Scene, spot: Spot) => {
-  await s.test.requirePhysics();
-  s.walker.moveTo(spot[0], spot[1], spot[2], true);
+const standAt = (s: Scene, spot: Spot) => {
+  s.send({ kind: 'move', x: spot[0], z: spot[1], yaw: spot[2], fresh: true });
+  s.test.stepJourney(0);
   s.view.goal.pitch = spot[3];
   s.view.jump();
-  s.walker.touched();
 };
 
 const pass = (ok: boolean, why: string) => (ok ? 'PASS' : `FAIL: ${why}`);
 
-type Encounter = Run & { id: string; spot?: string; physics?: boolean; wildlife?: 'herd' | 'dholes' };
+type Encounter = Run & { id: string; spot?: string; wildlife?: 'herd' | 'dholes' };
 
 export const RUNS = {
-  // The pack in view, held still, without physics: one standing, one stalking, one trotting, one at a gallop
+  // The pack in view, held still: one standing, one stalking, one trotting, one at a gallop
   D: {
     id: 'dholes-up-close', spot: '2', wildlife: 'dholes',
     name: 'dholes up close',
     async start(s) {
       await s.test.requireWildlife('dholes');
       const [x, z, yaw] = SPOTS['2']!.at;
-      s.walker.hold(x, z, yaw, 0.12, 1.62);
+      s.send({ kind: 'hold', at: [x, z, yaw, 0.12, 1.62] });
+      s.test.stepJourney(0);
       s.view.jump();
       const fx = -Math.sin(yaw);
       const fz = -Math.cos(yaw);
       const at = (ahead: number, side: number, speed: number, turn: number) => ({ x: x + fx * ahead + fz * side, z: z + fz * ahead - fx * side, yaw: Math.atan2(fx, fz) + Math.PI + turn, speed });
-      s.journey.danger.show([at(3.2, -0.9, 0, 0.3), at(4.2, 0.9, 1.2, 1.4), at(5.5, -1.8, 2.4, -1.5), at(7, 1.6, 6.5, 1.6)], 'searching');
+      s.send({ kind: 'showPack', at: [at(3.2, -0.9, 0, 0.3), at(4.2, 0.9, 1.2, 1.4), at(5.5, -1.8, 2.4, -1.5), at(7, 1.6, 6.5, 1.6)] });
+      s.test.stepJourney(0);
     },
   },
   w: {
-    id: 'dhole-pack', spot: '2', physics: true, wildlife: 'dholes',
+    id: 'dhole-pack', spot: '2', wildlife: 'dholes',
     name: 'red dogs',
     async start(s) {
       await s.test.requireWildlife('dholes');
 
-      if (s.walker.mode === 'held' || Math.hypot(...s.walker.at) < 150) await standAt(s, SPOTS['2']!.at);
-      else await s.test.requirePhysics();
-      s.journey.danger.summon();
+      if (s.model.player.mode === 'held' || Math.hypot(...s.walker.at) < 150) standAt(s, SPOTS['2']!.at);
+      s.send({ kind: 'summon' });
     },
     judge: (st, t) => (['coming', 'searching', 'attack'].includes(st.danger.pack) ? 'PASS' : t > 6 ? 'FAIL: no pack' : null),
   },
   W: {
-    id: 'stand-your-ground', spot: '2', physics: true, wildlife: 'dholes',
+    id: 'stand-your-ground', spot: '2', wildlife: 'dholes',
     name: 'stand your ground',
     async start(s) {
       await s.test.requireWildlife('dholes');
-      await standAt(s, SPOTS['2']!.at);
-      s.journey.state.torchOff = false;
+      standAt(s, SPOTS['2']!.at);
+      s.send({ kind: 'torch', on: true });
       s.test.timeScale = 2;
-      s.journey.danger.summon();
+      s.send({ kind: 'summon' });
     },
     judge: (st, t) => (st.danger.pack === 'leaving' || st.danger.pack === 'away' && t > 4 ? 'PASS' : t > 14 ? `FAIL: still ${st.danger.pack}, nerve ${st.danger.nerve}` : null),
   },
   h: {
-    id: 'herd-charge', spot: '6', physics: true, wildlife: 'herd',
+    id: 'herd-charge', spot: '6', wildlife: 'herd',
     name: 'herd charge',
     async start(s) {
       await s.test.requireWildlife('herd');
-      await standAt(s, SPOTS['6']!.at);
-      s.journey.danger.startle(1);
+      standAt(s, SPOTS['6']!.at);
+      s.send({ kind: 'startle', level: 1 });
     },
     judge: (st, t) => (st.danger.charge ? 'PASS' : t > 5 ? 'FAIL: no charge' : null),
   },
   f: {
-    id: 'bungalow-finale', spot: '8', physics: true,
+    id: 'bungalow-finale', spot: '8',
     name: 'the ending at 16x',
     async start(s) {
-      await standAt(s, SPOTS['8']!.at);
+      standAt(s, SPOTS['8']!.at);
       s.test.timeScale = 16;
 
       // Exercise the same interactions as the player: read, put down, then sit.
       const until = async (id: string) => {
         const deadline = performance.now() + 5000;
 
-        while (s.journey.state.near?.id !== id) {
+        while (s.model.near?.id !== id) {
           if (performance.now() > deadline) throw new Error(`interaction ${id} unavailable`);
           await new Promise((done) => setTimeout(done, 50));
         }
 
-        s.journey.examine(s.journey.state.near!);
+        s.send({ kind: 'examine' });
+        s.test.stepJourney(0);
+
+        if (id === 'bungalow.note') s.send({ kind: 'close' });
       };
 
       await until('bungalow.note');
@@ -101,34 +104,30 @@ export const RUNS = {
     judge: (st, t) => (st.ended && st.guardGone ? 'PASS' : t > 12 ? pass(false, `finale line ${st.story.finale}, guard gone ${st.guardGone}`) : null),
   },
   n: {
-    id: 'bungalow-note', spot: '8', physics: true,
+    id: 'bungalow-note', spot: '8',
     name: 'the note',
     async start(s) {
-      await standAt(s, SPOTS['8']!.at);
+      standAt(s, SPOTS['8']!.at);
     },
     judge: (st, t) => (st.interactionId === 'bungalow.note' ? 'PASS' : t > 4 ? `FAIL: near ${st.near}` : null),
   },
   d: {
-    id: 'knockdown', physics: true,
+    id: 'knockdown',
     name: 'going down',
     async start(s) {
-      await s.test.requirePhysics();
 
-      if (s.walker.mode !== 'walk') s.walker.touched();
-      const [x, z] = s.walker.at;
-      const yaw = s.view.pose.yaw;
-      s.journey.danger.hurt(2, { x, z, fx: -Math.sin(yaw), fz: -Math.cos(yaw) });
+      s.send({ kind: 'touch' });
+      s.send({ kind: 'hurt', amount: 2 });
     },
     judge: (st, t) => (st.downs > 0 && st.danger.health > 0.5 ? 'PASS' : t > 3 ? 'FAIL: not down' : null),
   },
   g: {
-    id: 'walk-forward', physics: true,
+    id: 'walk-forward',
     name: 'walk forward 3 s',
     async start(s) {
-      await s.test.requirePhysics();
-      s.walker.touched();
-      s.walker.keys.add('w');
-      setTimeout(() => s.walker.keys.delete('w'), 3000);
+
+      s.send({ kind: 'key', key: 'w', pressed: true });
+      setTimeout(() => s.send({ kind: 'key', key: 'w', pressed: false }), 3000);
     },
   },
 } satisfies Record<string, Encounter>;

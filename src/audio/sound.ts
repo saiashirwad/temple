@@ -52,7 +52,7 @@ export interface SoundWorld {
   fires: V3[];
 }
 
-export function createSound(world: SoundWorld, random = Math.random) {
+export function createSound(world: SoundWorld, random: () => number) {
   const rand = (a: number, b: number) => a + random() * (b - a);
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;

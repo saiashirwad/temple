@@ -107,7 +107,7 @@ const Person = instances.define('Person', {
 
 const yawQ = (y: number): [number, number, number, number] => [0, Math.sin(y / 2), 0, Math.cos(y / 2)];
 
-export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], feet: readonly Foot[], random = Math.random) {
+export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], feet: readonly Foot[], random: () => number) {
   /** Where you are, so people stop for you and step round you instead of through you. */
   const you: [number, number] = [1e9, 1e9];
   const used = [...new Set(list.map((p) => p.who))];

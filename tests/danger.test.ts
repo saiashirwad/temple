@@ -1,15 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createDanger } from '../src/sim/danger.ts';
 import { GLADE } from '../src/world/trail/jungle.ts';
-import { fakeHooks, player, run, seeded } from './sim.ts';
+import { encounter, player, run } from './sim.ts';
 
 // Far from the herd, so only the pack matters
 const P = { x: GLADE.x + 400, z: GLADE.z };
 
 test('a summoned pack comes for you', () => {
-  const { hooks } = fakeHooks();
-  const danger = createDanger(GLADE, hooks, seeded(1));
+  const danger = encounter(1);
   danger.summon();
   const p = player(P);
   run((dt) => danger.update(dt, p), 3);
@@ -18,8 +16,8 @@ test('a summoned pack comes for you', () => {
 
 test('the same seed replays the same night', () => {
   const night = () => {
-    const { hooks, log } = fakeHooks();
-    const danger = createDanger(GLADE, hooks, seeded(7));
+    const danger = encounter(7);
+    const { log } = danger;
     danger.summon();
     const p = player({ ...P, torch: false, fx: 0, fz: -1 });
     run((dt) => danger.update(dt, p), 40);
@@ -31,8 +29,8 @@ test('the same seed replays the same night', () => {
 });
 
 test('standing tall, facing them, torch on: they give up', () => {
-  const { hooks, log } = fakeHooks({ cover: () => true });
-  const danger = createDanger(GLADE, hooks, seeded(3));
+  const danger = encounter(3, true);
+  const { log } = danger;
   danger.summon();
   const p = player(P);
   // Face whichever dog is nearest, every step
@@ -53,8 +51,7 @@ test('standing tall, facing them, torch on: they give up', () => {
 });
 
 test('crouched in cover before they find you: you stay hidden', () => {
-  const { hooks } = fakeHooks({ cover: () => true });
-  const danger = createDanger(GLADE, hooks, seeded(5));
+  const danger = encounter(5, true);
   danger.summon();
   const p = player({ ...P, crouching: true, torch: false });
   let hidden = false;
@@ -63,10 +60,9 @@ test('crouched in cover before they find you: you stay hidden', () => {
 });
 
 test('going down happens once, and the night is calm after', () => {
-  const { hooks, log } = fakeHooks();
-  const danger = createDanger(GLADE, hooks, seeded(2));
-  const p = player(P);
-  danger.hurt(2, p);
+  const danger = encounter(2);
+  const { log } = danger;
+  danger.hurt(2);
   assert.equal(log.downs, 1);
   assert.equal(danger.health, 0.7);
   assert.equal(danger.debug.pack, 'away');
@@ -74,8 +70,8 @@ test('going down happens once, and the night is calm after', () => {
 });
 
 test('back to them, no torch, standing in the open: they get you, once per fall', () => {
-  const { hooks, log } = fakeHooks();
-  const danger = createDanger(GLADE, hooks, seeded(11));
+  const danger = encounter(11);
+  const { log } = danger;
   danger.summon();
   const p = player({ ...P, torch: false });
   let downsAtOnce = 0;
@@ -98,11 +94,11 @@ test('back to them, no torch, standing in the open: they get you, once per fall'
 });
 
 test('a startled herd charges; far away it settles', () => {
-  const { hooks, log } = fakeHooks();
-  const danger = createDanger(GLADE, hooks, seeded(4));
+  const danger = encounter(4);
+  const { log } = danger;
   const p = player({ x: GLADE.x + 30, z: GLADE.z });
   danger.startle(1);
-  danger.update(1 / 60, p);
+  danger.update(1 / 30, p);
   assert.ok(log.marks.includes('charge'));
   danger.startle(0.5);
   const far = player({ x: GLADE.x + 300, z: GLADE.z });

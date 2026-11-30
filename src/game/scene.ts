@@ -47,11 +47,17 @@ import { createAtmosphere, HALOS } from '../render/atmosphere.ts';
 import { createSound, type Rider as Heard } from '../audio/sound.ts';
 import { FAR_KINDS } from '../world/vegetation/planting.ts';
 import { heightAt } from '../world/terrain.ts';
-import { createWalker } from '../sim/walk.ts';
+import { createWalker } from '../world/walk.ts';
 import { createPhysics, loadPhysics, type Physics } from '../physics/physics.ts';
 import { TRAIL_MAP, trailPatches } from '../world/trail/trail.ts';
 import { FAR_LAMPS, GLADE } from '../world/trail/jungle.ts';
-import { createJourney, farLanternAt, type Tick } from '../sim/journey.ts';
+import { farLanternAt, observeWorld, wakePosition, type WorldPose } from '../world/journey.ts';
+import { createModel, update, hunting, TICK_SECONDS, type Command, type Fact } from '../sim/model.ts';
+import { sitting, storyDebug } from '../sim/story.ts';
+import { createWildlife } from '../world/wildlife.ts';
+import { forestMoments } from '../world/forest-moments.ts';
+import { RIVER, riverLevel, riverLocal, riverPoint } from '../world/trail/river.ts';
+import { trailAt } from '../world/trail/trail.ts';
 import { createCover } from '../sim/cover.ts';
 import { lantern } from '../world/trail/lantern.ts';
 import { updateDholeEyes } from '../render/dhole-eyes.ts';
@@ -62,7 +68,7 @@ import { loadProps, placeProps, Prop, propBudget, propNear, splitProps } from '.
 import type { Launch } from './launch.ts';
 import { boot } from './boot.ts';
 import { plansClear } from '../content/npc-plans.ts';
-import { randomStreams } from '../math/random.ts';
+import { randomStreams, randomSeed, rng } from '../math/random.ts';
 import { Q } from '../render/quality.ts';
 
 type V3 = [number, number, number];
@@ -199,10 +205,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     fov: 0.95,
   });
 
-  const walker = createWalker(view);
+  const seed = randomSeed(boot.get('seed'));
+  const model = createModel(seed);
+  const walker = createWalker(view, model.player);
+  const wildlifeWorld = createWildlife(seed);
 
   if (launch.camera) {
-    walker.hold(...launch.camera);
+    for (const f of update(model, { kind: 'hold', at: launch.camera }, 0)) walker.apply(f);
     view.jump();
   }
 
@@ -357,10 +366,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     }
   };
 
-  let physicsLoading: Promise<void> | undefined;
-
-  const requirePhysics = () =>
-    physicsLoading ??= engine.then((b3) => createPhysics(collisionWorld, b3)).then((p) => {
+  const physicsSetup = engine.then(b3 => createPhysics(collisionWorld, b3)).then(p => {
       stage('physics');
       physics = p;
       walker.physics = p;
@@ -372,14 +378,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         const tag = document.createElement('div');
         tag.style.cssText = 'position:fixed;left:8px;bottom:8px;color:#fc6;font:13px monospace;z-index:9;pointer-events:none';
         document.body.append(tag);
-        setInterval(() => (tag.textContent = `${walker.mode} eye ${view.pose.target.map((v) => v.toFixed(1)).join(',')} yaw ${view.pose.yaw.toFixed(2)}`), 200);
+        setInterval(() => (tag.textContent = `${model.player.mode} eye ${view.pose.target.map((v) => v.toFixed(1)).join(',')} yaw ${view.pose.yaw.toFixed(2)}`), 200);
       }
     });
 
   const VEHICLE = { scooter: [0.36, 0.6, 0.95], auto: [0.72, 0.85, 1.4], bus: [1.25, 1.5, 5.3] } satisfies Record<typeof riders[number]['kind'], V3>;
   let vehicleBodies: number[] = [];
   let herdBodies: number[] = [];
-  const physicsSetup = requirePhysics();
   stage('props');
 
   const pool = meshPool.create(root, {
@@ -847,11 +852,11 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   for (let x = -COMPOUND.x; x <= COMPOUND.x; x += 5) for (const z of [COMPOUND.z0, COMPOUND.z1]) walls.push([x, GROUND, z]);
   const sound = createSound({ homes: village.homes, walls, fires: wicks }, random.audio);
   // Your sandals, on whatever is underfoot (only on foot, not while held or flying)
-  walker.onStep = (x, z, pace, foot) => walker.mode === 'walk' && sound.step(x, z, pace, foot, walker.sneaking || walker.crouching);
+  walker.onStep = (x, z, pace, foot) => model.player.mode === 'walk' && sound.step(x, z, pace, foot, model.player.crouching);
   // No footstep sounds: the night is crickets and the odd vehicle
   const heard: Heard[] = riders.map((_, i) => ({ position: [0, -50, 0], velocity: [0, 0, 0], kind: riders[i]!.kind, on: false }));
   /** This frame, as every system sees it: one object, filled in place by `fillTick` once the view has moved. */
-  const tick: Tick = { seconds: 0, dt: 0, eye: [0, 0, 0], fwd: [0, 0, -1], yaw: 0, x: 0, z: 0 };
+  const tick: WorldPose = { seconds: 0, dt: 0, eye: [0, 0, 0], fwd: [0, 0, -1], yaw: 0, x: 0, z: 0 };
   const eyeAt = tick.eye;
 
   const fillTick = (dt: number) => {
@@ -869,64 +874,112 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   // ---- the walk up to the forest bungalow: how far you've come, the wolves, your torch, arriving (journey.ts)
   const cellsLow = d.vec3f(-150, -5, -110);
-  /** Things to happen a little later, on the night's clock (so they speed up in tests, and stop with the scene). */
-  const pending: { in: number; run: () => void }[] = [];
-  const later = (seconds: number, run: () => void) => void pending.push({ in: seconds, run });
+  const cover = createCover(trees, planted.plants);
+  const moments = forestMoments(tick, eyes, sound, rng(seed + 6));
+  const pending: Command[] = [];
+  let present: ((f: Fact) => void) | undefined;
+  let remainder = 0;
+  let fogNow = Number(MOON.fogDensity);
+  const { danger } = model;
 
-  /** Runs what's due; whether anything ran. */
-  const runLater = (dt: number) => {
-    let ran = false;
+  function apply(f: Fact) {
+    walker.apply(f);
+    wildlifeWorld.apply(f);
+    moments.apply(f);
 
-    for (let i = pending.length - 1; i >= 0; i--) {
-      const p = pending[i]!;
+    switch (f.kind) {
+      case 'wake': applyCommand(wakePosition(tick.x, tick.z)); break;
+      case 'hush': sound.hush(f.seconds); break;
+      case 'creak': sound.creak([tick.x, tick.eye[1] - 1.5, tick.z], f.gain); break;
+      case 'sound': {
+        const at: V3 = [f.at[0], heightAt(f.at[0], f.at[2]) + f.at[1], f.at[2]];
 
-      if ((p.in -= dt) > 0) continue;
-      pending.splice(i, 1);
-      p.run();
-      ran = true;
+        if (f.call === 'trumpet') sound.trumpet(at, !!f.gain);
+        else if (f.call === 'bite' || f.call === 'rumble' || f.call === 'alarm') sound[f.call](at);
+        else sound[f.call](at, f.gain);
+        break;
+      }
+
+      case 'sit': {
+        const far = trailAt(905);
+        view.goal.yaw = Math.atan2(-(far.x - tick.eye[0]), -(far.z - tick.eye[2])) + 0.1;
+        view.goal.pitch = 0.07;
+        break;
+      }
     }
 
-    return ran;
-  };
+    present?.(f);
+  }
 
-  const journey = createJourney({
-    random,
-    walker,
-    people,
-    sound,
-    eyes,
-    cover: createCover(trees, planted.plants),
-    view,
-    later,
-    fog: { base: MOON.fogDensity, set: (fogDensity) => light.settings.patch({ fogDensity }) },
-    torchLamp: (px, py, pz, ax, ay, az, intensity) => {
-      lamps.fields.position.set(ownTorch, px, py, pz);
-      lamps.fields.aim.set(ownTorch, ax, ay, az);
-      lamps.fields.intensity.set(ownTorch, intensity);
-    },
-    beasts: (t) => {
-      updateDholeEyes(eyes, danger.wolves, eyeAt, t.fwd, walk.torch);
-      herd?.update(danger.herd, t.seconds);
-      dholes?.update(danger.wolves, danger.pack, t.seconds);
-      danger.herd.forEach((e, i) => {
-        if (physics && herdBodies[i] !== undefined) physics.place(herdBodies[i]!, [e.x, heightAt(e.x, e.z), e.z], e.yaw);
-      });
-    },
-  });
+  function applyCommand(c: Command, next = model.tick) {
+    for (const fact of update(model, c, next)) apply(fact);
+  }
 
-  const { danger, story } = journey;
-  const walk = journey.state;
+  function step(dt: number) {
+    for (const c of pending) applyCommand(c);
+    pending.length = 0;
+
+    if (dt) walker.step(dt);
+    fillTick(dt);
+    const observation = observeWorld(model, tick, walker, cover, people.guard.at, wildlifeWorld);
+    applyCommand({ kind: 'observe', world: observation }, model.tick + Number(dt > 0));
+    seconds = model.tick * TICK_SECONDS;
+    people.guard.gone = model.guardGone;
+    wildlifeWorld.step(danger, tick.x, tick.z, model.player.mode === 'walk' && model.wakeAt < 0 ? dt : 0);
+    moments.step(dt, model.torch);
+  }
+
+  function advance(dt: number) {
+    remainder += dt;
+
+    while (remainder + 1e-10 >= TICK_SECONDS) {
+      remainder -= TICK_SECONDS;
+      step(TICK_SECONDS);
+    }
+  }
+
+  function showWorld(dt: number) {
+    const { x, z, yaw, eye, fwd: [fx, fy, fz] } = tick;
+    const sway = Math.sin(seconds * 1.7) * 0.015;
+    lamps.fields.position.set(ownTorch, eye[0] + fx * 0.3 + Math.cos(yaw) * 0.22, eye[1] - 0.45, eye[2] + fz * 0.3 - Math.sin(yaw) * 0.22);
+    lamps.fields.aim.set(ownTorch, fx + sway, fy - 0.12, fz - sway);
+    lamps.fields.intensity.set(ownTorch, model.torch * 4.5 * model.unease.falter);
+    const fog = MOON.fogDensity * (1 - model.deep * 0.6);
+
+    if (Math.abs(fog - fogNow) > 0.0002) {
+      fogNow = fog;
+      light.settings.patch({ fogDensity: fog });
+    }
+
+    sound.forest = model.deep;
+    const rl = riverLocal(x, z);
+
+    if (Math.abs(rl.s) < RIVER.length && Math.abs(rl.v) < 90) {
+      const s = Math.max(-RIVER.length, Math.min(RIVER.length, rl.s));
+      const [rx, rz] = riverPoint(s);
+      sound.river = [rx, riverLevel(s) + 0.3, rz];
+    } else sound.river = null;
+    const p = model.player;
+    sound.body(dt, p.winded ? 1 : Math.max(0, Math.min(1, (0.7 - p.stamina) * 1.6)), danger.health < 0.4 ? (0.4 - danger.health) / 0.4 : hunting(model) ? 0.25 : 0);
+    updateDholeEyes(eyes, wildlifeWorld.pack, eyeAt, tick.fwd, model.torch);
+    herd?.update(wildlifeWorld.herd, seconds);
+    dholes?.update(wildlifeWorld.pack, danger.pack, seconds);
+    wildlifeWorld.herd.forEach((e, i) => {
+      if (physics && herdBodies[i] !== undefined) physics.place(herdBodies[i]!, [e.x, heightAt(e.x, e.z), e.z], e.yaw);
+    });
+  }
+
+  const walk = model;
   const staticSets = [built, flames, near, far, undergrowth, meadow, ...cardSets, props];
 
   /** For scenarios and the state readout (scenarios.ts); nothing here runs unless called. */
   const test = {
-    /** How fast the night's clock runs: story, danger, wind, lamps. Walking stays real time. */
+    /** How fast the night's clock runs: movement, encounters and Storylines. */
     timeScale: 1,
     /** Initialize interactions at the launch pose before the first rendered frame. */
     stepJourney(dt: number) {
-      seconds += dt;
-      fillTick(dt);
-      journey.step(tick);
+      if (dt === 0) step(0);
+      else advance(dt);
     },
     /** Which drawing group the scene pass leaves out (`x chord), -1 for none. */
     skip: -1,
@@ -936,38 +989,42 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       bench.sums.clear();
       test.skip = -1;
     },
-    requirePhysics, requireWildlife, prepareView,
+    requireWildlife, prepareView,
     get guardGone() {
       return people.guard.gone;
     },
   };
 
   return {
-    view, walker, journey, test,
+    view, walker, model, test,
+    send(c: Command) { pending.push(c); },
+    attachHud(consume: (f: Fact) => void) { present = consume; },
     get fullMaterialFrame() { return drewFullMaterials; },
     inspect() {
       const [x, z] = walker.at;
 
+      if (danger.pack === 'away' && (dholes?.visible || wildlifeWorld.pack.some(w => w.on))) throw new Error('Away Pack has a visible Dhole');
+
       return {
         t: +seconds.toFixed(1),
-        mode: walker.mode,
+        mode: model.player.mode,
         solid: walker.solid,
         at: [+x.toFixed(1), +z.toFixed(1)],
         yaw: +view.pose.yaw.toFixed(2),
         along: Math.round(walk.furthest),
         deep: +walk.deep.toFixed(2),
-        stamina: +walker.stamina.toFixed(2),
+        stamina: +model.player.stamina.toFixed(2),
         torch: !walk.torchOff,
         hidden: walk.hidden,
         near: walk.near?.label ?? (walk.near ? 'Look closer' : null),
         interactionId: walk.near?.id ?? null,
-        reading: walk.reading,
+        reading: !!walk.reading,
         arrived: walk.arrived,
         ended: walk.ended,
         downs: walk.downs,
         guardGone: people.guard.gone,
-        danger: danger.debug,
-        story: story.debug,
+        danger: { pack: danger.pack, size: danger.size, nerve: +danger.nerve.toFixed(1), packIn: +danger.packIn.toFixed(1), alarm: +danger.alarm.toFixed(2), charge: danger.charge ? (danger.charge.mock ? 'mock' : 'real') : null, health: +danger.health.toFixed(2) },
+        story: storyDebug(model.story),
         fps: +fpsNow.toFixed(0),
         boot: stages.slice(),
         bench: bench.table,
@@ -983,7 +1040,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     },
     frame(frame: Frame) {
       const dt = frame.dt * test.timeScale;
-      seconds += dt;
+
       frames++;
       spent += frame.dt;
 
@@ -994,11 +1051,11 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       }
 
       cpuLast = performance.now();
-      walker.update(frame.dt);
+      advance(dt);
       mark('walker');
       // On foot the view keeps right up with the head, only smoothing out the jitter of the
       // mouse; in the air above it glides
-      view.update(walker.mode === 'walk' ? Math.min(frame.dt * 4, 0.2) : frame.dt);
+      view.update(model.player.mode === 'walk' ? Math.min(frame.dt * 4, 0.2) : frame.dt);
       mark('camera');
       pond.updateVisibility(framesShown > 0);
 
@@ -1011,7 +1068,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       }
 
       time.write(seconds);
-      farLantern.write(d.vec4f(...farLanternAt(story.sitting)));
+      farLantern.write(d.vec4f(...farLanternAt(sitting(model.story))));
 
       for (let i = 0; i < all.length; i++) {
         const l = all[i]!;
@@ -1028,7 +1085,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       mark('lamps');
       framesShown++;
       // A scripted walk or seated replay prepares its own resources. A real gesture resumes free play.
-      const exploring = walker.mode !== 'held' && (!scenarioEntry || userPlaying);
+      const exploring = model.player.mode !== 'held' && (!scenarioEntry || userPlaying);
 
       // Give the idle camera its full detail before fetching the rest of the village.
       // A player's first gesture starts the residents and props immediately.
@@ -1048,14 +1105,12 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       mark('traffic');
       fillTick(dt);
 
-      // Timers first; if one moved you (waking up after going down), the frame starts from there
-      if (runLater(dt)) fillTick(dt);
-      journey.step(tick);
+      showWorld(dt);
 
       if (exploring && !wildlife.herd && Math.hypot(tick.x - GLADE.x, tick.z - GLADE.z) < TUNING.herd.range)
         void requireWildlife('herd').catch(error => console.warn('herd', error));
 
-      if (exploring && !wildlife.dholes && journey.onHuntingGround)
+      if (exploring && !wildlife.dholes && model.huntingGround)
         void requireWildlife('dholes').catch(error => console.warn('dholes', error));
       mark('journey');
       sound.update(frame.dt, eyeAt, view.pose.yaw, heard);
