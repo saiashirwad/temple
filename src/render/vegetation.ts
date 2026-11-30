@@ -14,38 +14,14 @@ type Planting = ReturnType<typeof plantAll>;
 
 const farSpecimen = (tree: FarTree) => tree.specimen ?? farSpecimens[tree.kind];
 
-/** Build the transferable mesh arrays while the main thread prepares the world. */
-export function loadSpecimenGeometry() {
-  return new Promise<Map<string, Model>>((resolve, reject) => {
-    const worker = new Worker(new URL('./specimen-worker.ts', import.meta.url), { type: 'module', name: 'vegetation-geometry' });
-    worker.onmessage = (event: MessageEvent<[string, Model][]>) => {
-      worker.terminate();
-      resolve(new Map(event.data));
-    };
-
-    worker.onerror = event => {
-      worker.terminate();
-      event.preventDefault();
-      reject(new Error(event.message || 'Vegetation worker failed'));
-    };
-
-    worker.onmessageerror = () => {
-      worker.terminate();
-      reject(new Error('Could not read the vegetation geometry'));
-    };
-  }).catch(error => {
-    console.warn('Falling back to local plant mesh generation', error);
-
-    return null;
-  });
-}
+export { loadSpecimenGeometry } from './specimen-pack.ts';
 
 /** Use the same meshes for trunk colliders, visible leaves and shadows. */
-export function prepareVegetation(planted: Planting, models: Map<string, Model> | null) {
+export function prepareVegetation(planted: Planting, models: Map<string, Model>) {
   const used = new Set([...planted.trees.map(t => t.specimen), ...planted.plants.map(t => t.specimen),
     ...planted.far.map(farSpecimen), ...Object.values(farSpecimens)]);
 
-  const geometry = new Map([...used].map(specimen => [specimen, models?.get(specimen.id) ?? specimen.build()]));
+  const geometry = new Map([...used].map(specimen => [specimen, models.get(specimen.id)!]));
   const trunks = new Map<Model, number>();
 
   const trunkOf = (m: Model) => {

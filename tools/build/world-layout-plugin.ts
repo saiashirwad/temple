@@ -4,9 +4,11 @@ import type { Plugin } from 'vite';
 
 interface Bake { source: Uint8Array; files: string[] }
 
-function bake(level: number): Promise<Bake> {
+type Pack = 'layout' | 'specimens';
+
+function bake(pack: Pack, level: number): Promise<Bake> {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./world-layout-worker.mjs', import.meta.url), { workerData: { level } });
+    const worker = new Worker(new URL('./world-layout-worker.mjs', import.meta.url), { workerData: { pack, level } });
     worker.once('message', resolve);
     worker.once('error', reject);
     worker.once('exit', code => reject(new Error(`Layout worker exited with code ${code}`)));
@@ -15,19 +17,19 @@ function bake(level: number): Promise<Bake> {
 
 const digest = (source: Uint8Array) => createHash('sha256').update(source).digest('hex').slice(0, 12);
 
-export function worldLayout(): Plugin {
-  let file = '@temple/layout.bin';
+export function worldLayout(pack: Pack = 'layout'): Plugin {
+  let file = `@temple/${pack}.bin`;
   let base: string;
   let production: boolean;
 
   return {
-    name: 'temple-world-layout',
+    name: `temple-world-${pack}`,
     configResolved(config) { base = config.base; production = config.command === 'build'; },
     async buildStart() {
       if (!production) return;
-      const { source, files } = await bake(9);
+      const { source, files } = await bake(pack, 6);
       files.forEach(path => this.addWatchFile(path));
-      file = `assets/layout-${digest(source)}.bin`;
+      file = `assets/${pack}-${digest(source)}.bin`;
       this.emitFile({ type: 'asset', fileName: file, source });
     },
     configureServer(server) {
@@ -42,7 +44,7 @@ export function worldLayout(): Plugin {
       function current(): NonNullable<typeof cached> {
         if (cached) return cached;
         const edits = duringBake = new Set<string>();
-        cached = bake(1).then(({ source, files }) => {
+        cached = bake(pack, 1).then(({ source, files }) => {
           inputs = new Set(files);
           server.watcher.add(files);
           duringBake = undefined;
@@ -82,7 +84,7 @@ export function worldLayout(): Plugin {
     transformIndexHtml(_html, context) {
       if (context.path !== '/index.html') return;
 
-      return [{ tag: 'link', attrs: { id: 'world-layout', rel: 'preload', as: 'fetch', crossorigin: 'anonymous', href: base + file }, injectTo: 'head-prepend' }];
+      return [{ tag: 'link', attrs: { id: `world-${pack}`, rel: 'preload', as: 'fetch', crossorigin: 'anonymous', href: base + file }, injectTo: 'head-prepend' }];
     },
   };
 }
