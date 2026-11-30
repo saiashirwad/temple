@@ -5,7 +5,7 @@
 // rises, and carries its headlamp and tail light with it; the bus also lights the road beside it.
 
 import { load, type ModelData } from '@typegpu/kit/gltf';
-import { autoOccupants, scooterOccupants, busOccupants } from './vehicle-meshes.ts';
+import type { autoOccupants } from './vehicle-meshes.ts';
 import type { V3 } from '../../render/geo.ts';
 import { heightAt, roadZ } from '../terrain.ts';
 import { boot } from '../../game/boot.ts';
@@ -66,10 +66,10 @@ export interface Rider {
 
 // Timed so nothing on the same side meets: the bus sets off ten seconds behind a scooter, slower
 // than it, and is gone before the next scooter comes
-export const RIDERS = (): Rider[] => [
-  { ...occupiedVehicle(scooter, scooterAxles, scooterOccupants()), kind: 'scooter', speed: 10, dir: 1, period: 38, start: 6, lamp: { forward: 0.7, up: 1.06, back: 0.9 }, lane: 1.6 },
-  { ...occupiedVehicle(rickshaw, autoAxles, autoOccupants()), kind: 'auto', speed: 7, dir: -1, period: 61, start: 24, lamp: { forward: 1.25, up: 0.84, back: 1.1 }, lane: 1.5 },
-  { ...occupiedVehicle(bus, busAxles, busOccupants()), kind: 'bus', speed: 9, dir: 1, period: 76, start: 16, lamp: { forward: 5.6, up: 0.95, back: 5.6 }, glow: { color: [0.75, 1, 0.82], intensity: 5, range: 8, up: 2.0 }, lane: 1.75 },
+export const RIDERS = (occupants: Record<RiderKind, ReturnType<typeof autoOccupants>>): Rider[] => [
+  { ...occupiedVehicle(scooter, scooterAxles, occupants.scooter), kind: 'scooter', speed: 10, dir: 1, period: 38, start: 6, lamp: { forward: 0.7, up: 1.06, back: 0.9 }, lane: 1.6 },
+  { ...occupiedVehicle(rickshaw, autoAxles, occupants.auto), kind: 'auto', speed: 7, dir: -1, period: 61, start: 24, lamp: { forward: 1.25, up: 0.84, back: 1.1 }, lane: 1.5 },
+  { ...occupiedVehicle(bus, busAxles, occupants.bus), kind: 'bus', speed: 9, dir: 1, period: 76, start: 16, lamp: { forward: 5.6, up: 0.95, back: 5.6 }, glow: { color: [0.75, 1, 0.82], intensity: 5, range: 8, up: 2.0 }, lane: 1.75 },
 ];
 
 /** Test only: every rider parked by the tea shop. */
