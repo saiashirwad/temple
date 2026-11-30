@@ -1,15 +1,14 @@
 import { heightAt } from './terrain.ts';
 import { inRiver } from './trail/river.ts';
 import type { createEyes } from '../render/eyes.ts';
-import type { createSound } from '../audio/sound.ts';
-import type { Command, Fact } from '../sim/model.ts';
+import type { Command } from '../sim/model.ts';
 import type { WorldPose } from './journey.ts';
 
 type V3 = [number, number, number];
 
 const EYE_H = 1.62, TORCH_ON = 0.3, EYE_SEEN_AT = 26;
 
-export function forestMoments(pose: WorldPose, eyes: ReturnType<typeof createEyes>, sound: ReturnType<typeof createSound>, random: () => number) {
+export function forestMoments(pose: WorldPose, eyes: ReturnType<typeof createEyes>, random: () => number) {
   type Pair = { x: number; y: number; z: number; px: number; pz: number; glow: number; lit: number; life: number; wait: number; blink: number };
 
   const pairs: Pair[] = [];
@@ -44,29 +43,6 @@ export function forestMoments(pose: WorldPose, eyes: ReturnType<typeof createEye
       pairs.push({ x, y: heightAt(x, z) + 1.0 + random() * 0.6, z, px: (-dz / len) * half, pz: (dx / len) * half, glow: 0, lit: 0, life: 1.2 + random() * 2.5, wait: 30, blink: 0.5 + random() * 1.5 });
     }
   };
-
-  function apply(f: Fact) {
-    if (f.kind === 'eyesGone') sound.rustle(f.from, f.to, 1.4);
-
-    if (f.kind === 'eyes') spawnEyes(f.count, 70, 180);
-
-    if (f.kind === 'howl') {
-      const a = random() * Math.PI * 2, d = 380 + random() * 300;
-      const x = pose.x + Math.sin(a) * d, z = pose.z + Math.cos(a) * d;
-      sound.howl([x, heightAt(x, z) + 25, z], f.gain);
-    }
-
-    if (f.kind !== 'forestCall') return;
-
-    if (f.call === 'snap') sound.snap(around(110, 180, 9, 16));
-
-    if (f.call === 'distantSnap') sound.snap(around(120, 180, 18, 26));
-
-    if (f.call === 'rustle') {
-      const a = around(40, 120, 10, 15), b = around(100, 170, 16, 22);
-      sound.rustle(a, [b[0], b[1] + 0.3, b[2]], 2 + random() * 1.5);
-    }
-  }
 
   function step(dt: number, torch: number, commands: Command[]) {
     const { eye } = pose;
@@ -114,5 +90,5 @@ export function forestMoments(pose: WorldPose, eyes: ReturnType<typeof createEye
 
   }
 
-  return { apply, step };
+  return { around, spawnEyes, step };
 }

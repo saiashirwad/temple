@@ -45,7 +45,7 @@ export const AVATARS = {
   home_f11: { file: 'home_f11', base: 'Female_Adult_11', sex: 'f' },
 } as const satisfies Record<string, { file: string; base: string; sex: Sex }>;
 
-export const SOUND_FILES = ['bed', 'forest', 'river', 'town', 'fire', 'calls', 'steps'] as const;
+export const SOUND_FILES = ['bed', 'forest', 'river', 'town', 'fire', 'calls', 'steps', 'temple', 'dogs', 'window', 'frogs', 'drops'] as const;
 export const BEAST_FILES = { herd: { cow: 'beasts/elephant-cow.glb', sister: 'beasts/elephant-sister.glb', calf: 'beasts/elephant-calf.glb' }, pack: 'beasts/dhole.glb', grizzled: 'beasts/dhole-grizzled.glb' } as const;
 
 export interface InspectionFrame {
@@ -74,7 +74,14 @@ export interface Asset {
 
 const rocketbox = { licence: 'MIT (Microsoft Rocketbox)', budgets: null };
 
+const soundSource: Partial<Record<(typeof SOUND_FILES)[number], string>> = {
+  temple: 'Vis M / Thakil & Nadaswaram during temple Deeparadhana', dogs: 'Nicholas Gemini / Barking dog in Rome',
+  window: 'Asdofindia / Preamble to the Constitution of India Read in Malayalam',
+  frogs: 'Vis M / Frog croaking after rain, Kerala', drops: 'ZooFari / Water drops dripping',
+};
+
 const soundLicence = {
+  temple: 'CC BY 4.0', dogs: 'CC BY-SA 3.0', window: 'CC0', frogs: 'CC BY-SA 4.0', drops: 'CC BY-SA 3.0',
   bed: 'CC BY-SA 4.0', forest: 'CC BY 4.0', river: 'CC0', town: 'CC0', fire: 'CC0',
   calls: 'Per recording, see sound/CREDITS.txt', steps: 'CC0',
 };
@@ -121,6 +128,6 @@ export const fileAssets: readonly (Asset & { file: string })[] = [
   }),
   { id: 'trail', kind: 'texture layer', file: 'tex/trail.png', source: 'tools/trail/map.ts', licence: 'Project-authored', budgets: null },
   ...SOUND_FILES.map(id => ({
-    id, kind: 'sound' as const, file: `sound/${id}.mp3`, source: 'tools/sound/cut.ts', licence: soundLicence[id], budgets: null,
+    id, kind: 'sound' as const, file: `sound/${id}.mp3`, source: soundSource[id] ?? 'tools/sound/cut.ts', licence: soundLicence[id], budgets: null,
   })),
 ];

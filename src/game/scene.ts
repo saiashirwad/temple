@@ -1,5 +1,4 @@
 import { createAmbientWorld } from '../world/ambient-wildlife.ts';
-import type { WildlifeCall } from '../sim/ambient-wildlife.ts';
 import {
   ao,
   bindings,
@@ -30,7 +29,6 @@ import { d, std, type TgpuRoot } from 'typegpu';
 import { defineBuilt, defineFlame, now } from '../render/surfaces.ts';
 import { lampAt, type Lamp } from '../render/flicker.ts';
 import { loadTextures } from '../render/tex.ts';
-import { CLOISTER, COMPOUND, GROUND } from '../content/world.ts';
 import { TUNING } from '../content/tuning.ts';
 import { RIDERS, rideAt } from '../world/town/traffic.ts';
 import { createGround } from '../render/ground.ts';
@@ -48,6 +46,7 @@ import { createPeople, peopleLoader } from '../render/actors/people.ts';
 import { createHerd, loadHerd } from '../render/actors/herd.ts';
 import { createPack, loadPack } from '../render/actors/pack.ts';
 import { createAtmosphere, HALOS } from '../render/atmosphere.ts';
+import { soundFacts } from '../audio/facts.ts';
 import { createSound, type Rider as Heard } from '../audio/sound.ts';
 import { heightAt } from '../world/terrain.ts';
 import { createWalker } from '../world/walk.ts';
@@ -59,7 +58,6 @@ import { createModel, update, hunting, TICK_SECONDS, type Command, type Fact } f
 import { sitting, storyDebug } from '../sim/story.ts';
 import { createWildlife } from '../world/wildlife.ts';
 import { forestMoments } from '../world/forest-moments.ts';
-import { RIVER, riverLevel, riverLocal, riverPoint } from '../world/trail/river.ts';
 import { trailAt } from '../world/trail/trail.ts';
 import { createCover } from '../sim/cover.ts';
 import { lantern } from '../world/trail/lantern.ts';
@@ -795,6 +793,11 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const ride = (t: number) => {
     riders.forEach((r, i) => {
       const at = rideAt(r, t);
+      const h = heard[i]!;
+      h.on = at.on;
+      h.position = at.position;
+      h.velocity[0] = Math.sin(at.yaw) * r.speed;
+      h.velocity[2] = Math.cos(at.yaw) * r.speed;
       const id = rideIds[i]!;
       const head = heads[i]!;
       const tail = tails[i]!;
@@ -862,12 +865,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   console.log(`${townSummary()}, meshes ${pool.meshes.length}+${vegetation.meshCount()}+${propPool.meshes.length}, props ${placed.length}, lights ${all.length}, trees ${planted.trees.length}, far ${planted.far.length}, plants ${planted.plants.length}`);
 
   // ---- what the night sounds like
-  const walls: V3[] = [];
-
-  for (let z = COMPOUND.z0; z <= COMPOUND.z1; z += 5) for (const x of [-COMPOUND.x, COMPOUND.x, -CLOISTER.x, CLOISTER.x]) walls.push([x, GROUND, z]);
-
-  for (let x = -COMPOUND.x; x <= COMPOUND.x; x += 5) for (const z of [COMPOUND.z0, COMPOUND.z1]) walls.push([x, GROUND, z]);
-  const sound = createSound({ homes: village.homes, walls, fires: wicks }, random.audio);
+  const cover = createCover(trees, planted.plants);
+  const sound = createSound({ homes: village.homes, inCover: cover.inCover, fires: wicks }, random.audio);
   const heard: Heard[] = riders.map((_, i) => ({ position: [0, -50, 0], velocity: [0, 0, 0], kind: riders[i]!.kind, on: false }));
   /** This frame, as every system sees it: one object, filled in place by `samplePose` once the view has moved. */
   const tick: WorldPose = { eye: [0, 0, 0], fwd: [0, 0, -1], yaw: 0, x: 0, z: 0 };
@@ -886,42 +885,23 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   // Fixed-Tick simulation and its World projections.
   const cellsLow = d.vec3f(-150, -5, -110);
-  const cover = createCover(trees, planted.plants);
-  const moments = forestMoments(tick, eyes, sound, rng(seed + 6));
+  const moments = forestMoments(tick, eyes, rng(seed + 6));
   const pending: Command[] = [];
   let present: ((f: Fact) => void) | undefined;
   let remainder = 0;
   let fogNow = Number(moon.fogDensity);
   const { danger } = model;
 
-  let lastWildlifeCall: (WildlifeCall & { heard: boolean }) | null = null;
-  const voices = { muntjac: 'deer', langur: 'monkey', lapwing: 'lapwing', owlet: 'owlet' } as const;
+  const audioFacts = soundFacts(sound, tick, ambient.position, moments.around, random.audio);
 
   function apply(f: Fact) {
     walker.apply(f);
     wildlifeWorld.apply(f);
-    moments.apply(f);
+    audioFacts.apply(f);
 
     switch (f.kind) {
-      case 'wildlifeCall': {
-        const heard = sound.wildlifeCall(voices[f.species], ambient.position(f.species));
-        lastWildlifeCall = { ...f, heard };
-        break;
-      }
-
-      case 'step': sound.step(f.x, f.z, f.pace, f.foot, f.crouching); break;
+      case 'eyes': moments.spawnEyes(f.count, 70, 180); break;
       case 'wake': walker.apply(wakePosition(f.along)); break;
-      case 'hush': sound.hush(f.seconds); break;
-      case 'creak': sound.creak([tick.x, tick.eye[1] - 1.5, tick.z], f.gain); break;
-      case 'sound': {
-        const at: V3 = [f.at[0], heightAt(f.at[0], f.at[2]) + f.at[1], f.at[2]];
-
-        if (f.call === 'trumpet') sound.trumpet(at, !!f.gain);
-        else if (f.call === 'bite' || f.call === 'rumble') sound[f.call](at);
-        else sound[f.call](at, f.gain);
-        break;
-      }
-
       case 'sit': {
         const far = trailAt(905);
         view.goal.yaw = Math.atan2(-(far.x - tick.eye[0]), -(far.z - tick.eye[2])) + 0.1;
@@ -1018,13 +998,16 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     }
 
     sound.forest = model.deep;
-    const rl = riverLocal(x, z);
+    let nearestDhole = Infinity;
 
-    if (Math.abs(rl.s) < RIVER.length && Math.abs(rl.v) < 90) {
-      const s = Math.max(-RIVER.length, Math.min(RIVER.length, rl.s));
-      const [rx, rz] = riverPoint(s);
-      sound.river = [rx, riverLevel(s) + 0.3, rz];
-    } else sound.river = null;
+    if (hunting(model)) {
+      for (let i = 0; i < danger.size; i++) {
+        const dhole = wildlifeWorld.pack[i]!;
+        nearestDhole = Math.min(nearestDhole, Math.hypot(x - dhole.x, z - dhole.z));
+      }
+    }
+
+    sound.packDistance = nearestDhole;
     const p = model.player;
     sound.body(dt, p.winded ? 1 : Math.max(0, Math.min(1, (0.7 - p.stamina) * 1.6)), danger.health < 0.4 ? (0.4 - danger.health) / 0.4 : hunting(model) ? 0.25 : 0);
     updateDholeEyes(eyes, wildlifeWorld.packPose, eyeAt, tick.fwd, model.torch);
@@ -1115,7 +1098,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         gpuMs: gpu.frame.ms ?? null,
         gpu: Object.fromEntries(gpu.timers.map(t => [t.name, t.ms ?? null])),
         scale: +detail.scale.toFixed(2),
-        wildlife: ambient.inspect(model), lastWildlifeCall,
+        wildlife: ambient.inspect(model), lastWildlifeCall: audioFacts.lastWildlifeCall,
         sound: sound.stats,
         meshes: { built: pool.meshes.length, vegetation: vegetation.meshCount(), props: propPool.meshes.length },
       };
@@ -1180,13 +1163,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       }
 
       ride(seconds);
-      riders.forEach((r, i) => {
-        const at = rideAt(r, seconds);
-        const h = heard[i]!;
-        h.on = at.on;
-        h.position = at.position;
-        h.velocity = [Math.sin(at.yaw) * r.speed, 0, Math.cos(at.yaw) * r.speed];
-      });
       mark('traffic');
       samplePose();
 
