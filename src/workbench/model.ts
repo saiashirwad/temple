@@ -9,25 +9,27 @@ import {
   passes,
   pipelines,
   poses,
+  shading,
   targets,
   tone,
   type Frame,
   type Surface,
 } from '@typegpu/kit';
+import type { InspectionFrame } from '../content/asset-files.ts';
 import type { Specimen } from '../world/vegetation/specimens.ts';
 import * as web from '@typegpu/kit/web';
 import { d, type TgpuRoot } from 'typegpu';
 
-const Figure = instances.define('WorkbenchFigure', {
-  host: { pose: d.u32 },
-  pose: (figure) => {
-    'use gpu';
+export type DrawView = (angle: number, detail: boolean, night: boolean) => void;
 
-    return figure.pose;
-  },
-});
-
-type Options = { night?: boolean; clipUrl?: string; specimen?: ReturnType<Specimen['build']> };
+interface Options {
+  framing?: InspectionFrame;
+  closeup?: InspectionFrame;
+  turntable?: (draw: DrawView) => void;
+  night?: boolean;
+  clipUrl?: string;
+  specimen?: ReturnType<Specimen['build']>;
+}
 
 export async function inspectModel(
   canvas: HTMLCanvasElement,
@@ -62,10 +64,11 @@ export async function inspectModel(
   const vertices = model.meshes.reduce((n, m) => n + m.positions.length / 3, 0);
   const triangles = model.meshes.reduce((n, m) => n + m.indices.length / 3, 0);
   report(
-    `${model.meshes.length} meshes · ${vertices.toLocaleString()} vertices · ${triangles.toLocaleString()} triangles · ${model.images.length} images · ${file?.skin?.joints.length ?? 0} joints · ${clipFile?.clips.length ?? 0} clips${clip ? ` · playing ${clip.name}` : ''}`,
+    `${model.meshes.length} meshes · ${vertices.toLocaleString()} vertices · ${triangles.toLocaleString()} triangles · ${model.images.length} images · ${file?.skin?.joints.length ?? 0} joints · ${clipFile?.clips.length ?? 0} clips${clip ? ` · ${clip.name}` : ''}`,
   );
 
   if (!vertices) {
+    if (options.turntable) throw new Error(`No visible mesh in ${url}`);
     report('No visible mesh in this file. Select a body and an animation clip to preview it.');
 
     return () => {};
@@ -84,7 +87,17 @@ export async function inspectModel(
 
   const midpoint = (axis: number) => (min[axis] + max[axis]) / 2;
   const center: [number, number, number] = [midpoint(0), midpoint(1), midpoint(2)];
-  const size = Math.max(...max.map((v, i) => v - min[i]!), 0.01);
+  const size = options.framing?.span ?? Math.max(...max.map((v, i) => v - min[i]!), 0.01);
+
+  let radius = 0;
+  const detailHeight = options.clipUrl ? size * 0.34 : Math.min(size, max[1] - min[1]) * 0.24;
+  const detailDistance = size * (options.clipUrl ? 0.55 : 0.76);
+
+  if (options.turntable) {
+    for (const mesh of model.meshes)
+      for (let i = 0; i < mesh.positions.length; i += 3)
+        radius = Math.max(radius, Math.hypot(mesh.positions[i] - center[0], mesh.positions[i + 1] - center[1], mesh.positions[i + 2] - center[2]));
+  }
 
   const create = async (root: TgpuRoot, surface: Surface) => {
     const screen = targets.create(root, surface, {
@@ -94,7 +107,7 @@ export async function inspectModel(
 
     const view = cameras.orbit(root, {
       size: surface,
-      target: center,
+      target: options.framing?.target ?? center,
       distance: size * 2,
       near: size / 1000,
       far: size * 100,
@@ -103,37 +116,85 @@ export async function inspectModel(
       pitch: 0.35,
     });
 
-    const settings = options.night
+    const settings = (night: boolean) => night
       ? {
-          sunDirection: [-1, 1.4, 0.8] as const,
-          sunColor: [0.48, 0.58, 1] as const,
-          sunIntensity: 0.25,
-          skyTop: [0.08, 0.11, 0.2] as const,
-          skyBottom: [0.025, 0.03, 0.05] as const,
-          skyIntensity: 0.45,
+          sunDirection: d.vec3f(-1, 1.4, 0.8),
+          sunColor: d.vec3f(0.48, 0.58, 1),
+          sunIntensity: 0.45,
+          skyTop: d.vec3f(0.08, 0.11, 0.2),
+          skyBottom: d.vec3f(0.025, 0.03, 0.05),
+          skyIntensity: 0.85,
         }
       : {
-          sunDirection: [-1, 1.4, 0.8] as const,
-          sunColor: [1, 0.96, 0.9] as const,
+          sunDirection: d.vec3f(-1, 1.4, 0.8),
+          sunColor: d.vec3f(1, 0.96, 0.9),
           sunIntensity: 3,
-          skyTop: [0.6, 0.7, 0.85] as const,
-          skyBottom: [0.25, 0.23, 0.22] as const,
+          skyTop: d.vec3f(0.6, 0.7, 0.85),
+          skyBottom: d.vec3f(0.25, 0.23, 0.22),
           skyIntensity: 1,
         };
 
-    const light = lighting.create(root, { settings });
+    const light = lighting.create(root, { settings: settings(!!options.night) });
 
     const scene = passes
       .create(root, screen, { hdr: passes.color, depth: passes.depth }, { clear: [0.035, 0.04, 0.05, 1] })
       .pipe(view.inject())
       .beneath(light.inject());
 
-    const pool = meshPool.create(root, meshPool.roomFor([model]));
-    const object = pool.add(model);
+    const pool = meshPool.create(root, { ...meshPool.roomFor([model]), extra: { color: d.vec4f } });
+
+    const meshes = model.meshes.map((mesh, i) => {
+      const color = options.specimen?.meshes[i].extra?.col ?? file?.meshes[i].extra?.color;
+
+      return { ...mesh, extra: { color: color ?? new Float32Array(mesh.positions.length / 3 * 4).fill(1) } };
+    });
+
+    const object = pool.add({ ...model, meshes });
+
+    const paint = {
+      carry: (index: number) => {
+        'use gpu';
+
+        return pool.extra.color(index);
+      },
+      material: (pixel: { carried: d.v4f }, base: shading.Material) => {
+        'use gpu';
+        const painted = shading.Material(base);
+        painted.color = base.color * pixel.carried.rgb;
+
+        return painted;
+      },
+    };
+
+    const figure = instances.define('WorkbenchFigure', {
+      ...paint,
+      host: { pose: d.u32 },
+      pose: row => {
+        'use gpu';
+
+        return row.pose;
+      },
+    });
+
+    const solid = instances.define('WorkbenchSolid', paint);
     const figures = file?.skin && clip ? poses.create(root, file.skin, { clip }, { capacity: 1 }) : null;
 
-    const posed = figures && instances.create(root, pool, { kind: Figure, capacity: model.meshes.length });
-    const things = posed ?? instances.create(root, pool, { capacity: model.meshes.length });
+    const posed = figures && instances.create(root, pool, { kind: figure, capacity: model.meshes.length });
+    const things = posed ?? instances.create(root, pool, { kind: solid, capacity: model.meshes.length });
+
+    // Rocketbox bind vertices are Z-up. Its animation clip places the body upright in Y-up space.
+    if (options.clipUrl && options.turntable) {
+      center[0] = 0;
+      center[1] = size / 2;
+      center[2] = 0;
+      radius = size * 0.54;
+    }
+
+    const target = options.framing?.target ?? center;
+    const distance = options.framing ? size * 1.5 : radius / Math.sin(view.goal.fov / 2) * 1.06;
+
+    const closeupTarget = options.closeup?.target ?? [target[0], target[1] + detailHeight, target[2]] satisfies [number, number, number];
+    const closeupDistance = options.closeup ? options.closeup.span * 1.3 : detailDistance;
 
     if (figures && posed) posed.add(object, { pose: figures.add('clip', 0) });
     else things.add(object, {});
@@ -145,13 +206,21 @@ export async function inspectModel(
 
     return {
       view,
+      setView(angle: number, detail: boolean, night: boolean) {
+        light.settings.patch(settings(night));
+        view.goal.yaw = angle * Math.PI / 180;
+        view.goal.pitch = detail ? 0.14 : 0.19;
+        view.goal.distance = detail ? closeupDistance : distance;
+        view.goal.target = detail ? closeupTarget : target;
+        view.jump();
+      },
       frame(frame: Frame) {
         screen.fit();
         view.update(frame.dt);
         things.flush();
 
         if (figures) {
-          time += frame.dt;
+          if (!options.turntable) time += frame.dt;
           const pass = frame.encoder.beginComputePass();
           figures.animate(pass, time);
           pass.end();
@@ -174,8 +243,16 @@ export async function inspectModel(
 
   const host = web.host(create, {
     canvas,
-    attach: ({ scene }) => web.orbitControls(scene.view, canvas),
-    onFrame: () => firstFrame.resolve(),
+    schedule: options.turntable ? false : undefined,
+    attach: ({ scene, loop }) => {
+      if (!options.turntable) return web.orbitControls(scene.view, canvas);
+      options.turntable((angle, detail, night) => {
+        scene.setView(angle, detail, night);
+        loop.run(0);
+      });
+      firstFrame.resolve();
+    },
+    onFrame: () => { if (!options.turntable) firstFrame.resolve(); },
     onError: (error) => {
       report(`Preview error: ${String(error)}`);
       firstFrame.reject(error);
