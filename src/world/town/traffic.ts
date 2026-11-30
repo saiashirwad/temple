@@ -5,16 +5,19 @@
 // rises, and carries its headlamp and tail light with it; the bus also lights the road beside it.
 
 import { load, type ModelData } from '@typegpu/kit/gltf';
-import { autoOccupants, proceduralVehicle, tyre, type WheelSpot } from './vehicle-meshes.ts';
+import { autoOccupants, scooterOccupants, ordinaryBus, tyre, type WheelSpot } from './vehicle-meshes.ts';
 import type { V3 } from '../../render/geo.ts';
 import { heightAt, roadZ } from '../terrain.ts';
 import { boot } from '../../game/boot.ts';
 
 // Keep the axles in mesh space. The parked auto uses the same file with the three nodes attached.
-const axles = ['wheel-front', 'wheel-left', 'wheel-right'] as const;
-const rickshaw = await load(import.meta.env.BASE_URL + 'models/rickshaw.glb', { parts: axles });
-const autoRadius = rickshaw.parts['wheel-front'].position[1];
-const autoTyreWidth = 0.166;
+const autoAxles = ['wheel-front', 'wheel-left', 'wheel-right'] as const;
+const scooterAxles = ['wheel-front', 'wheel-rear'] as const;
+
+const [rickshaw, scooter] = await Promise.all([
+  load(import.meta.env.BASE_URL + 'models/rickshaw.glb', { parts: autoAxles }),
+  load(import.meta.env.BASE_URL + 'models/scooter.glb', { parts: scooterAxles }),
+]);
 
 function paintedMeshes(model: Pick<ModelData, 'meshes'>) {
   return model.meshes.map(mesh => ({
@@ -23,17 +26,23 @@ function paintedMeshes(model: Pick<ModelData, 'meshes'>) {
   }));
 }
 
-export function wheelModel(rad: number, wid: number) {
-  if (rad === autoRadius && wid === autoTyreWidth) return { meshes: paintedMeshes(rickshaw.parts['wheel-front']), images: [] };
+export function wheelModel(kind: RiderKind, rad: number, wid: number) {
+  if (kind === 'bus') return tyre(rad, wid);
+  const asset = kind === 'auto' ? rickshaw : scooter;
 
-  return tyre(rad, wid);
+  return { meshes: paintedMeshes(asset.parts['wheel-front']), images: asset.images };
 }
 
-function auto() {
-  const wheels: WheelSpot[] = axles.map(axle => ({ at: [...rickshaw.parts[axle].position], rad: autoRadius, wid: autoTyreWidth }));
-  const meshes = [...paintedMeshes(rickshaw), ...autoOccupants().meshes];
+function occupiedVehicle<N extends string>(asset: ModelData<N>, axles: readonly N[], wid: number, occupants: ReturnType<typeof autoOccupants>) {
+  const wheels: WheelSpot[] = axles.map(axle => {
+    const at: V3 = [...asset.parts[axle].position];
 
-  return { model: { meshes, images: rickshaw.images }, wheels };
+    return { at, rad: at[1], wid };
+  });
+
+  const meshes = [...paintedMeshes(asset), ...occupants.meshes];
+
+  return { model: { meshes, images: asset.images }, wheels };
 }
 
 export type RiderKind = 'scooter' | 'auto' | 'bus';
@@ -59,9 +68,9 @@ export interface Rider {
 // Timed so nothing on the same side meets: the bus sets off ten seconds behind a scooter, slower
 // than it, and is gone before the next scooter comes
 export const RIDERS = (): Rider[] => [
-  { ...proceduralVehicle('scooter'), kind: 'scooter', speed: 10, dir: 1, period: 38, start: 6, lamp: { forward: 0.7, up: 1.06, back: 0.9 }, lane: 1.6 },
-  { ...auto(), kind: 'auto', speed: 7, dir: -1, period: 61, start: 24, lamp: { forward: 1.25, up: 0.84, back: 1.1 }, lane: 1.5 },
-  { ...proceduralVehicle('bus'), kind: 'bus', speed: 9, dir: 1, period: 76, start: 16, lamp: { forward: 5.6, up: 0.95, back: 5.6 }, glow: { color: [0.75, 1, 0.82], intensity: 5, range: 8, up: 2.0 }, lane: 1.75 },
+  { ...occupiedVehicle(scooter, scooterAxles, 0.102, scooterOccupants()), kind: 'scooter', speed: 10, dir: 1, period: 38, start: 6, lamp: { forward: 0.7, up: 1.06, back: 0.9 }, lane: 1.6 },
+  { ...occupiedVehicle(rickshaw, autoAxles, 0.166, autoOccupants()), kind: 'auto', speed: 7, dir: -1, period: 61, start: 24, lamp: { forward: 1.25, up: 0.84, back: 1.1 }, lane: 1.5 },
+  { ...ordinaryBus(), kind: 'bus', speed: 9, dir: 1, period: 76, start: 16, lamp: { forward: 5.6, up: 0.95, back: 5.6 }, glow: { color: [0.75, 1, 0.82], intensity: 5, range: 8, up: 2.0 }, lane: 1.75 },
 ];
 
 /** Test only: every rider parked by the tea shop. */
