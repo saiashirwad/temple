@@ -186,22 +186,29 @@ bull.add(
 )
 bull.add(stone, oval((0.411, 0.242, -0.356), (0.04, 0.044, 0.09)))
 
-for i, a in enumerate(angles(44)):
-    p = np.array([0.314 * np.cos(a), 0.782 - 0.245 * np.sin(a), 0.392 + 0.303 * np.sin(a)])
+
+def collar(a):
+    direction = np.array([np.cos(a), -0.62 * np.sin(a), 0.8 * np.sin(a)])
+    return surface((0, 0.80, 0.43), direction) + 0.023 * direction
+
+
+for i, a in enumerate(angles(48)):
+    p = collar(a)
     mat = flowers if i % 11 in [0, 1] else orange if i % 3 == 0 else saffron
     # Lobed corollas alternate with the little jasmine knots.
-    r = 0.037 if mat == flowers else 0.048
+    r = 0.030 if mat == flowers else 0.037
     bloom = oval(p, (r, r, r), 1)
     rel = (bloom.vertices - p) / r
     bloom.vertices = (
         p + (bloom.vertices - p) * (1 + 0.105 * np.cos(5 * np.arctan2(rel[:, 1], rel[:, 0])))[:, None]
     )
     bull.add(mat, bloom)
+bell = collar(np.pi / 2) + np.array([0, -0.022, 0.011])
 bull.add(
     brass,
     loft(
         [
-            [(r * np.cos(a), h, 0.698 + r * np.sin(a)) for a in angles(18)]
+            [(r * np.cos(a), bell[1] + h - 0.517, bell[2] + r * np.sin(a)) for a in angles(18)]
             for h, r in [
                 (0.451, 0.043),
                 (0.457, 0.052),
@@ -213,7 +220,7 @@ bull.add(
         ]
     ),
 )
-bull.add(brass, oval((0, 0.448, 0.698), (0.015, 0.016, 0.015), 1))
+bull.add(brass, oval(bell + [0, -0.069, 0], (0.015, 0.016, 0.015), 1))
 bull.add(
     stone,
     loft(
