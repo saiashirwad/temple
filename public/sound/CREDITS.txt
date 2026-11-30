@@ -47,3 +47,4 @@ dogs.mp3: “Barking dog in Rome” by Nicholas Gemini, CC BY-SA 3.0, https://co
 frogs.mp3: “Frog croaking after rain, Kerala” by Vis M, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Frog_croaking_after_rain,_Kerala.wav
 drops.mp3: “Water drops dripping” by ZooFari, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Water_drops_dripping.ogg
 Licence terms: https://creativecommons.org/licenses/by/4.0/ https://creativecommons.org/licenses/by-sa/4.0/ https://creativecommons.org/licenses/by-sa/3.0/ https://creativecommons.org/publicdomain/zero/1.0/
+bamboo.mp3: “Bamboo Creaking in the Wind” by Yoyodaman234, CC0, https://freesound.org/people/Yoyodaman234/sounds/667575/

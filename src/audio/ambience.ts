@@ -24,11 +24,23 @@ export function createAmbience(c: AudioContext, master: GainNode, noise: AudioBu
 
   const gains = {
     bed: loop('bed', 0, null), forest: loop('forest', 0, null), town: loop('town', 0, null),
-    river: loop('river', 0, bank), frogs: loop('frogs', 0, null), drops: loop('drops', 0, null),
+    bamboo: loop('bamboo', 0, null), river: loop('river', 0, bank), frogs: loop('frogs', 0, null), drops: loop('drops', 0, null),
     temple: loop('temple', 0, fixed(12, GATE[0], GATE[1] + 5, GATE[2])),
     dogs: loop('dogs', 0, fixed(14, -16, GATE[1] + 1, GATE[2] + 22)),
     window: loop('window', 0, window),
   };
+
+  // Keep a low water rush at the bank if the river recording cannot be decoded.
+  if (!gains.river) {
+    const rush = c.createBufferSource(), low = c.createBiquadFilter(), g = c.createGain();
+    rush.buffer = noise;
+    rush.loop = true;
+    low.frequency.value = 520;
+    g.gain.value = 0;
+    rush.connect(low).connect(g).connect(bank).connect(master);
+    rush.start();
+    gains.river = { g };
+  }
 
   const wind = c.createBufferSource(), leaves = c.createBiquadFilter(), canopy = c.createGain();
   wind.buffer = noise;
@@ -44,7 +56,7 @@ export function createAmbience(c: AudioContext, master: GainNode, noise: AudioBu
   const set = (bed: Bed, amount: number, t: number, fade = 1.5) =>
     gains[bed]?.g.gain.setTargetAtTime(nightBeds[bed] * amount, t, fade);
 
-  return (eye: V3, deep: number, quiet: number, t: number) => {
+  function update(eye: V3, deep: number, quiet: number, t: number) {
     const [x, , z] = eye;
     riverLocal(x, z, local);
     const s = Math.min(RIVER.length, Math.max(-RIVER.length, local.s));
@@ -81,8 +93,15 @@ export function createAmbience(c: AudioContext, master: GainNode, noise: AudioBu
 
     set('window', town * (1 - nearest / 34), t);
     const swell = 0.55 + 0.45 * Math.sin(t * 0.11) * Math.sin(t * 0.047 + 1.3);
+    set('bamboo', deep * (1 - paddy) * swell ** 2, t);
     set('drops', deep * (1 - paddy) * (1 - 0.4 * swell), t);
     canopy.gain.setTargetAtTime(nightBeds.canopy * deep * swell, t, 1.5);
     leaves.frequency.setTargetAtTime(320 + swell * 260, t, 2);
-  };
+  }
+
+  function levels() {
+    return Object.fromEntries(Object.entries(gains).map(([id, bed]) => [id, +(bed?.g.gain.value ?? 0).toFixed(3)]));
+  }
+
+  return { update, levels };
 }

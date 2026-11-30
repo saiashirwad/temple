@@ -1,7 +1,7 @@
 // Linear gains at the source. Window speech and temple music were band-limited in the edits.
 export const nightBeds = {
   bed: 0.34, forest: 0.56, river: 0.92, town: 0.22, canopy: 0.09,
-  frogs: 0.64, drops: 0.48, dogs: 0.44, window: 0.64, temple: 0.52,
+  bamboo: 0.42, frogs: 0.64, drops: 0.48, dogs: 0.44, window: 0.64, temple: 0.52,
 };
 
 export const footfalls = {

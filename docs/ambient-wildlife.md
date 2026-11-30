@@ -22,7 +22,7 @@ npm run build
 npm run scenario -- world.walk --game --built --seed 42 --shot town-wildlife --shot river-wildlife --shot trail-wildlife --spread
 ```
 
-For the warning, open `/?preset=2&seed=42&state`, press Shift to start audio, and wait for the sound readout to show seven loaded buffers. Press backquote, then lowercase **w** to bring the Pack up the trail. The state readout gives the species, Tick, nearest active Dhole distance in metres and whether the sound system scheduled the recording. The langur takes a moment to answer and falls quiet if the Pack leaves first. To reproduce a single habitat directly, use `?preset=town-wildlife`, `?preset=river-wildlife` or `?preset=trail-wildlife` with `&seed=42`.
+For the warning, open `/?preset=2&seed=42&state`, press Shift to start audio, and wait for the sound readout to show all 13 buffers loaded. Press backquote, then lowercase **w** to bring the Pack up the trail. The state readout gives the species, Tick, nearest active Dhole distance in metres and whether the sound system scheduled the recording. The langur takes a moment to answer and falls quiet if the Pack leaves first. To reproduce a single habitat directly, use `?preset=town-wildlife`, `?preset=river-wildlife` or `?preset=trail-wildlife` with `&seed=42`.
 
 ## Capture evidence
 
