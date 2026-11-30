@@ -21,7 +21,6 @@ import { buildChurch } from './church.ts';
 import { buildMosque } from './mosque.ts';
 import { buildBungalow } from '../trail/bungalow.ts';
 import { buildRiver } from '../trail/bridge.ts';
-import { buildFootpath } from '../trail/footpath.ts';
 import { buildJungle } from '../trail/jungle.ts';
 import { buildMachans } from '../trail/machan.ts';
 import { trailDistance } from '../trail/trail.ts';
@@ -752,7 +751,6 @@ export function buildVillage() {
   const mosque = buildMosque(b);
   const bungalow = buildBungalow(b);
   buildRiver(b);
-  buildFootpath(b);
   const jungle = buildJungle(b);
   lamps.push(...jungle.lamps, ...buildMachans(b).lamps);
   lamps.push(...church.lamps, ...mosque.lamps, ...bungalow.lamps);

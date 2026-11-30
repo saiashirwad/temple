@@ -31,6 +31,8 @@ import { lampAt, type Lamp } from '../render/flicker.ts';
 import { loadTextures } from '../render/tex.ts';
 import { TUNING } from '../content/tuning.ts';
 import { RIDERS, rideAt } from '../world/town/traffic.ts';
+import { kerbStone } from '../render/kerbs.ts';
+import { KERB_WORDS } from '../world/trail/footpath.ts';
 import { createGround } from '../render/ground.ts';
 import { sky } from '../render/sky.ts';
 import { moon, lampColor, nightPost, torchBeam } from '../content/night.ts';
@@ -282,7 +284,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   stage('built');
   const propGroups = splitProps(placed, launch.forest || !launch.people ? launch.camera : undefined);
   const propFiles = loadProps(propGroups.first);
-  const { plans: bakedPlans, planted, land, grassAt } = await bakedLayout;
+  const { plans: bakedPlans, planted, land, grassAt, kerbs } = await bakedLayout;
   stage('layout');
   const plans = boot.has('lineup') ? plansClear(village.tulsi, village.seats, solids, feet) : bakedPlans;
   const interests = bindStorySpeakers(plans);
@@ -379,9 +381,10 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const ambient = createAmbientWorld(seed, trees);
   const animalModels = ambient.pieces.map(piece => piece.mesh);
+  const stones = [kerbStone(false), kerbStone(true)];
 
   const pool = meshPool.create(root, {
-    ...meshPool.roomFor([...animalModels, buildings, flameModel, ...riders.map((r) => r.model), ...riders.map(r => r.wheelModel), lanternModel]),
+    ...meshPool.roomFor([...animalModels, buildings, flameModel, ...stones, ...riders.map((r) => r.model), ...riders.map(r => r.wheelModel), lanternModel]),
     extra: { pat: d.f32, col: d.vec4f },
   });
 
@@ -389,8 +392,18 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   tex.refine();
   stage('tex');
   const Built = defineBuilt(pool, tex);
-  const built = instances.create(root, pool, { kind: Built, capacity: buildings.meshes.length });
+  const built = instances.create(root, pool, { kind: Built, capacity: buildings.meshes.length + kerbs.length / KERB_WORDS });
   built.add(pool.add(buildings));
+  const stoneMeshes = stones.map(stone => pool.add(stone));
+
+  for (let i = 0; i < kerbs.length; i += KERB_WORDS) {
+    built.add(stoneMeshes[kerbs[i + 10]], {
+      position: [kerbs[i], kerbs[i + 1], kerbs[i + 2]],
+      rotation: [kerbs[i + 3], kerbs[i + 4], kerbs[i + 5], kerbs[i + 6]],
+      scale: [kerbs[i + 7], kerbs[i + 8], kerbs[i + 9]],
+    });
+  }
+
   // The scanned props have a pool of their own: the scene's meshes nearly fill one
   const budget = propBudget(placed);
   const propPool = meshPool.create(root, { ...budget.pool, anisotropy: 8 });
