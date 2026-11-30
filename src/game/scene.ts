@@ -136,8 +136,8 @@ type SceneInputs = { night?: ReturnType<typeof resolveNight>; temperament?: Para
 export async function createScene(root: TgpuRoot, surface: Surface, { launch, specimensReady, town, engine, bakedLayout, temperament, night = resolveNight(nightKnobs) }: SceneInputs) {
   const groundGrid = loadGroundGrid();
   const random = randomStreams(boot.get('seed'));
-  // GPU time decides how many pixels to draw: below the budget, full size; over it, fewer,
-  // which TAA builds back up to the canvas
+  // Phones adapt their render scale to GPU time. A desktop keeps the native
+  // sample footprint and the same TAA history while crossing a dense cell.
   // The bench (`b chord): leaves out each drawing group in turn and keeps its scene-pass samples
   const bench = { on: false, step: 0, at: -1, since: 0, sums: new Map<number, [number, number]>(), table: '' };
 
@@ -1468,8 +1468,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
       const steps = sim.update(frame.dt);
 
-      if (!phone || bench.on || profile) detail.scale = 1;
-      else detail.update(frame);
+      if (bench.on || profile) detail.scale = 1;
+      else if (phone) detail.update(frame);
       const compute = frame.encoder.beginComputePass({ timestampWrites: opening.writes() });
       cells.sort(compute);
       nearGrass.select(compute);

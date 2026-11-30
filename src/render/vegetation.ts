@@ -38,9 +38,7 @@ function cellMeshes(p: Placements, cell: number, grass: boolean, ids: Set<string
     const id = p.members[i];
 
     if ((id >= meadow) !== grass) continue;
-    const specimen = p.catalog[p.rows[id * ROW_WORDS + 9]];
-    ids.add(specimen);
-
+    ids.add(p.catalog[p.rows[id * ROW_WORDS + 9]]);
   }
 }
 

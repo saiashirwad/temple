@@ -182,7 +182,6 @@ export function distantTrees(root: TgpuRoot, pack: SpecimenPack, p: Placements, 
 
         if (top) point.position.y = row.position.y + relief.z * row.scale.y;
         else point.position += instances.rotate(row.rotation, forward) * ((relief.z - 0.5) * row.scale.x);
-
       }
 
       const material = shading.Material(base);
