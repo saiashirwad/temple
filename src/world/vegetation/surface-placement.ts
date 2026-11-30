@@ -16,7 +16,7 @@ import { specimens, type Specimen } from './specimens.ts';
 
 type Mesh = ReturnType<Builder['model']>['meshes'][number];
 
-const masonry = new Set<number>([P.LATERITE, P.GRANITE, P.CONCRETE, P.PLASTER, P.PAINT, P.WATERSTONE, P.OUTCROP]);
+const masonry = new Set<number>([P.LATERITE, P.GRANITE, P.CONCRETE, P.PLASTER, P.PAINT, P.MARBLE, P.WATERSTONE, P.OUTCROP]);
 const roof = new Set<number>([P.TILE, P.MTILE]);
 const vertex = (mesh: Mesh, i: number): V3 => [mesh.positions[i * 3]!, mesh.positions[i * 3 + 1]!, mesh.positions[i * 3 + 2]!];
 const cell = (x: number, z: number) => Math.floor(x) * 4099 + Math.floor(z);
@@ -71,7 +71,7 @@ export function surfacePlanting(meshes: readonly Mesh[], options: Parameters<typ
     const brush = masks[group][Math.floor(at[0] / CELL) + ',' + Math.floor(at[2] / CELL)] ?? 0;
     const occupied = brush < 0 ? 0.8 * (1 + brush) : 0.8 + brush * 0.2;
 
-    if (list === specimens.cutBanks || inPlantingDensity(at, density * occupied)) plants.push({ specimen, at, scale, yaw, stiff: list === specimens.cutBanks ? -1 : 11 });
+    if (list === specimens.cutBanks || inPlantingDensity(at, density * occupied)) plants.push({ specimen, at, scale, yaw, cover: false, stiff: list === specimens.cutBanks ? -1 : 11 });
   };
 
   const drip = dripHeights(meshes);
@@ -103,7 +103,7 @@ export function surfacePlanting(meshes: readonly Mesh[], options: Parameters<typ
 
       if (normal[1] < -0.18) continue;
 
-      const age = pat === P.PAINT ? 0.32 : pat === P.PLASTER || tile ? 0.56 : 1;
+      const age = pat === P.PAINT || pat === P.MARBLE ? 0.32 : pat === P.PLASTER || tile ? 0.56 : 1;
       const gateSteps = Math.abs(a[0]) <= 2 && Math.abs(a[2] - COMPOUND.z1) < 4.5 && pat === P.GRANITE;
       const pores = pat === P.OUTCROP ? 9 : gateSteps ? 16 : pat === P.LATERITE ? 2 : 1;
       const count = Math.floor(area * dressing.growthPerSquareMetre * age * pores + r());

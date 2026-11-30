@@ -35,6 +35,8 @@ export interface Planted {
   yaw: number;
   scale: number;
   stiff: number;
+  /** Low surface dressing cannot conceal the player. */
+  cover?: false;
   /** A colour multiplier near white, so no two trees of a kind are quite the same shade. */
   tint?: V3;
 }
@@ -735,7 +737,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
       const px = x + (fall() - 0.5) * 2, pz = z + (fall() - 0.5) * 2;
 
       if (trailNear(px, pz, 4).distance < 2.2 || Math.hypot(heightAt(px+1,pz)-heightAt(px-1,pz), heightAt(px,pz+1)-heightAt(px,pz-1)) > 0.42) continue;
-      plants.push({ specimen: specimens.litter[Math.floor(fall() * specimens.litter.length)]!, at: [px, heightAt(px, pz) - 0.018, pz], yaw: fall() * 6.28, scale: 0.7 + fall() * 0.45, stiff: -1, tint: tintOf(t, 0.7) });
+      plants.push({ specimen: specimens.litter[Math.floor(fall() * specimens.litter.length)]!, at: [px, heightAt(px, pz) - 0.018, pz], yaw: fall() * 6.28, scale: 0.7 + fall() * 0.45, stiff: -1, cover: false, tint: tintOf(t, 0.7) });
     }
   }
 
