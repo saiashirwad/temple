@@ -1,30 +1,16 @@
-// The undergrowth that makes it Kerala: tufts of grass, ferns, chethi (ixora) and hibiscus in
-// flower, crotons, banana plants with torn leaves, and tulsi.
-
 import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
-import { add, bananaLeaf, crown, frond, lerp, nrm, sc, uneven, unit, type Clump } from './foliage.ts';
+import { add, bananaLeaf, frond, lerp, nrm, sc, unit } from './foliage.ts';
 
 const leafy = (h: number): Mat => ({ color: hex(h), roughness: 0.7, pattern: P.LEAVES, doubleSided: true });
 const flower = (h: number): Mat => ({ color: hex(h), roughness: 0.6, pattern: P.FLOWER, doubleSided: true });
 
-export const PL = {
-  grass: [0x3a5a1c, 0x4a6224, 0x56602a].map((h) => ({ color: hex(h), roughness: 0.8, pattern: P.GRASS, doubleSided: true })),
-  fern: { color: hex(0x2e5a1a), roughness: 0.7, pattern: P.FROND, doubleSided: true },
+const PL = {
   stem: { color: hex(0x3a4a1c), roughness: 0.8, pattern: P.PLAIN },
-  shrub: [leafy(0x1c3a12), leafy(0x24461a), leafy(0x2a4a18)],
-  core: { color: hex(0x0a1407), roughness: 0.9, pattern: P.PLAIN },
-  ixora: flower(0xd8281a),
-  hibiscus: flower(0xc8102a),
-  jasmine: flower(0xf0ece0),
-  croton: [0x2a4a18, 0x3a4a10, 0x4a3a10].map((h) => ({ color: hex(h), roughness: 0.6, pattern: P.CROTON, doubleSided: true })),
   banana: { color: hex(0x4a7a24), roughness: 0.55, pattern: P.BANANA, doubleSided: true },
   bananaDry: { color: hex(0x4a3c2a), roughness: 0.85, pattern: P.BANANA, doubleSided: true },
   bananaStem: { color: hex(0x6a7a34), roughness: 0.55, pattern: P.PALM_BARK },
   bananaBloom: { color: hex(0x4a1428), roughness: 0.45, pattern: P.PLAIN, doubleSided: true },
   bananaFruit: { color: hex(0x5a8a26), roughness: 0.45, pattern: P.PLAIN },
-  tulsi: [leafy(0x2a3a1a), leafy(0x3a2a2a)],
-  lantana: [leafy(0x2a4416), leafy(0x324c1a), leafy(0x263c14)],
-  lantanaFlower: [flower(0xd8508a), flower(0xe88a1a), flower(0xe8c83a), flower(0xc83a6a)],
   chromolaena: [leafy(0x3a5a1c), leafy(0x42621e), leafy(0x34521a)],
   chromolaenaFlower: [flower(0xd8d0e0), flower(0xc8b8d8)],
   ginger: [leafy(0x2e5a1a), leafy(0x386420), leafy(0x2a5018)],
@@ -32,109 +18,6 @@ export const PL = {
   rattan: { color: hex(0x5a5a2a), roughness: 0.6, pattern: P.PALM_BARK },
   rattanLeaf: { color: hex(0x3a5a1c), roughness: 0.6, pattern: P.FROND, doubleSided: true },
 } satisfies Record<string, Mat | Mat[]>;
-
-export function grassTuft(b: Builder, r: () => number, height = 0.4) {
-  const blades = 14 + Math.floor(r() * 10);
-
-  for (let i = 0; i < blades; i++) {
-    const a = r() * Math.PI * 2;
-    const o = r() * 0.12;
-    const p0: V3 = [Math.sin(a) * o, -0.02, Math.cos(a) * o];
-    const lean = 0.25 + r() * 0.5;
-    const dir = nrm([Math.sin(a) * lean, 1, Math.cos(a) * lean]);
-    const l = height * (0.5 + r() * 0.7);
-    const p1 = add(p0, sc(dir, l * 0.55));
-    const p2 = add(p1, sc(nrm(add(dir, [Math.sin(a) * 0.8, -0.3, Math.cos(a) * 0.8])), l * 0.45));
-    const w: V3 = [Math.cos(a) * 0.011, 0, -Math.sin(a) * 0.011];
-    const n = nrm([Math.sin(a) * 0.4, 1, Math.cos(a) * 0.4]);
-    const mat = PL.grass[Math.floor(r() * PL.grass.length)]!;
-    b.card(mat, add(p0, sc(w, -1)), add(p0, w), add(p1, sc(w, 0.6)), add(p1, sc(w, -0.6)), n, [0, 0, 1, 0.5]);
-    b.card(mat, add(p1, sc(w, -0.6)), add(p1, sc(w, 0.6)), p2, p2, n, [0, 0.5, 1, 1]);
-  }
-}
-
-export function fern(b: Builder, r: () => number) {
-  const n = 9 + Math.floor(r() * 5);
-
-  for (let i = 0; i < n; i++) {
-    frond(b, PL.fern, PL.stem, [0, 0.02, 0], (i / n) * Math.PI * 2 + r() * 0.4, 0.9 + r() * 0.4, 0.7 + r() * 0.4, 0.9, { leaflets: 16, reach: 0.18, width: 0.03 });
-  }
-}
-
-/**
- * A bush of small dark leaves, starred with flower heads: a few stems rising bare from the root
- * and branching, the leaves in uneven masses at their ends, lopsided toward the open side, gaps
- * between them and twigs sticking out, the way a hedge plant grows between clippings.
- */
-export function floweringShrub(b: Builder, r: () => number, size: number, bloom: Mat, heads: number, headSize: number) {
-  const clumps: Clump[] = [];
-  const k = 3 + Math.floor(r() * 3);
-
-  for (let i = 0; i < k; i++) {
-    const a = r() * 6.3;
-    const o = (0.1 + r() * 0.4) * size;
-    clumps.push({ c: [Math.sin(a) * o, (0.5 + r() * 0.45) * size, Math.cos(a) * o], r: (0.26 + r() * 0.2) * size });
-  }
-
-  for (const c of clumps) {
-    // A stem that kinks once on its way up, and forks under its leaves
-    const kink: V3 = [c.c[0] * 0.35 + (r() - 0.5) * 0.12 * size, c.c[1] * 0.45, c.c[2] * 0.35 + (r() - 0.5) * 0.12 * size];
-    b.sweep(PL.stem, [[0, 0, 0], kink, c.c], [0.03, 0.02, 0.01], 4);
-  }
-
-  const foliageClumps = uneven(clumps, r, { base: [0, 0, 0], yaw: r() * Math.PI * 2, lean: 0.4, drop: 0.12, jitter: 0.25, s: [1.15, 0.72, 1.15], sj: 0.4 });
-  crown(b, r, PL.shrub, PL.core, [0, 0.55 * size, 0], foliageClumps, 0.3, [0.2, 0.09], 0.2, true, { lump: 0.35, holes: 1, twigs: 2, twig: PL.stem });
-
-  // Flower heads on the skin of the bush, each a dome of tiny florets
-  for (let i = 0; i < heads; i++) {
-    const c = foliageClumps[Math.floor(r() * foliageClumps.length)]!;
-    const s = c.s ?? [1, 0.82, 1];
-    const dir = unit(r);
-
-    if (dir[1] < -0.2) dir[1] = -dir[1];
-    const at = add(c.c, [dir[0] * s[0] * c.r * 0.95, dir[1] * s[1] * c.r * 0.95, dir[2] * s[2] * c.r * 0.95]);
-    b.blob(bloom, at, [headSize, headSize * 0.7, headSize], 6, 4, 0.25);
-  }
-}
-
-/**
- * Lantana: a sprawling thicket of thin stems arching up and out from the root and over, the
- * leaves in flat untidy masses along them, small domed flower heads of pink, orange and yellow.
- */
-export function lantana(b: Builder, r: () => number, size: number) {
-  const clumps: Clump[] = [];
-  const stems = 6 + Math.floor(r() * 4);
-
-  for (let i = 0; i < stems; i++) {
-    const a = r() * Math.PI * 2;
-    const reach = (0.5 + r() * 0.9) * size;
-    const h = (0.6 + r() * 0.7) * size;
-    const pts: V3[] = [];
-
-    for (let k = 0; k <= 4; k++) {
-      const t = k / 4;
-      const w = (r() - 0.5) * 0.12 * size * t;
-      pts.push([Math.sin(a) * reach * t + w, h * (2 * t - 1.25 * t * t), Math.cos(a) * reach * t - w]);
-    }
-
-    b.sweep(PL.stem, pts, [0.018, 0.015, 0.012, 0.009, 0.006].map((v) => v * size), 3);
-    clumps.push({ c: pts[4]!, r: (0.2 + r() * 0.14) * size });
-
-    if (r() < 0.6) clumps.push({ c: lerp(pts[2]!, pts[3]!, r()), r: (0.18 + r() * 0.12) * size });
-  }
-
-  const foliageClumps = uneven(clumps, r, { base: [0, 0, 0], yaw: r() * Math.PI * 2, lean: 0.3, drop: 0.15, s: [1.35, 0.6, 1.35], sj: 0.4 });
-  crown(b, r, PL.lantana, PL.core, [0, 0.55 * size, 0], foliageClumps, 0.42, [0.12, 0.075], 0.25, false, { lump: 0.35, holes: 1, twigs: 1, twig: PL.stem });
-
-  for (const c of foliageClumps) {
-    for (let i = 0; i < 1 + Math.floor(r() * 3); i++) {
-      const s = c.s ?? [1, 0.82, 1];
-      const u = unit(r);
-      const at = add(c.c, [u[0] * s[0] * c.r * 0.8, Math.abs(u[1]) * s[1] * c.r * 0.95 + 0.02, u[2] * s[2] * c.r * 0.8]);
-      b.blob(PL.lantanaFlower[Math.floor(r() * PL.lantanaFlower.length)]!, at, [0.035, 0.022, 0.035], 5, 3, 0.3);
-    }
-  }
-}
 
 /**
  * Communist pacha (Chromolaena): a stand of tall thin stems leaning every way out of one root,
@@ -235,15 +118,8 @@ export function rattan(b: Builder, r: () => number, size: number) {
   }
 }
 
-export function croton(b: Builder, r: () => number) {
-  const clumps: Clump[] = [{ c: [0, 0.55, 0], r: 0.42 }, { c: [0.15, 0.85, 0.05], r: 0.3 }];
-  b.sweep(PL.stem, [[0, 0, 0], [0, 0.5, 0], [0.12, 0.85, 0.05]], [0.025, 0.02, 0.01], 4);
-  // Long glossy leaves, narrower than a mango's, drooping from short stalks
-  crown(b, r, PL.croton, PL.core, [0, 0.6, 0], clumps, 0.55, [0.26, 0.085], 0.5, true, { lump: 0.25 });
-}
-
-export function banana(b: Builder, r: () => number, bunch: boolean) {
-  const h = 2.4 + r() * 1.0;
+export function banana(b: Builder, r: () => number, bunch: boolean, height: number) {
+  const h = height * (0.82 + r() * 0.34);
   // The pseudostem: layered leaf sheaths, green blotched with brown, slightly leaning
   const lean = 0.08 + r() * 0.12;
   b.tube(PL.bananaStem, [0, -0.1, 0], 0.17, 0.11, h + 0.1, 12, { rings: 4, lean: (v) => [v * lean, 0], radius: (v) => 0.17 - v * 0.06 + Math.sin(v * 31) * 0.004 });
@@ -338,16 +214,4 @@ export function banana(b: Builder, r: () => number, bunch: boolean) {
       b.tri(PL.bananaBloom, [top[0] + 0.75 + Math.sin(a) * 0.07, top[1] - 1.85, Math.cos(a) * 0.07], [top[0] + 0.75 + Math.sin(a + 0.5) * 0.12, top[1] - 1.75, Math.cos(a + 0.5) * 0.12], [top[0] + 0.75 + Math.sin(a + 1) * 0.07, top[1] - 1.85, Math.cos(a + 1) * 0.07], [Math.sin(a), 0, Math.cos(a)]);
     }
   }
-}
-
-export function tulsi(b: Builder, r: () => number) {
-  const clumps: Clump[] = [];
-
-  for (let i = 0; i < 5; i++) {
-    const a = r() * 6.3;
-    clumps.push({ c: [Math.sin(a) * 0.15, 0.3 + r() * 0.4, Math.cos(a) * 0.15], r: 0.16 + r() * 0.08 });
-  }
-
-  for (const c of clumps) b.sweep(PL.stem, [[0, 0, 0], c.c], [0.015, 0.006], 3);
-  crown(b, r, PL.tulsi, null, [0, 0.45, 0], clumps, 0.6, [0.07, 0.04], 0.1);
 }
