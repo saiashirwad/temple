@@ -13,6 +13,7 @@ import {
   exposure,
   finish,
   grid,
+  history,
   instances,
   lighting,
   images,
@@ -47,6 +48,7 @@ import { torchCookie } from '../render/torch.ts';
 import { grade } from '../render/look.ts';
 import { createVegetation, preloadVegetation, type loadSpecimenGeometry } from '../render/vegetation.ts';
 import { createPond } from '../render/pond.ts';
+import { windFrame } from '../render/vegetation-wind.ts';
 import { createGrass } from '../render/grass.ts';
 import { createAir } from '../render/air.ts';
 import { PROP_WORDS } from '../world/town/props.ts';
@@ -447,7 +449,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const tex = await textures;
   stage('tex');
   const time = root.createUniform(d.f32);
-  const nearGrass = createGrass(root, grassField, time, view);
+  const wind = history.create(root, d.vec4f, { usage: 'uniform' });
+  const windSample = d.vec4f();
+  const nearGrass = createGrass(root, grassField, view);
   const Built = defineBuilt(pool, tex, nearGrass.habitatAt);
   const built = instances.create(root, pool, { kind: Built, capacity: buildings.meshes.length + kerbs.length / KERB_WORDS + (import.meta.env.DEV && boot.get('scenario') === 'world.edit' ? 4096 : 0) });
   const townMeshes = pool.add(buildings);
@@ -600,11 +604,11 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       { resolve: { colorSamples: 'hdr' }, jitter: aa.jitter, shared })
     .pipe(view.inject())
     .beneath(light.inject())
-    .pipe(cfg => cfg.with(shading.fog, humidFog).with(now, time));
+    .pipe(cfg => cfg.with(shading.fog, humidFog).with(now, time).with(windFrame, wind.reading));
 
   /** The lantern far down the hill at the end, xyz and brightness. */
   const farLantern = root.createUniform(d.vec4f);
-  const withTime = (cfg: Parameters<Parameters<typeof scene.pipe>[0]>[0]) => cfg.with(now, time);
+  const withTime = (cfg: Parameters<Parameters<typeof scene.pipe>[0]>[0]) => cfg.with(now, time).with(windFrame, wind.reading);
   const solid = built.renderer().pipe(withTime);
   const flaming = flames.renderer({ blend: 'translucent' }).pipe(withTime);
   const passing = moving.renderer().pipe(withTime);
@@ -1331,6 +1335,10 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       }
 
       time.write(seconds);
+      cameras.eyeOf(view.pose, windSample);
+      windSample.w = seconds;
+      wind.write(windSample);
+      wind.record(frame);
       farLantern.write(d.vec4f(...farLanternAt(sitting(model.story))));
 
       for (let i = 0; i < all.length; i++) {
@@ -1486,7 +1494,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       herd?.destroy();
       dholes?.destroy();
 
-      for (const made of [tex, gpu, resolved, screen, early, occlusion, lamps, cells, light, aa, built, props, flames, moving, vegetation, nearGrass, landTex, trailTex, ...population, discRadius.buffer, pool, propPool, pond, air, glow, mist, eye]) made.destroy();
+      for (const made of [tex, gpu, resolved, screen, early, occlusion, lamps, cells, light, aa, built, props, flames, moving, vegetation, wind, nearGrass, landTex, trailTex, ...population, discRadius.buffer, pool, propPool, pond, air, glow, mist, eye]) made.destroy();
     },
   };
 }

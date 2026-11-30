@@ -130,6 +130,7 @@ class Part {
   positions: number[] = [];
   normals: number[] = [];
   uvs: number[] = [];
+  bladeWeights?: number[];
   pats: number[] = [];
   cols: number[] = [];
   indices: number[] = [];
@@ -247,6 +248,30 @@ export class Builder {
     p.color = this.merged ? mat.color : [1, 1, 1];
 
     return p;
+  }
+
+  /** A blade and its rib share an attachment, a longitudinal bend and a phase. */
+  withBlade(t: Xf, length: number, draw: () => void) {
+    const starts = new Map(Array.from(this.parts.values(), part => [part, part.positions.length / 3]));
+    this.with(t, () => {
+      draw();
+      const { at, yaw } = this.t;
+      const dx = Math.cos(yaw), dz = -Math.sin(yaw);
+      const phase = 1 + (Math.sin(yaw * 17.3 + length * 4.1) * 0.5 + 0.5);
+
+      for (const part of this.parts.values()) {
+        const start = starts.get(part) ?? 0, end = part.positions.length / 3;
+
+        if (start === end) continue;
+        const weights = part.bladeWeights ??= [];
+
+        for (let i = start; i < end; i++) {
+          const x = part.positions[i*3]! - at[0], z = part.positions[i*3+2]! - at[2];
+          weights[i*2] = Math.min(1, Math.max(0, (x * dx + z * dz) / length));
+          weights[i*2+1] = phase;
+        }
+      }
+    });
   }
 
   /** Runs `fn` with every shape it adds carrying flicker seed `s`, from 0 up to 0.45. */
@@ -917,6 +942,7 @@ export class Builder {
         positions: new Float32Array(p.positions),
         normals: new Float32Array(p.normals),
         uvs: new Float32Array(p.uvs),
+        ...(p.bladeWeights && { uvs1: Float32Array.from({ length: p.uvs.length }, (_, i) => p.bladeWeights![i] ?? 0) }),
         indices: new Uint32Array(p.indices),
         extra: { pat: new Float32Array(p.pats), col: new Float32Array(p.cols) },
         material: {
@@ -977,6 +1003,7 @@ export function mergeModels(models: BuiltModel[]): BuiltModel {
     const positions = new Float32Array(nv * 3);
     const normals = new Float32Array(nv * 3);
     const uvs = new Float32Array(nv * 2);
+    const uvs1 = g.some(mesh => mesh.uvs1) ? new Float32Array(nv * 2) : undefined;
     const pat = new Float32Array(nv);
     const col = new Float32Array(nv * 4);
     const indices = new Uint32Array(ni);
@@ -989,6 +1016,8 @@ export function mergeModels(models: BuiltModel[]): BuiltModel {
       normals.set(m.normals, v * 3);
       uvs.set(m.uvs, v * 2);
 
+      if (m.uvs1) uvs1!.set(m.uvs1, v * 2);
+
       if (m.extra?.pat) pat.set(m.extra.pat, v);
 
       if (m.extra?.col) col.set(m.extra.col, v * 4);
@@ -999,7 +1028,7 @@ export function mergeModels(models: BuiltModel[]): BuiltModel {
       i += src.length;
     }
 
-    meshes.push({ positions, normals, uvs, indices, extra: { pat, col }, material: g[0]!.material });
+    meshes.push({ positions, normals, uvs, ...(uvs1 && { uvs1 }), indices, extra: { pat, col }, material: g[0]!.material });
   }
 
   return { meshes, images: [] };

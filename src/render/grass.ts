@@ -1,7 +1,8 @@
 import { cameras, liveLists, materials, passes, shading, type OrbitCamera } from '@typegpu/kit';
 import { randf } from '@typegpu/noise';
-import { d, std, tgpu, type TgpuComputePass, type TgpuRoot, type TgpuUniform } from 'typegpu';
+import { d, std, tgpu, type TgpuComputePass, type TgpuRoot } from 'typegpu';
 import { grassExtent, grassGrid, grassSamples } from '../content/grass.ts';
+import { grassWind } from './vegetation-wind.ts';
 import { phone } from './quality.ts';
 
 const Corner = d.struct({ position: d.vec4f, world: d.vec3f, color: d.vec3f, normal: d.vec3f, acrossLeaf: d.f32 });
@@ -9,7 +10,7 @@ const Pixel = d.struct({ color: d.vec4f });
 
 /** World-locked tillers. Only the square within walking distance of the eye is submitted.
  * Each instance expands into a fan of different blades from one filtered field sample. */
-export function createGrass(root: TgpuRoot, field: Uint8Array, time: TgpuUniform<d.F32>, view: OrbitCamera) {
+export function createGrass(root: TgpuRoot, field: Uint8Array, view: OrbitCamera) {
   const tex = root.createTexture({ size: [grassSamples, grassSamples], format: 'rgba8unorm' }).$usage('sampled');
   tex.write(field);
   const map = tex.createView(d.texture2d(d.f32));
@@ -105,9 +106,9 @@ export function createGrass(root: TgpuRoot, field: Uint8Array, time: TgpuUniform
       const flowering = !outer && blade < 1 && tussock > 0.75 && broad < 0.4 && tuft.habitat > 0.38;
       const tip = std.select(std.select(0, std.select(0.55, 0.76, flowering), corner >= 2), 1, corner === 4);
       const edge = std.select(-1, 1, (corner % 2) === 1);
-      const wind = std.sin(time.$ * 1.35 + centre.x * 0.47 + centre.y * 0.29) * h * 0.12;
+      const wind = grassWind(centre, h * tip * tip);
       const breadth = std.select(1 - tip * tip, std.select(0.17, std.select(1.12, 0, corner === 4), corner >= 2), flowering);
-      const xz = base + radial * spread * tip * tip + across * width * edge * breadth + d.vec2f(wind, wind * 0.47) * tip;
+      const xz = base + radial * spread * tip * tip + across * width * edge * breadth + wind;
       const soil = habitatAt(base);
       const y = soil.x * 255 + soil.y * (255 / 256) - 64 - 0.045 + h * tip * std.select(1 - tip * tip * (sedge * 0.21 + broad * 0.34), 1.55, flowering);
       const world = d.vec3f(xz.x, y, xz.y);

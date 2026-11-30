@@ -2,7 +2,7 @@
 // lean out of the crown so it shades as one soft mass, palm fronds with real leaflets, and
 // tattered banana leaves.
 
-import { Builder, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, P, type Mat, type V3 } from '../../render/geo.ts';
 
 export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -176,7 +176,7 @@ export function frond(b: Builder, mat: Mat, rib: Mat, base: V3, yaw: number, ris
   const reach = opts.reach ?? 0.95;
   const width = opts.width ?? 0.05;
   const at = (u: number): V3 => [u * length, u * length * rise - droop * u * u * length, 0];
-  b.with({ at: base, yaw }, () => {
+  b.withBlade({ at: base, yaw }, length, () => {
     const spine: V3[] = [];
     const radii: number[] = [];
 
@@ -235,7 +235,7 @@ export function bananaLeaf(b: Builder, mat: Mat, base: V3, yaw: number, lift: nu
   const hang = opts.hang ?? 0.75;
   const at = (u: number): V3 => [u * length * 0.92, lift * u * length - u * u * length * hang, 0];
   const width = (u: number) => W * Math.pow(Math.sin(Math.PI * Math.min(0.06 + u * 0.98, 1)), 0.55) * (1 - 0.25 * u);
-  b.with({ at: base, yaw }, () => {
+  b.withBlade({ at: base, yaw }, length, () => {
     // The midrib, thick at the base
     const spine: V3[] = [];
     const radii: number[] = [];
@@ -245,7 +245,7 @@ export function bananaLeaf(b: Builder, mat: Mat, base: V3, yaw: number, lift: nu
       radii.push(0.022 * (1 - i / 9));
     }
 
-    b.sweep(mat, spine, radii, 3);
+    b.sweep({ ...mat, pattern: P.PLAIN }, spine, radii, 3);
     const strips = 22;
 
     for (const s of [-1, 1]) {
@@ -285,7 +285,7 @@ export function bananaLeaf(b: Builder, mat: Mat, base: V3, yaw: number, lift: nu
           // Lean each band's normal toward the rib so the light rolls across rather than steps
           const n = nrm(crs(sub(b0, a0), sub(a1, a0)));
           const roll = nrm(add(up(n), [0, 0.35, 0]));
-          b.card(mat, a0, b0, b1, a1, roll, [0.5 + s * 0.5 * K[j]!, ua, 0.5 + s * 0.5 * K[j + 1]!, ub]);
+          b.card(mat, a0, a1, b1, b0, roll, [0.5 + s * 0.5 * K[j]!, ua, 0.5 + s * 0.5 * K[j + 1]!, ub]);
         }
       }
     }

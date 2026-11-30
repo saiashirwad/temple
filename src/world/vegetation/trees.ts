@@ -9,7 +9,8 @@ import { d, std, type TgpuTextureView, type TgpuSampler } from 'typegpu';
 import type { Tex } from '../../render/tex.ts';
 import { TEX } from '../../generated/textures.gen.ts';
 import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
-import { now } from '../../render/surfaces.ts';
+import { canopyWind, windFrame } from '../../render/vegetation-wind.ts';
+import { Q } from '../../render/quality.ts';
 import { surfaceGrowth } from '../../render/surface-growth.ts';
 import { add, frond, lerp, nrm, sc, uneven, unit, type Clump } from './foliage.ts';
 import { SPRAY, speciesOrder } from './leaf-spray.ts';
@@ -328,11 +329,7 @@ const CROTON_B = v3(0xa02818);
 /** Foliage pattern ids, whose vertices swing and whose leaves pass light. */
 const FOLIAGE = new Set<number>([P.FROND, P.LEAVES, P.BANANA, P.GRASS, P.CROTON, P.FLOWER, P.VEINED_LEAF]);
 
-/**
- * Where a model's leaves hang and how far they reach: the motion is weighted by distance from
- * this point, worked out once per model so every vertex gets a smooth, continuous flex without
- * any per-vertex noise. Trunks stay put; frond and leaf tips swing most.
- */
+/** Foliage extent used by the specimen bake and the World placement metrics. */
 export function crownOf(model: { meshes: readonly { positions: ArrayLike<number>; extra?: { pat?: ArrayLike<number> } }[] }) {
   let sx = 0, sy = 0, sz = 0, n = 0, top = 0;
 
@@ -365,44 +362,30 @@ export function crownOf(model: { meshes: readonly { positions: ArrayLike<number>
 
 export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>, tex: Tex, sprays: TgpuTextureView<d.WgslTexture2dArray<d.F32>>, sampler: TgpuSampler) {
   return instances.define('Tree', {
-    host: { stiff: d.f32, crown: d.vec3f, reach: d.f32, fullHeight: d.f32 },
+    host: { stiff: d.f32, rate: d.f32, fullHeight: d.f32 },
     carry: (vertexIndex) => {
       'use gpu';
 
       return d.vec4f(pool.extra.pat(vertexIndex), pool.extra.col(vertexIndex).xyz);
     },
-    // Three layers of motion, all smooth waves: the whole tree leaning in slow gusts that roll
-    // across the land, the crown swinging with it, and each frond and leaf bobbing on its own
-    // beat, weighted by how far it hangs from the crown
     deform: (vertex, tree) => {
       'use gpu';
-      const p = vertex.position;
 
-      if (tree.stiff < 0) return d.vec3f(p);
-      const t = now.$;
-      const at = tree.position.xz;
-      const h = std.max(p.y, 0);
-      const foot = std.max(tree.crown.y, 0.3);
-      const gust = std.sin(t * 0.37 + at.x * 0.045 + at.y * 0.02) * std.sin(t * 0.21 + at.y * 0.035) * 0.8 + 0.25;
-      const sway = std.sin(t * 0.9 + at.x * 0.3) * 0.35 + gust;
-      const bend = (h * h * 0.0018 * (1 + sway)) / tree.stiff * std.smoothstep(foot * 0.05, foot * 0.3, h);
-      // Rooted: the trunk's foot, a platform and buttress roots stay still, motion growing above
-      // (in proportion to the plant: a bush's stems flex from low down, a banyan's from well up)
-      const anchor = std.smoothstep(foot * 0.12, foot * 0.45, h);
-      const flex = std.saturate(std.length(p - tree.crown) / tree.reach) * anchor;
-      const f2 = flex * flex;
-      const ph = std.dot(p, d.vec3f(1.7, 0.6, 1.3)) + at.x * 0.7 + at.y * 1.1;
-      const bob = (std.sin(t * 1.9 + ph) + 0.55 * std.sin(t * 3.3 + ph * 1.6)) * f2 * tree.reach * 0.035;
-      const swing = (gust + 0.4 * std.sin(t * 1.3 + ph * 0.5)) * f2 * tree.reach * 0.05 / tree.stiff;
-      const shiver = std.sin(t * 7.5 + ph * 3.1) * f2 * flex * 0.012;
+      if (tree.stiff < 0) return d.vec3f(vertex.position);
+      const delta = windFrame.$.xyz - tree.position;
+      const above = delta.y - std.clamp(delta.y, 0, tree.fullHeight);
+      const distance = std.length(d.vec3f(delta.x, above, delta.z));
+      // The portrait is a still bake. Reach its rest pose at the first covered sample.
+      const handoff = Q.lod - Q.lodFade * 0.5;
+      const weight = std.select(1, 1 - std.smoothstep(handoff * 0.52, handoff, distance), tree.fullHeight > 0);
 
-      return p + d.vec3f(bend + swing + shiver, bob, bend * 0.5 + swing * 0.4 - shiver);
+      return canopyWind(vertex.position, vertex.uv, tree.position, tree.rotation, tree.rate, weight);
     },
     deformShadow: true,
     coverage: pixel => {
       'use gpu';
       const layer = d.i32(pixel.carried.x + 0.5) - SPRAY;
-      const uv = pixel.point.uv;
+      const uv = pixel.point.uv1;
       const dx = std.dpdx(uv);
       const dy = std.dpdy(uv);
 
@@ -430,7 +413,7 @@ export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>
       const dpx = std.dpdx(p);
       const dpy = std.dpdy(p);
       let normal = d.vec3f(pixel.point.normal);
-      const uv = pixel.point.uv;
+      const uv = pixel.point.uv1;
 
       const dx = std.dpdx(uv);
       const dy = std.dpdy(uv);
