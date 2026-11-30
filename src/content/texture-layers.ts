@@ -16,11 +16,12 @@ export const textureRecipes = [
   { name: 'cloth' },
   { name: 'mural' },
   { name: 'sand', photo: 'red_dirt_mud_01', metres: 1.5 },
-  { name: 'earth', photo: 'red_mud_stones', metres: 1.5 },
+  { name: 'earth', photo: 'roots', metres: 2.8 },
   { name: 'grass', photo: 'sparse_grass', metres: 2 },
   { name: 'asphalt', photo: 'asphalt_02', metres: 3 },
   { name: 'gravel', photo: 'red_laterite_soil_stones', metres: 2 },
   { name: 'bark', photo: 'bark_brown_02', metres: 1 },
   { name: 'palmbark', photo: 'palm_tree_bark', metres: 1.3 },
   { name: 'marble' },
+  { name: 'litter', photo: 'forest_floor', metres: 2.2 },
 ] as const;

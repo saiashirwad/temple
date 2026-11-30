@@ -29,9 +29,11 @@ export async function writeColourTiers(name: string, side: number, rgba: Uint8Ar
 
 /** The renderer samples both colour tiers and one 512px RGB normal/roughness map. */
 export async function writeMaterialMaps(name: string, side: number, albedo: Uint8Array, surface: Uint8Array) {
-  await writeColourTiers(name, side, albedo, 86);
+  // Sub-centimetre grain is filtered at walking height. Spend the ground pack on coverage.
+  const ground = ['earth', 'gravel', 'sand', 'litter', 'asphalt'].includes(name);
+  await writeColourTiers(name, side, albedo, ground ? 73 : 86);
   execFileSync('ffmpeg', [
-    ...resizedInput('rgb24', side), '-pix_fmt', 'yuvj444p', '-q:v', '4',
+    ...resizedInput('rgb24', side), '-pix_fmt', 'yuvj444p', '-q:v', ground ? '12' : '4',
     join(directory, `${name}_512_d.jpg`),
   ], { input: surface });
 }

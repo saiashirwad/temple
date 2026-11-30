@@ -11,6 +11,7 @@ import { TEX_LAYERS } from '../../src/generated/textures.gen.ts';
 import { writeMaterialMaps } from './write-maps.ts';
 import { writeTextureIndex, type TextureLayer } from './metadata.ts';
 
+const only = process.argv.slice(2);
 const METAL = new Set(['tin']);
 const S = 1024;
 const CACHE = '/tmp/phcache/';
@@ -41,7 +42,7 @@ const sourceMap = z.object({ '1k': image });
 const materialFiles = z.object({ Diffuse: sourceMap, nor_dx: sourceMap, arm: sourceMap });
 
 for (const recipe of textureRecipes) {
-  if (!('photo' in recipe)) continue;
+  if (!('photo' in recipe) || (only.length && !only.includes(recipe.name))) continue;
   const { name, photo: id, metres } = recipe;
   const response = await fetch(`https://api.polyhaven.com/files/${id}`);
 
@@ -90,4 +91,7 @@ for (const recipe of textureRecipes) {
 }
 
 // Record each photo's size and mean colour in the generated index
-writeTextureIndex(TEX_LAYERS.map(layer => ({ ...layer, ...updates.get(layer.name) })));
+writeTextureIndex([
+  ...TEX_LAYERS.filter(layer => !updates.has(layer.name)),
+  ...Array.from(updates, ([name, layer]) => ({ name, metal: METAL.has(name), ...layer })),
+]);

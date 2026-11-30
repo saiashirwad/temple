@@ -777,5 +777,5 @@ const palmBark: Layer = {
 /** In the order of the texture array's layers; `textures.gen.ts` names them for the shaders. */
 export const LAYERS: Layer[] = [
   laterite, plaster, paint, concrete, granite, countryTile, mangaloreTile, copper, tin,
-  teak, lacquer, brass, steel, cloth, mural, sand, earth, grass, asphalt, gravel, bark, palmBark, marble,
+  teak, lacquer, brass, steel, cloth, mural, sand, earth, grass, asphalt, gravel, bark, palmBark, marble, { ...earth, name: 'litter' },
 ];
