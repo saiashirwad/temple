@@ -1,3 +1,4 @@
+import { ROW_WORDS, type Placements } from '../world/layout.ts';
 // The solid world, in Box3D: the land as one triangle mesh, and every wall, plinth, step, post,
 // pillar, tree trunk and heavy prop as a static shape, recorded while the scene was built. The
 // walker is Box3D's character mover, a capsule riding a little above the ground on a spring, so
@@ -41,17 +42,10 @@ const PROPS = new Map<string, PropCollider>([
   ['gallon', { radius: 0.15, height: 0.45 }],
 ]);
 
-export interface Tree {
-  at: V3;
-  scale: number;
-  /** Trunk radius at the base, before scaling. */
-  trunk: number;
-}
-
 export interface WorldColliders {
   solids: Solid[];
   props: PropAt[];
-  trees: Tree[];
+  trees: Pick<Placements, 'trunks' | 'radii' | 'rows'>;
   heightAt: (x: number, z: number) => number;
   land: { positions: Float32Array; indices: Uint32Array }[];
 
@@ -131,8 +125,11 @@ export async function createPhysics(colliders: WorldColliders, engine?: Box3DMod
     count++;
   }
 
-  for (const t of colliders.trees) {
-    staticCylinder([t.at[0], t.at[1] - 0.3, t.at[2]], t.trunk * t.scale, 3.2);
+  const { trunks, radii, rows } = colliders.trees;
+
+  for (let i = 0; i < trunks.length; i++) {
+    const r = trunks[i] * ROW_WORDS;
+    staticCylinder([rows[r], rows[r + 1] - 0.3, rows[r + 2]], radii[i] * rows[r + 3], 3.2);
     count++;
   }
 

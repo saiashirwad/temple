@@ -1,7 +1,7 @@
 import { bungalowInteraction, createModel, update, TICK_SECONDS, type BungalowInteraction, type Command } from '../src/sim/model.ts';
 import { observeWorld, type WorldPose } from '../src/world/journey.ts';
 import { createWildlife } from '../src/world/wildlife.ts';
-import { createCover } from '../src/sim/cover.ts';
+import { createCover, bakeCover } from '../src/sim/cover.ts';
 import { NOTE_AT } from '../src/world/trail/bungalow.ts';
 
 export type Trace = { at: number; event: string; detail?: string };
@@ -20,7 +20,7 @@ export function rehearseBungalow() {
 
   const m = createModel(42);
   const world = createWildlife(42);
-  const cover = createCover([], []);
+  const cover = createCover(bakeCover([], []));
   const pose: WorldPose = { x: NOTE_AT.x, z: NOTE_AT.z, eye: [NOTE_AT.x, 0, NOTE_AT.z], fwd: [0, 0, -1], yaw: 0 };
   const observe = (tick: number) => send({ kind: 'observe', world: observeWorld(m, pose, { grounded: true, pace: 0, stepHeight: null }, cover, [0, 0, 0], world) }, tick);
 

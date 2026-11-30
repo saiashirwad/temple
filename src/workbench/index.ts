@@ -1,3 +1,5 @@
+import type { SpecimenPack } from '../render/specimen-pack.ts';
+import { placementTable } from '../world/vegetation/placement-table.ts';
 import { mount } from 'svelte';
 import type { createScene } from '../game/scene.ts';
 import { heightAt } from '../world/terrain.ts';
@@ -6,7 +8,7 @@ import type { WorldLayout } from '../world/layout.ts';
 import type { TownData } from '../world/town/load.ts';
 import { plantAll } from '../world/vegetation/planting.ts';
 import { meadowPlaces } from '../world/vegetation/meadow.ts';
-import { forest, type ForestKnobs } from './scenarios/forest.distribution.ts';
+import { forest, type ForestLayout, type ForestKnobs } from './scenarios/forest.distribution.ts';
 import { readKnobs } from './surface.ts';
 import { pack } from './scenarios/pack.temperament.ts';
 import { herd } from './scenarios/herd.temperament.ts';
@@ -16,7 +18,7 @@ import Dock from './Dock.svelte';
 
 export interface ForestSession {
   knobs: ForestKnobs;
-  layout: WorldLayout;
+  layout: ForestLayout;
   result: ReturnType<typeof forest.scenario>;
 }
 
@@ -73,18 +75,16 @@ export function configure(params: URLSearchParams) {
   if (!params.has('preset') && !params.has('at') && !params.has('encounter')) params.set('preset', '2');
 }
 
-export function prepare(layout: WorldLayout, town: TownData) {
-  if (new URLSearchParams(location.search).get('scenario') === 'world.edit') editing = { layout, town };
-
+export function prepare(layout: WorldLayout, town: TownData, pack: SpecimenPack) {
   if (!knobs) return layout;
   const values = forest.resolve(knobs);
   const { homes, tulsi } = town.village;
   const planted = plantAll(homes, town.gaps, tulsi, values.planting);
   const grassAt = meadowPlaces(layout.land.pixels, planted.walked, values.planting);
-  const world = { ...layout, planted, grassAt };
+  const world = { planted, grassAt };
   session = { knobs, layout: world, result: forest.scenario(world, values) };
 
-  return world;
+  return { ...layout, placements: placementTable(planted, grassAt, s => pack.metrics.get(s.id)!.trunk) };
 }
 
 export function open(scene: Awaited<ReturnType<typeof createScene>>) {

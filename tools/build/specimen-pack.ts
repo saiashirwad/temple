@@ -9,7 +9,7 @@ import { barkTile } from '../../src/world/vegetation/bark.ts';
 import { treePortrait } from './tree-portrait.ts';
 
 /** The 90th percentile of vertices in the collision band around the base. */
-function trunkRadius(model: ReturnType<Builder['model']>) {
+export function trunkRadius(model: ReturnType<Builder['model']>) {
   const near: number[] = [];
 
   for (const mesh of model.meshes) {

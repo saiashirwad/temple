@@ -4,7 +4,6 @@ import { parkedScooter, provision } from './shopfront.ts';
 import { ROAD } from './world.ts';
 import type { Seat } from '../world/town/village.ts';
 import { trailAt } from '../world/trail/trail.ts';
-import { boot } from '../game/boot.ts';
 import type { Solid, V3 } from '../render/geo.ts';
 import { clear, footprints, pushOut, type XZ } from '../sim/routes.ts';
 import type { AVATARS, ClipName } from './assets.ts';
@@ -38,14 +37,12 @@ const CIRCUIT: XZ[] = [
 const TEA: XZ = [3.4, roadZ(3.4) + ROAD.half + 1.7];
 const mosqueGate = (): XZ => [MOSQUE.x + MOSQUE.hz * Math.sin(MOSQUE.yaw), MOSQUE.z + MOSQUE.hz * Math.cos(MOSQUE.yaw)];
 
-const LINEUP = boot.has('lineup');
-
 /**
  * Everyone's evening, with every route walked round the walls, houses and trunks in `solids`, and
  * everyone standing moved out of them. Seated people keep their seats (the seat is a solid).
  */
-export function plansClear(tulsi: V3[], seats: Seat[], solids: readonly Solid[], feet = footprints(solids)): Plan[] {
-  return rawPlans(tulsi, seats).map((p) => {
+export function plansClear(tulsi: V3[], seats: Seat[], solids: readonly Solid[], feet = footprints(solids), lineup = false): Plan[] {
+  return rawPlans(tulsi, seats, lineup).map((p) => {
     if (p.kind === 'walk') {
       // Walking beside a companion: her own line, a step to the side of theirs, kept clear itself
       const line = p.side ? beside(p.route, p.side) : p.route;
@@ -69,7 +66,7 @@ const beside = (route: readonly XZ[], side: number): XZ[] =>
     return [p[0] + Math.cos(h) * side, p[1] - Math.sin(h) * side];
   });
 
-export function rawPlans(tulsi: V3[], seats: Seat[]): Plan[] {
+export function rawPlans(tulsi: V3[], seats: Seat[], lineup = false): Plan[] {
   const g = mosqueGate();
   const lane = (i: number, n = 4) => LANES[i]!.pts.slice(0, n).map(([x, z]): XZ => [x + 0.5, z]);
 
@@ -115,7 +112,7 @@ export function rawPlans(tulsi: V3[], seats: Seat[]): Plan[] {
 
   out.push({ kind: 'walk', who: WATCHER, watcher: true, route: beat, speed: 0.85, from: 120, pause: 14 });
 
-  if (LINEUP) {
+  if (lineup) {
     (['road_m08', 'home_m09', 'road_f11', 'dev_f15', 'gate_f02'] as const).forEach((who, i) =>
       out.push({ kind: 'stay', who, at: [-1.6 + i * 0.8, 24.5], yaw: i % 2 ? 0.4 : -0.4, clip: i === 3 ? 'idle_neutral_02' : 'idle_neutral_01' }),
     );

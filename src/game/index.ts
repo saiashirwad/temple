@@ -126,8 +126,9 @@ if (!navigator.gpu) {
 } else {
   const town = loadTown();
   const layout = loadWorldLayout(document.querySelector<HTMLLinkElement>('#world-layout')!.href);
-  const bakedLayout = dock ? Promise.all([layout, town]).then(([world, town]) => dock.prepare(world, town)) : layout;
-  const inputs = { launch, temperament, engine: loadPhysics(), specimensReady: loadSpecimenGeometry(), town, bakedLayout };
+  const specimensReady = loadSpecimenGeometry();
+  const bakedLayout = dock ? Promise.all([layout, town, specimensReady]).then(([world, town, pack]) => dock.prepare(world, town, pack)) : layout;
+  const inputs = { launch, temperament, engine: loadPhysics(), specimensReady, town, bakedLayout };
   web.host((root, surface) => createScene(root, surface, inputs), {
     canvas,
     // Phones have small, dense screens and modest GPUs: fewer pixels there go a long way
