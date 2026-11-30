@@ -34,6 +34,10 @@ Each task brief in `docs/tasks/` is self-contained. Tasks in the same row can ru
 
 The hot-path allocation fixes from the audit are part of `model-world-slice` (sim code) and `render-consolidation` (actor and lamp writes).
 
+## Queued
+
+- `workbench-redesign`: start once `world-edit-tools` and other open workbench panel work merge. The owner asked for a Sonnet agent to do it, with a `/clean-copy` pass.
+
 ## Open questions
 
 - Whether Model parts become actor-model actors, and what to call them (ADR 0001).
