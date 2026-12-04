@@ -9,7 +9,7 @@ import { assetManifest } from '../../src/content/asset-manifest.ts';
 import { buildTemple } from '../../src/world/town/temple.ts';
 import { buildStreet } from '../../src/world/town/street.ts';
 import { buildGrounds } from '../../src/world/town/grounds.ts';
-import { buildVillage } from '../../src/world/town/village.ts';
+import { buildVillage } from '../../src/world/town/village/index.ts';
 import { TEX_LAYERS } from '../../src/generated/textures.gen.ts';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));

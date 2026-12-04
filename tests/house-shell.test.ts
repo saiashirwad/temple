@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HOUSE_PLANS } from '../src/content/interiors.ts';
-import { buildVillage } from '../src/world/town/village.ts';
+import { buildVillage } from '../src/world/town/village/index.ts';
 import { PLOTS } from '../src/world/town/town.ts';
 import { heightAt } from '../src/world/terrain.ts';
 

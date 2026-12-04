@@ -1,6 +1,6 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { buildGrounds } from '../../src/world/town/grounds.ts';
-import { buildVillage } from '../../src/world/town/village.ts';
+import { buildVillage } from '../../src/world/town/village/index.ts';
 import { plantAll } from '../../src/world/vegetation/planting.ts';
 import { TRAIL_MAP, trailMap } from '../../src/world/trail/trail.ts';
 import { BROOK_HALF, brookDistance, CROSSING, crossingDistance } from '../../src/world/trail/jungle.ts';

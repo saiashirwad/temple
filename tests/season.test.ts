@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildVillage } from '../src/world/town/village.ts';
+import { buildVillage } from '../src/world/town/village/index.ts';
 import { PLOTS } from '../src/world/town/town.ts';
 import { SEASON } from '../src/content/interiors.ts';
 

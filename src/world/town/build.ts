@@ -5,7 +5,7 @@ import { footprints } from '../../sim/routes.ts';
 import { buildGrounds } from './grounds.ts';
 import { buildStreet } from './street.ts';
 import { buildTemple } from './temple.ts';
-import { buildVillage } from './village.ts';
+import { buildVillage } from './village/index.ts';
 
 export function buildTown() {
   const temple = buildTemple(), grounds = buildGrounds(), street = buildStreet(), village = buildVillage(), pond = buildPond();

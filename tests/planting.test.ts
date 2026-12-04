@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildGrounds } from '../src/world/town/grounds.ts';
-import { buildVillage } from '../src/world/town/village.ts';
+import { buildVillage } from '../src/world/town/village/index.ts';
 import { inPlantingDensity, plantAll } from '../src/world/vegetation/planting.ts';
 import { farSpecimens, specimens, type Specimen } from '../src/world/vegetation/specimens.ts';
 import { trailNear } from '../src/world/trail/trail.ts';

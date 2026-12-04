@@ -1,5 +1,5 @@
 import type { InspectionFrame } from './asset-files.ts';
-import { buildVillage } from '../world/town/village.ts';
+import { buildVillage } from '../world/town/village/index.ts';
 import { PLOTS } from '../world/town/town.ts';
 import { heightAt, roadZ } from '../world/terrain.ts';
 import { ROAD } from './world.ts';
@@ -43,7 +43,7 @@ export const proceduralAssets = [
   procedural('town/temple', 'town/temple.ts', () => buildTemple().model),
   procedural('town/grounds', 'town/grounds.ts', () => buildGrounds().model),
   { ...procedural('town/street', 'town/street.ts', () => buildStreet().model), framing: shop },
-  { ...procedural('town/village', 'town/village.ts', () => buildVillage().model), framing: village },
+  { ...procedural('town/village', 'town/village/index.ts', () => buildVillage().model), framing: village },
   procedural('town/pond', 'town/pond.ts', () => buildPond().model),
   procedural('town/church', 'town/church.ts', assembly(buildChurch)),
   procedural('town/mosque', 'town/mosque.ts', assembly(buildMosque)),

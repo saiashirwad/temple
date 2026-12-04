@@ -2,7 +2,7 @@ import { heightAt, roadZ } from '../world/terrain.ts';
 import { LANES, MOSQUE, PLOTS, plotPoint } from '../world/town/town.ts';
 import { parkedScooter, provision, teaBench } from './shopfront.ts';
 import { ROAD } from './world.ts';
-import type { Seat } from '../world/town/village.ts';
+import type { Seat } from '../world/town/village/index.ts';
 import { trailAt } from '../world/trail/trail.ts';
 import type { Solid, V3 } from '../render/geo.ts';
 import { clear, footprints, pushOut, type XZ } from '../sim/routes.ts';

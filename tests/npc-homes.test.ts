@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { homePlans, roomFor } from '../src/content/npc-homes.ts';
-import { buildVillage } from '../src/world/town/village.ts';
+import { buildVillage } from '../src/world/town/village/index.ts';
 import { PLOTS } from '../src/world/town/town.ts';
 import { heightAt } from '../src/world/terrain.ts';
 

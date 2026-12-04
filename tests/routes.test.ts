@@ -6,7 +6,7 @@ import { plansClear, rawPlans } from '../src/content/npc-plans.ts';
 import { blocked, clear, footprints, type XZ } from '../src/sim/routes.ts';
 import { buildStreet } from '../src/world/town/street.ts';
 import { buildTemple } from '../src/world/town/temple.ts';
-import { buildVillage } from '../src/world/town/village.ts';
+import { buildVillage } from '../src/world/town/village/index.ts';
 import { heightAt } from '../src/world/terrain.ts';
 
 const village = buildVillage();

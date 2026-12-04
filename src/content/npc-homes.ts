@@ -11,7 +11,7 @@
 import { heightAt } from '../world/terrain.ts';
 import { CHURCH, MOSQUE, PLOTS, plotPoint, type Faith } from '../world/town/town.ts';
 import { INTERIOR_KIT } from '../world/town/interior/index.ts';
-import type { DoorLamp, RoomRec, Seat } from '../world/town/village.ts';
+import type { DoorLamp, RoomRec, Seat } from '../world/town/village/index.ts';
 import type { InteriorProp } from './interiors.ts';
 import type { XZ } from '../sim/routes.ts';
 import type { Plan, Who } from './npc-plans.ts';
