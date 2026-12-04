@@ -4,7 +4,11 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#storylines": { "browser": "./src/content/storylines.ts", "node": "./tools/storylines.ts", "default": "./src/content/storylines.ts" }
+    "#storylines": {
+      "browser": "./src/content/storylines.ts",
+      "node": "./tools/storylines.ts",
+      "default": "./src/content/storylines.ts"
+    }
   },
   "scripts": {
     "dev": "vite",
@@ -23,7 +27,8 @@
     "scenario": "tsx tools/scenario.ts",
     "startup": "tsx tools/startup.ts",
     "lint:anti-slop": "oxlint --deny-warnings .",
-    "assets:sheets": "tsx tools/asset-sheets.ts"
+    "assets:sheets": "tsx tools/asset-sheets.ts",
+    "deploy": "vite build && node tools/deploy-files.mjs && wrangler deploy"
   },
   "dependencies": {
     "@typegpu/color": "0.12.2",
@@ -52,6 +57,7 @@
     "typescript": "npm:tsover@6.0.2",
     "unplugin-typegpu": "0.12.8",
     "vite": "8.3.8",
-    "wgpu-matrix": "3.4.2"
+    "wgpu-matrix": "3.4.2",
+    "wrangler": "^4.171.0"
   }
 }

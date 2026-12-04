@@ -1,0 +1,8 @@
+// Production hosting: the release build in dist/ as Cloudflare Workers static assets.
+// Deploy with `npm run deploy`, which builds first.
+{
+  "name": "temple-kerala",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "none" },
+  "routes": [{ "pattern": "kerala.texoport.in", "custom_domain": true }]
+}

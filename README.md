@@ -25,6 +25,10 @@ npm run startup -- --runs 3 --detail --mbps 50 --latency 40 --out /tmp/boot '/?s
 
 `--out` saves each run's timings, resource waterfall and a screenshot of the first frame.
 
+### Production
+
+`npm run deploy` builds the game and publishes `dist/` to [kerala.texoport.in](https://kerala.texoport.in) as Cloudflare Workers static assets (`wrangler.jsonc`). It needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The opt-in `?heroTrees` trial is not uploaded: four of its textures exceed Cloudflare's 25 MiB per-file limit.
+
 ## Workbench
 
 Open [the workbench](http://localhost:5173/?workbench=1) on the Vite development server. The dock shares the game canvas. Choose a Control surface, viewpoint, encounter or a Storyline replay. Collapse the dock to play, or open **Model** to inspect the latest Tick. Knobs are sliders that apply as you drag. A knob that needs a restart shows a dot, and **Restart to apply** appears. **Capture** downloads a JSON checkpoint in the browser and calls the same capture observer used by headless scenarios.
