@@ -1,6 +1,7 @@
 import type { DholeClip } from '../content/dholes.ts';
 import { TUNING } from '../content/tuning.ts';
 import { approach, wrap } from '../math/math.ts';
+import { steer as steerBody } from '../sim/steering.ts';
 import { rng } from '../math/random.ts';
 import { herdIntent, type Danger } from '../sim/danger.ts';
 import type { Fact } from '../sim/model.ts';
@@ -51,15 +52,9 @@ function bodies(count: number, clip?: (slot: number, speed: number) => DholeClip
 
   function remember() { lastX.set(x); lastZ.set(z); lastYaw.set(yaw); }
 
-  function steer(i: number, tx: number, tz: number, pace: number, dt: number, turn: number = TUNING.move.turn) {
-    const dx = tx - x[i]!, dz = tz - z[i]!;
-    const d = Math.hypot(dx, dz);
-    speed[i] = approach(speed[i]!, d > TUNING.move.arrive ? Math.min(pace, d * TUNING.move.brake) : 0, TUNING.move.accel, dt);
+  const steered = { x, z, yaw, speed };
 
-    if (d > TUNING.move.arrive) yaw[i] += wrap(Math.atan2(dx, dz) - yaw[i]!) * Math.min(1, dt * turn);
-    x[i] += Math.sin(yaw[i]!) * speed[i]! * dt;
-    z[i] += Math.cos(yaw[i]!) * speed[i]! * dt;
-  }
+  function steer(i: number, tx: number, tz: number, pace: number, dt: number, turn?: number) { steerBody(steered, i, tx, tz, pace, dt, turn); }
 
   return { x, z, yaw, speed, phase, alert, size, on, rows, steer, remember, poses, interpolate(fraction: number) { alpha = fraction; } };
 }
