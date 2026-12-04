@@ -3,7 +3,7 @@
 // and for sitting out the night. Their floors separate resting walkers from Dholes below.
 
 import { lampColor } from '../../content/night.ts';
-import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, mapV3, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { GLADE_MACHAN } from '../../content/wildlife.ts';
 import { M } from '../../content/world.ts';
@@ -144,7 +144,7 @@ export function buildMachans(b: Builder) {
     const tone = (mat: Mat, k: number, grey: number): Mat => {
       const avg = (mat.color[0] + mat.color[1] + mat.color[2]) / 3;
 
-      return { ...mat, color: mat.color.map((v) => (v * (1 - grey) + avg * grey) * k) as V3 };
+      return { ...mat, color: mapV3(mat.color, (v) => (v * (1 - grey) + avg * grey) * k) };
     };
 
     const post = tone(POST, 0.85 + r() * 0.3, r() * 0.3);

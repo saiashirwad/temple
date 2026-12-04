@@ -5,7 +5,7 @@
 // its foot; a cemetery of white crosses at the back; and down at the road, the little glass
 // wayside shrine (kurishady) with a tube light and candles.
 
-import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, mapV3, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { M, ROAD } from '../../content/world.ts';
 import { INTERIOR_CEILINGS, INTERIOR_FLOORS, WORSHIP, type InteriorLight } from '../../content/interiors.ts';
@@ -383,7 +383,7 @@ export function buildChurch(b: Builder) {
     const leaf = (at: V3, yaw: number) => b.with({ at, yaw }, () => {
       b.box(DOOR, [0, (DH - 0.1) / 2 + 0.05, 0], [0.5, (DH - 0.1) / 2, 0.045]);
       b.open(() => {
-        for (const face of [-1, 1]) for (const [py, ph] of [[0.75, 0.55], [2.3, 0.75]] as const) b.box({ ...DOOR, color: DOOR.color.map((v) => v * 1.25) as V3 }, [0, py + 0.05, face * 0.05], [0.36, ph / 2, 0.008]);
+        for (const face of [-1, 1]) for (const [py, ph] of [[0.75, 0.55], [2.3, 0.75]] as const) b.box({ ...DOOR, color: mapV3(DOOR.color, (v) => v * 1.25) }, [0, py + 0.05, face * 0.05], [0.36, ph / 2, 0.008]);
         b.bar(M.brass, [-0.42, 1.1, 0.06], [-0.42, 1.3, 0.06], 0.015);
       });
     });
@@ -500,7 +500,7 @@ export function buildChurch(b: Builder) {
 
           // (three layers of the stone's own surface, each smaller and darker, so it fades out at the edges)
           for (let k = 0; k < 3; k++) {
-            const sm: Mat = { ...M.granite, color: M.granite.color.map((v) => v * (0.72 - k * 0.17)) as V3 };
+            const sm: Mat = { ...M.granite, color: mapV3(M.granite.color, (v) => v * (0.72 - k * 0.17)) };
             const wdt = riser * (0.85 - k * 0.2);
             const top = l.y + sh * (1 - k * 0.25);
             const zz = kz + riser + 0.003 + k * 0.0015;
@@ -607,7 +607,7 @@ export function buildChurch(b: Builder) {
     const WREATH: Mat[] = [0xe8e4d4, 0xe8a020, 0xb02a2a, 0xe0dcc8].map((h) => ({ color: hex(h), roughness: 0.7, pattern: P.FLOWER }));
     const FERN: Mat = { color: hex(0x2e4a22), roughness: 0.8, pattern: P.PLAIN };
     const RIBBON: Mat = { ...M.cloth, color: hex(0xe8e4dc) };
-    const EARTH: Mat = { ...M.laterite, color: M.laterite.color.map((v) => v * 0.8) as V3 };
+    const EARTH: Mat = { ...M.laterite, color: mapV3(M.laterite.color, (v) => v * 0.8) };
     const fresh = new Set([5, 18]);
     const lit = [5, 13, 22];
 
@@ -677,7 +677,7 @@ export function buildChurch(b: Builder) {
         // whitewashed chamber 0.9 m high with its granite lid, a black granite plate with the
         // family's names in gilt, a small cross on top, the All Souls' stubs on the lid
         if (j === 0 && i > 0) {
-          const vault: Mat = { ...GRAVE, color: GRAVE.color.map((v) => v * (0.95 - age * 0.3)) as V3 };
+          const vault: Mat = { ...GRAVE, color: mapV3(GRAVE.color, (v) => v * (0.95 - age * 0.3)) };
           const vx = x - 0.12;
           b.box(vault, [vx, gg + 0.42, z + 0.55], [0.5, 0.48, 1.0]);
           b.box(M.granite, [vx, gg + 0.92, z + 0.55], [0.54, 0.03, 1.04]);
@@ -695,7 +695,7 @@ export function buildChurch(b: Builder) {
         // Old graves blacken and lean; those tended were limewashed for All Souls'
         const tended = age < 0.65;
         const tone = tended ? 1 - age * 0.12 : 0.62 - (age - 0.65) * 0.9;
-        const stone: Mat = { ...GRAVE, color: tended ? (GRAVE.color.map((v) => v * tone) as V3) : ([GRAVE.color[0] * tone * 0.9, GRAVE.color[1] * tone * 0.95, GRAVE.color[2] * tone * 0.85] as V3) };
+        const stone: Mat = { ...GRAVE, color: tended ? mapV3(GRAVE.color, (v) => v * tone) : [GRAVE.color[0] * tone * 0.9, GRAVE.color[1] * tone * 0.95, GRAVE.color[2] * tone * 0.85] };
         const long = 0.75 + cr() * 0.15;
         b.box(stone, [x, gg + 0.1, z + 0.6], [0.35 * child, 0.08 + cr() * 0.1, long * child]);
         const top = gg + 0.2;

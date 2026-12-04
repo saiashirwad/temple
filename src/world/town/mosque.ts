@@ -322,10 +322,10 @@ export function buildMosque(b: Builder) {
     const mimbarZ = MZ + mw + 0.3 + Q.mimbar.w / 2 + 0.05;
     mimbar(b, r, [ix - 0.62, FL, mimbarZ], -Math.PI / 2, Q.mimbar);
     // The rows of mats facing the qibla, broken round the pillars and the mimbar; the imam's rug
-    const keepOut = [...Q.pillars.map(([px, pz]): [number, number, number, number] => [px - 0.3, px + 0.3, hzc + pz - 0.3, hzc + pz + 0.3]), [ix - 2.5, ix, mimbarZ - 0.6, mimbarZ + 0.6], [2.0, 2.9, zb, zb + 0.9]] as [number, number, number, number][];
+    const keepOut: [number, number, number, number][] = [...Q.pillars.map(([px, pz]): [number, number, number, number] => [px - 0.3, px + 0.3, hzc + pz - 0.3, hzc + pz + 0.3]), [ix - 2.5, ix, mimbarZ - 0.6, mimbarZ + 0.6], [2.0, 2.9, zb, zb + 0.9]];
     Q.rows.forEach((x, i) => {
       const hd = Q.rowDepth / 2 - 0.03;
-      const cuts = keepOut.filter(([a, c]) => a < x + hd && c > x - hd).map(([, , z0, z1]) => [z0, z1] as const).sort((p, q) => p[0] - q[0]);
+      const cuts = keepOut.flatMap(([a, c, z0, z1]) => (a < x + hd && c > x - hd ? [[z0, z1] as const] : [])).sort((p, q) => p[0] - q[0]);
       let z = zb + 0.3;
 
       for (const [c0, c1] of [...cuts, [zf - 0.8, zf] as const]) {

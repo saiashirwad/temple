@@ -647,7 +647,7 @@ export const SEASON = {
     spacing: 0.36,
     /** A hand-pressed terracotta chirath: ~7 cm across, 2.5 cm high, its flame 3-4 cm. */
     radius: 0.035,
-    flame: [0.03, 0.042] as [number, number],
+    flame: [0.03, 0.042] satisfies [number, number],
     /** The veranda row runs this far either side of the steps, past the step's own half width. */
     reach: 0.7,
     /** One light per half wall and one for the steps: a row of tiny flames reads as a soft band. */
@@ -665,16 +665,16 @@ export const SEASON = {
    * window open; the puff's length and the gap between whistles, seconds (shortened from the real
    * two or three minutes so a passer-by sees one).
    */
-  steam: { odds: 0.6, puff: 2.2, every: [24, 46] as [number, number] },
+  steam: { odds: 0.6, puff: 2.2, every: [24, 46] satisfies [number, number] },
   christmasStar: {
     odds: 0.5,
     /** Tip to tip, metres: the bamboo-and-paper stars of 2005 were 0.5-0.9 m (verify). */
-    size: [0.5, 0.75] as [number, number],
+    size: [0.5, 0.75] satisfies [number, number],
     /**
      * The glazed paper as the bulb inside shows it, by the town's glows it shares (no new mesh):
      * red, the commonest; white-gold; amber. Weights, and the light each throws on the veranda.
      */
-    paper: [['red', 0.5, [1, 0.3, 0.22]], ['white', 0.3, [1, 0.85, 0.65]], ['amber', 0.2, [1, 0.62, 0.3]]] as ['red' | 'white' | 'amber', number, [number, number, number]][],
+    paper: [['red', 0.5, [1, 0.3, 0.22]], ['white', 0.3, [1, 0.85, 0.65]], ['amber', 0.2, [1, 0.62, 0.3]]] satisfies ['red' | 'white' | 'amber', number, [number, number, number]][],
     /** The tissue-paper tails hanging from its lower points, 0.3-0.5 m. */
     tails: [0xc81a1a, 0xe8c83a, 0xe8e4dc, 0x2a6ac8, 0xd85a9a],
     /** Its 40 W bulb through the paper: soft, coloured by it (the colour from `paper`). */
@@ -760,11 +760,11 @@ export const BUNGALOW_INTERIOR = {
     { prop: 'showcase', at: [5.98, 0, 3.4], yaw: -Math.PI / 2 },
   ] satisfies Placed[],
   /** The hurricane lantern on the writing table, and its light. */
-  lantern: { at: [-3.6, 0.75, 3.98] as V3, light: { kind: 'oil', color: [1, 0.64, 0.32], intensity: 1.5, range: 6 } satisfies InteriorLight },
+  lantern: { at: [-3.6, 0.75, 3.98] satisfies V3, light: { kind: 'oil', color: [1, 0.64, 0.32], intensity: 1.5, range: 6 } satisfies InteriorLight },
   /** The Forest Department's map of the range, hand-coloured, framed on the front room's back wall. */
-  map: { at: [-3.4, 1.9, 0.075] as V3, w: 1.0, h: 0.72 },
+  map: { at: [-3.4, 1.9, 0.075] satisfies V3, w: 1.0, h: 0.72 },
   /** The bath's cement water tank in the back corner (centre and half sizes). */
-  tank: { at: [2.3, 0.4, -3.75] as V3, half: [0.4, 0.4, 0.4] as V3 },
+  tank: { at: [2.3, 0.4, -3.75] satisfies V3, half: [0.4, 0.4, 0.4] satisfies V3 },
 };
 
 // ---------------------------------------------------------------- the church and the mosque
@@ -829,7 +829,7 @@ export const WORSHIP = {
     /** Mat colours by row, as different families gave them in different years. */
     mats: [0x1e5a34, 0x6a1a22, 0x1e5a34, 0x2a3a6a, 0x5a1a2a, 0x2a5a3a, 0x7a5a2a],
     /** Teak pillars carrying the upper floor: x, z offsets from the hall centre. */
-    pillars: [[-2.6, -3.0], [-2.6, 3.0], [2.6, -3.0], [2.6, 3.0]] as [number, number][],
+    pillars: [[-2.6, -3.0], [-2.6, 3.0], [2.6, -3.0], [2.6, 3.0]] satisfies [number, number][],
     /** The mihrab niche: width, height to the arch's point, depth into its projection. */
     mihrab: { w: 1.3, h: 2.8, depth: 1.15 },
     /** The mimbar's steps: count, rise, tread, width; it stands at the mihrab's right. */

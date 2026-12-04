@@ -1186,7 +1186,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
   // ---- beyond: the woods as cards over the hills, out to the horizon, palms round the town
   // giving way to the forest on the far hills
   const step = jungle.hillStep;
-  const hillLists: Record<string, Specimen[]> = { mango: mangos, jack: jacks, cashew: cashews, teak: teaks, tamarind: tamarinds, alstonia: alstonias, laurel: laurels, irul: iruls, rosewood: rosewoods, 'silk-cotton': silks, fig: figs, venteak: venteaks, grewia: grewias };
+  const hillLists = new Map<string, Specimen[]>([['mango', mangos], ['jack', jacks], ['cashew', cashews], ['teak', teaks], ['tamarind', tamarinds], ['alstonia', alstonias], ['laurel', laurels], ['irul', iruls], ['rosewood', rosewoods], ['silk-cotton', silks], ['fig', figs], ['venteak', venteaks], ['grewia', grewias]]);
 
   /** A far broadleaf by the zone's mix, hashed from its spot so the draws from `r` keep the layout. */
   const hillTree = (forest: number, local: number, x: number, z: number) => {
@@ -1195,7 +1195,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
     const total = Object.values(mix).reduce((a, b) => a + b, 0);
     let q = (Math.abs(Math.sin(x * 41.17 + z * 17.31) * 24634.6345) % 1) * total;
 
-    for (const [name, w] of Object.entries(mix)) if ((q -= w) < 0) return hillLists[name]!;
+    for (const [name, w] of Object.entries(mix)) if ((q -= w) < 0) return hillLists.get(name)!;
 
     return laurels;
   };

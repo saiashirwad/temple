@@ -73,7 +73,12 @@ test('every room one can walk into is reached from the front of its house', () =
     const js = Math.floor((p.d + (p.kind === 'tharavad' ? 1.0 : 0.45) - z0) / cell);
     const stack: number[] = [];
 
-    for (let i = 0; i < nx; i++) if (free(i, js)) stack.push(js * nx + i), (state[js * nx + i] = 1);
+    for (let i = 0; i < nx; i++) {
+      if (free(i, js)) {
+        stack.push(js * nx + i);
+        state[js * nx + i] = 1;
+      }
+    }
 
     while (stack.length) {
       const k = stack.pop()!;

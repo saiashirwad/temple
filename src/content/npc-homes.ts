@@ -90,7 +90,7 @@ const turn = (lx: number, lz: number, yaw: number): XZ => [lx * Math.cos(yaw) + 
 
 /** A floor-standing thing's footprint in the plot frame. */
 function footprint(t: RoomRec['things'][number]): Rect | null {
-  const spec = INTERIOR_KIT[t.name as InteriorProp];
+  const spec = INTERIOR_KIT[t.name];
 
   if (!spec || t.at[1] > 0.05 || spec.min[1] > 0.3) return null;
   const corners = [[spec.min[0], spec.min[2]], [spec.max[0], spec.min[2]], [spec.min[0], spec.max[2]], [spec.max[0], spec.max[2]]].map(([x, z]) => turn(x!, z!, t.yaw));
@@ -221,10 +221,10 @@ export function homePlans(ev: Evening, seats: readonly Seat[], others: readonly 
 
   for (const q of lit) {
     if (n >= HOME_COUNTS.kitchens || q.kind !== 'kitchen') continue;
-    const stove = q.things.find((t) => STOVES[t.name as InteriorProp]);
+    const stove = q.things.find((t) => STOVES[t.name]);
 
     if (!stove) continue;
-    const how = STOVES[stove.name as InteriorProp]!;
+    const how = STOVES[stove.name]!;
     const spot = how.at.map(([x, z]) => turn(x, z, stove.yaw)).map(([x, z]): XZ => [stove.at[0] + x, stove.at[2] + z]).find(([x, z]) => roomFor(q, x, z, 0.28, stove));
 
     if (!spot) continue;
@@ -266,12 +266,13 @@ export function homePlans(ev: Evening, seats: readonly Seat[], others: readonly 
     const by = radio ?? paper;
     const role: Role = radio ? 'radio' : paper ? 'paper' : 'chair';
 
-    const chairs = q.things.flatMap((t) => (SITS[t.name as InteriorProp] ?? []).map((s) => ({ t, s })))
+    const chairs = q.things.flatMap((t) => (SITS[t.name] ?? []).map((s) => ({ t, s })))
       .map(({ t, s }) => {
         const [x, z] = turn(s[0], s[1], t.yaw);
         const [fx, fz] = turn(0, 0.45, t.yaw);
+        const feet: XZ = [t.at[0] + x + fx, t.at[2] + z + fz];
 
-        return { t, x: t.at[0] + x, z: t.at[2] + z, feet: [t.at[0] + x + fx, t.at[2] + z + fz] as XZ };
+        return { t, x: t.at[0] + x, z: t.at[2] + z, feet };
       })
       // The knees and feet out in front must not be in a doorway either
       .filter((c) => !q.doorways.some((d) => near(d, c.feet[0], c.feet[1], 0.12)))
@@ -284,7 +285,7 @@ export function homePlans(ev: Evening, seats: readonly Seat[], others: readonly 
     const who = cast(faith, role, at, home.get(q.plot)) ?? cast(faith, 'chair', at, home.get(q.plot));
 
     if (!who) continue;
-    const seat = SEAT_H[c.t.name as InteriorProp] ?? CLIP_SEAT;
+    const seat = SEAT_H[c.t.name] ?? CLIP_SEAT;
     add(q, { kind: 'stay', who, at, yaw: plotOf(q).yaw + c.t.yaw, clip: 'sit_chair_idle_neutral_01', lift: lift(q.floor, at) + seat - CLIP_SEAT });
     n++;
   }

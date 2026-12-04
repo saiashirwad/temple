@@ -10,7 +10,7 @@
 // old jeep in the yard, the washing line, a barbed-wire fence with a bamboo gate, the elephant trench.
 
 import { lampColor } from '../../content/night.ts';
-import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, mapV3, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import { slipperPairs } from '../town/clutter.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { M } from '../../content/world.ts';
@@ -405,7 +405,7 @@ export function buildBungalow(b: Builder, building = BUNGALOW) {
     const fade = sr() * 0.3 * by;
     const g = (m.color[0] + m.color[1] + m.color[2]) / 3;
 
-    return { ...m, color: m.color.map((v) => (v * (1 - fade) + g * 0.9 * fade) * dark) as V3 };
+    return { ...m, color: mapV3(m.color, (v) => (v * (1 - fade) + g * 0.9 * fade) * dark) };
   };
 
   const yawTo = (n: V3) => Math.atan2(n[0], n[2]);
@@ -575,8 +575,8 @@ const groundIn = ({ x, z, yaw, floor } = BUNGALOW) => {
  */
 export function outhouseAt(building = BUNGALOW) {
   const ground = groundIn(building);
-  const [cx, cz] = C.outhouse.at as [number, number];
-  const [hx, hz] = C.outhouse.half as [number, number];
+  const [cx, cz] = C.outhouse.at;
+  const [hx, hz] = C.outhouse.half;
   let high = -Infinity;
   let low = Infinity;
 
@@ -594,7 +594,9 @@ export function outhouseAt(building = BUNGALOW) {
   const s = Math.sin(yaw);
   const chimney: V3 = [cx + 0.15, fl + 3.35, cz - hz + 0.42];
 
-  return { cx, cz, hx, hz, fl, low, chimney, smoke: [x + chimney[0] * c + chimney[2] * s, floor + chimney[1], z - chimney[0] * s + chimney[2] * c] as V3 };
+  const smoke: V3 = [x + chimney[0] * c + chimney[2] * s, floor + chimney[1], z - chimney[0] * s + chimney[2] * c];
+
+  return { cx, cz, hx, hz, fl, low, chimney, smoke };
 }
 
 /**
@@ -614,7 +616,7 @@ export function compoundYards(building = BUNGALOW) {
   const s = Math.sin(yaw);
   const { right, back } = C.fence;
   const { from, to, far } = C.trench;
-  const [jx, jz] = C.jeep.at as [number, number];
+  const [jx, jz] = C.jeep.at;
 
   const rects: [number, number, number, number][] = [
     [(right + 0.3 - 1) / 2, (back + -1.5) / 2, (right + 0.3 + 1) / 2, (-1.5 - back) / 2],
@@ -795,7 +797,7 @@ function fence(b: Builder, r: () => number, ground: (lx: number, lz: number) => 
 
   // ---- the board by the gate, facing the path: the bungalow's name on the Department's sheet
   {
-    const [sx, sz] = C.sign.at as [number, number];
+    const [sx, sz] = C.sign.at;
     const g = ground(sx, sz);
     b.with({ at: [sx, g, sz], yaw: (r() - 0.5) * 0.12 }, () => {
       for (const u of [-0.45, 0.45]) kit.giPost([u, 0, -0.07], 2.3);
@@ -861,8 +863,8 @@ function trench(b: Builder, r: () => number, ground: (lx: number, lz: number) =>
  * thorthu with its red border, a khaki uniform shirt hung by its tail, a checked lungi.
  */
 function clothesLine(b: Builder, r: () => number, ground: (lx: number, lz: number) => number, kit: Kit) {
-  const [ax, az] = C.line.from as [number, number];
-  const [bx, bz] = C.line.to as [number, number];
+  const [ax, az] = C.line.from;
+  const [bx, bz] = C.line.to;
   const ga = ground(ax, az);
   const gb = ground(bx, bz);
   const pole = kit.aged(M.wood, 1.4);
@@ -920,7 +922,7 @@ function clothesLine(b: Builder, r: () => number, ground: (lx: number, lz: numbe
  * with a string so it stays, and the second hurricane lantern, not lit, beside it.
  */
 function visitorsBook(b: Builder, r: () => number, kit: Kit) {
-  const [dx, dz] = C.desk.at as [number, number];
+  const [dx, dz] = C.desk.at;
   const Y0 = 0.085;
   const TOP = Y0 + 0.76;
   const teak = kit.aged(FRAME, 0.6);
@@ -1016,7 +1018,7 @@ function visitorsBook(b: Builder, r: () => number, kit: Kit) {
  * one pane of the windscreen cracked out, leaves drifted on the bonnet and seats. Right-hand drive.
  */
 function jeep(b: Builder, r: () => number, ground: (lx: number, lz: number) => number, kit: Kit) {
-  const [jx, jz] = C.jeep.at as [number, number];
+  const [jx, jz] = C.jeep.at;
   const turn = (C.jeep.turn * Math.PI) / 180;
   const fx = Math.cos(turn);
   const fz = -Math.sin(turn);
@@ -1183,7 +1185,7 @@ function jeep(b: Builder, r: () => number, ground: (lx: number, lz: number) => n
  * coir rope over the wheel to a galvanised bucket left on the coping and the end tied off to a post.
  */
 function well(b: Builder, r: () => number, ground: (lx: number, lz: number) => number, kit: Kit) {
-  const [wx, wz] = C.well.at as [number, number];
+  const [wx, wz] = C.well.at;
   const { outer: RO, inner: RI } = C.well;
   let high = -Infinity;
   let low = Infinity;

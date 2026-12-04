@@ -20,7 +20,7 @@ test('the paddy is one bulb, a modest mesh and walkable bunds off the road', () 
   assert.equal(built.lamps[0]!.kind, 'bulb');
   assert.ok(built.verts < 25_000, `paddy mesh grew to ${built.verts} vertices`);
 
-  const low = built.solids.filter((s) => s.kind === 'box' && s.c[1] < PADDY.y + 0.3);
+  const low = built.solids.flatMap((s) => (s.kind === 'box' && s.c[1] < PADDY.y + 0.3 ? [s] : []));
   assert.ok(low.length > 60, 'bunds are solid, to walk on');
 
   for (const s of low) {

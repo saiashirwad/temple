@@ -120,10 +120,10 @@ test('the interiors content refers only to things that exist', () => {
 
 test('a rolled room keeps to its faith, its house kind and one of each group', async () => {
   const { rollRoom } = await import('../src/world/town/interior-props.ts');
-  const kinds = Object.keys(HOUSE_PLANS) as (keyof typeof HOUSE_PLANS)[];
+  const kinds = Object.keys(HOUSE_PLANS).filter((k): k is keyof typeof HOUSE_PLANS => Object.hasOwn(HOUSE_PLANS, k));
   const faiths = ['hindu', 'christian', 'muslim'] as const;
 
-  for (const room of Object.keys(ROOM_DRESS) as (keyof typeof ROOM_DRESS)[]) {
+  for (const room of Object.keys(ROOM_DRESS).filter((k): k is keyof typeof ROOM_DRESS => Object.hasOwn(ROOM_DRESS, k))) {
     for (const house of kinds) {
       for (const faith of faiths) {
         for (let seed = 1; seed <= 20; seed++) {

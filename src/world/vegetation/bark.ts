@@ -56,9 +56,13 @@ export function decodeBarkTiles(data: Uint8Array) {
 
   for (let i = 0; i < count; i++) {
     const len = data[o++]!;
-    const name = dec.decode(data.subarray(o, o + len)) as TreeSpecies; o += len;
+    const text = dec.decode(data.subarray(o, o + len)); o += len;
     const metres = view.getFloat32(o, true); o += 4;
-    tiles.set(name, { metres, pixels: data.slice(o, o + size * size * 4) }); o += size * size * 4;
+    const pixels = data.slice(o, o + size * size * 4); o += size * size * 4;
+    // A species since dropped from the forms has no tree to wear its tile
+    const name = speciesOrder.find((s) => s === text);
+
+    if (name) tiles.set(name, { metres, pixels });
   }
 
   return tiles;

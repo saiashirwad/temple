@@ -167,7 +167,8 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
       // Seats are authored for the clips' ~0.48 m chair: a shorter sitter is raised part of the
       // way, so the seat sinks a little into the cloth and the feet hang a little above the floor
       const seated = plan.clip.startsWith('sit_') ? (1 - tall) * 0.3 : 0;
-      const place = { position: [x, heightAt(x, z) + (plan.lift ?? 0) + seated, z] as V3, rotation: yawQ(plan.yaw), scale };
+      const position: V3 = [x, heightAt(x, z) + (plan.lift ?? 0) + seated, z];
+      const place = { position, rotation: yawQ(plan.yaw), scale };
       const id = g.set.add(body, { pose, ...place });
 
       return { plan, g, body, pose, id, tall, place, shown: true, next: 8 + phase * 10, usingPlanClip: true };
@@ -177,9 +178,10 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
     const pose = g.figures.add('moving', 0, { mix: 2, from: phase });
     const slow = (files.animations.get(`${sex}_walk_slow_01`)!.pace || 0.8) * tall;
     const walk = (files.animations.get(`${sex}_walk_neutral_01`)!.pace || 1.1) * tall;
+    const hidden: V3 = [0, -50, 0];
     const id = g.set.add(body, { pose, position: [0, -50, 0], scale });
 
-    return { plan, g, body, pose, id, tall, place: { position: [0, -50, 0] as V3, rotation: yawQ(0), scale }, shown: true, slow, walk, walker, next: 0, usingPlanClip: false };
+    return { plan, g, body, pose, id, tall, place: { position: hidden, rotation: yawQ(0), scale }, shown: true, slow, walk, walker, next: 0, usingPlanClip: false };
   });
 
   /** The man walking the dark lane with a torch: where his torch is and which way it points. */

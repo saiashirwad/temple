@@ -4,7 +4,7 @@
 // its barred windows; class I's door left open. One bulb burns on the veranda; the rest is dark.
 // Built at bake time into the village's builder; all variation from fixed seeds.
 
-import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, mapV3, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { M } from '../../content/world.ts';
 import { INTERIOR_CEILINGS } from '../../content/interiors.ts';
@@ -17,14 +17,14 @@ import { SCHOOL } from './town.ts';
 const TAU = Math.PI * 2;
 const plain = (h: number, rough = 0.6): Mat => ({ color: hex(h), roughness: rough, pattern: P.PLAIN });
 const wood = (h: number): Mat => ({ color: hex(h), roughness: 0.6, pattern: P.WOOD });
-const shade = (m: Mat, k: number): Mat => ({ ...m, color: m.color.map((v) => v * k) as V3 });
+const shade = (m: Mat, k: number): Mat => ({ ...m, color: mapV3(m.color, (v) => v * k) });
 
 // ---------------------------------------------------------------- lettering
 
 type Pt = [number, number];
 
 /** Block capitals as polylines in a 0.7 x 1 cell, as a sign painter lays them out with a straight edge. */
-const LATIN: Record<string, Pt[][]> = {
+const LATIN = {
   G: [[[0.7, 0.85], [0.55, 1], [0.15, 1], [0, 0.85], [0, 0.15], [0.15, 0], [0.55, 0], [0.7, 0.15], [0.7, 0.45], [0.4, 0.45]]],
   O: [[[0.15, 0], [0.55, 0], [0.7, 0.15], [0.7, 0.85], [0.55, 1], [0.15, 1], [0, 0.85], [0, 0.15], [0.15, 0]]],
   V: [[[0, 1], [0.35, 0], [0.7, 1]]],
@@ -38,7 +38,9 @@ const LATIN: Record<string, Pt[][]> = {
   F: [[[0, 0], [0, 1], [0.65, 1]], [[0, 0.5], [0.5, 0.5]]],
   E: [[[0.65, 1], [0, 1], [0, 0], [0.65, 0]], [[0, 0.5], [0.5, 0.5]]],
   '.': [[[0.05, 0], [0.12, 0], [0.12, 0.1], [0.05, 0.1], [0.05, 0]]],
-};
+} satisfies Record<string, Pt[][]>;
+
+const isLatin = (ch: string): ch is keyof typeof LATIN => Object.hasOwn(LATIN, ch);
 
 const arc = (cx: number, cy: number, r: number, a0: number, a1: number, n = 7): Pt[] =>
   Array.from({ length: n + 1 }, (_, i) => {
@@ -92,9 +94,7 @@ function latinWord(b: Builder, mat: Mat, text: string, y: number, size: number, 
   let x = (-text.length * adv) / 2;
 
   for (const ch of text) {
-    const g = LATIN[ch];
-
-    if (g) strokes(b, mat, g, x, y, size, size * 0.13, z);
+    if (isLatin(ch)) strokes(b, mat, LATIN[ch], x, y, size, size * 0.13, z);
     x += ch === '.' ? adv * 0.45 : adv;
   }
 }
@@ -242,7 +242,7 @@ function building(b: Builder, r: () => number, lamps: Lamp[]) {
       const len = 0.5 + r() * (o.y0 - S.dado - 0.2);
 
       for (let k = 0; k < 2; k++) {
-        const m: Mat = { ...C.cream, color: C.cream.color.map((v) => v * (0.78 - k * 0.12)) as V3 };
+        const m: Mat = { ...C.cream, color: mapV3(C.cream.color, (v) => v * (0.78 - k * 0.12)) };
         const ww2 = w / 2 * (1 - k * 0.4);
         const zz = -D - 0.003 - k * 0.0015;
         b.quad(m, [mx - ww2, o.y0 - 0.01, zz], [mx + ww2, o.y0 - 0.01, zz], [mx + ww2 * 0.4, o.y0 - len * (1 - k * 0.3), zz], [mx - ww2 * 0.4, o.y0 - len * (1 - k * 0.3), zz], [0, 0, -1]);
@@ -410,15 +410,15 @@ function indiaMap(b: Builder, x: number, y: number, size: number) {
     b.quad(plain(0xd8d4c4, 0.8), [-hw, -hh, 0.004], [hw, -hh, 0.004], [hw, hh, 0.004], [-hw, hh, 0.004], [0, 0, 1]);
     b.quad(plain(0x6a8ab0, 0.8), [-hw + 0.02, -hh + 0.02, 0.006], [hw - 0.02, -hh + 0.02, 0.006], [hw - 0.02, hh - 0.1, 0.006], [-hw + 0.02, hh - 0.1, 0.006], [0, 0, 1]);
     const k = (size * 0.8) / 30;
-    const at = ([lon, lat]: Pt): V3 => [(lon - 82.5) * k, (lat - 22) * k - 0.04, 0.008];
+    const at = ([lon, lat]: Pt, z = 0.008): V3 => [(lon - 82.5) * k, (lat - 22) * k - 0.04, z];
     const land = plain(0xd8c87a, 0.8);
     const mid: Pt = [79, 22];
 
     for (let i = 0; i < INDIA.length; i++) b.tri(land, at(mid), at(INDIA[i]!), at(INDIA[(i + 1) % INDIA.length]!), [0, 0, 1]);
     b.blob(land, at([80.7, 7.8]), [0.6 * k, 1.1 * k, 0.001], 6, 2);
     // A few states picked out in pink and green, as these maps colour them
-    b.blob(plain(0xc88a8a, 0.8), [...at([76.3, 10.4]).slice(0, 2), 0.0095] as V3, [0.5 * k, 1.6 * k, 0.001], 6, 2);
-    b.blob(plain(0x8ab07a, 0.8), [...at([78, 23.5]).slice(0, 2), 0.0095] as V3, [3 * k, 2 * k, 0.001], 6, 2);
+    b.blob(plain(0xc88a8a, 0.8), at([76.3, 10.4], 0.0095), [0.5 * k, 1.6 * k, 0.001], 6, 2);
+    b.blob(plain(0x8ab07a, 0.8), at([78, 23.5], 0.0095), [3 * k, 2 * k, 0.001], 6, 2);
     b.quad(INK, [-hw * 0.6, hh - 0.08, 0.008], [hw * 0.6, hh - 0.08, 0.008], [hw * 0.6, hh - 0.04, 0.008], [-hw * 0.6, hh - 0.04, 0.008], [0, 0, 1]);
 
     for (const s of [-1, 1]) b.box(wood(0x5a3a22), [0, s * hh, 0.012], [hw + 0.03, 0.012, 0.012]);
@@ -471,7 +471,7 @@ function blackboard(b: Builder, r: () => number) {
   b.box(C.chalk, [0.3 + r() * 0.5, foot - 0.012, 0.06], [0.03, 0.006, 0.006]);
   b.box(plain(0x5a4a3a, 0.9), [-0.6, foot - 0.005, 0.06], [0.07, 0.015, 0.03]);
   // The date in the top right corner, lines of the last lesson half wiped, a smudge of rubbing
-  const smear = { ...C.board, color: C.board.color.map((v) => v * 1.35) as V3 };
+  const smear = { ...C.board, color: mapV3(C.board.color, (v) => v * 1.35) };
   b.quad(smear, [-0.9, foot + 0.2, 0.005], [0.2, foot + 0.25, 0.005], [0.25, foot + 0.75, 0.005], [-0.95, foot + 0.7, 0.005], [0, 0, 1]);
   const lines = 2 + Math.floor(r() * 3);
 

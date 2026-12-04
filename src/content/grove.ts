@@ -9,9 +9,9 @@
 export const KAVU_WALL = {
   r: 7.2,
   /** Knee to waist high rubble laterite, never pointed. */
-  height: [0.5, 0.72] as [number, number],
+  height: [0.5, 0.72] satisfies [number, number],
   thick: 0.36,
-  run: [0.7, 1.4] as [number, number],
+  run: [0.7, 1.4] satisfies [number, number],
   /** Kept this far (from its centre line) off the lane's edge. */
   lane: 1.0,
   /** The one way in, toward the lane (an angle round the centre, atan2 z, x) and its width. */

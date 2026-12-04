@@ -58,16 +58,16 @@ export const SCHOOL_FURNITURE = {
 export const SCHOOL_MATS = {
   cream: plaster(0xd8c99a),
   /** Cream distemper inside, out of the rain and smudged by hands at child height. */
-  creamIn: { color: hex(0xd4c69c), roughness: 0.85, pattern: P.INDOOR } as Mat,
+  creamIn: { color: hex(0xd4c69c), roughness: 0.85, pattern: P.INDOOR } satisfies Mat,
   brown: paint(0x5a3220, 0.5),
   /** Doors and window shutters in the same brown, gone dull. */
   door: paint(0x4e2c1c, 0.55),
   /** Red-oxide cement on the veranda, and a plain cement floor in the rooms, both worn by feet. */
-  veranda: { color: hex(0x6a2a1c), roughness: 0.45, pattern: P.CONCRETE } as Mat,
-  floor: { color: hex(0x86807a), roughness: 0.8, pattern: P.CONCRETE } as Mat,
+  veranda: { color: hex(0x6a2a1c), roughness: 0.45, pattern: P.CONCRETE } satisfies Mat,
+  floor: { color: hex(0x86807a), roughness: 0.8, pattern: P.CONCRETE } satisfies Mat,
   /** Blackboard paint, matt and chalk-ghosted (never truly black). */
-  board: { color: hex(0x2e3230), roughness: 0.8, pattern: P.PAINT } as Mat,
-  chalk: { color: hex(0xc8c6bc), roughness: 0.9, pattern: P.PLAIN } as Mat,
+  board: { color: hex(0x2e3230), roughness: 0.8, pattern: P.PAINT } satisfies Mat,
+  chalk: { color: hex(0xc8c6bc), roughness: 0.9, pattern: P.PLAIN } satisfies Mat,
   /** The name board: white lettering on a blue enamelled tin sheet. */
   signGround: paint(0x23477e, 0.5),
   signLetter: paint(0xe4e0d4, 0.5),
@@ -77,4 +77,4 @@ export const SCHOOL_MATS = {
 export const SCHOOL_FLAG = { height: 6.2, r: 0.035, steps: [1.1, 0.8, 0.5] as const, stepRise: 0.22 } as const;
 
 /** The one light left burning: a 60 W bulb in a batten holder on the veranda, warm and dim. */
-export const SCHOOL_LAMP = { color: [1, 0.74, 0.42] as [number, number, number], intensity: 1.6, range: 9 } as const;
+export const SCHOOL_LAMP = { color: [1, 0.74, 0.42] satisfies [number, number, number], intensity: 1.6, range: 9 } as const;

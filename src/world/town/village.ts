@@ -12,10 +12,10 @@
 // pedestal or a cross by the door, firewood and coconut husks round the back. Up on the far
 // hills, houses are only roofs and a lit window or two through the trees.
 
-import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, mapV3, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp } from './temple.ts';
 import { M } from '../../content/world.ts';
-import { INTERIOR_CEILINGS, INTERIOR_WALLS, ROOM_DRESS, SEASON } from '../../content/interiors.ts';
+import { INTERIOR_CEILINGS, INTERIOR_WALLS, ROOM_DRESS, SEASON, type InteriorProp } from '../../content/interiors.ts';
 import { placeProp } from './interior-props.ts';
 import { heightAt, onRoad, pondQ, roadZ } from '../terrain.ts';
 import { CHURCH, inYard, LANES, MOSQUE, PLOTS, yardBounds, porchDepth, plotPoint, type Plot } from './town.ts';
@@ -82,7 +82,7 @@ const weathered = (m: Mat, r: () => number, by = 1): Mat => {
   const fade = r() * 0.28 * by;
   const g = (m.color[0] + m.color[1] + m.color[2]) / 3;
 
-  return { ...m, color: m.color.map((v) => (v * (1 - fade) + g * 0.92 * fade) * dark) as V3 };
+  return { ...m, color: mapV3(m.color, (v) => (v * (1 - fade) + g * 0.92 * fade) * dark) };
 };
 
 /** The black-green mould the monsoon leaves on a wall: the wall's own colour, gone dark. */
@@ -136,7 +136,7 @@ export interface RoomRec {
   entered: boolean;
   lit: boolean;
   /** Its furniture and the things on it: name, place (y above the floor) and turn, plot frame. */
-  things: { name: string; at: V3; yaw: number }[];
+  things: { name: InteriorProp; at: V3; yaw: number }[];
   /** The floor kept clear in its doorways, plot frame. */
   doorways: { x0: number; x1: number; z0: number; z1: number }[];
 }
@@ -738,8 +738,8 @@ function oldHouse(c: Ctx) {
   doorAt(c, [0, 0, d], 1.0, 2.05, c.door, r() < 0.3, true);
 
   const wins: WinIn[] = [
-    ...[-1, 1].map((s) => ({ at: [s * w * 0.62, 1.45, d] as V3, yaw: 0, hw: 0.42, hh: 0.5 })),
-    ...[-1, 1].map((s) => ({ at: [s * w, 1.45, -d * 0.3] as V3, yaw: (s * Math.PI) / 2, hw: 0.38, hh: 0.45 })),
+    ...[-1, 1].map((s): WinIn => ({ at: [s * w * 0.62, 1.45, d], yaw: 0, hw: 0.42, hh: 0.5 })),
+    ...[-1, 1].map((s): WinIn => ({ at: [s * w, 1.45, -d * 0.3], yaw: (s * Math.PI) / 2, hw: 0.38, hh: 0.45 })),
   ];
 
   const dice = wins.map((_, i) => windowDice(c, p.lit && r() < (i < 2 ? 0.7 : 0.4)));
@@ -933,8 +933,8 @@ function tharavad(c: Ctx) {
   slippers(c, 0, pl + 0.12, d, 2 + Math.floor(r() * 4));
 
   const wins: WinIn[] = [
-    ...[-w * 0.7, -w * 0.35, w * 0.35, w * 0.7].map((x) => ({ at: [x, pl + 1.6, d] as V3, yaw: 0, hw: 0.42, hh: 0.55 })),
-    ...[-1, 1].flatMap((s) => [-d * 0.5, d * 0.3].map((z) => ({ at: [s * w, pl + 1.6, z] as V3, yaw: (s * Math.PI) / 2, hw: 0.42, hh: 0.55 }))),
+    ...[-w * 0.7, -w * 0.35, w * 0.35, w * 0.7].map((x): WinIn => ({ at: [x, pl + 1.6, d], yaw: 0, hw: 0.42, hh: 0.55 })),
+    ...[-1, 1].flatMap((s) => [-d * 0.5, d * 0.3].map((z): WinIn => ({ at: [s * w, pl + 1.6, z], yaw: (s * Math.PI) / 2, hw: 0.42, hh: 0.55 }))),
   ];
 
   const dice = wins.map((_, i) => windowDice(c, p.lit && r() < (i < 4 ? 0.45 : 0.3)));
@@ -1099,7 +1099,7 @@ function concrete(c: Ctx) {
   const wins: WinIn[] = [
     { at: [m * (w - mainW - 0.35), 1.55, d], yaw: 0, hw: mainW, hh: 0.6 },
     { at: [sx - m * sh * 0.5, 1.55, d], yaw: 0, hw: smallW, hh: 0.6 },
-    ...[-1, 1].map((s) => ({ at: [s * w, 1.55, -d * 0.35] as V3, yaw: (s * Math.PI) / 2, hw: sideW, hh: 0.6 })),
+    ...[-1, 1].map((s): WinIn => ({ at: [s * w, 1.55, -d * 0.35], yaw: (s * Math.PI) / 2, hw: sideW, hh: 0.6 })),
   ];
 
   const dice = wins.map((_, i) => windowDice(c, p.lit && r() < [0.7, 0.4, 0.45, 0.45][i]!));
@@ -1144,7 +1144,7 @@ const DISH_YAW = 2.75;
 function dish(c: Ctx, at: V3, k: number) {
   const { b, p } = c;
   const fade = plotDice(p, 30 + k);
-  const face: Mat = { ...paint(0xd6d6d0), color: hex(0xd6d6d0).map((v) => v * (1 - fade * 0.3)) as V3 };
+  const face: Mat = { ...paint(0xd6d6d0), color: mapV3(hex(0xd6d6d0), (v) => v * (1 - fade * 0.3)) };
   b.open(() => b.with({ at, yaw: DISH_YAW - p.yaw }, () => {
     b.tube(M.steel, [0, 0, 0], 0.02, 0.02, 0.78, 6, { lean: () => [0, 0], cap: true });
     b.bar(M.steel, [0, 0.66, 0], [0, 0.7, 0.1], 0.012);
@@ -1414,7 +1414,7 @@ function karthika(c: Ctx, hw: number, front: number, wall: { gate: number; top: 
 
   const light = (pts: V3[]) => {
     if (!pts.length) return;
-    const m = pts.reduce((a, q) => [a[0] + q[0] / pts.length, a[1] + q[1] / pts.length, a[2] + q[2] / pts.length] as V3, [0, 0, 0] as V3);
+    const m = pts.reduce<V3>((a, q) => [a[0] + q[0] / pts.length, a[1] + q[1] / pts.length, a[2] + q[2] / pts.length], [0, 0, 0]);
     c.lamps.push({ position: world(c, m[0], m[1] + 0.12, m[2]), color: [L.color[0], L.color[1], L.color[2]], intensity: L.intensity, range: L.range, kind: 'oil', seed: Math.round(dr() * 45) / 100 });
   };
 

@@ -5,8 +5,9 @@
 //   npx tsx tools/tex/bark-photos.ts   (offline when /tmp/phcache holds the photos)
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { z } from 'zod';
 
-import { barkPhotos, barkTraits, type TreeSpecies } from '../../src/content/trees.ts';
+import { barkPhotos, barkTraits, treeForms, type TreeSpecies } from '../../src/content/trees.ts';
 import { BARK_TILES_FILE, BARK_SIZE, encodeBarkTiles } from '../../src/world/vegetation/bark.ts';
 
 const CACHE = '/tmp/phcache/';
@@ -27,6 +28,10 @@ const get = async (url: string, file: string) => {
   writeFileSync(file, new Uint8Array(await res.arrayBuffer()));
 };
 
+/** The part of Poly Haven's `/files/{id}` answer this reads: the 1k maps' download links. */
+const mapFiles = z.object({ '1k': z.object({ jpg: z.object({ url: z.string() }).optional(), png: z.object({ url: z.string() }).optional() }) });
+const PolyHavenFiles = z.object({ Diffuse: mapFiles, arm: mapFiles });
+
 const filesOf = async (id: string) => {
   const diff = `${CACHE}${id}_diff.jpg`;
   const arm = `${CACHE}${id}_arm.jpg`;
@@ -35,8 +40,8 @@ const filesOf = async (id: string) => {
     const res = await fetch(`https://api.polyhaven.com/files/${id}`);
 
     if (!res.ok) throw new Error(`${id}: Poly Haven returned ${res.status}`);
-    const files = await res.json() as Record<string, Record<string, Record<string, { url: string }>>>;
-    const pick = (m: string) => files[m]!['1k']!.jpg?.url ?? files[m]!['1k']!.png!.url;
+    const files = PolyHavenFiles.parse(await res.json());
+    const pick = (m: 'Diffuse' | 'arm') => files[m]['1k'].jpg?.url ?? files[m]['1k'].png!.url;
     await get(pick('Diffuse'), diff);
     await get(pick('arm'), arm);
   }
@@ -46,9 +51,12 @@ const filesOf = async (id: string) => {
 
 // The painted tiles sit near this byte value; the shader's tint and gain were set for it
 const TONE = 198;
-const tiles = new Map<TreeSpecies, { pixels: Uint8Array; metres: number }>();
+const tiles = new Map<TreeSpecies, { pixels: Uint8Array<ArrayBuffer>; metres: number }>();
 
-for (const [species, spec] of Object.entries(barkPhotos) as [TreeSpecies, NonNullable<(typeof barkPhotos)[TreeSpecies]>][]) {
+for (const species of Object.keys(barkPhotos).filter((k): k is TreeSpecies => Object.hasOwn(treeForms, k))) {
+  const spec = barkPhotos[species];
+
+  if (!spec) continue;
   const { diff, arm } = await filesOf(spec.photo);
   const c = raw(diff);
   const a = raw(arm);

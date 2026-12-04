@@ -78,7 +78,7 @@ const TAU = Math.PI * 2;
  * loops, humps and curled tails, so these few shapes, run together, read as it from the road.
  * Not real spelling: a wall seen at night reads as its shapes. [strokes, advance]
  */
-const GLYPHS: Record<string, [Stroke[], number]> = {
+const GLYPHS = {
   // A round body (ഠ, the bowl of ര and റ)
   o: [[arc(0.42, 0.48, 0.38, 0.46, 0, TAU, 14)], 0.9],
   // A small loop at the foot, then a hump down to the line (ന)
@@ -103,17 +103,22 @@ const GLYPHS: Record<string, [Stroke[], number]> = {
   x: [[arc(-0.25, 1.15, 0.2, 0.1, Math.PI, 0, 4)], 0.05],
   // A space
   ' ': [[], 0.5],
-};
+} satisfies Record<string, [Stroke[], number]>;
+
+const isGlyph = (ch: string): ch is keyof typeof GLYPHS => Object.hasOwn(GLYPHS, ch);
+
+/** The glyph for `ch`, or a space where the script has none. */
+const glyph = (ch: string) => (isGlyph(ch) ? GLYPHS[ch] : GLYPHS[' ']);
 
 /** How wide `text` runs, in em. */
-const measure = (text: string) => [...text].reduce((w, ch) => w + (GLYPHS[ch] ?? GLYPHS[' ']!)[1], 0);
+const measure = (text: string) => [...text].reduce((w, ch) => w + glyph(ch)[1], 0);
 
 /** Script in `mat` on a face at depth `z`, facing -z, from `u0` (to the viewer's right, see strokeLine) at baseline `v0`, letters `size` high. */
 function scrawl(b: Builder, mat: Mat, text: string, u0: number, v0: number, size: number, z: number, width = 0.09, slant = 0) {
   let u = u0;
 
   for (const ch of text) {
-    const [strokes, adv] = GLYPHS[ch] ?? GLYPHS[' ']!;
+    const [strokes, adv] = glyph(ch);
 
     for (const s of strokes) {
       const pts = s.map(([gx, gy]): [number, number] => [u + (gx + gy * slant) * size, v0 + gy * size]);
@@ -440,7 +445,7 @@ export function buildJunction({ b, beside, world, light, pasted }: Roadside) {
         for (let j = 0; j < nv; j++) {
           const ua = u0 + ((u1 - u0) * i) / nu, ub = u0 + ((u1 - u0) * (i + 1)) / nu;
           const va = v0 + ((v1 - v0) * j) / nv, vb = v0 + ((v1 - v0) * (j + 1)) / nv;
-          const q = [S(ua, va), S(ub, va), S(ub, vb), S(ua, vb)].map((p) => [p[0], p[1], p[2] - lift] as V3);
+          const q = [S(ua, va), S(ub, va), S(ub, vb), S(ua, vb)].map((p): V3 => [p[0], p[1], p[2] - lift]);
           b.plane(mat, q[0]!, q[1]!, q[2]!, q[3]!, [0, 0, -1]);
         }
       }

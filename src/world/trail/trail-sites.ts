@@ -10,7 +10,7 @@
 
 import { trailSites as T } from '../../content/jungle.ts';
 import { M } from '../../content/world.ts';
-import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, mapV3, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import { heightAt } from '../terrain.ts';
 import { SPRAY, speciesOrder } from '../vegetation/leaf-spray.ts';
 import { BROOK_HALF, BROOKS, CROSSING, ROCKS, SHRINES, bambooClump, brookDistance, crossingDistance } from './jungle.ts';
@@ -180,7 +180,7 @@ function logEnds(): [XZ, XZ] {
 const tone = (mat: Mat, k: number, grey = 0): Mat => {
   const avg = (mat.color[0] + mat.color[1] + mat.color[2]) / 3;
 
-  return { ...mat, color: mat.color.map((v) => (v * (1 - grey) + avg * grey) * k) as V3 };
+  return { ...mat, color: mapV3(mat.color, (v) => (v * (1 - grey) + avg * grey) * k) };
 };
 
 // Steel left thirty monsoons: flaking orange-brown, nearly black where water stands
@@ -225,7 +225,7 @@ const BAMBOO_DRY: Mat = { color: hex(0x8a7a4a), roughness: 0.7, pattern: P.PALM_
 const BAMBOO_SPLIT: Mat = { color: hex(0xcfc290), roughness: 0.6, pattern: P.PLAIN };
 const BAMBOO_LEAF: Mat = { color: hex(0x6a7440), roughness: 0.6, pattern: SPRAY + speciesOrder.indexOf('bamboo'), doubleSided: true };
 const FUNGUS: Mat = { color: hex(0x9a8a68), roughness: 0.8, pattern: P.PLAIN };
-const GLOW: Mat = { color: hex(0xb8c0a0), roughness: 0.7, emission: [...T.log.glow] as V3, pattern: P.PLAIN };
+const GLOW: Mat = { color: hex(0xb8c0a0), roughness: 0.7, emission: [...T.log.glow], pattern: P.PLAIN };
 const SIGN_WHITE: Mat = { color: hex(0xcfc8b4), roughness: 0.6, pattern: P.PLAIN };
 const SIGN_YELLOW: Mat = { color: hex(0xb8962e), roughness: 0.6, pattern: P.PLAIN };
 const SIGN_RED: Mat = { color: hex(0x8e1c12), roughness: 0.6, pattern: P.PLAIN };

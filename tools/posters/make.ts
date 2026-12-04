@@ -526,21 +526,21 @@ const under = (x: SKRSContext2D, i: number) => {
 };
 
 /** The torn-out shape painted over with what is beneath, and a pale rim of torn paper fibre. */
-const torn = (x: SKRSContext2D, i: number, shape: (on: SKRSContext2D) => void) => {
+const torn = (x: SKRSContext2D, i: number, traceTear: (on: SKRSContext2D) => void) => {
   x.save();
-  shape(x);
+  traceTear(x);
   x.clip();
   under(x, i);
   x.restore();
   x.save();
-  shape(x);
+  traceTear(x);
   x.strokeStyle = 'rgba(236,228,206,0.75)';
   x.lineWidth = 1.6;
   x.stroke();
   x.restore();
   // Where it tore, the paper's edge curls a little off the wall, and the hollow is bare
   rg.save();
-  shape(rg);
+  traceTear(rg);
   rg.fillStyle = 'rgba(96,96,96,0.8)';
   rg.fill();
   rg.strokeStyle = 'rgba(190,190,190,0.7)';

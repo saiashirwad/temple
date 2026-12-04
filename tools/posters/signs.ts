@@ -55,7 +55,7 @@ const weather = (x: SKRSContext2D, k: number) => {
 };
 
 /** The serpent stone's cobra: hood, coils and head, filled with `fill` (colour or height). */
-const cobraShape = (x: SKRSContext2D, dx: number, dy: number, fill: string) => {
+const paintCobra = (x: SKRSContext2D, dx: number, dy: number, fill: string) => {
   x.save();
   x.translate(dx, dy);
   x.fillStyle = fill;
@@ -141,7 +141,7 @@ const SIGNS: ((x: SKRSContext2D) => void)[] = [
     }
 
     // Relief: draw the shape lit from the top left, a shadow under it to the bottom right
-    const cobra = (dx: number, dy: number, fill: string) => cobraShape(x, dx, dy, fill);
+    const cobra = (dx: number, dy: number, fill: string) => paintCobra(x, dx, dy, fill);
 
     cobra(5, 6, 'rgba(20,18,14,0.55)');
     cobra(-3, -3, 'rgba(210,205,190,0.35)');
@@ -312,7 +312,7 @@ await writeColourTiers('signs', S, canvas.data(), 88);
   cg.fillRect(0, 0, S, S);
   cg.save();
   cg.translate((12 % N) * C, Math.floor(12 / N) * C);
-  cobraShape(cg, 0, 0, '#fff');
+  paintCobra(cg, 0, 0, '#fff');
   cg.fillStyle = '#fff';
   cg.beginPath();
   cg.ellipse(C / 2, 26, 16, 12, 0, 0, Math.PI * 2);

@@ -10,7 +10,7 @@
 // thing hanging below, or a table top). Big furniture is solid; small things are built `open`,
 // for the walker to step over or ignore. `INTERIOR_KIT` lists each with its footprint.
 
-import { hex, P, type Builder, type Mat, type V3 } from '../../render/geo.ts';
+import { hex, mapV3, P, type Builder, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { M } from '../../content/world.ts';
 import { INTERIOR_LIGHTS, ROOM_DRESS, type InteriorProp, type LightId, type Place, type RoomKind } from '../../content/interiors.ts';
@@ -22,8 +22,18 @@ export type Opts = Readonly<Record<string, number | boolean | undefined>>;
 
 export type PropFn = (b: Builder, r: () => number, at: V3, yaw: number, opts?: Opts) => void;
 
-const flag = (o: Opts, k: string, dflt = false) => (typeof o[k] === 'boolean' ? (o[k] as boolean) : dflt);
-const num = (o: Opts, k: string, dflt: number) => (typeof o[k] === 'number' ? (o[k] as number) : dflt);
+const flag = (o: Opts, k: string, dflt = false) => {
+  const v = o[k];
+
+  return v === true || v === false ? v : dflt;
+};
+
+const num = (o: Opts, k: string, dflt: number) => {
+  const v = o[k];
+
+  return v === undefined || v === true || v === false ? dflt : v;
+};
+
 const pick = <T>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() * xs.length) % xs.length]!;
 const TAU = Math.PI * 2;
 
@@ -39,7 +49,7 @@ const aged = (m: Mat, r: () => number, by = 1): Mat => {
   const fade = r() * 0.25 * by;
   const g = (m.color[0] + m.color[1] + m.color[2]) / 3;
 
-  return { ...m, color: m.color.map((v) => (v * (1 - fade) + g * fade) * dark) as V3 };
+  return { ...m, color: mapV3(m.color, (v) => (v * (1 - fade) + g * fade) * dark) };
 };
 
 const K = {
@@ -1162,7 +1172,7 @@ function lampAt(b: Builder, c: V3, height: number, lit: boolean, seed: number) {
   const k = height / 1.62;
   // A small lamp drops every other ring of the profile: its mouldings are millimetres
   const prof = height < 0.4 ? LAMP_PROFILE.filter((_, i) => i % 2 === 0 || i === LAMP_PROFILE.length - 1) : LAMP_PROFILE;
-  b.lathe(M.brass, c, prof.map(([x, y]) => [x * k, y * k] as [number, number]), height < 0.4 ? 8 : 12);
+  b.lathe(M.brass, c, prof.map(([x, y]): [number, number] => [x * k, y * k]), height < 0.4 ? 8 : 12);
 
   if (!lit) return;
   // Wick flames 2.5-4 cm whatever the lamp's size: the wick, not the lamp, sets them
@@ -1685,7 +1695,7 @@ export function clothesLine(b: Builder, r: () => number, at: V3, yaw: number, o:
       const x = (i / 8 - 0.5) * len;
 
       return [x, lineY(x), z];
-    }), Array(9).fill(0.003) as number[], 4);
+    }), Array<number>(9).fill(0.003), 4);
     let x = -len / 2 + 0.15;
 
     while (x < len / 2 - 0.25) {
@@ -1917,7 +1927,7 @@ export function bharani(b: Builder, r: () => number, at: V3, yaw: number) {
   const glaze = aged(plain(pick(r, [0x5a3a22, 0x6a4a2a, 0x3a2a1e, 0x8a6a3a]), 0.2), r, 0.6);
   const k = 0.75 + r() * 0.35;
   b.with({ at, yaw }, () => {
-    b.lathe(glaze, [0, 0, 0], [[0, 0], [0.1, 0], [0.14, 0.08], [0.15, 0.18], [0.12, 0.28], [0.07, 0.32], [0.07, 0.34], [0, 0.34]].map(([x, y]) => [x! * k, y! * k] as [number, number]), 12);
+    b.lathe(glaze, [0, 0, 0], [[0, 0], [0.1, 0], [0.14, 0.08], [0.15, 0.18], [0.12, 0.28], [0.07, 0.32], [0.07, 0.34], [0, 0.34]].map(([x, y]): [number, number] => [x! * k, y! * k]), 12);
     b.open(() => {
       b.lathe(cloth(pick(r, [0xe0d8c8, 0xc8b8a0, 0xa82a2a])), [0, 0.3 * k, 0], [[0.078 * k, 0], [0.08 * k, 0.045 * k], [0.04 * k, 0.055 * k], [0, 0.058 * k]], 10);
       b.lathe(K.rope, [0, 0.315 * k, 0], [[0.081 * k, 0], [0.081 * k, 0.006], [0, 0.006]], 10);

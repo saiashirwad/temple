@@ -1041,6 +1041,9 @@ export function mergeModels(models: BuiltModel[]): BuiltModel {
   return { meshes, images: [] };
 }
 
+/** Each component of a vector or colour through `f`. */
+export const mapV3 = (v: V3, f: (c: number) => number): V3 => [f(v[0]), f(v[1]), f(v[2])];
+
 /** sRGB hex to linear colour. */
 export function hex(h: number, k = 1): V3 {
   const c = (v: number) => {

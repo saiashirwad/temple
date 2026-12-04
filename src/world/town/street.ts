@@ -7,7 +7,7 @@
 // cross still lit. The junction's bus stop (junction.ts), a parked auto, a scooter, a bicycle.
 
 import { lampColor } from '../../content/night.ts';
-import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, mapV3, P, rng, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp, LampKind } from '../../render/flicker.ts';
 import { parkedScooter, shops, teaBench, type Shop } from '../../content/shopfront.ts';
 import { M, ROAD } from '../../content/world.ts';
@@ -73,7 +73,7 @@ const weathered = (m: Mat, at: number, by = 1): Mat => {
   const fade = hashed(at, 42) * 0.28 * by;
   const g = (m.color[0] + m.color[1] + m.color[2]) / 3;
 
-  return { ...m, color: m.color.map((v) => (v * (1 - fade) + g * 0.92 * fade) * dark) as V3 };
+  return { ...m, color: mapV3(m.color, (v) => (v * (1 - fade) + g * 0.92 * fade) * dark) };
 };
 
 const posterAt = (x: number, z: number, k = 0) => {

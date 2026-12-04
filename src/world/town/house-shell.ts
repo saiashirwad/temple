@@ -483,7 +483,7 @@ function furnish(b: Builder, r: () => number, room: ShellRoom, inner: Rect, edge
   const build = (name: InteriorProp, at: V3, yaw: number, opts: Opts) => {
     const spec = INTERIOR_KIT[name];
     const mine = !fitted && name === fitting;
-    const o: Record<string, number | boolean | undefined> = { ...opts };
+    const o = { ...opts };
 
     // Lit things burn only in a house that is up; the room's own fitting carries its light
     if (!homeLit) Object.assign(o, { lit: false, on: false, fire: false });
@@ -675,11 +675,19 @@ function furnish(b: Builder, r: () => number, room: ShellRoom, inner: Rect, edge
 
 // ---------------------------------------------------------------- the house
 
+/** What a built shell tells the house around it: its windows, lamps, rooms and doorways. */
+export interface BuiltShell {
+  windows: ShellWin[];
+  lamps: Lamp[];
+  rooms: ShellRoom[];
+  doors: ShellDoor[];
+}
+
 /**
  * Builds the shell and furniture of a house in the current frame and returns its windows fitted
  * to the rooms (for the house to dress on the outside) and the lamps its lit rooms put out.
  */
-export function houseShell(b: Builder, r: () => number, s: ShellSpec): { windows: ShellWin[]; lamps: Lamp[]; rooms: ShellRoom[]; doors: ShellDoor[] } {
+export function houseShell(b: Builder, r: () => number, s: ShellSpec): BuiltShell {
   const plan = HOUSE_PLANS[s.kind];
   const { w, d, y0, top } = s;
   const T = WALL_T;
@@ -689,7 +697,7 @@ export function houseShell(b: Builder, r: () => number, s: ShellSpec): { windows
   const newer = s.kind === 'concrete' || s.kind === 'storey';
 
   // The rooms in metres, mirrored if need be, the sit-out left to the house (it is outdoors)
-  const src = s.rooms ?? plan.rooms.filter((q) => (q.level ?? 0) === (s.level ?? 0) && q.kind !== 'sitout' && !q.optional).map((q) => ({ ...q, x: [q.x[0] * w, q.x[1] * w] as [number, number], z: [q.z[0] * d, q.z[1] * d] as [number, number] }));
+  const src = s.rooms ?? plan.rooms.filter((q) => (q.level ?? 0) === (s.level ?? 0) && q.kind !== 'sitout' && !q.optional).map((q): Room => ({ ...q, x: [q.x[0] * w, q.x[1] * w], z: [q.z[0] * d, q.z[1] * d] }));
 
   const rooms: ShellRoom[] = src.map((q) => {
     const x0 = Math.min(q.x[0] * k, q.x[1] * k);
@@ -816,7 +824,7 @@ export function houseShell(b: Builder, r: () => number, s: ShellSpec): { windows
 
   // The rooms one can walk to from outside through doorways that are not shut doors
   const pass = (x: ShellDoor) => x.kind !== 'door' || x.open;
-  const reach = new Set(doors.filter((x) => x.b === 'out' && pass(x)).map((x) => x.a));
+  const reach = new Set(doors.flatMap((x) => (x.b === 'out' && pass(x) ? [x.a] : [])));
 
   for (let grew = true; grew; ) {
     grew = false;
@@ -886,14 +894,13 @@ export function houseShell(b: Builder, r: () => number, s: ShellSpec): { windows
     const a1 = alongX ? w : d - T;
 
     const holes: Hole[] = [
-      ...doors.filter((q) => q.b === 'out' && q.axis === (alongX ? 'x' : 'z') && Math.abs(q.c - c) < 0.01).map(holeOf),
-      ...windows.filter((q) => q.side === side).map((q) => ({ u: alongX ? q.at[0] : q.at[2], hw: q.hw, y0: q.at[1] - q.hh - y0, y1: q.at[1] + q.hh - y0 })),
+      ...doors.flatMap((q) => (q.b === 'out' && q.axis === (alongX ? 'x' : 'z') && Math.abs(q.c - c) < 0.01 ? [holeOf(q)] : [])),
+      ...windows.flatMap((q) => (q.side === side ? [{ u: alongX ? q.at[0] : q.at[2], hw: q.hw, y0: q.at[1] - q.hh - y0, y1: q.at[1] + q.hh - y0 }] : [])),
     ].map((h) => ({ ...h, y0: h.y0 + y0, y1: h.y1 + y0 }));
 
     // Room spans along this side
     const spans = rooms
-      .filter((q) => (alongX ? (sg > 0 ? q.z1 >= d - 1e-3 : q.z0 <= -d + 1e-3) : sg > 0 ? q.x1 >= w - 1e-3 : q.x0 <= -w + 1e-3))
-      .map((q) => ({ q, lo: alongX ? q.x0 : q.z0, hi: alongX ? q.x1 : q.z1 }))
+      .flatMap((q) => ((alongX ? (sg > 0 ? q.z1 >= d - 1e-3 : q.z0 <= -d + 1e-3) : sg > 0 ? q.x1 >= w - 1e-3 : q.x0 <= -w + 1e-3) ? [{ q, lo: alongX ? q.x0 : q.z0, hi: alongX ? q.x1 : q.z1 }] : []))
       .sort((p, q) => p.lo - q.lo);
 
     spans.forEach(({ q, lo, hi }, i) => {
@@ -934,7 +941,14 @@ export function houseShell(b: Builder, r: () => number, s: ShellSpec): { windows
       if (i === j) continue;
       const A = rooms[i]!;
       const B = rooms[j]!;
-      const holesOn = (axis: 'x' | 'z', c: number) => doors.filter((q) => q.axis === axis && Math.abs(q.c - c) < 0.02 && ((q.a === A.id && q.b === B.id) || (q.a === B.id && q.b === A.id))).map(holeOf).map((h) => ({ ...h, y0: h.y0 + y0, y1: h.y1 + y0 }));
+
+      const holesOn = (axis: 'x' | 'z', c: number) =>
+        doors.flatMap((q) => {
+          if (q.axis !== axis || Math.abs(q.c - c) >= 0.02 || !((q.a === A.id && q.b === B.id) || (q.a === B.id && q.b === A.id))) return [];
+          const h = holeOf(q);
+
+          return [{ ...h, y0: h.y0 + y0, y1: h.y1 + y0 }];
+        });
 
       // A on the -x side of B
       if (Math.abs(A.x1 - B.x0) < 0.02) {
