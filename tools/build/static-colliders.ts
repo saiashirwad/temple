@@ -1,4 +1,5 @@
-import type { PropAt, Solid, V3 } from '../../src/render/geo.ts';
+import type { PropAt, V3 } from '../../src/render/geo.ts';
+import type { Solid } from '../../src/math/solid.ts';
 import { heightAt } from '../../src/world/terrain.ts';
 
 type PropCollider = { radius: number; height: number } | { halfExtents: V3 };
