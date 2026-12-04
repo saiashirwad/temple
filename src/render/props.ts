@@ -4,6 +4,7 @@
 import { gltf, instances, shading, meshPool } from '@typegpu/kit';
 import { std } from 'typegpu';
 import sizes from 'virtual:temple-prop-sizes';
+import { loadModel } from './model-files.ts';
 import { PROP_WORDS, type PropGroup, type PropTable } from '../world/town/props.ts';
 import { d } from 'typegpu';
 
@@ -13,9 +14,7 @@ type ModelData = Awaited<ReturnType<typeof gltf.load>>;
 export async function loadProps(groups: PropGroup[]) {
   const names = groups.map(p => p.name);
   const base = import.meta.env.BASE_URL;
-  // Shared maps have their content hash in the filename, so later variants can reuse the response.
-  const fetchModel = (url: string) => fetch(url, url.includes('/shared/') ? { cache: 'force-cache' } : undefined);
-  const models = await Promise.all(names.map(n => gltf.load(`${base}models/${sizes[n]!.file}`, { fetch: fetchModel })));
+  const models = await Promise.all(names.map(n => loadModel(`${base}models/${sizes[n]!.file}`)));
 
   return new Map<string, ModelData>(names.map((n, i) => [n, models[i]!]));
 }

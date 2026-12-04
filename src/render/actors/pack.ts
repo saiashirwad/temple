@@ -5,6 +5,7 @@ import type { TgpuRoot } from 'typegpu';
 import * as d from 'typegpu/data';
 import * as std from 'typegpu/std';
 import { heightAt } from '../../world/terrain.ts';
+import { loadModel } from '../model-files.ts';
 
 type V3 = [number, number, number];
 
@@ -22,7 +23,7 @@ export interface Dog {
 }
 
 export async function loadPack(base = import.meta.env.BASE_URL) {
-  const [adult, ...variants] = await Promise.all(dholeCoats.map(({ file }) => gltf.load(base + file)));
+  const [adult, ...variants] = await Promise.all(dholeCoats.map(({ file }) => loadModel(base + file)));
 
   // Each coat uses the same fur atlas, material and joint order.
   return { ...adult, meshes: [...adult.meshes, ...variants.flatMap(variant => variant.meshes)] };

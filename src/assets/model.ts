@@ -2,7 +2,6 @@
 import {
   cameras,
   finish,
-  gltf,
   instances,
   lighting,
   meshPool,
@@ -20,6 +19,7 @@ import type { InspectionFrame } from '../content/asset-files.ts';
 import type { Specimen } from '../world/vegetation/specimens.ts';
 import * as web from '@typegpu/kit/web';
 import { d, type TgpuRoot } from 'typegpu';
+import { loadModel } from '../render/model-files.ts';
 
 export type DrawView = (angle: number, detail: boolean, night: boolean, seconds?: number) => void;
 
@@ -40,9 +40,9 @@ export async function inspectModel(
   options: Options = {},
 ) {
   const person = /(?:^|\/)people\/[^/]+\.glb$/.test(url);
-  const file = options.specimen ? null : await gltf.load(url, { uvs1: person });
+  const file = options.specimen ? null : await loadModel(url, { uvs1: person });
   const model = options.specimen ?? file!;
-  const clipFile = options.clipUrl ? await gltf.load(options.clipUrl) : file;
+  const clipFile = options.clipUrl ? await loadModel(options.clipUrl) : file;
   const sourceClip = options.clipName && clipFile ? poses.clip(clipFile, options.clipName) : clipFile?.clips[0];
   // External people clips share joint names but carry their source body's bone lengths.
   const rest = new Map(file?.skin?.joints.map((joint) => [joint.name, joint.position]) ?? []);

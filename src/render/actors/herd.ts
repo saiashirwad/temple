@@ -6,6 +6,7 @@ import type { TgpuRoot } from 'typegpu';
 import * as d from 'typegpu/data';
 import * as std from 'typegpu/std';
 import { heightAt } from '../../world/terrain.ts';
+import { loadModel } from '../model-files.ts';
 
 type V3 = [number, number, number];
 
@@ -54,9 +55,9 @@ export async function loadHerd(base = import.meta.env.BASE_URL): Promise<ModelDa
   const { cow, sister, calf } = BEAST_FILES.herd;
 
   const [lead, second, young] = await Promise.all([
-    gltf.load(base + cow),
-    gltf.load(base + sister, { parts: ['elephant-sister'] }),
-    gltf.load(base + calf, { parts: ['elephant-calf'] }),
+    loadModel(base + cow),
+    loadModel(base + sister, { parts: ['elephant-sister'] }),
+    loadModel(base + calf, { parts: ['elephant-calf'] }),
   ]);
 
   return { ...lead, parts: { ...second.parts, ...young.parts } };

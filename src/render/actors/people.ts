@@ -20,6 +20,7 @@ import { shutterDrop } from '../../content/shopfront.ts';
 import { AVATARS, type ClipName } from '../../content/assets.ts';
 import { bodyScale } from '../../content/outfits.ts';
 import { makeWalker, stepWalker } from '../../sim/walker.ts';
+import { loadModel } from '../model-files.ts';
 
 type V3 = [number, number, number];
 
@@ -76,12 +77,12 @@ export function peopleLoader(base = import.meta.env.BASE_URL) {
         needed.add(key);
 
         if (!animations.has(key)) {
-          animations.set(key, gltf.load(`${base}people/clips/${key}.glb`).then(model => inPlace(poses.clip(model, name))));
+          animations.set(key, loadModel(`${base}people/clips/${key}.glb`).then(model => inPlace(poses.clip(model, name))));
         }
       }
     }
 
-    for (const w of who) if (!bodies.has(w)) bodies.set(w, gltf.load(`${base}people/${AVATARS[w].file}.glb`, { uvs1: true }));
+    for (const w of who) if (!bodies.has(w)) bodies.set(w, loadModel(`${base}people/${AVATARS[w].file}.glb`, { uvs1: true }));
 
     const [models, clips] = await Promise.all([
       Promise.all(who.map(async w => [w, await bodies.get(w)!] as const)),

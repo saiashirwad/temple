@@ -4,7 +4,8 @@
 // open windows, a few tired heads inside. Each keeps to the left, follows the road's bends and
 // rises, and carries its headlamp and tail light with it; the bus also lights the road beside it.
 
-import { load, type ModelData } from '@typegpu/kit/gltf';
+import type { ModelData } from '@typegpu/kit/gltf';
+import { loadModel } from '../../render/model-files.ts';
 import type { autoOccupants } from './vehicle-meshes.ts';
 import type { V3 } from '../../render/geo.ts';
 import { heightAt, roadZ } from '../terrain.ts';
@@ -17,9 +18,9 @@ const scooterAxles = ['wheel-front', 'wheel-rear'] as const;
 const busAxles = ['wheel-front-left', 'wheel-front-right', 'wheel-rear-left', 'wheel-rear-right'] as const;
 
 const [rickshaw, scooter, bus] = await Promise.all([
-  load(import.meta.env.BASE_URL + 'models/rickshaw.glb', { parts: autoAxles }),
-  load(import.meta.env.BASE_URL + 'models/scooter.glb', { parts: scooterAxles }),
-  load(import.meta.env.BASE_URL + 'models/bus.glb', { parts: busAxles }),
+  loadModel(import.meta.env.BASE_URL + 'models/rickshaw.glb', { parts: autoAxles }),
+  loadModel(import.meta.env.BASE_URL + 'models/scooter.glb', { parts: scooterAxles }),
+  loadModel(import.meta.env.BASE_URL + 'models/bus.glb', { parts: busAxles }),
 ]);
 
 function occupiedVehicle<N extends string>(asset: ModelData<N>, axles: readonly [N, ...N[]], occupants: ReturnType<typeof autoOccupants>) {

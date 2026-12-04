@@ -14,7 +14,7 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: {
 } });
 
 if (values.help) {
-  console.log("npm run startup -- [--runs N] [--dist DIR] [--out DIR] [--cpu] [--gpu] [--detail] [--mbps N] [--latency MS] '/?preset=3'\nPass one or more game paths. --out saves timing and resource waterfalls. --cpu also saves Chromium CPU profiles. --gpu counts shader modules and times completion of the first frame on the GPU. --detail also waits for the first full-resolution material frame. --mbps and --latency emulate a download link and request latency.");
+  console.log("npm run startup -- [--runs N] [--dist DIR] [--out DIR] [--cpu] [--gpu] [--detail] [--mbps N] [--latency MS] '/?preset=3'\nPass one or more game paths. --out saves timing, resource waterfalls and a screenshot of the revealed frame. --cpu also saves Chromium CPU profiles. --gpu counts shader modules and times completion of the first frame on the GPU. --detail also waits for the first full-resolution material frame. --mbps and --latency emulate a download link and request latency.");
   process.exit(0);
 }
 
@@ -163,7 +163,10 @@ try {
           (result.gpu ? `  ${result.gpu.finishedMs} ms GPU complete / ${result.gpu.shaderModules} shader modules` : '') +
           (result.fullDetailMs ? `  ${result.fullDetailMs} ms full detail` : ''));
 
-        if (out) await writeFile(join(out, `case-${pathIndex + 1}-run-${i + 1}.json`), JSON.stringify({ path, network: { mbps, latency }, ...result }, null, 2));
+        if (out) {
+          await writeFile(join(out, `case-${pathIndex + 1}-run-${i + 1}.json`), JSON.stringify({ path, network: { mbps, latency }, ...result }, null, 2));
+          await page.screenshot({ path: join(out, `case-${pathIndex + 1}-run-${i + 1}.png`) });
+        }
       } finally {
         await browser.close();
       }

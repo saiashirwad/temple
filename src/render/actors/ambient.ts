@@ -1,8 +1,9 @@
-import { gltf, instances, meshPool, poses, type Frame } from '@typegpu/kit';
+import { instances, meshPool, poses, type Frame } from '@typegpu/kit';
 import { d, type TgpuRoot } from 'typegpu';
 import type { Species } from '../../content/ambient-wildlife.ts';
 import { skinFile } from '../../content/ambient-skins.ts';
 import type { AmbientPose } from '../../world/ambient-wildlife.ts';
+import { loadModel } from '../model-files.ts';
 
 const Animal = instances.define('AmbientAnimal', {
   host: { pose: d.u32, shown: d.u32 },
@@ -19,7 +20,7 @@ const Animal = instances.define('AmbientAnimal', {
 });
 
 export function loadAmbientSkin(species: Species, second: boolean) {
-  return gltf.load(import.meta.env.BASE_URL + skinFile(species, second));
+  return loadModel(import.meta.env.BASE_URL + skinFile(species, second));
 }
 
 export function createAmbientAnimal(root: TgpuRoot, model: Awaited<ReturnType<typeof loadAmbientSkin>>, phase: number) {
