@@ -1,3 +1,5 @@
+Status: done
+
 # Task: ambient wildlife
 
 Read `AGENTS.md`, `GLOSSARY.md`, `docs/adr/0001-model-world-split.md` and `docs/adr/0003-no-general-ecs.md` first.

@@ -1,3 +1,5 @@
+Status: done
+
 # Task: Svelte workbench overlay
 
 Read `AGENTS.md`, `GLOSSARY.md` and `docs/adr/0006-workbench-svelte-overlay.md` first. Start after `model-world-slice` lands.

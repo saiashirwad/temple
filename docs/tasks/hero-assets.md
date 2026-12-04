@@ -1,3 +1,5 @@
+Status: done
+
 # Task: replace the rickshaw and Nandi with hero meshes
 
 Read `AGENTS.md`, `GLOSSARY.md` and `docs/adr/0007-hero-assets-as-meshes.md` first.

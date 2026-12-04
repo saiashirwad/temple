@@ -1,3 +1,5 @@
+Status: open
+
 # Task: strict Model/World and data-oriented cleanup
 
 Read `AGENTS.md`, `GLOSSARY.md`, `docs/plan.md` and every ADR in `docs/adr/` first, especially 0001 (Model/World split), 0003 (no general ECS), 0005 (baked world pack) and 0008. Start after the open visual work has merged. This pass changes structure, not behaviour or looks.

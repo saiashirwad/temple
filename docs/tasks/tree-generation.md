@@ -1,3 +1,5 @@
+Status: done
+
 # Task: high-quality, diverse tree generation
 
 Read `AGENTS.md`, `GLOSSARY.md`, `node_modules/@typegpu/kit/skills/typegpu-kit/SKILL.md`, `node_modules/typegpu/skills/typegpu/SKILL.md`, `docs/adr/0005-baked-world-pack.md` and `docs/adr/0007-hero-assets-as-meshes.md` first. This is the top-priority task.
@@ -8,7 +10,7 @@ The forest and the town gardens read as a real Kerala landscape at night under a
 
 ## Where trees come from today
 
-Trees and plants are generated in code: `src/world/vegetation/` (`town-trees.ts`, `wild-trees.ts`, `foliage.ts`, `plants.ts`, `planting.ts`, `meadow.ts`), built at launch by `src/render/specimen-worker.ts` with builders in `src/render/geo.ts`, and drawn by `src/render/vegetation.ts`. There are near instances, far LOD meshes and far impostor cards. Wind is a WGSL `deform` per instance (`stiff`, `crown`, `reach`). Placement is baked at build time by `tools/build/world-layout-plugin.ts` from `src/content/vegetation.json`. Read all of it before you choose an approach.
+Trees and plants are generated in code: `src/world/vegetation/` (`town-trees.ts`, `wild-trees.ts`, `foliage.ts`, `plants.ts`, `planting.ts`, `meadow.ts`), built with the builders in `src/render/geo.ts`, baked at build time by `tools/build/specimen-pack.ts` and loaded by `src/render/specimen-pack.ts`, and drawn by `src/render/vegetation.ts`. There are near instances, far LOD meshes and far impostor cards. Wind is a WGSL `deform` per instance (`stiff`, `crown`, `reach`). Placement is baked at build time by `tools/build/world-layout-plugin.ts` from `src/content/vegetation.json`. Read all of it before you choose an approach.
 
 ## Scope
 

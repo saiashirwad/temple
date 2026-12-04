@@ -1,3 +1,5 @@
+Status: done
+
 # Task: bake the static world
 
 Read `AGENTS.md`, `GLOSSARY.md` and `docs/adr/0005-baked-world-pack.md` first. Start after `model-world-slice` lands.
@@ -6,7 +8,7 @@ Read `AGENTS.md`, `GLOSSARY.md` and `docs/adr/0005-baked-world-pack.md` first. S
 
 Launch decodes baked data and uploads it. It builds no static geometry.
 
-Today the tree specimens are built in `src/render/specimen-worker.ts` on every launch, and the town is built by `src/world/town/load.ts` and `worker.ts`. The layout is already baked by `tools/build/world-layout-plugin.ts`, but `src/world/layout.ts` decodes its rows back into objects.
+Before this task the tree specimens were built on every launch (they are now baked by `tools/build/specimen-pack.ts`), and the town is built by `src/world/town/load.ts` and `worker.ts`. The layout is already baked by `tools/build/world-layout-plugin.ts`, but `src/world/layout.ts` decodes its rows back into objects.
 
 ## Scope
 

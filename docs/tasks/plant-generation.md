@@ -1,3 +1,5 @@
+Status: done
+
 # Task: diverse Kerala plants, vines and moss
 
 Read `AGENTS.md`, `GLOSSARY.md`, `node_modules/@typegpu/kit/skills/typegpu-kit/SKILL.md`, `node_modules/typegpu/skills/typegpu/SKILL.md` and `docs/adr/0005-baked-world-pack.md` first. This runs alongside `docs/tasks/tree-generation.md`. That task owns trees and palms. This one owns everything below the canopy.
@@ -8,7 +10,7 @@ The ground layer reads as a Kerala town edge and moist forest: varied grasses, s
 
 ## Where plants come from today
 
-Plants are procedural: `src/world/vegetation/plants.ts`, `foliage.ts` (leaf cards and `crown()` clumps), `meadow.ts` (grass), `specimens.ts` (the variant list), and placement in `planting.ts`. Geometry is built at launch by `src/render/specimen-worker.ts`. Today's undergrowth set is grass tufts, ferns, chethi, hibiscus, jasmine, croton, banana, tulsi, lantana, chromolaena, ginger and rattan, mostly with one to three specimens each. Read all of it first.
+Plants are procedural: `src/world/vegetation/plants.ts`, `foliage.ts` (leaf cards and `crown()` clumps), `meadow.ts` (grass), `specimens.ts` (the variant list), and placement in `planting.ts`. Geometry is baked at build time by `tools/build/specimen-pack.ts` and loaded by `src/render/specimen-pack.ts`. Today's undergrowth set is grass tufts, ferns, chethi, hibiscus, jasmine, croton, banana, tulsi, lantana, chromolaena, ginger and rattan, mostly with one to three specimens each. Read all of it first.
 
 ## Scope
 

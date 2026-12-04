@@ -1,3 +1,5 @@
+Status: open
+
 # Task: consolidate render paths
 
 Read `AGENTS.md`, `node_modules/@typegpu/kit/skills/typegpu-kit/SKILL.md` and `docs/adr/0003-no-general-ecs.md` first. Start after `bake-world` lands.

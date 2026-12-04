@@ -1,3 +1,5 @@
+Status: done
+
 # Task: rebuild the Dhole mesh and animations
 
 Read `AGENTS.md`, `GLOSSARY.md` and `docs/adr/0007-hero-assets-as-meshes.md` first. In this project, the wild dogs are Dholes (*Cuon alpinus*). The owner sometimes calls them wolves.

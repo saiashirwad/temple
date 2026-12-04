@@ -1,3 +1,5 @@
+Status: done
+
 # Task: one asset manifest and a turntable sheet
 
 Read `AGENTS.md`, `GLOSSARY.md` and `docs/adr/0007-hero-assets-as-meshes.md` first.
@@ -12,7 +14,7 @@ Today the registry is split across `src/content/asset-files.ts` (avatars, beasts
 
 1. Make one typed manifest in `src/content/` with one entry per asset: id, kind (mesh, skinned, texture layer, sound, poster), source (procedural builder file, glTF path, photo id, generator), licence, budgets, and optional reference image path. Derive the other lists from it instead of keeping them in parallel.
 2. Make `npm run assets` fail on any asset missing from the manifest and on any manifest entry missing its file.
-3. Extend the asset inspector (`src/workbench/scenarios/asset.inspect.ts`) to render a turntable sheet: 8 views around the object, plus a close-up, under night and daylight. Put it next to the reference image when one exists, and save one PNG per asset.
+3. Extend the asset inspector (`src/assets/inspector.ts`) to render a turntable sheet: 8 views around the object, plus a close-up, under night and daylight. Put it next to the reference image when one exists, and save one PNG per asset.
 4. Add a command that renders sheets for every mesh asset, or one kind, into an output folder.
 
 Stay out of `src/sim/`, `src/game/` and the frame loop in `src/game/scene.ts`. Another task is rewriting them.

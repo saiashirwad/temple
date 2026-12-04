@@ -1,3 +1,5 @@
+Status: done
+
 # Town asset audit
 
 At seed 42, walk the kerb from the tea shop past the provision store to the bus shelter, then approach the mosque from the road. The parked rickshaw is the comparison point. Its wheels touch the road, the panels follow the chassis and the lamp has a lens and a rim. The shop lights pick out each of those features at walking distance.

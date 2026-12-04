@@ -1,3 +1,5 @@
+Status: done
+
 # Night lighting audit
 
 In the town overview, the violet horizon, bright star field and blue tree line compete with the lamps. The same blue fills the ravine at the bridge. The revised sky lets stars fade behind cloud and haze, with a smaller gibbous moon. Cooler directional light picks out the deck and breaks across the trail through gaps in the canopy.

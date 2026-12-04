@@ -1,3 +1,5 @@
+Status: done
+
 # Task: first Model/World slice
 
 Read `AGENTS.md`, `GLOSSARY.md`, `docs/adr/0001-model-world-split.md` and `docs/adr/0004-box3d-sole-collision.md` first. `src/sim/departure.ts` is the pattern to follow.

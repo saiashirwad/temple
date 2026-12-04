@@ -1,3 +1,5 @@
+Status: done
+
 # Task: redesign the workbench UI
 
 Read `AGENTS.md`, `GLOSSARY.md` and `docs/adr/0006-workbench-svelte-overlay.md` first. Start after `world-edit-tools` and any other open workbench panel work have merged. This pass restyles every panel at once.

@@ -1,3 +1,5 @@
+Status: done
+
 # Task: ground, trail and terrain surface quality
 
 Read `AGENTS.md`, `GLOSSARY.md`, `node_modules/@typegpu/kit/skills/typegpu-kit/SKILL.md` and `node_modules/typegpu/skills/typegpu/SKILL.md` first.

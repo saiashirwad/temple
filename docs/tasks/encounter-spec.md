@@ -1,3 +1,5 @@
+Status: done
+
 # Task: model the encounter overlap in Quint
 
 Read `AGENTS.md`, `GLOSSARY.md` and `docs/adr/0001-model-world-split.md` first. This is a side experiment. It must not change game code.

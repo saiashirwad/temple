@@ -1,10 +1,12 @@
+Status: done
+
 # Task: make the Herd Asian elephants
 
 Read `AGENTS.md`, `GLOSSARY.md` and `docs/adr/0007-hero-assets-as-meshes.md` first.
 
 ## Goal
 
-The Herd in the glade reads as Asian elephants (*Elephas maximus*) of the Western Ghats. Today `public/beasts/cow.glb`, built by `tools/beasts/elephant.ts` from an AnimalAnimator rig, has an African silhouette: large ears, a sloped back and a two-lobed trunk tip. The turntable sheet (`npm run assets:sheets -- --asset cow`) shows it clearly.
+The Herd in the glade reads as Asian elephants (*Elephas maximus*) of the Western Ghats. Today `public/beasts/elephant-cow.glb`, built by `tools/beasts/elephant.ts` from an AnimalAnimator rig, has an African silhouette: large ears, a sloped back and a two-lobed trunk tip. The turntable sheet (`npm run assets:sheets -- --asset cow`) shows it clearly.
 
 ## Scope
 

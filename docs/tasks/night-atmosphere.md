@@ -1,3 +1,5 @@
+Status: done
+
 # Humid night, lunar disc and contact shadows
 
 ## Matched captures

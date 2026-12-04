@@ -1,3 +1,5 @@
+Status: done
+
 # Townsfolk at night
 
 At seed 42 the tea-shop tube light gives a better view of a resident's sleeves, hands and wrap than the distant town viewpoint. The asset sheets show the same garment from behind and without the street lights. The baseline audit covered all 18 residents in daylight and at night.

@@ -1,3 +1,5 @@
+Status: done
+
 # Task: Dhole temperament Control surface
 
 Read `AGENTS.md`, `GLOSSARY.md` and `docs/adr/0006-workbench-svelte-overlay.md` first. Start after `model-world-slice` and `svelte-workbench` land.

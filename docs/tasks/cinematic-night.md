@@ -1,3 +1,5 @@
+Status: done
+
 # Cinematic night
 
 At the temple gate, a 2.1° warm gibbous moon sits above the blue light on the roof. The disc and its two halo widths scale together in the sky and its reflection. The valley fog starts 2.5 metres from the eye and gathers along low sightlines. Moonlight shafts use the existing shadow march. Exposure now adapts between 0.67 and 1.12, down from 0.86–2.1. The warm torch uses the same colour on surfaces and in the mist.

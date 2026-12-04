@@ -1,3 +1,5 @@
+Status: done
+
 # Task: realistic Pack and Herd behaviour
 
 Read `AGENTS.md`, `GLOSSARY.md`, `docs/plan.md`, `docs/adr/0001-model-world-split.md` and `docs/tasks/model-world-slice.md` first.
