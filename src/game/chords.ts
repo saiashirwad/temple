@@ -7,6 +7,7 @@ declare global {
 }
 
 import { spotAt } from '../content/viewpoints.ts';
+import { footAt } from '../sim/character.ts';
 // Test scenarios, run by a key chord so a test browser that can only open the bare address,
 // press keys and take screenshots can still set up any situation: press ` (backquote), then a
 // key. Keys pressed while the scene is still loading are kept and run once it's ready.
@@ -119,7 +120,7 @@ export function scenarios(stateBox: HTMLPreElement, launch: Launch) {
 
     if (!r) return;
     delete stateBox.dataset.error;
-    const active: NonNullable<typeof current> = { run: r, t0: performance.now(), from: [...s.walker.at], verdict: null, ready: false };
+    const active: NonNullable<typeof current> = { run: r, t0: performance.now(), from: footAt(s.model.player), verdict: null, ready: false };
     current = active;
 
     try {
@@ -134,7 +135,7 @@ export function scenarios(stateBox: HTMLPreElement, launch: Launch) {
 
       if (spot) pendingView = key;
       active.t0 = performance.now();
-      active.from = [...s.walker.at];
+      active.from = footAt(s.model.player);
     } catch (error) {
       active.verdict = `FAIL: ${String(error)}`;
 
