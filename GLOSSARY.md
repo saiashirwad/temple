@@ -5,11 +5,11 @@ A night walk through a Kerala town and forest, built as a testbed for an agent-f
 ## Game state
 
 **Model**:
-The small, discrete, serializable state that decides what happens next: quest stage, story beat, encounter phase, pack mood, torch on or off, inventory. It never holds per-instance data.
+The small, discrete, serializable state that decides what happens next: quest stage, story beat, encounter phase, pack mood, torch on or off, inventory, and where every behaving thing is, the player included, as plain number columns. It never holds per-instance data for static things such as trees.
 _Avoid_: game state, store
 
 **World**:
-The large, continuous state that shows what is happening: positions, poses, instance transforms, physics bodies. It never decides story or behaviour.
+The large, continuous state that shows what is happening: static instances, instance transforms, the previous-Tick copies the renderer interpolates from, collision shapes. It never decides story, behaviour or where a behaving thing is.
 _Avoid_: scene state, entities
 
 **Command**:
