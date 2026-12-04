@@ -4,6 +4,7 @@ import { GROUND } from '../content/world.ts';
 import { rng } from '../math/random.ts';
 import type { V3 } from '../render/geo.ts';
 import { behaviour, type HabitatObservation, type WildlifeBehaviour } from '../sim/ambient-wildlife.ts';
+import type { Dholes } from '../sim/dholes.ts';
 import type { Model } from '../sim/model.ts';
 import { ambientPace } from '../content/ambient-skins.ts';
 import { heightAt } from './terrain.ts';
@@ -78,7 +79,7 @@ export function createAmbientWorld(seed: number, { rows: planted, trunks, radii 
 
   const senses: HabitatObservation = { intruding: 0, clear: 0, close: 0, audible: 0, deerPack: 9999, langurPack: 9999 };
 
-  function observe(px: number, pz: number, pack: readonly { on: boolean; x: number; z: number }[]) {
+  function observe(px: number, pz: number, pack: Dholes, shown: number) {
     senses.intruding = senses.clear = senses.close = senses.audible = 0;
 
     for (const [i, site] of wildlifeSites.entries()) {
@@ -97,7 +98,7 @@ export function createAmbientWorld(seed: number, { rows: planted, trunks, radii 
       if (site.species !== 'muntjac' && site.species !== 'langur') continue;
       let nearest = 9999;
 
-      for (const dog of pack) if (dog.on) nearest = Math.min(nearest, Math.hypot(dog.x - x[i]!, dog.z - z[i]!));
+      for (let dog = 0; dog < shown; dog++) nearest = Math.min(nearest, Math.hypot(pack.x[dog]! - x[i]!, pack.z[dog]! - z[i]!));
 
       if (site.species === 'muntjac') senses.deerPack = nearest;
       else senses.langurPack = nearest;

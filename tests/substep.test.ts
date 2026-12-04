@@ -13,7 +13,7 @@ const approach = (dt: number, n: number, seed = 1) => {
   const p = player(P);
 
   for (let i = 0; i < n; i++) danger.update(dt, p);
-  const on = danger.wolves.filter((w) => w.on);
+  const on = danger.wolves;
   const dists = on.map((w) => Math.hypot(w.x - p.x, w.z - p.z));
 
   return { debug: danger.debug, dists, marks: log.marks, sounds: log.sounds };

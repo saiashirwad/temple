@@ -1,6 +1,7 @@
 import { smooth } from '../math/math.ts';
 import { draw } from '../math/random.ts';
 import { isHidden, stepDanger } from './danger.ts';
+import { dholePoses } from './dholes.ts';
 import { bungalowInteraction, hunting, type Fact, type Model, type Observation } from './model.ts';
 import { markStory, noteCaption, program, restCaption, storyInputs, watcherCaption } from './story.ts';
 import { stepUnease } from './unease.ts';
@@ -121,7 +122,7 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
   const safe = o.shrine || o.aloft || (!m.guardGone && o.guardDistance < 9) || radius < 130 || o.bungalowDistance < 30;
   m.hidden = isHidden({ ...o, safe });
 
-  if (p.mode === 'walk' && m.wakeAt < 0 && dt) stepDanger(m.danger, { ...o, x, z, fx: -Math.sin(p.yaw), fz: -Math.cos(p.yaw), pace: p.pace, safe, wild: m.huntingGround, torch: m.torch > 0.3 }, dt, facts);
+  if (p.mode === 'walk' && m.wakeAt < 0 && dt) stepDanger(m.danger, { ...o, packAt: dholePoses(m.dholes, m.danger.size), x, z, fx: -Math.sin(p.yaw), fz: -Math.cos(p.yaw), pace: p.pace, safe, wild: m.huntingGround, torch: m.torch > 0.3 }, dt, facts);
 
   if (!m.arrived && o.atSteps) {
     m.arrived = true;

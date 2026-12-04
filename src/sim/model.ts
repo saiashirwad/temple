@@ -10,6 +10,7 @@ import { requestDeparture, type Command as DepartureCommand } from './departure.
 import { initialUnease } from './unease.ts';
 import { assignBody, JUMP, newBody, placeFeet, rest, walked, type Body } from './character.ts';
 import { tourPath } from './tour.ts';
+import { initialDholes, placeDhole, steerDholes, type Dholes } from './dholes.ts';
 
 export const TICK_SECONDS = 1 / 30;
 
@@ -23,7 +24,7 @@ type V3 = [number, number, number];
 
 type Placement = { x: number; z: number; yaw: number; speed: number };
 
-export type Observation = Omit<EncounterObservation, 'torch' | 'wild' | 'safe' | 'x' | 'z' | 'fx' | 'fz' | 'pace'> & {
+export type Observation = Omit<EncounterObservation, 'torch' | 'wild' | 'safe' | 'packAt' | 'x' | 'z' | 'fx' | 'fz' | 'pace'> & {
   along: number; distance: number; trailLength: number; gladeDistance: number; gladeAlong: number;
   bungalowDistance: number; atSteps: boolean; atNote: boolean; crossing: boolean; shrine: boolean;
   habitat?: HabitatObservation;
@@ -85,6 +86,8 @@ export interface Model {
   tick: number;
   player: PlayerMode;
   danger: Danger;
+  /** Where the pack's dholes are, by slot. */
+  dholes: Dholes;
   story: ReturnType<typeof initialStory>;
   unease: ReturnType<typeof initialUnease>;
   wildlife: ReturnType<typeof initialAmbientWildlife>;
@@ -107,7 +110,7 @@ export function createModel(seed = 0, temperament?: Danger['temperament']): Mode
   const ambience = { seed: seed + 1 };
   placeFeet(player, ...tourPath().sample(0));
 
-  return { tick: 0, wildlife: initialAmbientWildlife(seed), player, danger: initialDanger({ seed }, temperament), story: initialStory(), unease: initialUnease(seed + 2),
+  return { tick: 0, wildlife: initialAmbientWildlife(seed), player, danger: initialDanger({ seed }, temperament), dholes: initialDholes(seed), story: initialStory(), unease: initialUnease(seed + 2),
     ambience, howlIn: 30 + draw(ambience) * 40, replyIn: -1, creakIn: 1,
     torchOff: false, torch: 0, furthest: 0, deep: 0, near: null, reading: null, wind: [0, 1],
     arrived: false, arrivedAt: -99, ended: false, guardGone: false, guardPeriod: -1,
@@ -139,6 +142,7 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
   }
 
   const first = facts.length;
+  let elapsed = 0;
   const p = m.player;
   const seconds = tick * TICK_SECONDS;
 
@@ -153,8 +157,10 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
     case 'observe': {
       if (tick !== m.tick && tick !== m.tick + 1) throw new Error('A World observation must advance at most one Tick');
 
+      elapsed = (tick - m.tick) * TICK_SECONDS;
+
       if (c.world.habitat) observeHabitat(m.wildlife, c.world.habitat, tick, facts);
-      observeJourney(m, c.world, seconds, (tick - m.tick) * TICK_SECONDS, facts);
+      observeJourney(m, c.world, seconds, elapsed, facts);
       m.tick = tick;
       break;
     }
@@ -293,6 +299,8 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
 
     if (f.kind === 'mark') markStory(m.story, f.event, facts);
 
+    if (f.kind === 'placeDhole') placeDhole(m.dholes, f.slot, f.x, f.z, f.yaw, f.speed);
+
     if (f.kind === 'say') m.alertUntil = seconds + f.seconds;
 
     if (f.kind === 'down') {
@@ -302,6 +310,9 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
       program.dispatch(m.story, storyInputs.down, facts);
     }
   }
+
+  // The pack walks only while the player does, as its decisions are made.
+  if (c.kind === 'observe' && p.mode === 'walk' && m.wakeAt < 0) steerDholes(m.dholes, m.danger, elapsed);
 
   return facts;
 }

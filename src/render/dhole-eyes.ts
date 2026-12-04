@@ -1,4 +1,4 @@
-import type { Beast } from '../sim/danger.ts';
+import type { DholePose } from './dhole-poses.ts';
 import type { createEyes } from './eyes.ts';
 import { qrot, yawQ } from '../math/quat.ts';
 import { heightAt } from '../world/terrain.ts';
@@ -9,7 +9,7 @@ const DHOLE_HEAD: V3 = [0, 0.55, 0.41];
 const DHOLE_EYE: V3 = [0.059, 0, 0];
 
 /** Place paired eye reflections on the skinned dholes when the torch catches them. */
-export function updateDholeEyes(eyes: ReturnType<typeof createEyes>, pack: readonly Beast[], eyeAt: V3, [fx, fy, fz]: V3, torch: number) {
+export function updateDholeEyes(eyes: ReturnType<typeof createEyes>, pack: readonly DholePose[], eyeAt: V3, [fx, fy, fz]: V3, torch: number) {
   pack.forEach((w, i) => {
     const slot = eyes.chance + i * 2;
 

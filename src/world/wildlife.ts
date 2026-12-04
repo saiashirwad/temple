@@ -1,4 +1,3 @@
-import type { DholeClip } from '../content/dholes.ts';
 import { TUNING } from '../content/tuning.ts';
 import { approach, wrap } from '../math/math.ts';
 import { steer as steerBody } from '../sim/steering.ts';
@@ -9,25 +8,8 @@ import { GLADE } from './trail/jungle.ts';
 
 const D = TUNING.dholes, H = TUNING.herd;
 
-/** Project a Model decision onto the pose. The clip renderer matches its gait to ground speed. */
-function dholeClip(m: Danger, slot: number, speed: number): DholeClip | undefined {
-  const dog = m.dogs[slot];
-
-  if (!dog) return undefined;
-
-  if (m.clock < dog.callUntil && speed < 0.45) return 'whistle';
-
-  switch (dog.intent) {
-    case 'wait': return speed < 0.25 ? 'sniff' : 'walk';
-    case 'withdraw': return speed > 3.7 ? 'flee' : 'trot';
-    case 'circle': return speed < 0.12 ? 'look' : 'circle';
-    case 'press': return speed > 3.7 ? 'gallop' : 'trot';
-    case 'travel': return speed < 0.12 ? 'alert' : speed < 1.55 ? 'walk' : 'trot';
-  }
-}
-
 /** Columns used by steering, with stable read-only rows for the renderers. */
-function bodies(count: number, clip?: (slot: number, speed: number) => DholeClip | undefined) {
+function bodies(count: number) {
   const column = () => new Float64Array(count);
   const x = column(), z = column(), yaw = column(), speed = column(), phase = column(), alert = column(), size = column();
   const on = new Uint8Array(count);
@@ -42,7 +24,6 @@ function bodies(count: number, clip?: (slot: number, speed: number) => DholeClip
   let alpha = 1;
 
   const poses = rows.map((row, i) => ({
-    get clip() { return clip?.(i, row.speed); },
     get x() { return lastX[i]! + (row.x - lastX[i]!) * alpha; },
     get z() { return lastZ[i]! + (row.z - lastZ[i]!) * alpha; },
     get yaw() { return lastYaw[i]! + (row.yaw - lastYaw[i]!) * alpha; },
@@ -60,15 +41,15 @@ function bodies(count: number, clip?: (slot: number, speed: number) => DholeClip
 }
 
 export function createWildlife(seed: number) {
-  let encounter: Danger | undefined;
-  const pack = bodies(D.size[1], (i, speed) => encounter && dholeClip(encounter, i, speed));
   const herd = bodies(H.sizes.length);
   const random = rng(seed);
+
+  // The Model's pack takes the first draws of this seed for its gait phases; the herd's follow them, as they always have.
+  for (let i = 0; i < D.size[1]; i++) random();
   const range = (lo: number, hi: number) => lo + random() * (hi - lo);
 
   const wait = new Float64Array(herd.rows.length), goalX = wait.slice(), goalZ = wait.slice();
 
-  for (let i = 0; i < pack.rows.length; i++) pack.phase[i] = random() * 6;
   H.sizes.forEach((size, i) => {
     const a = GLADE.facing + Math.PI + (i - 1) * H.spreadAngle;
     goalX[i] = herd.x[i] = GLADE.x + Math.sin(a) * H.spacing * i;
@@ -82,13 +63,7 @@ export function createWildlife(seed: number) {
   herd.remember();
 
   function apply(f: Fact) {
-    if (f.kind === 'placeDhole') {
-      const i = f.slot;
-      pack.x[i] = f.x;
-      pack.z[i] = f.z;
-      pack.yaw[i] = f.yaw;
-      pack.speed[i] = f.speed;
-    } else if (f.kind === 'forage') {
+    if (f.kind === 'forage') {
       const calf = f.slot === 2;
       goalX[f.slot] = (calf ? herd.x[0]! : GLADE.x) + f.dx;
       goalZ[f.slot] = (calf ? herd.z[0]! : GLADE.z) + f.dz;
@@ -97,36 +72,7 @@ export function createWildlife(seed: number) {
   }
 
   function step(m: Danger, x: number, z: number, dt: number) {
-    encounter = m;
-    pack.remember();
     herd.remember();
-
-    for (let i = 0; i < pack.rows.length; i++) {
-      pack.on[i] = Number(m.pack !== 'away' && i < m.size);
-
-      if (!pack.on[i] || !dt) continue;
-      const w = pack.rows[i]!;
-      const dog = m.dogs[i];
-
-      if (!dog) continue;
-      const dx = dog.x - w.x, dz = dog.z - w.z, len = Math.hypot(dx, dz) || 1;
-      const side = i - (m.size - 1) / 2;
-
-      if (m.clock < dog.callUntil && dog.intent !== 'withdraw') pack.steer(i, w.x, w.z, 0, dt);
-      else if (dog.intent === 'withdraw') {
-        pack.steer(i, w.x - dx / len * D.leaving.ahead, w.z - dz / len * D.leaving.ahead, D.leaving.speed, dt);
-      } else if (dog.intent === 'wait') {
-        pack.steer(i, dog.x - dx / len * 4, dog.z - dz / len * 4, D.investigateSpeed, dt);
-      } else if (dog.intent === 'circle' || dog.intent === 'press') {
-        const radius = dog.intent === 'press' ? 3.8 : 7 + dog.fear * 4;
-        const angle = Math.atan2(-dx, -dz) + (side < 0 ? -1 : 1) * 0.32;
-        pack.steer(i, dog.x + Math.sin(angle) * radius, dog.z + Math.cos(angle) * radius, dog.intent === 'press' ? D.trot : D.investigateSpeed, dt);
-      } else {
-        pack.steer(i, dog.x - dz / len * side, dog.z + dx / len * side, D.trot, dt);
-      }
-
-      pack.phase[i] += w.speed / D.stride * Math.PI * 2 * dt;
-    }
 
     if (!dt || Math.hypot(x - GLADE.x, z - GLADE.z) >= H.range) return;
     herd.rows.forEach((e, i) => {
@@ -165,9 +111,8 @@ export function createWildlife(seed: number) {
 
     for (const e of herd.rows) herdDistance = Math.min(herdDistance, Math.hypot(e.x - x, e.z - z));
 
-    return { herdAt: herd.rows, packAt: pack.rows, herdDistance, forageDue, gladeRadius: GLADE.r };
+    return { herdAt: herd.rows, herdDistance, forageDue, gladeRadius: GLADE.r };
   }
 
-  return { pack: pack.rows, herd: herd.rows, packPose: pack.poses, herdPose: herd.poses, step, apply, observe,
-    interpolate(fraction: number) { pack.interpolate(fraction); herd.interpolate(fraction); } };
+  return { herd: herd.rows, herdPose: herd.poses, step, apply, observe, interpolate: herd.interpolate };
 }

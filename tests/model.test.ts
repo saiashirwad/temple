@@ -50,15 +50,17 @@ test('one Command log replays identical Model and Fact traces, including after a
   function replay(m: Model, start = 0) {
     const trace: string[] = [];
     const kinds = new Set<Fact['kind']>();
+    let steered = false;
 
     for (const { tick, command } of log.slice(start)) {
       const facts = update(m, command, tick);
 
       for (const fact of facts) kinds.add(fact.kind);
       trace.push(JSON.stringify({ m, facts }));
+      steered ||= m.dholes.speed.some(speed => speed > 0);
     }
 
-    return { trace, kinds };
+    return { trace, kinds, steered };
   }
 
   // A typed array would serialize as an object keyed by index and break the checkpoint
@@ -67,6 +69,8 @@ test('one Command log replays identical Model and Fact traces, including after a
   const first = replay(createModel(42));
   assert.deepEqual(first.trace, original);
   assert.deepEqual(replay(createModel(42)), first);
+  // The pack moves in update alone: the replay has no World to steer it
+  assert.ok(first.steered);
 
   for (const kind of ['placeDhole', 'step', 'examined', 'closed', 'sit', 'down', 'wake', 'tell', 'guardGone', 'end'] as const)
     assert.ok(first.kinds.has(kind), kind);
