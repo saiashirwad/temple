@@ -4,7 +4,7 @@ import type { Lamp } from '../../render/flicker.ts';
 import { GHAT, heightAt, POND_FLOOR, pondQ, pondR } from '../terrain.ts';
 import { floatingLeaf } from '../trail/river-stones.ts';
 import { slipperPairs } from './clutter.ts';
-import { kindi } from './interior-props.ts';
+import { kindi } from './interior/index.ts';
 import dressing from '../../content/surface-dressing.json';
 import { lampColor } from '../../content/night.ts';
 import { GHAT_LEFT, TANK_LAMP_POST, TANK_NICHE, TANK_WALL } from '../../content/pond.ts';

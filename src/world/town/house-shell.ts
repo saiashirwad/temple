@@ -2,7 +2,7 @@
 // both sides) with true openings for the doors and windows, 15 cm partitions between the rooms of
 // the plans in src/content/interiors.ts, floors, door frames with their raised sills, leaves swung
 // in or shut, curtains on strings, the underside of a tiled roof with its rafters and reapers, and
-// every room furnished from the kit (src/world/town/interior-props.ts) with one light at most.
+// every room furnished from the kit (src/world/town/interior/) with one light at most.
 // Built at bake time into the village's builder, in a house's own frame (x across the front from
 // -w to w, z from the back wall -d to the front wall +d, y up from the floor); every choice comes
 // from the house's own seeded dice, never at play. Walls, partitions, shut leaves and big
@@ -12,7 +12,7 @@ import { P, type Builder, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { M } from '../../content/world.ts';
 import { HOUSE_PLANS, INTERIOR_FLOORS, INTERIOR_WALLS, PROP_MOUNT, ROOM_DRESS, TILE_CEILING, type Doorway, type FloorId, type InteriorProp, type LightId, type Room, type RoomKind, type WallId } from '../../content/interiors.ts';
-import { INTERIOR_KIT, interiorLamp, rollRoom, rollRoomLight, type Opts } from './interior-props.ts';
+import { INTERIOR_KIT, interiorLamp, rollRoom, rollRoomLight, type Opts } from './interior/index.ts';
 import type { Faith, HouseKind } from './town.ts';
 
 /** Outer walls: a 20 cm laterite block or 9" brick with plaster both sides. */

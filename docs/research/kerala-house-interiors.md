@@ -1,7 +1,7 @@
 # Inside a Kerala village house, about 2005
 
 A research summary from 2026-11-30 for furnishing the town's houses (`src/content/interiors.ts`,
-`src/world/town/interior-props.ts`). It is written from model knowledge, not live sources: items
+`src/world/town/interior/`). It is written from model knowledge, not live sources: items
 marked (verify) are uncertain, and the owner's own memories outrank everything here. The setting
 is a Palakkad/Thrissur village at the foot of the Ghats: mostly Hindu (Nair, Ezhava and others,
 with Tamil-influenced Brahmin streets in Palakkad), a strong Syro-Malabar Christian presence

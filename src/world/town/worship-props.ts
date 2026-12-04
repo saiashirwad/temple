@@ -5,7 +5,7 @@
 // Quran shelf, teak pillars, carved ceiling and ablution taps of a Kerala mosque. Built at bake
 // time into the buildings' own builders with their seeded dice `r`, never at play.
 //
-// As in interior-props.ts every builder draws in its own frame at `at` turned by `yaw`: the back
+// As in interior/index.ts every builder draws in its own frame at `at` turned by `yaw`: the back
 // (the side that goes to a wall) toward -z, the front +z, y up from the floor or wall foot it is
 // mounted on. Big pieces are solid through the Builder; small things are built `open`. Colours
 // vary per piece on the existing materials (per-vertex colour in the town's merged builder), so
@@ -13,7 +13,7 @@
 
 import { hex, P, type Builder, type Mat, type V3 } from '../../render/geo.ts';
 import { M } from '../../content/world.ts';
-import { rehalQuran } from './interior-props.ts';
+import { rehalQuran } from './interior/index.ts';
 
 const TAU = Math.PI * 2;
 const pick = <T>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() * xs.length) % xs.length]!;

@@ -10,7 +10,7 @@
 
 import { heightAt } from '../world/terrain.ts';
 import { CHURCH, MOSQUE, PLOTS, plotPoint, type Faith } from '../world/town/town.ts';
-import { INTERIOR_KIT } from '../world/town/interior-props.ts';
+import { INTERIOR_KIT } from '../world/town/interior/index.ts';
 import type { DoorLamp, RoomRec, Seat } from '../world/town/village.ts';
 import type { InteriorProp } from './interiors.ts';
 import type { XZ } from '../sim/routes.ts';
@@ -196,7 +196,7 @@ export function homePlans(ev: Evening, seats: readonly Seat[], others: readonly 
 
     if (!table) continue;
     const faith = plotOf(q).faith;
-    // Its chairs (interior-props.ts diningTable): x -0.28 on the far side, +0.28 on the near, 0.56 out
+    // Its chairs (interior/furniture.ts diningTable): x -0.28 on the far side, +0.28 on the near, 0.56 out
     const places: [XZ, number][] = [[[-0.28, 0.56], Math.PI], [[0.28, -0.56], 0]];
     const [a, b] = HOME_CAST[faith].diner;
 

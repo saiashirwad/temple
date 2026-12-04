@@ -11,7 +11,7 @@ import type { Lamp } from '../../render/flicker.ts';
 import { M, ROAD } from '../../content/world.ts';
 import { INTERIOR_CEILINGS, INTERIOR_FLOORS, WORSHIP, type InteriorLight } from '../../content/interiors.ts';
 import { roofUnder, roofUnderY } from './house-shell.ts';
-import { ceilingFan, nilavilakku, placeProp, switchBoard, tubeLight } from './interior-props.ts';
+import { ceilingFan, nilavilakku, placeProp, switchBoard, tubeLight } from './interior/index.ts';
 import { altar, altarRail, bookTable, offeringBox, candleStand, churchBench, floorMat, font, pulpit, retablo, rodTo, sanctuaryLamp, station, statue, stoup, W } from './worship-props.ts';
 import { heightAt, roadZ } from '../terrain.ts';
 import { CHURCH } from './town.ts';

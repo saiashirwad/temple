@@ -10,7 +10,7 @@ import { slipperPairs } from './clutter.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { M } from '../../content/world.ts';
 import { INTERIOR_FLOORS, INTERIOR_WALLS, WORSHIP } from '../../content/interiors.ts';
-import { ceilingFan, placeProp, switchBoard, tubeLight } from './interior-props.ts';
+import { ceilingFan, placeProp, switchBoard, tubeLight } from './interior/index.ts';
 import { ablutionTaps, mihrabFrame, mimbar, prayerClocks, prayerRow, prayerRug, quranShelf, readerPlace, rodTo, teakPillar, timesBoard, W, wallClockAt, woodCeiling } from './worship-props.ts';
 import { heightAt } from '../terrain.ts';
 import { MOSQUE } from './town.ts';

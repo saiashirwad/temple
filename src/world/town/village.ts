@@ -17,7 +17,7 @@ import { rng } from '../../math/random.ts';
 import type { Lamp } from './temple.ts';
 import { M } from '../../content/world.ts';
 import { INTERIOR_CEILINGS, INTERIOR_WALLS, ROOM_DRESS, SEASON, type InteriorProp } from '../../content/interiors.ts';
-import { placeProp } from './interior-props.ts';
+import { placeProp } from './interior/index.ts';
 import { heightAt, onRoad, pondQ, roadZ } from '../terrain.ts';
 import { CHURCH, inYard, LANES, MOSQUE, PLOTS, yardBounds, porchDepth, plotPoint, type Plot } from './town.ts';
 import { poleOffset, roadPoles } from './street.ts';

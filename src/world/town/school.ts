@@ -11,7 +11,7 @@ import { M } from '../../content/world.ts';
 import { INTERIOR_CEILINGS } from '../../content/interiors.ts';
 import { SCHOOL_BUILD as S, SCHOOL_FLAG, SCHOOL_FURNITURE as F, SCHOOL_LAMP, SCHOOL_MATS as C } from '../../content/school.ts';
 import { roofUnder, roofUnderY, wallToRoof } from './house-shell.ts';
-import { almirah, calendar, firewood, wallClock, woodChair } from './interior-props.ts';
+import { almirah, calendar, firewood, wallClock, woodChair } from './interior/index.ts';
 import { heightAt } from '../terrain.ts';
 import { SCHOOL } from './town.ts';
 

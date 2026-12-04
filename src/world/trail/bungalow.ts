@@ -17,7 +17,7 @@ import type { Lamp } from '../../render/flicker.ts';
 import { M } from '../../content/world.ts';
 import { BUNGALOW_INTERIOR, INTERIOR_CEILINGS } from '../../content/interiors.ts';
 import { houseShell, roofUnder } from '../town/house-shell.ts';
-import { placeProp } from '../town/interior-props.ts';
+import { placeProp } from '../town/interior/index.ts';
 import { heightAt } from '../terrain.ts';
 import { CLEARING, TRAIL_LENGTH, trailAt } from './trail.ts';
 

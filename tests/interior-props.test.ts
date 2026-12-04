@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { Builder, type V3 } from '../src/render/geo.ts';
 import { rng } from '../src/math/random.ts';
 import { HOUSE_PLANS, INTERIOR_LIGHTS, INTERIOR_PROPS, PROP_MOUNT, ROOM_DRESS, type InteriorProp } from '../src/content/interiors.ts';
-import { INTERIOR_KIT, placeProp, type Opts } from '../src/world/town/interior-props.ts';
+import { INTERIOR_KIT, placeProp, type Opts } from '../src/world/town/interior/index.ts';
 
 /** The options the inventories pass a prop, and the ones that grow it most. */
 function variants(name: InteriorProp): Opts[] {
@@ -120,7 +120,7 @@ test('the interiors content refers only to things that exist', () => {
 });
 
 test('a rolled room keeps to its faith, its house kind and one of each group', async () => {
-  const { rollRoom } = await import('../src/world/town/interior-props.ts');
+  const { rollRoom } = await import('../src/world/town/interior/index.ts');
   const kinds = Object.keys(HOUSE_PLANS).filter((k): k is keyof typeof HOUSE_PLANS => Object.hasOwn(HOUSE_PLANS, k));
   const faiths = ['hindu', 'christian', 'muslim'] as const;
 
@@ -152,7 +152,7 @@ test('a rolled room keeps to its faith, its house kind and one of each group', a
 });
 
 test('wall wear builds on the wall face and darkens the wall', async () => {
-  const { dampFoot, sootAbove } = await import('../src/world/town/interior-props.ts');
+  const { dampFoot, sootAbove } = await import('../src/world/town/interior/index.ts');
   const { INTERIOR_WALLS } = await import('../src/content/interiors.ts');
   const b = new Builder(true);
   dampFoot(b, rng(2), [0, 0, 0], 0, INTERIOR_WALLS.lime, 3);

@@ -2,7 +2,7 @@
 // (docs/research/kerala-house-interiors.md): per house kind a room plan, per room what is in it
 // and how likely, what the floor, walls and ceiling are made of, and which lights burn at 7 PM.
 // Authored here, read at build time by the house shells, which place the builders in
-// src/world/town/interior-props.ts. Nothing here is random: the shells roll the probabilities
+// src/world/town/interior/. Nothing here is random: the shells roll the probabilities
 // with each plot's own seeded dice.
 //
 // Frames: a house's plan is in its own frame (village.ts), x across the front from -w to w, z from
@@ -459,7 +459,7 @@ export const ROOM_DRESS: Record<RoomKind, RoomDress> = {
       { prop: 'sewingMachine', p: 0.3, place: 'corner' },
       { prop: 'pendulumClock', p: 0.4, place: 'wall', kinds: OLDER, group: 'clock' },
       { prop: 'wallClock', p: 0.55, place: 'wall', group: 'clock' },
-      // Calendars (interior-props.ts `calendar`, `pic`): a god from the Sivakasi presses in a Hindu
+      // Calendars (interior/walls.ts `calendar`, `pic`): a god from the Sivakasi presses in a Hindu
       // home, the parish's in a Christian one, the Kaaba from a Gulf shop in a Mappila one; and
       // in every kind of home the big one a Gulf jeweller hands out each December with a bride in
       // her gold, its shops in Dubai and Thrissur (the jewellers' names are invented)
