@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Prepares a fresh Amp orb: dependencies and the headless Chromium the capture tools drive.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+step() { echo "== $1"; SECONDS=0; }
+done_step() { echo "   took ${SECONDS}s"; }
+
+step "npm ci"
+npm ci --no-audit --no-fund
+done_step
+
+step "playwright chromium"
+npx playwright install chromium
+done_step

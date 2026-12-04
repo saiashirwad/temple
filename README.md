@@ -12,16 +12,18 @@ npm ci
 npm run dev
 ```
 
-### In a Bash.tv sandbox
+### In an Amp orb
 
-The sandbox has one CPU and no GPU, so play a production build there rather than the dev server:
+`.agents/setup` installs dependencies and Playwright's Chromium. `amp orb services ensure` starts the dev server from `.amp/services.yaml` and prints portal links for the game and the workbench. The dev server bakes the world packs as soon as it starts (about 45 s on a 4-CPU orb), so later page loads are fast.
+
+An orb has no GPU, so its headless Chromium draws a white canvas. Check renders through the portal in your own browser, or on the Mac satellite: its headless Chromium gets a real Apple GPU adapter.
 
 ```sh
-npx vite build --outDir /tmp/temple-dist
-npx vite preview --outDir /tmp/temple-dist --host 0.0.0.0 --port 5200
+npm ci && npx playwright install chromium && npx vite build
+npm run startup -- --runs 3 --detail --mbps 50 --latency 40 --out /tmp/boot '/?seed=42'
 ```
 
-The build takes about a minute. Check renders on a GPU browser, and allow more than 15 s for the first load.
+`--out` saves each run's timings, resource waterfall and a screenshot of the first frame.
 
 ## Workbench
 

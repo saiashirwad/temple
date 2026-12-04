@@ -86,6 +86,9 @@ export function worldLayout(pack: Pack = 'layout'): Plugin {
         return cached;
       }
 
+      // Bake as soon as the server is up, so the first page load does not wait for it
+      server.httpServer?.once('listening', () => void current().catch(error => server.config.logger.error(String(error))));
+
       server.middlewares.use((req, res, next) => {
         const path = req.url?.split('?')[0];
         const ground = pack === 'surface' && [...groundFiles.values()].some(file => path === base + file);

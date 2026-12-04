@@ -1,0 +1,12 @@
+services:
+  game:
+    # The dev server starts baking the world packs as soon as it listens (about 45 s on a
+    # 4-CPU orb); after that every page load is served from memory.
+    command: npx vite --host 0.0.0.0 --port "$PORT" --strictPort
+    portal:
+      url: /?seed=42
+      title: Game
+      description: Needs a WebGPU browser (Chrome or Edge). Add ?workbench=1 for the workbench.
+    portals:
+      - url: /?workbench=1&seed=42
+        title: Workbench
