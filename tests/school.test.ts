@@ -4,7 +4,8 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Builder, type Solid } from '../src/render/geo.ts';
+import { Builder } from '../src/render/geo.ts';
+import type { Solid } from '../src/math/solid.ts';
 import { SCHOOL_BUILD } from '../src/content/school.ts';
 import { buildSchool } from '../src/world/town/school.ts';
 import { GROVES, groveAt, inCompound, inPaddy, LANES, onLane, PLOTS, SCHOOL, yardBounds } from '../src/world/town/town.ts';

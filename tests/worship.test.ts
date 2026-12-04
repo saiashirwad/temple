@@ -4,7 +4,8 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Builder, type Solid } from '../src/render/geo.ts';
+import { Builder } from '../src/render/geo.ts';
+import type { Solid } from '../src/math/solid.ts';
 import { WORSHIP } from '../src/content/interiors.ts';
 import { buildChurch } from '../src/world/town/church.ts';
 import { buildMosque } from '../src/world/town/mosque.ts';

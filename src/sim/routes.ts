@@ -1,6 +1,6 @@
 // Keeps the townspeople's routes out of the walls: finds where a route's straight legs pass
 // through a solid (a wall, a house, a pillar, a trunk), and walks them round it instead.
-import type { Solid } from '../render/geo.ts';
+import type { Solid } from '../math/solid.ts';
 import { heightAt } from '../world/terrain.ts';
 
 export type XZ = [number, number];

@@ -1,4 +1,3 @@
-import type { V3 } from '../render/geo.ts';
 import { clamp, hypot2 } from '../math/math.ts';
 import { TUNING } from '../content/tuning.ts';
 import { temperament } from '../content/wildlife.ts';
@@ -6,6 +5,8 @@ import { betweenCalf, decideDhole, dholeMind, perceive, type AnimalPose } from '
 import { draw, type RandomState } from '../math/random.ts';
 import type { Fact, Call } from './model.ts';
 import type { StoryEvent } from '../content/narrative.ts';
+
+type V3 = [number, number, number];
 
 const D = TUNING.dholes;
 const H = TUNING.herd;

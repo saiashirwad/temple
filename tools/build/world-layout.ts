@@ -1,5 +1,5 @@
 import './bark-photos-load.ts';
-import type { Solid } from '../../src/render/geo.ts';
+import type { Solid } from '../../src/math/solid.ts';
 import { specimens } from '../../src/world/vegetation/specimens.ts';
 import { gzipSync } from 'node:zlib';
 import { kerbPlacements } from '../../src/world/trail/footpath.ts';

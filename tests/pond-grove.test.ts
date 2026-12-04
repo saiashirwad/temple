@@ -3,7 +3,7 @@
 // to the stone lamp.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Solid } from '../src/render/geo.ts';
+import type { Solid } from '../src/math/solid.ts';
 import { buildGrounds, kavuOpen, SERPENT_GROVE } from '../src/world/town/grounds.ts';
 import { buildPond } from '../src/world/town/pond.ts';
 import { GHAT, heightAt } from '../src/world/terrain.ts';

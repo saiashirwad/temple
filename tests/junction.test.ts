@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { junction } from '../src/content/shopfront.ts';
 import { SPOTS } from '../src/content/viewpoints.ts';
 import { ROAD } from '../src/content/world.ts';
-import type { Solid } from '../src/render/geo.ts';
+import type { Solid } from '../src/math/solid.ts';
 import { heightAt, roadZ } from '../src/world/terrain.ts';
 import { buildStreet } from '../src/world/town/street.ts';
 
