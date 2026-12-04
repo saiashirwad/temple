@@ -2,6 +2,7 @@ import { stepDanger, isHidden, type Player } from '../src/sim/danger.ts';
 import { createModel, update, threat, hunting, type Fact, type Call, TICK_SECONDS } from '../src/sim/model.ts';
 import { GLADE } from '../src/world/trail/jungle.ts';
 import { createWildlife } from '../src/world/wildlife.ts';
+import { dholePoses, dholesShown, placeDhole, steerDholes } from '../src/sim/dholes.ts';
 import { initialStory, program, storyDebug, storyInputs } from '../src/sim/story.ts';
 import type { StoryEvent } from '../src/content/narrative.ts';
 
@@ -18,6 +19,8 @@ export function encounter(seed: number, cover = false) {
     for (const f of facts) {
       world.apply(f);
 
+      if (f.kind === 'placeDhole') placeDhole(m.dholes, f.slot, f.x, f.z, f.yaw, f.speed);
+
       if (f.kind === 'mark') log.marks.push(f.event);
 
       if (f.kind === 'sound') log.sounds.push(f.call);
@@ -27,7 +30,9 @@ export function encounter(seed: number, cover = false) {
   };
 
   return {
-    log, wolves: world.pack, debug: m.danger,
+    log, debug: m.danger,
+    /** The dholes that are out. */
+    get wolves() { return dholePoses(m.dholes, dholesShown(m.danger)); },
     get hunting() { return hunting(m); }, get threat() { return threat(m); },
     get health() { return m.danger.health; },
     summon() { apply(update(m, { kind: 'summon' }, m.tick)); },
@@ -39,8 +44,9 @@ export function encounter(seed: number, cover = false) {
       while (remainder + 1e-10 >= TICK_SECONDS) {
         remainder -= TICK_SECONDS;
         const facts: Fact[] = [];
-        stepDanger(m.danger, { ...p, ...world.observe(p.x, p.z), gladeDistance: Math.hypot(p.x - GLADE.x, p.z - GLADE.z), cover, safe: false, wild: true }, TICK_SECONDS, facts);
+        stepDanger(m.danger, { ...p, ...world.observe(p.x, p.z), packAt: dholePoses(m.dholes, m.danger.size), gladeDistance: Math.hypot(p.x - GLADE.x, p.z - GLADE.z), cover, safe: false, wild: true }, TICK_SECONDS, facts);
         apply(facts);
+        steerDholes(m.dholes, m.danger, TICK_SECONDS);
         world.step(m.danger, p.x, p.z, TICK_SECONDS);
       }
 

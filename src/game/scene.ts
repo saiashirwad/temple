@@ -70,6 +70,8 @@ import { farLanternAt, observeWorld, wakePosition, type WorldPose } from '../wor
 import { createModel, update, hunting, TICK_SECONDS, type Command, type Fact } from '../sim/model.ts';
 import { sitting, storyDebug } from '../sim/story.ts';
 import { createWildlife } from '../world/wildlife.ts';
+import { createDholePoses } from '../render/dhole-poses.ts';
+import { dholesShown } from '../sim/dholes.ts';
 import { forestMoments } from '../world/forest-moments.ts';
 import { trailAt } from '../world/trail/trail.ts';
 import { createCover } from '../sim/cover.ts';
@@ -286,6 +288,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const model = createModel(seed, temperament);
   const walker = createWalker(view, model.player);
   const wildlifeWorld = createWildlife(seed);
+  const packPoses = createDholePoses(model, TUNING.dholes.size[1]);
 
   if (launch.camera) {
     for (const f of update(model, { kind: 'hold', at: launch.camera }, 0)) walker.apply(f);
@@ -1284,8 +1287,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     }
 
     samplePose();
+    packPoses.remember();
     const observation = observeWorld(model, cover, people.guard.at, wildlifeWorld, interests);
-    observation.habitat = ambient.observe(tick.x, tick.z, wildlifeWorld.pack);
+    observation.habitat = ambient.observe(tick.x, tick.z, model.dholes, dholesShown(danger));
     applyCommand({ kind: 'observe', world: observation }, model.tick + Number(dt > 0));
     seconds = model.tick * TICK_SECONDS;
     people.guard.gone = model.guardGone;
@@ -1335,17 +1339,16 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
     if (hunting(model)) {
       for (let i = 0; i < danger.size; i++) {
-        const dhole = wildlifeWorld.pack[i]!;
-        nearestDhole = Math.min(nearestDhole, Math.hypot(x - dhole.x, z - dhole.z));
+        nearestDhole = Math.min(nearestDhole, Math.hypot(x - model.dholes.x[i]!, z - model.dholes.z[i]!));
       }
     }
 
     sound.packDistance = nearestDhole;
     const p = model.player;
     sound.body(dt, p.winded ? 1 : Math.max(0, Math.min(1, (0.7 - p.stamina) * 1.6)), danger.health < 0.4 ? (0.4 - danger.health) / 0.4 : hunting(model) ? 0.25 : 0);
-    updateDholeEyes(eyes, wildlifeWorld.packPose, eyeAt, tick.fwd, model.torch);
+    updateDholeEyes(eyes, packPoses.poses, eyeAt, tick.fwd, model.torch);
     herd?.update(wildlifeWorld.herdPose, danger, seconds);
-    dholes?.update(wildlifeWorld.packPose, danger.pack, seconds);
+    dholes?.update(packPoses.poses, danger.pack, seconds);
 
   }
 
@@ -1410,7 +1413,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     inspect() {
       const [x, z] = footAt(model.player);
 
-      if (danger.pack === 'away' && (dholes?.visible || wildlifeWorld.pack.some(w => w.on))) throw new Error('Away Pack has a visible Dhole');
+      if (danger.pack === 'away' && dholes?.visible) throw new Error('Away Pack has a visible Dhole');
 
       return {
         t: +seconds.toFixed(1),
@@ -1466,6 +1469,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       const alpha = Math.max(0, Math.min(1, remainder / TICK_SECONDS));
       walker.present(alpha);
       wildlifeWorld.interpolate(alpha);
+      packPoses.interpolate(alpha);
       mark('walker');
       // On foot the view keeps right up with the head, only smoothing out the jitter of the
       // mouse; in the air above it glides

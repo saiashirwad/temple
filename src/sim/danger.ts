@@ -33,20 +33,6 @@ export interface Player {
   wz: number;
 }
 
-export interface Beast {
-  x: number;
-  z: number;
-  yaw: number;
-  /** How fast it's moving, for the gait. */
-  speed: number;
-  /** How far through its stride. */
-  phase: number;
-  /** Shown in the world. */
-  on: boolean;
-  /** For an elephant: how high its head is up, 0 feeding to 1 alert. */
-  alert: number;
-}
-
 type PackPhase = 'away' | 'coming' | 'searching' | 'attack' | 'leaving';
 
 type DholeObservation = AnimalPose;

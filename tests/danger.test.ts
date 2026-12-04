@@ -41,7 +41,7 @@ test('standing tall, facing them, torch on: they give up', () => {
   const p = player(P);
   // Face whichever dog is nearest, every step
   run((dt) => {
-    const live = danger.wolves.filter((w) => w.on);
+    const live = danger.wolves;
 
     if (live.length) {
       const w = live.reduce((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? a : b));
