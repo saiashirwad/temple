@@ -37,9 +37,9 @@ function occupiedVehicle<N extends string>(asset: ModelData<N>, axles: readonly 
   return { model: { meshes, images: asset.images }, wheels, wheelModel };
 }
 
-export type RiderKind = 'scooter' | 'auto' | 'bus';
+type RiderKind = 'scooter' | 'auto' | 'bus';
 
-export interface Rider {
+interface Rider {
   model: ReturnType<typeof autoOccupants>;
   /** Its wheels, which turn as it goes. */
   wheels: { at: V3; rad: number }[];

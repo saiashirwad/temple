@@ -27,7 +27,7 @@ export interface Evening {
 const HOME_TIMES = 2;
 
 /** How many of each are filled, nearest the temple first, so the town centre is lived in. */
-export const HOME_COUNTS = { kitchens: 8, frontRooms: 9, dining: 1, doorLamps: 3 } as const;
+const HOME_COUNTS = { kitchens: 8, frontRooms: 9, dining: 1, doorLamps: 3 } as const;
 
 type Role = 'stove' | 'chair' | 'radio' | 'paper' | 'diner' | 'doorLamp';
 
@@ -39,7 +39,7 @@ type Role = 'stove' | 'chair' | 'radio' | 'paper' | 'diner' | 'doorLamp';
  * and mundu or lungi (Christian), in lungi and the crochet cap (Muslim). The bus conductor home
  * from his last trip still in khaki. Nobody here carries an umbrella or a torch indoors.
  */
-export const HOME_CAST: Record<Faith, Record<Role, readonly Who[]>> = {
+const HOME_CAST: Record<Faith, Record<Role, readonly Who[]>> = {
   hindu: {
     stove: ['home_f06', 'road_f11'],
     chair: ['lamp_m08', 'dev_m11', 'tea_m01', 'home_m12'],

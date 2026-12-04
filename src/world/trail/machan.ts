@@ -19,12 +19,12 @@ const ROPE: Mat = { color: hex(0x8a7a5a), roughness: 0.9, pattern: P.PLAIN };
 const GLASS: Mat = { color: [0.02, 0.025, 0.03], roughness: 0.05, pattern: P.GLASS };
 
 /** How high the floor is above the ground under it. */
-export const MACHAN_HEIGHT = 3.0;
+const MACHAN_HEIGHT = 3.0;
 const HALF = 1.3;
 const RISE = 0.2;
 const TREAD = 0.4;
 
-export interface Machan {
+interface Machan {
   x: number;
   z: number;
   /** Turned so its stair comes down toward the path. */

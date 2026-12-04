@@ -4,7 +4,7 @@ import type { V3 } from './geo.ts';
 
 export type MeshTier = 'near' | 'mid';
 
-export interface TreeModule {
+interface TreeModule {
   name: string;
   sockets: [number, number, number, number, number, number, number][];
   tiers: Record<MeshTier, { vertices: number; indices: number }>;

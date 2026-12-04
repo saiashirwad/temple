@@ -11,9 +11,9 @@ type V3 = [number, number, number];
 
 type ModelData = Awaited<ReturnType<typeof gltf.load>>;
 
-export type PackMood = 'away' | 'coming' | 'searching' | 'attack' | 'leaving';
+type PackMood = 'away' | 'coming' | 'searching' | 'attack' | 'leaving';
 
-export interface Dog {
+interface Dog {
   x: number;
   z: number;
   yaw: number;

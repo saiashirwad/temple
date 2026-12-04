@@ -3,7 +3,7 @@
 // when a value has changed, so a still frame costs no style work.
 
 /** What the HUD shows, read from the walker and the journey once per frame. */
-export interface HudState {
+interface HudState {
   above: boolean;
   /** Out on the trail (or already hurt): vitals and the torch button apply. */
   forest: boolean;
@@ -21,7 +21,7 @@ export interface HudState {
   sneaking: boolean;
 }
 
-export interface HudActions {
+interface HudActions {
   mode(): void;
   jump(): void;
   crouch(): void;

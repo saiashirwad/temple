@@ -1,5 +1,5 @@
 /** Route movement shared by the town and the NPC rehearsal. Coordinates are metres in x/z. */
-export type XZ = [number, number];
+type XZ = [number, number];
 
 export interface WalkPlan {
   route: readonly XZ[];
@@ -10,7 +10,7 @@ export interface WalkPlan {
   side?: number;
 }
 
-export interface Walker {
+interface Walker {
   metres: number;
   dir: number;
   speed: number;
@@ -43,7 +43,7 @@ export function makeWalker(plan: WalkPlan): Walker {
   };
 }
 
-export function walkerAt(p: Walker, m: number) {
+function walkerAt(p: Walker, m: number) {
   let k = 1;
 
   while (k < p.pts.length - 1 && p.lens[k]! < m) k++;

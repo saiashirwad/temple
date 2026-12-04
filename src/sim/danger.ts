@@ -46,9 +46,9 @@ export interface Beast {
   alert: number;
 }
 
-export type PackPhase = 'away' | 'coming' | 'searching' | 'attack' | 'leaving';
+type PackPhase = 'away' | 'coming' | 'searching' | 'attack' | 'leaving';
 
-export type DholeObservation = AnimalPose;
+type DholeObservation = AnimalPose;
 
 export interface EncounterObservation extends Player {
   cover: boolean;

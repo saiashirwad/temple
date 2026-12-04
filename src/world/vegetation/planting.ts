@@ -36,7 +36,7 @@ import VEGETATION from '../../content/vegetation.json';
 import { inCompound, GROVES, groveAt, groveTrees, inPaddy, inYard, onLane, PADDY, PLOTS, plotPoint } from '../town/town.ts';
 
 /** The kinds of tree that go on as cards in the distance, each with its own atlas. */
-export type FarKind = 'palm' | 'broad' | 'areca' | 'rubber';
+type FarKind = 'palm' | 'broad' | 'areca' | 'rubber';
 
 export interface Planted {
   specimen: Specimen;
@@ -51,7 +51,7 @@ export interface Planted {
 }
 
 /** A far tree: a card of its kind's atlas from afar, `specimen` (or the kind's own) up close. */
-export interface FarTree {
+interface FarTree {
   kind: FarKind;
   /** Width multiplier at the last LOD. Zero hands the crown to its neighbour. */
   canopyWidth?: number;
@@ -71,7 +71,7 @@ const tintOf = (t: () => number, k = 1): V3 => {
 };
 
 /** Full meshes inside this distance of the temple, cards beyond it. */
-export const NEAR = 62;
+const NEAR = 62;
 const FAR = 430;
 
 class Spacing {

@@ -25,7 +25,7 @@ export function perceive(p: EncounterObservation, animal: AnimalPose, elephant: 
 
 type Senses = ReturnType<typeof perceive>;
 
-export type DholeIntent = 'travel' | 'circle' | 'press' | 'wait' | 'withdraw';
+type DholeIntent = 'travel' | 'circle' | 'press' | 'wait' | 'withdraw';
 
 interface DholeMind { intent: DholeIntent; callUntil: number; curiosity: number; fear: number; x: number; z: number }
 

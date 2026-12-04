@@ -34,7 +34,7 @@ function gestureFor(m: Danger, slot: number) {
 }
 
 /** What the herd needs from each elephant the danger module moves. */
-export interface HerdMember {
+interface HerdMember {
   x: number;
   z: number;
   yaw: number;

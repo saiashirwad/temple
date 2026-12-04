@@ -37,8 +37,8 @@ export interface Tex {
   destroy(): void;
 }
 
-export const Sampled = d.struct({ color: d.vec4f, normal: d.vec3f, rough: d.f32, metal: d.f32, ratioOn: d.f32 });
-export const Flat = d.struct({ color: d.vec4f, slope: d.vec2f, rough: d.f32 });
+const Sampled = d.struct({ color: d.vec4f, normal: d.vec3f, rough: d.f32, metal: d.f32, ratioOn: d.f32 });
+const Flat = d.struct({ color: d.vec4f, slope: d.vec2f, rough: d.f32 });
 
 function materialLink(id: string) {
   return document.querySelector<HTMLLinkElement>(`#material-${id}`);

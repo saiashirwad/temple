@@ -3,7 +3,7 @@ import { NOTE_AT } from '../world/trail/bungalow.ts';
 /** x, z, yaw, pitch, eye height above the ground. Yaw π faces +z, 0 faces -z. */
 export type Spot = readonly [number, number, number, number, number];
 
-export interface Viewpoint { name: string; shot: string; at: Spot }
+interface Viewpoint { name: string; shot: string; at: Spot }
 
 export const SPOTS = {
   tea: { shot: 'tea-shop', name: 'the tea seller', at: [7.0, 32.55, 2.12, 0.18, 1.62] },

@@ -21,7 +21,6 @@ export const KOOTH: V3 = [-7.6, GROUND, 9.6];
 
 /** A small Ganapathi shrine behind the cloister. */
 export const GANAPATHI: V3 = [-6, GROUND, -14.6];
-export const FLAGSTAFF: V3 = [0, GROUND, 9];
 export const LAMP_TOWER: V3 = [0, GROUND, 11.2];
 export const GATE: V3 = [0, GROUND, COMPOUND.z1];
 

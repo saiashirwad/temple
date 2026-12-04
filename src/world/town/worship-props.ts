@@ -62,7 +62,7 @@ const skin = (r: () => number) => plain(pick(r, [0xc8906a, 0xb07a58, 0xd0a080]),
 // ---------------------------------------------------------------- shared shapes
 
 /** A flat disc facing +z at `c` (a clock face, a halo, a rosette). */
-export function disc(b: Builder, mat: Mat, c: V3, rad: number, sides = 12) {
+function disc(b: Builder, mat: Mat, c: V3, rad: number, sides = 12) {
   for (let i = 0; i < sides; i++) {
     const a0 = (i / sides) * TAU;
     const a1 = ((i + 1) / sides) * TAU;
@@ -78,7 +78,7 @@ const roundArch = (x: number, y: number, z: number, w: number, n = 8): V3[] =>
 type Fig = [number, number, number, number, Mat];
 
 /** A framed picture flat on the wall facing +z, its frame `border` wide and 3 cm deep. */
-export function framedPic(b: Builder, x: number, y: number, w: number, h: number, frame: Mat, ground: Mat, figs: Fig[], border = 0.03) {
+function framedPic(b: Builder, x: number, y: number, w: number, h: number, frame: Mat, ground: Mat, figs: Fig[], border = 0.03) {
   const hw = w / 2;
   const hh = h / 2;
   b.open(() => {
@@ -98,7 +98,7 @@ export function framedPic(b: Builder, x: number, y: number, w: number, h: number
  * mantle over the shoulders open down the front (the robe showing), hands joined or one raised,
  * the head with its hair or veil, and a gilt halo or crown.
  */
-export function figure(b: Builder, r: () => number, h: number, robe: Mat, mantle: Mat, o: { crown?: boolean; veil?: boolean; staff?: boolean } = {}) {
+function figure(b: Builder, r: () => number, h: number, robe: Mat, mantle: Mat, o: { crown?: boolean; veil?: boolean; staff?: boolean } = {}) {
   const k = h / 1.5;
   b.open(() => {
     b.lathe(robe, [0, 0, 0], [[0.15 * k, 0], [0.16 * k, 0.05 * k], [0.13 * k, 0.5 * k], [0.1 * k, 0.85 * k], [0.12 * k, 1.1 * k], [0.13 * k, 1.22 * k], [0.06 * k, 1.3 * k], [0, 1.3 * k]], 10);

@@ -10,9 +10,6 @@ export const yawQ = (yaw: number): Quat => [0, Math.sin(yaw / 2), 0, Math.cos(ya
 /** A turn of `a` about x. */
 export const xQ = (a: number): Quat => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)];
 
-/** A turn of `a` about z. */
-export const zQ = (a: number): Quat => [0, 0, Math.sin(a / 2), Math.cos(a / 2)];
-
 /** `a` then `b` (a * b). */
 export const qmul = (a: number[], b: number[]): Quat => [
   a[3]! * b[0]! + a[0]! * b[3]! + a[1]! * b[2]! - a[2]! * b[1]!,

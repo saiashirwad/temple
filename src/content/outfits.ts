@@ -1,8 +1,8 @@
 import type { AVATARS } from './asset-files.ts';
 
-export type Skirt = { kind: 'mundu' | 'lungi' | 'sari' | 'set-mundu' | 'nightie' | 'kurta'; color: number; border?: number; check?: number; folded?: boolean };
+type Skirt = { kind: 'mundu' | 'lungi' | 'sari' | 'set-mundu' | 'nightie' | 'kurta'; color: number; border?: number; check?: number; folded?: boolean };
 
-export type Top = { kind: 'bare' | 'shirt' | 'half' | 'banian' | 'blouse' | 'nightie'; color: number; check?: number; floral?: number };
+type Top = { kind: 'bare' | 'shirt' | 'half' | 'banian' | 'blouse' | 'nightie'; color: number; check?: number; floral?: number };
 
 export interface Outfit {
   fabric?: 'synthetic';
@@ -33,7 +33,7 @@ const LEATHER = { strap: 0x4a3020, sole: 0x2e2218 };
 
 /** How tall the Rocketbox scans stand, crown to sole, in metres (the head joint is at 1.587 m in
  * the men and 1.522 m in the women). Each person is scaled from this to their own stature. */
-export const SCAN_STATURE = { m: 1.80, f: 1.71 } as const;
+const SCAN_STATURE = { m: 1.80, f: 1.71 } as const;
 
 /** Each townsperson's look: which scan, how tall (m), how broad (`build`, a width and depth factor:
  * under 1 the lean labourer, over 1 the comfortable shopkeeper), cheek colour in sRGB, and what

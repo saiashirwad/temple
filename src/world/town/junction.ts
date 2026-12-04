@@ -14,7 +14,7 @@ import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
 import type { Lamp, LampKind } from '../../render/flicker.ts';
 import { heightAt, roadZ } from '../terrain.ts';
 
-export interface Roadside {
+interface Roadside {
   b: Builder;
   /** The frame of a place beside the road: x along it, -z toward it, y from the ground. */
   beside: (x: number, off: number, fn: (y: number) => void) => { z: number; y: number; yaw: number };

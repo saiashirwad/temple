@@ -14,7 +14,7 @@ export const parkedScooter = { x: -0.9, z: ROAD.z + ROAD.half + 0.38, yaw: Math.
  * pipes, a blue tarpaulin tied out to bamboo poles, or the cast chajja. Shutter tints multiply
  * the galvanised shutter model: paint gone chalky, or bare and greyed.
  */
-export type Awning = { kind: 'tin'; depth: number; rust: number } | { kind: 'tarp'; depth: number; color: number } | { kind: 'chajja'; depth: number };
+type Awning = { kind: 'tin'; depth: number; rust: number } | { kind: 'tarp'; depth: number; color: number } | { kind: 'chajja'; depth: number };
 
 export interface Shop {
   x: number;

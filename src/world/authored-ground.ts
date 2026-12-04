@@ -4,9 +4,9 @@ export type Grid = Record<string, number>;
 
 export const GROUPS = ['trees', 'ferns', 'understory', 'grass'] as const;
 
-export type Group = typeof GROUPS[number];
+type Group = typeof GROUPS[number];
 
-export interface Stretch { metres: number; radius: number; wear: number }
+interface Stretch { metres: number; radius: number; wear: number }
 
 export interface GroundData {
   heights: Grid;

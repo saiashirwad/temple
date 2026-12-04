@@ -21,7 +21,7 @@ import { trailAt, trailNear, trailWidth } from './trail.ts';
 type XZ = [number, number];
 
 /** A place beside the path: where, its ground, and turned so local +z faces the path. */
-export interface Site { along: number; x: number; z: number; y: number; yaw: number }
+interface Site { along: number; x: number; z: number; y: number; yaw: number }
 
 /**
  * Beside the path at about `along`, `off` metres out from its edge on `side`: the nearest spot

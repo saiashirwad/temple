@@ -147,7 +147,7 @@ const local = (f: Extract<Foot, { kind: 'box' }>, x: number, z: number): XZ => {
 const world = (f: Extract<Foot, { kind: 'box' }>, u: number, v: number): XZ => [f.x + u * f.c + v * f.s, f.z - u * f.s + v * f.c];
 
 /** Whether the leg a-b, swept by a body of `radius`, passes through footprint f. */
-export function crosses(f: Foot, a: XZ, b: XZ, radius: number) {
+function crosses(f: Foot, a: XZ, b: XZ, radius: number) {
   if (f.kind === 'cyl') {
     const dx = b[0] - a[0];
     const dz = b[1] - a[1];

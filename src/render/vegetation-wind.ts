@@ -6,7 +6,7 @@ import { nightWind } from '../content/wind.ts';
 export const windFrame = tgpu.accessor(d.vec4f);
 const prevailing = d.vec2f(nightWind.directionX, nightWind.directionZ);
 
-export function gustAt(at: d.v2f, time: number) {
+function gustAt(at: d.v2f, time: number) {
   'use gpu';
   const front = time * nightWind.frontFrequency - std.dot(at, prevailing) * nightWind.frontSpacing;
   const crest = std.sin(front + std.sin(front * 0.41 + at.y * 0.023) * 0.8);

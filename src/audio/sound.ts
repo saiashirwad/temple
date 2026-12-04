@@ -22,7 +22,7 @@ import { SOUND_FILES as FILES } from '../content/asset-files.ts';
 
 type SpriteKey = [sheet: 'steps', item: keyof typeof SPRITES.steps] | [sheet: 'calls', item: Call];
 
-export type Call = keyof typeof SPRITES.calls;
+type Call = keyof typeof SPRITES.calls;
 
 /** The whole mix, kept low: a quiet night. */
 const LEVEL = 0.45;
@@ -32,7 +32,7 @@ const TICK = 0.05;
 
 type Name = (typeof FILES)[number];
 
-export interface SoundWorld {
+interface SoundWorld {
   homes: V3[];
   inCover(x: number, z: number): boolean;
   /** Open flames worth hearing up close. */

@@ -27,7 +27,7 @@ export interface Lamp {
   spot?: [number, number];
 }
 
-export const seedOf = (l: Lamp) => l.seed ?? (((l.phase ?? 0) * 0.137) % 1 + 1) % 1 * 0.45;
+const seedOf = (l: Lamp) => l.seed ?? (((l.phase ?? 0) * 0.137) % 1 + 1) % 1 * 0.45;
 
 // ---------------------------------------------------------------- the CPU side
 
@@ -40,7 +40,7 @@ const smooth = (a: number, b: number, x: number) => {
 const fract = (x: number) => x - Math.floor(x);
 
 /** An oil flame's brightness at time `t` for seed `s` at world x, z `w` (the breeze's phase). */
-export function oilAt(t: number, s: number, w: number) {
+function oilAt(t: number, s: number, w: number) {
   const S = s * 20;
   const waver = 1 + 0.07 * Math.sin(2.1 * t + 6.3 * S) + 0.05 * Math.sin(5.3 * t + 11 * S) + 0.04 * Math.sin(9.7 * t + 17 * S) + 0.03 * Math.sin(15.1 * t + 23 * S);
   const gust = smooth(0.45, 0.95, (0.5 + 0.5 * Math.sin(0.23 * t + w)) * (0.5 + 0.5 * Math.sin(0.17 * t + 1.3 * w + 0.5)) * 1.6);
@@ -51,14 +51,14 @@ export function oilAt(t: number, s: number, w: number) {
 }
 
 /** The village mains: a slow wander and now and then a sag that every bulb and tube shares. */
-export function mainsAt(t: number) {
+function mainsAt(t: number) {
   const sag = smooth(0.93, 1, Math.sin(0.13 * t) * Math.sin(0.051 * t + 1));
 
   return 1 - 0.035 * Math.sin(0.7 * t) - 0.3 * sag;
 }
 
 /** The dying sodium lamp: on, then out, then back from a dull red over a dozen seconds. */
-export function sodiumBadAt(t: number, s: number) {
+function sodiumBadAt(t: number, s: number) {
   const c = fract(t / 47 + s * 2);
 
   if (c < 0.6) return { level: 1 - 0.08 * smooth(0.5, 0.6, c) * (0.5 + 0.5 * Math.sin(t * 9)), warm: 1 };
@@ -70,7 +70,7 @@ export function sodiumBadAt(t: number, s: number) {
 }
 
 /** A tube light: steady, but for a short stutter every half minute or so. */
-export function tubeAt(t: number, s: number) {
+function tubeAt(t: number, s: number) {
   const c = fract(t / 31 + s * 2);
 
   if (c > 0.025) return 1;
@@ -79,7 +79,7 @@ export function tubeAt(t: number, s: number) {
 }
 
 /** The bad tube: glowing ends, bursts of flicker, then a while lit. */
-export function tubeBadAt(t: number, s: number) {
+function tubeBadAt(t: number, s: number) {
   const c = fract(t / 9 + s * 2);
 
   if (c > 0.35) return 0.95;
@@ -89,7 +89,7 @@ export function tubeBadAt(t: number, s: number) {
 }
 
 /** A television's light through a door: a new brightness at each cut, wavering between. */
-export function tvAt(t: number, s: number) {
+function tvAt(t: number, s: number) {
   const n = Math.floor(t * 0.6 + s * 7);
   const level = 0.35 + fract(n * 0.618034) * 0.45 + fract(n * 0.414214) * 0.2;
 

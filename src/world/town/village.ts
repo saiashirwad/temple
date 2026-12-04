@@ -44,7 +44,7 @@ const ROOM: Mat = { color: hex(0x0a0806), roughness: 1, pattern: P.PLAIN };
 const scaled = (m: Mat, k: number): Mat => ({ ...m, emission: [m.emission![0] * k, m.emission![1] * k, m.emission![2] * k] });
 const paint = (h: number): Mat => ({ color: hex(h), roughness: 0.8, pattern: P.PAINT });
 
-export const H = {
+const H = {
   oxide: { color: hex(0x6a2216), roughness: 0.3, pattern: P.PLAIN },
   ceramic: { color: hex(0xb8ae9c), roughness: 0.2, pattern: P.PLAIN },
   glass: { color: hex(0x0b0d10), roughness: 0.08, pattern: P.GLASS },
@@ -143,7 +143,7 @@ export interface RoomRec {
 }
 
 /** Where a kitchen window lets out the cooker's steam: just outside it, and its outward way (world x, z). */
-export interface Steam {
+interface Steam {
   at: V3;
   out: [number, number];
 }

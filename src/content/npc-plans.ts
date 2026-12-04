@@ -11,7 +11,7 @@ import { homePlans, type Evening } from './npc-homes.ts';
 
 export type Who = keyof typeof AVATARS;
 
-export const WATCHER = 'tea_m01';
+const WATCHER = 'tea_m01';
 
 /** How a person spends the evening. */
 export type Plan =

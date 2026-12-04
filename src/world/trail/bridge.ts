@@ -43,7 +43,7 @@ export const BRIDGE = (() => {
 })();
 
 /** Along the bridge from its middle, and across it. */
-export function bridgeLocal(x: number, z: number) {
+function bridgeLocal(x: number, z: number) {
   const dx = x - BRIDGE.x;
   const dz = z - BRIDGE.z;
   const s = Math.sin(BRIDGE.heading);

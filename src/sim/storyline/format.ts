@@ -5,7 +5,7 @@ import type { Who } from '../../content/npc-plans.ts';
 type Published = DepartureFact | { kind: 'sit' | 'guardGone' | 'end' };
 
 // Setup-only authoring vocabulary. Every helper returns plain data.
-export type Field = 'age' | 'walkedHere' | 'along' | 'reading';
+type Field = 'age' | 'walkedHere' | 'along' | 'reading';
 
 export type Condition = readonly [Field, '<' | '>=' | '>', number] | readonly ['seen', string];
 
@@ -22,7 +22,7 @@ export const line = (id: string, text: string, delivery: Delivery = 'queue'): Ou
 
 export type Rule = { on: string; to: string; when?: readonly Condition[]; do?: readonly Output[] };
 
-export type State = { name: string; enter?: readonly Output[]; rules?: readonly Rule[] };
+type State = { name: string; enter?: readonly Output[]; rules?: readonly Rule[] };
 
 export type Storyline = { id: string; order: number; initial: string; speaker?: { avatar: Who; plan: 'stay'; label: string }; states: readonly State[] };
 

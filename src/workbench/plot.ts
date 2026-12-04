@@ -1,7 +1,7 @@
 import { trailAt, TRAIL_LENGTH } from '../world/trail/trail.ts';
 import { forest, placementGroups, type ForestLayout, type ForestKnobs } from './scenarios/forest.distribution.ts';
 
-export const legend = { trees: ['Trees', '#a3c99a'], far: ['Far trees', '#5f9e90'], plants: ['Plants', '#d9b46a'], grass: ['Grass', '#8a9560'] } as const;
+const legend = { trees: ['Trees', '#a3c99a'], far: ['Far trees', '#5f9e90'], plants: ['Plants', '#d9b46a'], grass: ['Grass', '#8a9560'] } as const;
 
 export function survey(layout: ForestLayout, knobs: ForestKnobs) {
   const { map } = forest.resolve(knobs);

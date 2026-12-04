@@ -1,6 +1,6 @@
 /** Tree Control surface. Age scales height and girth, spread opens the crown.
  * Leaf length and width are in metres. Density controls shoots per branch tip. */
-export interface TreeForm {
+interface TreeForm {
   count: number;
   age: [number, number];
   spread: number;

@@ -112,8 +112,6 @@ export interface Xf {
 
 export const ID: Xf = { at: [0, 0, 0], yaw: 0 };
 
-export const xf = (at: V3, yaw = 0): Xf => ({ at, yaw });
-
 const apply = (t: Xf, p: V3): V3 => {
   const c = Math.cos(t.yaw);
   const s = Math.sin(t.yaw);

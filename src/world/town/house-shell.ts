@@ -16,12 +16,12 @@ import { INTERIOR_KIT, interiorLamp, rollRoom, rollRoomLight, type Opts } from '
 import type { Faith, HouseKind } from './town.ts';
 
 /** Outer walls: a 20 cm laterite block or 9" brick with plaster both sides. */
-export const WALL_T = 0.22;
+const WALL_T = 0.22;
 
 /** Partitions: half-brick (4.5") with plaster both sides. */
-export const PART_T = 0.15;
+const PART_T = 0.15;
 
-export type Side = 'front' | 'back' | 'left' | 'right';
+type Side = 'front' | 'back' | 'left' | 'right';
 
 export type WinState = 'open' | 'half' | 'shut';
 
@@ -34,7 +34,7 @@ export interface WinIn {
 }
 
 /** The same window once the shell has fitted it to a room: maybe nudged, and open, half or shut. */
-export interface ShellWin extends WinIn {
+interface ShellWin extends WinIn {
   side: Side;
   state: WinState;
   /** The room behind has its light on. */
@@ -676,7 +676,7 @@ function furnish(b: Builder, r: () => number, room: ShellRoom, inner: Rect, edge
 // ---------------------------------------------------------------- the house
 
 /** What a built shell tells the house around it: its windows, lamps, rooms and doorways. */
-export interface BuiltShell {
+interface BuiltShell {
   windows: ShellWin[];
   lamps: Lamp[];
   rooms: ShellRoom[];

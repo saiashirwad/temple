@@ -8,7 +8,7 @@ import { inYard, onConcrete, onLane } from './town/town.ts';
 import { trailNear } from './trail/trail.ts';
 import { COMPOUND, POND } from '../content/world.ts';
 
-export type Surface = 'dirt' | 'leaves' | 'gravel' | 'grass' | 'wood' | 'stone' | 'wet' | 'wetStone';
+type Surface = 'dirt' | 'leaves' | 'gravel' | 'grass' | 'wood' | 'stone' | 'wet' | 'wetStone';
 
 /** Beyond this distance from the temple you're in the forest, where the ground is leaf litter. */
 const FOREST = 150;

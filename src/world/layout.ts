@@ -9,7 +9,7 @@ export const CELL_SIZE = 12;
 // xyz, scale, yaw quaternion y/w, tint RGB, specimen ID, stiffness, heading x/z, distant canopy width.
 export const ROW_WORDS = 14;
 
-export interface PlacementCounts {
+interface PlacementCounts {
   far: number; trees: number; smallTrees: number; plants: number; grass: number;
 }
 

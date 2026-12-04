@@ -4,8 +4,6 @@ import { Library } from './library.svelte.ts';
 import View from './Library.svelte';
 import './assets.css';
 
-export const title = 'Asset inspector';
-
 export async function mount(root: HTMLElement, params: URLSearchParams) {
   if (params.has('sheet')) {
     const key = params.get('asset');

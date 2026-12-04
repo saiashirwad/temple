@@ -30,7 +30,7 @@ const VERMILION = { color: hex(0xb01810), roughness: 0.8, pattern: P.PLAIN };
 export const OUTER = { x: 11, z0: -12.8, z1: 12.8 };
 
 /** The inner walk, round the shrine inside the cloister. */
-export const INNER = { x: 3.5, z0: -5.3, z1: 2.8 };
+const INNER = { x: 3.5, z0: -5.3, z1: 2.8 };
 export const TULSI: V3 = [-3.0, G, 14.6];
 export const SERPENT_GROVE: V3 = [-24, G, -10];
 
@@ -263,7 +263,7 @@ export function kavuRadius(a: number) {
 export const kavuPoint = (a: number, k: number): [number, number] => [SERPENT_GROVE[0] + Math.cos(a) * kavuRadius(a) * k, SERPENT_GROVE[2] + Math.sin(a) * kavuRadius(a) * k];
 
 /** The thara's middle, the way it faces (toward the gap) and its axes: along it (lz, -lx), out (lx, lz). */
-export function kavuThara() {
+function kavuThara() {
   const { a } = KAVU_WALL.gap;
   const face = Math.atan2(Math.cos(a), Math.sin(a));
   const [x, z] = kavuPoint(a + Math.PI, 0.22);

@@ -199,7 +199,7 @@ const flutter = (p: Particle, local: d.v2f) => {
 };
 
 /** A kitchen window the cooker's steam leaves by: just outside it, and its outward way in x, z. */
-export interface SteamVent {
+interface SteamVent {
   at: [number, number, number];
   out: [number, number];
 }

@@ -10,7 +10,7 @@ export const sc = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
 export const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
 export const nrm = (a: V3): V3 => sc(a, 1 / (len(a) || 1));
 export const crs = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-export const dt = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const dt = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const lerp = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 /** A random unit vector. */
@@ -38,105 +38,6 @@ export interface Clump {
   r: number;
   /** Radius scale per axis, default [1, 0.82, 1]: flat pads, tall plumes, long sprays. */
   s?: V3;
-}
-
-/** How ragged a crown is; all of it off by default, so a plain crown stays as it was. */
-export interface Ragged {
-  /** How far each clump's skin wanders in and out, as a share of its radius. */
-  lump?: number;
-  /** Gaps per clump where no leaves grow, and how wide each is (the cosine of its half-angle). */
-  holes?: number;
-  hole?: number;
-  /** Bare twigs per clump poking out through the skin, a few leaves at their ends, in `twig`. */
-  twigs?: number;
-  twig?: Mat;
-}
-
-/**
- * A crown of leaf clumps. Each leaf sits near its clump's skin, faces outward, and takes a normal
- * between the clump's and the whole crown's, so light rolls smoothly over the masses. A dark
- * core inside each clump keeps the gaps between leaves from showing sky. `rag` makes the skin
- * lumpy, leaves gaps in it and pokes twigs out of it, so the clumps don't read as balls.
- */
-export function crown(
-  b: Builder,
-  r: () => number,
-  mats: Mat[],
-  core: Mat | null,
-  centre: V3,
-  clumps: Clump[],
-  cover: number,
-  size: [number, number],
-  droop = 0.35,
-  /** Proper oval blades instead of folded cards: for shrubs seen at arm's length. */
-  oval = false,
-  rag: Ragged = {},
-) {
-  const lump = rag.lump ?? 0;
-  const holeCos = rag.hole ?? 0.84;
-
-  const put = (mat: Mat, pos: V3, dir: V3) => {
-    const out = nrm(add(sc(nrm(sub(pos, centre)), 0.55), sc(dir, 0.45)));
-    const rough = unit(r);
-    let along = nrm(sub(rough, sc(out, dt(rough, out))));
-    along = nrm(add(along, [0, -droop, 0]));
-    const faced = nrm(add(out, sc(unit(r), 0.35)));
-    const l = size[0] * (0.75 + r() * 0.5);
-    const w = size[1] * (0.8 + r() * 0.4);
-
-    if (oval) b.blade(mat, sub(pos, sc(along, l * 0.3)), along, faced, l, w, 0.3, 0.1 + r() * 0.12);
-    else leaf(b, mat, sub(pos, sc(along, l * 0.3)), along, faced, l, w);
-  };
-
-  for (const k of clumps) {
-    const s = k.s ?? [1, 0.82, 1];
-    // The lump field: a few broad lobes in and out, seeded per clump
-    const ph = lump > 0 ? [r() * 6.3, r() * 6.3, r() * 6.3] : [0, 0, 0];
-    const lobe = (d: V3) => 1 + lump * (Math.sin(d[0] * 2.3 + ph[0]!) * Math.sin(d[1] * 2.9 + ph[1]!) * 0.6 + Math.sin(d[2] * 3.7 + d[0] * 1.9 + ph[2]!) * 0.4);
-    const holes: V3[] = [];
-
-    for (let i = 0; i < (rag.holes ?? 0); i++) {
-      const u = unit(r);
-      holes.push(nrm([u[0], u[1] * 0.6, u[2]]));
-    }
-
-    const cs = 0.72 * (1 - lump * 0.55);
-
-    if (core) b.blob(core, k.c, [k.r * s[0] * cs, k.r * s[1] * cs * 0.9, k.r * s[2] * cs], 8, 5, 0.15 + lump * 0.5);
-    // Enough leaves to cover `cover` of the clump's skin
-    const area = (s[0] * s[1] + s[1] * s[2] + s[0] * s[2]) / (0.82 + 0.82 + 1);
-    const n = Math.round((cover * 4 * Math.PI * k.r * k.r * area) / (size[0] * size[1] * 0.5));
-
-    for (let i = 0; i < n; i++) {
-      const dir = unit(r);
-
-      if (dir[1] < -0.5 && r() < 0.6) dir[1] *= -0.5;
-      const sk = 0.72 + 0.3 * Math.sqrt(r());
-      const mat = mats[Math.floor(r() * mats.length)]!;
-      let gap = false;
-
-      for (const h of holes) if (dt(dir, h) > holeCos) gap = true;
-
-      if (gap) continue;
-      const f = sk * (lump > 0 ? lobe(dir) : 1);
-      put(mat, add(k.c, [dir[0] * k.r * s[0] * f, dir[1] * k.r * s[1] * f, dir[2] * k.r * s[2] * f]), dir);
-    }
-
-    // Twigs through the skin, bare but for a few leaves at the end
-    const twigs = rag.twig ? (rag.twigs ?? 0) : 0;
-
-    for (let i = 0; i < twigs; i++) {
-      const u = unit(r);
-      const dir = nrm([u[0], u[1] * 0.5 + 0.15, u[2]]);
-      const reach = 1.12 + r() * 0.3;
-      const from = add(k.c, [dir[0] * k.r * s[0] * 0.45, dir[1] * k.r * s[1] * 0.45, dir[2] * k.r * s[2] * 0.45]);
-      const tip = add(k.c, [dir[0] * k.r * s[0] * reach, dir[1] * k.r * s[1] * reach - k.r * 0.08, dir[2] * k.r * s[2] * reach]);
-      b.sweep(rag.twig!, [from, lerp(from, tip, 0.55), tip], [0.022 * k.r, 0.012 * k.r, 0.005 * k.r], 3);
-      const m = 2 + Math.floor(r() * 3);
-
-      for (let j = 0; j < m; j++) put(mats[Math.floor(r() * mats.length)]!, add(tip, sc(unit(r), size[0] * 0.35)), dir);
-    }
-  }
 }
 
 /**

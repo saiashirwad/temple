@@ -107,7 +107,7 @@ export function carve(h: number, x: number, z: number) {
 }
 
 /** Whether `s`, `v` is on the dry crown of a gravel bar, where it stands out of the low water. */
-export function onBar(s: number, v: number) {
+function onBar(s: number, v: number) {
   return crossingBars.some(bar => ((s - bar.s) / bar.length) ** 2 + ((v - bar.v - 0.38 * Math.sin(s * 0.33)) / bar.width) ** 2 < 0.3);
 }
 

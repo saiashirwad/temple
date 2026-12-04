@@ -29,14 +29,14 @@ export interface Plot {
   seed: number;
 }
 
-export interface Lane {
+interface Lane {
   pts: [number, number][];
   half: number;
 }
 
-export type GroveKind = 'coconut' | 'areca' | 'rubber';
+type GroveKind = 'coconut' | 'areca' | 'rubber';
 
-export interface Grove {
+interface Grove {
   kind: GroveKind;
   x: number;
   z: number;
@@ -124,7 +124,7 @@ const nearSchoolPath = (x: number, z: number, m: number) => {
   return false;
 };
 
-export const inSchool = (x: number, z: number, m: number) => Math.abs(x - SCHOOL.x) < SCHOOL.hx + m && Math.abs(z - SCHOOL.z) < SCHOOL.hz + m;
+const inSchool = (x: number, z: number, m: number) => Math.abs(x - SCHOOL.x) < SCHOOL.hx + m && Math.abs(z - SCHOOL.z) < SCHOOL.hz + m;
 
 export { PADDY };
 

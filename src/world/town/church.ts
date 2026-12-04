@@ -29,7 +29,7 @@ const DADO: Mat = { color: hex(0x8a9a86), roughness: 0.6, pattern: P.PAINT };
 const CRUET: Mat = { color: hex(0xb8c0c0), roughness: 0.06, pattern: P.PLAIN };
 
 /** A flat pane facing +z: a rectangle with a round arch on top, `w` wide, `h` to the springing. */
-export function archPane(b: Builder, mat: Mat, x: number, y: number, z: number, w: number, h: number) {
+function archPane(b: Builder, mat: Mat, x: number, y: number, z: number, w: number, h: number) {
   b.box(mat, [x, y + h / 2, z], [w / 2, h / 2, 0.01]);
   const n = 8;
 

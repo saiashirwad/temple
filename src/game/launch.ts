@@ -2,9 +2,7 @@ import { isReloadPreset } from './boot.ts';
 import { SPOTS, hasTownResidents, spotAt } from '../content/viewpoints.ts';
 import { encounterFor, encounterKeyFor } from './presets.ts';
 
-export const BUNGALOW_BEATS = ['veranda', 'reading-note', 'seated', 'guard-gone', 'ending'] as const;
-
-export type BungalowBeat = typeof BUNGALOW_BEATS[number];
+const BUNGALOW_BEATS = ['veranda', 'reading-note', 'seated', 'guard-gone', 'ending'] as const;
 
 /** Resolve the first camera, required resources and requested views before allocating the scene. */
 export function resolveLaunch(params: URLSearchParams) {

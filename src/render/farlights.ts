@@ -10,7 +10,7 @@ import { d, std, tgpu } from 'typegpu';
 const Corner = d.struct({ position: d.vec4f, uv: d.vec2f, color: d.vec3f });
 const Seen = d.struct({ color: d.vec4f });
 
-export type FarLight = { at: readonly [number, number, number]; color: readonly [number, number, number]; strength: number };
+type FarLight = { at: readonly [number, number, number]; color: readonly [number, number, number]; strength: number };
 
 /**
  * `wanderer` is one more light that moves: xyz where it is, w how bright (0 for none). It's the

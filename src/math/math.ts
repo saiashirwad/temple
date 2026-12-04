@@ -37,9 +37,6 @@ export const facingCos = (dx: number, dz: number, fx: number, fz: number) => (dx
 /** `x` eased toward `goal` at `rate` per second, never past it. */
 export const approach = (x: number, goal: number, rate: number, dt: number) => x + (goal - x) * Math.min(1, dt * rate);
 
-/** A number between a and b from `random`, which should be in [0, 1). */
-export const between = (random: () => number, a: number, b: number) => a + random() * (b - a);
-
 /**
  * Splits `dt` into equal substeps no longer than `max` and calls `fn` with each, in order. A dt of
  * 0 (paused) still makes one call with 0. `fn` may return `false` to skip the rest of the substeps.
