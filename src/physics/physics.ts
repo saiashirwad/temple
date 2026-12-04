@@ -5,9 +5,11 @@ import { ROW_WORDS, type Placements } from '../world/layout.ts';
 // it climbs steps and plinths, slides along walls, falls off ledges and can jump. People and
 // vehicles are kinematic shapes moved each frame, so the mover is pushed out of their way.
 //
-// No GPU here; the scene hands in what it built and reads back where the feet are.
+// No GPU here; the scene hands in what it built. This module holds no position: the Model owns
+// the feet, and `moveCharacter` takes a body and returns the next.
 
 import type { b3BodyId, b3Capsule, b3ShapeId as ColliderId, b3Vec3, Box3DModule, PlaneResultBuffer } from 'box3d.js';
+import type { Body } from '../sim/character.ts';
 
 type V3 = [number, number, number];
 
@@ -23,7 +25,6 @@ const CAPSULE: b3Capsule = { center1: [0, -HALF, 0], center2: [0, HALF, 0], radi
 /** The spring's rest length, from the lower sphere's centre to the ground. */
 const REST = HOVER + RADIUS;
 const GRAVITY = 18;
-const JUMP = 4.6;
 
 export interface WorldColliders {
   staticColliders: Float64Array;
@@ -130,18 +131,13 @@ export async function createPhysics(colliders: WorldColliders, engine?: Box3DMod
 
   const place = (id: number, at: V3, yaw: number) => b3.b3Body_SetTransform(movers[id]!, [at[0], at[1] + (lift[id] ?? 0), at[2]], yawQ(yaw));
 
-  // ---- the walker
-  let position: b3Vec3 = [0, 0, 0];
-  let velocity: b3Vec3 = [0, 0, 0];
-  let spring = 0;
-  let onGround = false;
+  // ---- the walker. Not a body: the Model owns the feet, and each call below is a question put to
+  // the solid world about where a capsule can go
   const planeResult = b3.createPlaneResult();
 
   type Plane = { plane: { normal: b3Vec3; offset: number }; pushLimit: number; push: number; clipVelocity: boolean };
 
-  let planes: Plane[] = [];
-
-  const collect = (_id: ColliderId, buf: PlaneResultBuffer) => {
+  const collect = (planes: Plane[]) => (_id: ColliderId, buf: PlaneResultBuffer) => {
     for (let i = 0, n = b3.getNumPlaneResults(buf); i < n; i++) {
       b3.getPlaneResultAt(planeResult, buf, i);
       const nrm = planeResult.plane.normal;
@@ -166,41 +162,34 @@ export async function createPhysics(colliders: WorldColliders, engine?: Box3DMod
     person,
     vehicle,
     place,
-    get onGround() {
-      return onGround;
+    /**
+     * Brings the broadphase up to date with the kinematic bodies set this Tick. Nothing here is
+     * driven by the solver (the walker is a mover, beasts and vehicles are placed), so one
+     * substep is all it takes. Call it before `moveCharacter`.
+     */
+    sync(dt: number) {
+      b3.b3World_Step(world, Math.min(dt, 1 / 20), 1);
     },
-    /** Where the feet are. */
-    get feet(): V3 {
-      return [position[0], position[1] - CENTRE, position[2]];
-    },
-    /** Puts the walker down at x, z, on whatever is there. */
-    teleport(x: number, z: number, y?: number) {
-      const g = y ?? groundAt(x, z, heightAt(x, z) + 2.2, 4);
-      position = [x, g + CENTRE, z];
-      velocity = [0, 0, 0];
-      spring = 0;
-    },
-    jump() {
-      if (!onGround) return;
-      velocity[1] = JUMP;
-      onGround = false;
-    },
-    /** Moves the walker for `dt` toward a horizontal velocity `vx, vz`; then steps the world. */
-    step(dt: number, vx: number, vz: number) {
+    /**
+     * Where the body goes in `dt`, wishing to move at `wish` (x and z, metres a second). Reads
+     * the solid world and returns the next body; the one it was given is not changed.
+     */
+    moveCharacter(body: Body, wish: readonly number[], dt: number): Body {
       dt = Math.min(dt, 1 / 20);
-      // Nothing here is driven by the solver (the walker is a mover, beasts and vehicles are
-      // placed), so one substep only keeps the broadphase current
-      b3.b3World_Step(world, dt, 1);
+      let position: b3Vec3 = [body.feet[0]!, body.feet[1]! + CENTRE, body.feet[2]!];
+      let velocity: b3Vec3 = [body.velocity[0]!, body.velocity[1]!, body.velocity[2]!];
+      let spring = body.spring;
+      let onGround = body.grounded;
 
       // On the ground, take the wished velocity at once, as people do walking; in the air,
       // keep what there was and only steer a little
       if (onGround) {
-        velocity[0] = vx;
-        velocity[2] = vz;
+        velocity[0] = wish[0]!;
+        velocity[2] = wish[1]!;
         velocity[1] = Math.min(velocity[1], 0);
       } else {
-        velocity[0] += (vx - velocity[0]) * Math.min(1, dt * 2);
-        velocity[2] += (vz - velocity[2]) * Math.min(1, dt * 2);
+        velocity[0] += (wish[0]! - velocity[0]) * Math.min(1, dt * 2);
+        velocity[2] += (wish[1]! - velocity[2]) * Math.min(1, dt * 2);
       }
 
       velocity[1] -= GRAVITY * dt;
@@ -227,10 +216,12 @@ export async function createPhysics(colliders: WorldColliders, engine?: Box3DMod
       }
 
       const target: b3Vec3 = [position[0] + dt * velocity[0], position[1] + dt * (velocity[1] + spring), position[2] + dt * velocity[2]];
+      const planes: Plane[] = [];
+      const gather = collect(planes);
 
       for (let iter = 0; iter < 5; iter++) {
-        planes = [];
-        b3.b3World_CollideMover(world, position, CAPSULE, filter, collect);
+        planes.length = 0;
+        b3.b3World_CollideMover(world, position, CAPSULE, filter, gather);
         const solved = b3.b3SolvePlanes([target[0] - position[0], target[1] - position[1], target[2] - position[2]], planes);
         const delta = solved.delta;
         const f = b3.b3World_CastMover(world, position, CAPSULE, delta, filter, always);
@@ -248,7 +239,7 @@ export async function createPhysics(colliders: WorldColliders, engine?: Box3DMod
         velocity[1] = 0;
       }
 
-      return this.feet;
+      return { feet: [position[0], position[1] - CENTRE, position[2]], velocity: [velocity[0], velocity[1], velocity[2]], spring, grounded: onGround };
     },
   };
 }

@@ -73,6 +73,7 @@ import { createWildlife } from '../world/wildlife.ts';
 import { forestMoments } from '../world/forest-moments.ts';
 import { trailAt } from '../world/trail/trail.ts';
 import { createCover } from '../sim/cover.ts';
+import { footAt } from '../sim/character.ts';
 import { updateDholeEyes } from '../render/dhole-eyes.ts';
 import { createEyes } from '../render/eyes.ts';
 import { qmul, qrot, yawQ } from '../math/quat.ts';
@@ -1083,7 +1084,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   stage('setup');
   const firstWildlife = launch.wildlife ?? (launch.camera && boot.has('at') && facesHerd(launch.camera) ? 'herd' : undefined);
   const wildlifeSetup = firstWildlife && requireWildlife(firstWildlife);
-  const ambientSetup = prepareAmbient(walker.at[0], walker.at[1]);
+  const ambientSetup = prepareAmbient(...footAt(model.player));
   const actorSetup = addPeople(people);
   // People's skinning and every other pipeline compile side by side
   const peopleReady = people.initAsync().then(() => stage('people'));
@@ -1196,8 +1197,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     tick.fwd[1] = -Math.sin(pitch);
     tick.fwd[2] = -Math.cos(yaw) * Math.cos(pitch);
     tick.yaw = yaw;
-    tick.x = walker.at[0];
-    tick.z = walker.at[1];
+    tick.x = model.player.body.feet[0]!;
+    tick.z = model.player.body.feet[2]!;
   };
 
   // Fixed-Tick simulation and its World projections.
@@ -1210,14 +1211,23 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const audioFacts = soundFacts(sound, tick, ambient.position, moments.around, random.audio);
 
+  /** Lowers the feet onto whatever solid thing stands at x, z, once the solid world is there. */
+  function settle(x: number, z: number) {
+    if (!physics) return;
+    const { body, drive, tour } = model.player;
+    const y = physics.groundAt(x, z, heightAt(x, z) + 2.2, 4);
+    applyCommand({ kind: 'moved', dt: 0, body: { ...body, feet: [x, y, z] }, drive, tour });
+  }
+
   function apply(f: Fact) {
+    if (f.kind === 'move') settle(f.x, f.z);
     walker.apply(f);
     wildlifeWorld.apply(f);
     audioFacts.apply(f);
 
     switch (f.kind) {
       case 'eyes': moments.spawnEyes(f.count, 70, 180); break;
-      case 'wake': walker.apply(wakePosition(f.along)); break;
+      case 'wake': applyCommand(wakePosition(f.along)); break;
       case 'sit': {
         const far = trailAt(905);
         view.goal.yaw = Math.atan2(-(far.x - tick.eye[0]), -(far.z - tick.eye[2])) + 0.1;
@@ -1242,7 +1252,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     let body = 0;
 
     for (const group of population) {
-      group.setPlayer(walker.at[0], walker.at[1]);
+      group.setPlayer(model.player.body.feet[0]!, model.player.body.feet[2]!);
       group.step(seconds, dt);
 
       if (ph) for (const position of group.where) {
@@ -1264,9 +1274,17 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       });
     }
 
-    if (dt) walker.step(dt);
+    if (dt) {
+      // The camera says where it faces; the solid world says where the feet go; the Model keeps both
+      applyCommand(walker.look(dt));
+      const moved = walker.move(dt);
+
+      if (moved) applyCommand(moved);
+      walker.follow(dt);
+    }
+
     samplePose();
-    const observation = observeWorld(model, tick, walker, cover, people.guard.at, wildlifeWorld, interests);
+    const observation = observeWorld(model, cover, people.guard.at, wildlifeWorld, interests);
     observation.habitat = ambient.observe(tick.x, tick.z, wildlifeWorld.pack);
     applyCommand({ kind: 'observe', world: observation }, model.tick + Number(dt > 0));
     seconds = model.tick * TICK_SECONDS;
@@ -1353,7 +1371,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     },
     /** Replay seated Ticks against the stationary chair before revealing a direct entry. */
     rehearseSeated(until: 'guard-gone' | 'ending') {
-      const world = observeWorld(model, tick, walker, cover, people.guard.at, wildlifeWorld, interests);
+      const world = observeWorld(model, cover, people.guard.at, wildlifeWorld, interests);
 
       for (let i = 0; i < 3600; i++) {
         if (until === 'ending' ? model.ended : model.guardGone) break;
@@ -1390,7 +1408,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       step(0);
     },
     inspect() {
-      const [x, z] = walker.at;
+      const [x, z] = footAt(model.player);
 
       if (danger.pack === 'away' && (dholes?.visible || wildlifeWorld.pack.some(w => w.on))) throw new Error('Away Pack has a visible Dhole');
 

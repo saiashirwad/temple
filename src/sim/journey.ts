@@ -14,7 +14,8 @@ export function closeReading(m: Model, facts: Fact[]) {
 
 export function observeJourney(m: Model, o: Observation, seconds: number, dt: number, facts: Fact[]) {
   const p = m.player;
-  p.grounded = o.ground;
+  const x = p.body.feet[0]!;
+  const z = p.body.feet[2]!;
   m.lastAlong = o.along;
 
   if (m.releaseForwardAt >= 0 && seconds >= m.releaseForwardAt) {
@@ -25,10 +26,9 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
   }
 
   if (p.mode === 'walk') {
-    if (o.stepHeight !== null && dt) facts.push({ kind: 'step', x: o.x, z: o.z, foot: o.stepHeight, pace: o.pace, crouching: p.crouching });
     const forward = p.stickY + Number(p.keys.includes('w') || p.keys.includes('arrowup')) - Number(p.keys.includes('s') || p.keys.includes('arrowdown'));
     p.running = (p.keys.includes('shift') || Math.hypot(p.stickX, p.stickY) > 0.96) && forward > 0.2 && !p.sneaking && !p.winded;
-    p.stamina = Math.max(0, Math.min(1, p.stamina + (p.running && o.pace > 2.6 ? -1 / 9 : o.pace < 0.3 ? 0.2 : 0.11) * dt));
+    p.stamina = Math.max(0, Math.min(1, p.stamina + (p.running && p.pace > 2.6 ? -1 / 9 : p.pace < 0.3 ? 0.2 : 0.11) * dt));
 
     if (!p.stamina) p.winded = true;
 
@@ -45,7 +45,7 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
 
   if (o.distance < 25) m.furthest = Math.max(m.furthest, o.along);
   const along = o.distance < 30 ? o.along : 0;
-  const radius = Math.hypot(o.x, o.z);
+  const radius = Math.hypot(x, z);
   const goal = Math.max(smooth(90, 240, along) * (1 - smooth(o.trailLength - 40, o.trailLength - 5, along) * 0.6), smooth(130, 200, radius) * 0.5);
   m.deep += (goal - m.deep) * Math.min(1, dt * 0.5);
   m.huntingGround = m.deep > 0.5 && !m.arrived && o.along > 230 && o.along < o.trailLength - 50 && o.gladeDistance > 70;
@@ -57,7 +57,7 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
   }
 
   if (m.metHerd && o.distance < 20 && o.along > o.gladeAlong + 45 && o.gladeDistance > 45) markStory(m.story, 'herdPassed', facts);
-  m.darkFor = m.torchOff && m.deep > 0.5 && o.pace > 0.4 ? m.darkFor + dt : 0;
+  m.darkFor = m.torchOff && m.deep > 0.5 && p.pace > 0.4 ? m.darkFor + dt : 0;
 
   if (m.darkFor > 14) markStory(m.story, 'dark', facts);
   m.wind[0] = o.wx;
@@ -65,10 +65,10 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
   m.story.along = m.furthest;
   m.story.reading = Number(!!m.reading);
 
-  if (dt && (o.moving || o.pace > 0.3)) m.story.walked++;
+  if (dt && (o.moving || p.pace > 0.3)) m.story.walked++;
   program.tick(m.story, hunting(m) || m.danger.alarm > 0.45 || seconds < m.alertUntil || seconds - m.arrivedAt < 9, facts);
 
-  if (o.bridge && o.pace > 0.4 && (m.creakIn -= dt * o.pace) < 0) {
+  if (o.bridge && p.pace > 0.4 && (m.creakIn -= dt * p.pace) < 0) {
     facts.push({ kind: 'creak', gain: 0.12 + draw(m.ambience) * 0.12 });
     m.creakIn = 1.2 + draw(m.ambience) * 2.4;
   }
@@ -100,13 +100,13 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
     if (text) m.near = { input: storyInputs.watcher, x: o.guardX, z: o.guardZ, r: 3.2, low: false, label: 'Talk', text };
   }
 
-  if (o.aloft) m.near = { input: storyInputs.rest, x: o.x, z: o.z, r: 3, low: false, sit: true, label: 'Sit and rest', text: restCaption(m.story) };
+  if (o.aloft) m.near = { input: storyInputs.rest, x, z, r: 3, low: false, sit: true, label: 'Sit and rest', text: restCaption(m.story) };
 
   const id = bungalowInteraction(m);
 
   if (o.atNote && id) {
     const chair = id === 'bungalow.chair';
-    m.near = { id, x: o.x, z: o.z, r: 2.2, low: false, sit: chair, label: chair ? 'Sit in his chair' : 'Read the note', text: chair ? ' ' : noteCaption(m.story) };
+    m.near = { id, x, z, r: 2.2, low: false, sit: chair, label: chair ? 'Sit in his chair' : 'Read the note', text: chair ? ' ' : noteCaption(m.story) };
   }
 
   if (m.reading) {
@@ -121,7 +121,7 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
   const safe = o.shrine || o.aloft || (!m.guardGone && o.guardDistance < 9) || radius < 130 || o.bungalowDistance < 30;
   m.hidden = isHidden({ ...o, safe });
 
-  if (p.mode === 'walk' && m.wakeAt < 0 && dt) stepDanger(m.danger, { ...o, safe, wild: m.huntingGround, torch: m.torch > 0.3 }, dt, facts);
+  if (p.mode === 'walk' && m.wakeAt < 0 && dt) stepDanger(m.danger, { ...o, x, z, fx: -Math.sin(p.yaw), fz: -Math.cos(p.yaw), pace: p.pace, safe, wild: m.huntingGround, torch: m.torch > 0.3 }, dt, facts);
 
   if (!m.arrived && o.atSteps) {
     m.arrived = true;

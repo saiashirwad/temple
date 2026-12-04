@@ -9,7 +9,7 @@ import dressing from '../../content/surface-dressing.json';
 import { lampColor } from '../../content/night.ts';
 import { GHAT_LEFT, TANK_LAMP_POST, TANK_NICHE, TANK_WALL } from '../../content/pond.ts';
 import { GROUND, M, POND } from '../../content/world.ts';
-import { tourPath } from '../walk.ts';
+import { tourPath } from '../../sim/tour.ts';
 
 const LILY = { color: hex(0x1d3a14), roughness: 0.35, pattern: P.LILY, doubleSided: true };
 

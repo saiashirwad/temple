@@ -1,4 +1,5 @@
 import { TICK_SECONDS } from '../sim/model.ts';
+import { footAt } from '../sim/character.ts';
 import type { createScene } from './scene.ts';
 import { SPOTS, type Spot } from '../content/viewpoints.ts';
 
@@ -74,7 +75,7 @@ export const RUNS = {
     async start(s) {
       await s.test.requireWildlife('dholes');
 
-      if (s.model.player.mode === 'held' || Math.hypot(...s.walker.at) < 150) standAt(s, SPOTS['2']!.at);
+      if (s.model.player.mode === 'held' || Math.hypot(...footAt(s.model.player)) < 150) standAt(s, SPOTS['2']!.at);
       s.send({ kind: 'summon' });
       s.test.stepJourney(TICK_SECONDS);
     },

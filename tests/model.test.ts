@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createModel, update, TICK_SECONDS, type Command, type Fact, type Model } from '../src/sim/model.ts';
+import type { Body } from '../src/sim/character.ts';
 import { createCover, bakeCover } from '../src/sim/cover.ts';
 import { createWildlife } from '../src/world/wildlife.ts';
-import { observeWorld, type WorldPose } from '../src/world/journey.ts';
+import { observeWorld } from '../src/world/journey.ts';
 import { NOTE_AT } from '../src/world/trail/bungalow.ts';
 
 test('one Command log replays identical Model and Fact traces, including after a JSON checkpoint', () => {
   const initial = createModel(42);
   const wildlife = createWildlife(42);
-  const pose: WorldPose = { x: NOTE_AT.x, z: NOTE_AT.z, eye: [NOTE_AT.x, 2, NOTE_AT.z], fwd: [0, 0, -1], yaw: 0 };
   const cover = createCover(bakeCover([], []));
   const log: { tick: number; command: Command }[] = [];
   const original: string[] = [];
@@ -23,6 +23,12 @@ test('one Command log replays identical Model and Fact traces, including after a
     original.push(JSON.stringify({ m: initial, facts }));
   }
 
+  // Box3D is not here: each Tick's `moved` result is what the Model is given, as the game logs it.
+  // The player shuffles about the note, so there is pace, footfalls and a look to replay.
+  const stood = (tick: number): Body => ({ feet: [NOTE_AT.x + Math.sin(tick / 9) * 0.3, 0, NOTE_AT.z], velocity: [0, 0, 0], spring: 0, grounded: true });
+
+  record(0, { kind: 'move', x: NOTE_AT.x, z: NOTE_AT.z, yaw: 0, fresh: true });
+
   for (let tick = 1; tick <= 1220; tick++) {
     if (tick === 1) {
       record(tick, { kind: 'touch' });
@@ -34,9 +40,11 @@ test('one Command log replays identical Model and Fact traces, including after a
     if (tick === 22) record(tick, { kind: 'close' });
 
     if (tick === 180) record(tick, { kind: 'hurt', amount: 2 });
-    const world = observeWorld(initial, pose, { grounded: true, pace: 0, stepHeight: null }, cover, [0, 0, 0], wildlife);
+    record(tick, { kind: 'look', yaw: Math.sin(tick / 40) * 0.2, pitch: 0 });
+    record(tick, { kind: 'moved', dt: TICK_SECONDS, body: stood(tick), drive: [0, 0], tour: 0 });
+    const world = observeWorld(initial, cover, [0, 0, 0], wildlife);
     record(tick, { kind: 'observe', world });
-    wildlife.step(initial.danger, pose.x, pose.z, TICK_SECONDS);
+    wildlife.step(initial.danger, initial.player.body.feet[0]!, initial.player.body.feet[2]!, TICK_SECONDS);
   }
 
   function replay(m: Model, start = 0) {
@@ -53,11 +61,14 @@ test('one Command log replays identical Model and Fact traces, including after a
     return { trace, kinds };
   }
 
+  // A typed array would serialize as an object keyed by index and break the checkpoint
+  assert.ok(Array.isArray(initial.player.body.feet) && Array.isArray(initial.player.drive));
+
   const first = replay(createModel(42));
   assert.deepEqual(first.trace, original);
   assert.deepEqual(replay(createModel(42)), first);
 
-  for (const kind of ['placeDhole', 'examined', 'closed', 'sit', 'down', 'wake', 'tell', 'guardGone', 'end'] as const)
+  for (const kind of ['placeDhole', 'step', 'examined', 'closed', 'sit', 'down', 'wake', 'tell', 'guardGone', 'end'] as const)
     assert.ok(first.kinds.has(kind), kind);
   const index = 80;
   assert.deepEqual(replay(JSON.parse(first.trace[index]!).m, index + 1).trace, first.trace.slice(index + 1));
