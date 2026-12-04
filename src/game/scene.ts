@@ -1333,7 +1333,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const staticSets = [built, flames, near, undergrowth, meadow, ...cardSets, props];
 
-  /** For scenarios and the state readout (scenarios.ts); nothing here runs unless called. */
+  /** For scenarios and the state readout (chords.ts); nothing here runs unless called. */
   const test = {
     applyCommand,
     /** How fast the night's clock runs: movement, encounters and Storylines. */

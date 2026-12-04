@@ -4,7 +4,7 @@ import { CELL_SIZE, ROW_WORDS, type Placements } from '../world/layout.ts';
 import { cellKey, findCell } from '../world/cells.ts';
 import type { V3 } from './geo.ts';
 import type { Quat } from '../math/quat.ts';
-import { defineTree } from '../world/vegetation/trees.ts';
+import { defineTree } from '../world/vegetation/town-trees.ts';
 import { defineGrass } from '../world/vegetation/meadow.ts';
 import { Q } from './quality.ts';
 import type { SpecimenPack } from './specimen-pack.ts';

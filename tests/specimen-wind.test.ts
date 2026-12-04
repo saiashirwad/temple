@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { specimens } from '../src/world/vegetation/specimens.ts';
-import { crownOf } from '../src/world/vegetation/trees.ts';
+import { crownOf } from '../src/world/vegetation/town-trees.ts';
 import { specimenWind } from '../tools/build/specimen-wind.ts';
 
 test('coconut wood stays rooted while fronds carry branch phase and tip flexibility', () => {

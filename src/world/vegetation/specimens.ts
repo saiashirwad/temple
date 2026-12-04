@@ -1,14 +1,14 @@
 import { Builder, mergeModels } from '../../render/geo.ts';
 import { rng } from '../../math/random.ts';
 import { bambooClump } from '../trail/jungle.ts';
-import { arecaPalm, banyan, broadleaf, coconutPalm, rubberTree } from './trees.ts';
+import { arecaPalm, banyan, broadleaf, coconutPalm, rubberTree } from './town-trees.ts';
 import { banana, chromolaena, ginger, rattan } from './plants.ts';
 import { spikeMoss, wallRunner, peepalShoot, cutBank, jointFern, pennywort } from './surface-colonies.ts';
 import { herbs, meadowWidth } from '../../content/plants.ts';
 import { meadowPatch } from './meadow-blades.ts';
 import { shrub } from './shrubs.ts';
 import { cassava, forestFloor, liana, graminoid, swordFern, climber, taro, nestFern, mimosa, leafLitter } from './understory.ts';
-import { alstonia, cashew, drumstick, fig, grewia, gulmohar, irul, laurel, papaya, screwpine, silkCotton, tamarind, teak, rosewood, venteak } from './trees2.ts';
+import { alstonia, cashew, drumstick, fig, grewia, gulmohar, irul, laurel, papaya, screwpine, silkCotton, tamarind, teak, rosewood, venteak } from './wild-trees.ts';
 
 import { specimenColour, treeForms, type TreeSpecies } from '../../content/trees.ts';
 import { SPRAY } from './leaf-spray.ts';

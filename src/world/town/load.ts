@@ -2,7 +2,7 @@ import type { V3 } from '../../render/geo.ts';
 import type { PropGroup } from './props.ts';
 import type { buildTown } from './build.ts';
 import type { WorldColliders } from '../../physics/physics.ts';
-import { fetchPack, readPack } from '../pack.ts';
+import { fetchPack, readPack } from '../baked-pack.ts';
 
 type Town = ReturnType<typeof buildTown>;
 

@@ -6,7 +6,7 @@ import { loadTown } from '../world/town/load.ts';
 import { createScene } from './scene.ts';
 import { boot } from './boot.ts';
 import { resolveLaunch } from './launch.ts';
-import { scenarios } from './scenarios.ts';
+import { scenarios } from './chords.ts';
 import { createHud, type Hud } from './hud.ts';
 
 const canvas = document.querySelector('canvas')!;

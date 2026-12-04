@@ -1,6 +1,6 @@
 import type { Plan } from '../content/npc-plans.ts';
 import type { Interest } from './trail/jungle.ts';
-import { fetchPack, readPack } from './pack.ts';
+import { fetchPack, readPack } from './baked-pack.ts';
 import type { CoverData } from '../sim/cover.ts';
 
 export const KERB_WORDS = 11;

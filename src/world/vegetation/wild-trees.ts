@@ -11,7 +11,7 @@ import { add, lerp, nrm, sc, uneven, unit, type Clump } from './foliage.ts';
 import { treeForms } from '../../content/trees.ts';
 import { SPRAY, speciesOrder } from './leaf-spray.ts';
 import { shoots } from './tree-shoots.ts';
-import { limb } from './trees.ts';
+import { limb } from './town-trees.ts';
 
 const leaves = (rough: number, ...hs: number[]): Mat[] => hs.map((h) => ({ color: hex(h), roughness: rough, pattern: P.LEAVES, doubleSided: true }));
 const bark = (h: number): Mat => ({ color: hex(h), roughness: 0.9, pattern: P.BARK });

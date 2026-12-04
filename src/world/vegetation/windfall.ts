@@ -1,7 +1,7 @@
 import { type Builder, type V3, P, hex } from '../../render/geo.ts';
 import { add, lerp } from './foliage.ts';
-import { T } from './trees.ts';
-import { W } from './trees2.ts';
+import { T } from './town-trees.ts';
+import { W } from './wild-trees.ts';
 import { shoots, type TreeBuilder } from './tree-shoots.ts';
 
 export function sapling(b: Builder, r: () => number) {

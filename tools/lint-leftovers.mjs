@@ -6,7 +6,7 @@ const rules = [
   [/TEMP_/, 'a TEMP_ marker'],
   [/\bdebugger\b/, 'debugger'],
   [/\bconst (PROFILE|PROBE_STAGES|LINEUP|PARK|TEST_WOLVES)\s*=\s*true/, 'a debug flag on in code'],
-  [/\bconst (WALK_TEST|TEST_AT)\b/, 'a hand-set test (use a scenario in scenarios.ts)'],
+  [/\bconst (WALK_TEST|TEST_AT)\b/, 'a hand-set test (use a scenario in chords.ts)'],
   [/\bconst coarse\s*=\s*true/, 'touch layout forced (use ?phone or the `c chord)'],
   [/danger\.update\(.*'held'/, 'danger running while held'],
 ];

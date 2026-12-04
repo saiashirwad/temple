@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { mergeModels, type Builder } from '../../src/render/geo.ts';
 import { specimens } from '../../src/world/vegetation/specimens.ts';
-import { crownOf } from '../../src/world/vegetation/trees.ts';
+import { crownOf } from '../../src/world/vegetation/town-trees.ts';
 import { leafSpray, speciesOrder } from '../../src/world/vegetation/leaf-spray.ts';
 import type { SpecimenMesh } from '../../src/render/specimen-pack.ts';
 import { barkTile } from '../../src/world/vegetation/bark.ts';

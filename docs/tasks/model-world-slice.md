@@ -23,7 +23,7 @@ The game runs on one Model with one `update(model, command)` that returns Facts,
 1. Define the Model type and the Command and Fact unions in one place under `src/sim/`.
 2. Make `update` take only the Model, a Command and the Tick, with no other inputs. World observations such as cover, shrine, ground and guard position arrive as Commands built once per Tick.
 3. Make each World system derive what it shows from the Model every frame. One-shot effects come only from Facts.
-4. Update presets, scenarios and replay (`src/game/presets.ts`, `scenarios.ts`, `replay.ts`) to drive Commands instead of reaching into internals (`danger.summon`, `walker.keys`, `state.near`).
+4. Update presets, scenarios and replay (`src/game/presets.ts`, `chords.ts`, `replay.ts`) to drive Commands instead of reaching into internals (`danger.summon`, `walker.keys`, `state.near`).
 5. Add a test that replays one Command log twice and asserts identical Model traces.
 6. Add a checkpoint invariant, for example "Pack phase `away` means no Dhole instance is visible".
 
