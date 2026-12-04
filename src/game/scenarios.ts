@@ -16,6 +16,16 @@ import { spotAt } from '../content/viewpoints.ts';
 // text, so one screenshot says what happened.
 //
 //   1-9  stand at a named spot (SPOTS), held still: a view to look at
+//   T O N P  people at home at 7 PM: tharavad door lamp, tharavad dining table, old man by the radio, Mary's candles
+//   q e r y u i a  close views: tea shop, concrete house, temple steps, forest trail, brook, bridge deck, trail steps, temple arch (l), hut door (s), banyan (v), river strand (z), river approach (R), paddy edge (F)
+//   G S  the temple tank's bathing steps at night, from their head; the serpent grove through its gap
+//   J B E  the junction: from the lane mouth up the road to the bus stop; the bakery, shutter half down; the slogan wall
+//   A Y L I V Z Q U  beside the forest path: old watchtower, elephant warning board, salt lick, shrine in the strangler fig, bear claw marks, fallen hunter's hide, glowing log, falls pool
+//   c o  the forest bungalow's compound: the back yard with the cook's kitchen and the well; the gate from the path
+//   (no chord; ?scenario=world.walk&shot=…) the season on the houses: town-karthika-old, town-karthika-concrete (clay lamps; a TV-lit room),
+//        town-cooker-steam (steam from a kitchen window, the Sabarimala mundu on the line), town-advent-star, town-temple-horn
+//        the school and the church yard: town-school-yard (from the gate), town-school-class (in at class I's open door),
+//        town-cemetery (candles on the graves), town-kalkurishu (candles and wax at the granite cross)
 //   w    the red dogs come at you now, from ahead (at the bridge path if you're in town)
 //   W    the same, and stand your ground facing them with the torch on: they should give up
 //   D    the pack held still in view at the path (no physics): standing, stalking, trotting, galloping
@@ -56,7 +66,8 @@ export function scenarios(stateBox: HTMLPreElement, launch: Launch) {
         return;
       }
 
-      if (!chord) return;
+      // A Shift (for an upper-case chord key) arrives first: let it through without ending the chord
+      if (!chord || e.key === 'Shift') return;
       chord = false;
       e.preventDefault();
       e.stopImmediatePropagation();

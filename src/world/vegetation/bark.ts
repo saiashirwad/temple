@@ -3,7 +3,64 @@ import { rng } from '../../math/random.ts';
 import { speciesOrder } from './leaf-spray.ts';
 
 const cache = new Map<TreeSpecies, ReturnType<typeof paintBark>>();
-const size = 128;
+export const BARK_SIZE = 128;
+const size = BARK_SIZE;
+/** The baked scan tiles (tools/tex/bark-photos.ts), read by the specimen bake from the repo root. */
+export const BARK_TILES_FILE = 'tools/tex/bark-tiles.bin';
+
+type PhotoTile = { pixels: Uint8Array<ArrayBuffer>; metres: number };
+const photos = new Map<TreeSpecies, PhotoTile>();
+
+/** Use these scan tiles in place of the painted ones (the specimen bake calls this first). */
+export function setBarkPhotos(tiles: Map<TreeSpecies, PhotoTile>) {
+  photos.clear();
+  cache.clear();
+
+  for (const [k, v] of tiles) photos.set(k, v);
+}
+
+/** Metres of stem one bark tile spans, round and along: the scan's, or the painted tile's 0.75. */
+export const barkMetres = (species: TreeSpecies) => photos.get(species)?.metres ?? 0.75;
+
+/** count, then per tile: name length, name, metres (f32), BARK_SIZE² RGBA. */
+export function encodeBarkTiles(tiles: Map<TreeSpecies, PhotoTile>) {
+  const enc = new TextEncoder();
+  let bytes = 4;
+
+  for (const [k] of tiles) bytes += 1 + enc.encode(k).length + 4 + size * size * 4;
+  const out = new Uint8Array(bytes);
+  const view = new DataView(out.buffer);
+  let o = 0;
+  view.setUint32(o, tiles.size, true); o += 4;
+
+  for (const [k, t] of tiles) {
+    const name = enc.encode(k);
+    out[o++] = name.length;
+    out.set(name, o); o += name.length;
+    view.setFloat32(o, t.metres, true); o += 4;
+    out.set(t.pixels, o); o += t.pixels.length;
+  }
+
+
+  return out;
+}
+
+export function decodeBarkTiles(data: Uint8Array) {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const dec = new TextDecoder();
+  const tiles = new Map<TreeSpecies, PhotoTile>();
+  let o = 0;
+  const count = view.getUint32(o, true); o += 4;
+
+  for (let i = 0; i < count; i++) {
+    const len = data[o++]!;
+    const name = dec.decode(data.subarray(o, o + len)) as TreeSpecies; o += len;
+    const metres = view.getFloat32(o, true); o += 4;
+    tiles.set(name, { metres, pixels: data.slice(o, o + size * size * 4) }); o += size * size * 4;
+  }
+
+  return tiles;
+}
 
 /** Wrapped cellular ridges follow the branch UVs. Alpha stores relief for the torch. */
 function paintBark(species: TreeSpecies) {
@@ -22,14 +79,14 @@ function paintBark(species: TreeSpecies) {
     const ripple = .11 * Math.sin(tau * (v * 11 + u * 3)) + .045 * Math.sin(tau * (v * 23 - u * 2));
     const px = u * cols + .36 * warp + ripple;
     const py = v * rows + .15 * Math.sin(tau * u + phase) + .08 * Math.sin(tau * (u*7 + v*2));
-    let first = Infinity, second = Infinity;
+    let first = Infinity, second = Infinity, plate = [0.5, 0.5];
 
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
       const cx = Math.floor(px) + i, cy = Math.floor(py) + j;
       const seed = sites[((cy % rows + rows) % rows) * cols + (cx % cols + cols) % cols]!;
       const d = (cx + seed[0]! - px) ** 2 + (cy + seed[1]! - py) ** 2;
 
-      if (d < first) { second = first; first = d; }
+      if (d < first) { second = first; first = d; plate = seed; }
       else second = Math.min(second, d);
     }
 
@@ -43,9 +100,13 @@ function paintBark(species: TreeSpecies) {
     const crust = Math.max(0, colony - .48);
     const tone = 198 + (ridge - .67) * relief * 115 + (fibre - .5) * 19 + (grain - .5) * 27;
     const at = (y * size + x) * 4;
-    pixels[at] = tone + crust * 47;
-    pixels[at + 1] = tone + crust * 66;
-    pixels[at + 2] = tone - (1 - ridge) * 9 + crust * 21;
+    // Venteak sheds its bark in thin plates: each scar a different age, fresh ones a warm buff,
+    // old ones weathered grey, with a dark rim where the next flake is lifting
+    const peel = species === 'venteak' ? (plate[0]! - 0.5) * 70 - (1 - edge) ** 6 * 40 : 0;
+    const fresh = species === 'venteak' ? Math.max(0, plate[1]! - 0.55) * 60 : 0;
+    pixels[at] = tone + crust * 47 + peel + fresh;
+    pixels[at + 1] = tone + crust * 66 + peel + fresh * 0.4;
+    pixels[at + 2] = tone - (1 - ridge) * 9 + crust * 21 + peel - fresh * 0.5;
     pixels[at + 3] = height * 255;
   }
 
@@ -56,7 +117,8 @@ export function barkTile(species: TreeSpecies) {
   const cached = cache.get(species);
 
   if (cached) return cached;
-  const image = paintBark(species);
+  const photo = photos.get(species);
+  const image = photo ? { width: size, height: size, pixels: photo.pixels } : paintBark(species);
   cache.set(species, image);
 
   return image;

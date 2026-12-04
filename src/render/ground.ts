@@ -7,6 +7,7 @@ import { cameras, materials, passes, shading } from '@typegpu/kit';
 import { perlin2d } from '@typegpu/noise';
 import { d, std, tgpu, type TgpuRoot } from 'typegpu';
 import { COMPOUND, PADDY, ROAD } from '../content/world.ts';
+import { BUND, CHANNEL, CROSS, FIELD_YAW, MAIN_STRIP, PUMP_HOUSE, STRAW, STRIPS } from '../content/paddy.ts';
 import { hex } from './geo.ts';
 import { groundCoordinate } from '../world/ground-grid.ts';
 import { acrossRoad } from '../world/terrain.ts';
@@ -40,6 +41,14 @@ const v = (h: number) => {
 };
 
 const MUD = v(0x2a1e16);
+
+// The paddy's plots (content/paddy.ts): its frame, strip lines and each strip's cross bunds
+const FIELD_C = Math.cos(FIELD_YAW);
+const FIELD_S = Math.sin(FIELD_YAW);
+const STRIP_COUNT = STRIPS.length;
+const V_MAIN = STRIPS[MAIN_STRIP];
+const STRIP_LINES = tgpu.const(d.arrayOf(d.f32, STRIP_COUNT), [...STRIPS]);
+const CROSS_SPANS = tgpu.const(d.arrayOf(d.vec3f, CROSS.length), CROSS.map((c) => d.vec3f(c.span, c.off, c.skew)));
 
 const inside = (p: d.v2f, lo: d.v2f, hi: d.v2f) => {
   'use gpu';
@@ -132,6 +141,8 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
 
       const big = perlin2d.sample(p * 0.08);
       const mid = perlin2d.sample(p * 0.6);
+      // How much ground a pixel covers, taken here in uniform control flow for the paddy's rice rows
+      const footprint = std.fwidth(p.x) + std.fwidth(p.y);
       const slope = 1 - corner.normal.y;
       // Every ground tile, sampled once, at an angle so the repeat doesn't line up
       const q = d.vec2f(p.x * 0.96 + p.y * 0.28, p.y * 0.96 - p.x * 0.28) + d.vec2f(big, mid * 0.22);
@@ -181,25 +192,87 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
       rough = std.mix(rough, 0.63 + gPath.rough * 0.16, lane);
       slopeXZ = std.mix(slopeXZ, gSand.slope * 0.42 + gPath.slope * 0.36, lane);
 
-      // Paddy: young rice in rows, water glinting between, earthen bunds round each field
-      // (only where there is paddy: no texture reads inside, so the branch is allowed)
+      // Paddy in Thulavarsham: plots of standing water between young rice, each plot at its own
+      // stage (puddled and not yet planted, just transplanted, a month in, thick with tillers),
+      // wet clay at the foot of the bunds (the bunds themselves are meshes, world/town/paddy.ts,
+      // on the same lines) and the channel's open water. Only where there is paddy: no texture
+      // reads inside, so the branch is allowed.
       const pw = lu.w;
 
       if (pw > 0) {
         const field = p - d.vec2f(PADDY.x, PADDY.z);
-        const fu = field.x * 0.94 + field.y * 0.34 + perlin2d.sample(field * 0.05) * 3.0;
-        const fv = field.y * 0.94 - field.x * 0.34 + perlin2d.sample(field * 0.05 + d.vec2f(7)) * 3.0;
-        const cellU = std.abs(std.fract(fu / 14.0) - 0.5) * 14.0;
-        const cellV = std.abs(std.fract(fv / 11.0) - 0.5) * 11.0;
-        const bund = 1 - std.smoothstep(6.3, 6.6, std.max(cellU, cellV * 14.0 / 11.0));
-        const rows = std.smoothstep(0.2, 0.8, std.abs(std.sin(fu * 18.0)));
-        const ripe = std.saturate(perlin2d.sample(field * 0.02 + d.vec2f(3)) * 0.8 + 0.5);
-        const rice = std.mix(d.vec3f(0.05, 0.1, 0.018), d.vec3f(0.11, 0.13, 0.03), ripe) * (0.8 + mid * 0.3);
-        const water = (1 - rows) * (1 - ripe * 0.7);
-        const paddyC = std.mix(std.mix(rice, d.vec3f(0.012, 0.016, 0.02), water * 0.7), lawn * 0.8, 1 - bund);
+        const fu = field.x * FIELD_C + field.y * FIELD_S;
+        const fv = field.y * FIELD_C - field.x * FIELD_S;
+        let lo = d.f32(-1000);
+        let hi = d.f32(1000);
+        let cuts = d.vec3f(CROSS_SPANS.$[0]);
+        let sid = d.f32(-1);
+
+        for (let i = 0; i < STRIP_COUNT - 1; i++) {
+          const a = STRIP_LINES.$[i];
+          const c = STRIP_LINES.$[i + 1];
+
+          if (fv >= a && fv < c) {
+            lo = a;
+            hi = c;
+            cuts = d.vec3f(CROSS_SPANS.$[i]);
+            sid = d.f32(i);
+          }
+        }
+
+        const w = (fu - cuts.y - cuts.z * fv) / cuts.x;
+        const across = std.min(std.min(fv - lo, hi - fv), (0.5 - std.abs(std.fract(w) - 0.5)) * cuts.x);
+        const inChannel = std.step(CHANNEL.v0 - 0.5, fv) * (1 - std.step(CHANNEL.v1 + 0.5, fv));
+        const fromChannel = std.abs(fu - CHANNEL.u);
+        const nearChannel = inChannel * (1 - std.step(CHANNEL.bank + 0.6, fromChannel));
+        const e = std.mix(across, std.abs(fromChannel - CHANNEL.bank), nearChannel);
+        const mainBund = (1 - std.smoothstep(BUND.main.base, BUND.main.base + 0.4, std.abs(fv - V_MAIN))) * (1 - nearChannel);
+        const foot = std.max(1 - std.smoothstep(BUND.field.base, BUND.field.base + 0.4 + mid * 0.1, e), mainBund);
+        const channel = inChannel * (1 - std.smoothstep(CHANNEL.half, CHANNEL.half + 0.12, fromChannel));
+
+        // The plot's stage, from its strip and its place along it
+        const plot = d.vec2f(sid, std.floor(w));
+        const h = std.fract(std.sin(std.dot(plot, d.vec2f(12.9898, 78.233))) * 43758.5453);
+        const puddled = std.step(h, 0.1);
+        const fresh = std.step(0.1, h) * std.step(h, 0.24);
+        const thick = std.step(0.84, h);
+        // Hills ~20 cm apart in hand-planted rows that wander, turned the other way in odd plots
+        const turn = std.step(0.5, std.fract(h * 7.0));
+        const ra = std.mix(fu, fv, turn) + std.sin(std.mix(fv, fu, turn) * 0.4 + h * 20) * 0.12;
+        const rb = std.mix(fv, fu, turn);
+        const cellA = std.fract(ra / 0.2) - 0.5;
+        const cellB = std.fract(rb / 0.2) - 0.5;
+        // Each hill a loose clump of leaves splayed out, not a dot: wider, ragged, a little off its grid point
+        const radius = std.mix(std.mix(0.075, 0.04, fresh), 0.11, thick) * (0.8 + mid * 0.4);
+        const jitter = d.vec2f(std.sin(std.floor(ra / 0.2) * 12.9 + std.floor(rb / 0.2) * 78.2), std.cos(std.floor(ra / 0.2) * 39.3 + std.floor(rb / 0.2) * 11.1)) * 0.12;
+        const splay = 0.75 + 0.25 * std.sin(std.atan2(cellB, cellA) * 5 + h * 40);
+        const hill = 1 - std.smoothstep(radius * 0.35 * splay, radius * splay, std.length(d.vec2f(cellA, cellB) + jitter) * 0.2);
+        // Seen from far the hills blur into their share of the plot rather than shimmering
+        const cover = std.saturate(3.1416 * radius * radius / 0.04 * 1.4);
+        const blur = std.saturate(footprint / 0.05);
+        // Gaps where seedlings died or were never put in, in patches
+        const gaps = std.smoothstep(0.25, 0.6, perlin2d.sample(field * 0.35 + d.vec2f(h * 31)));
+        const rice = std.mix(hill, cover, blur) * (1 - puddled) * (1 - gaps * 0.7) * (1 - channel);
+        const shade = std.mix(d.vec3f(0.07, 0.11, 0.025), d.vec3f(0.11, 0.135, 0.035), fresh) * std.mix(d.f32(1), 0.75, thick) * (0.8 + mid * 0.3 + big * 0.1);
+        // Still water, near black, holding the sky; brown where the plot was just puddled
+        const water = std.mix(d.vec3f(0.01, 0.014, 0.017), d.vec3f(0.03, 0.024, 0.016), puddled + mid * 0.1);
+        const clay = gEarth.color.xyz * MUD * 4.5 * (0.85 + mid * 0.2);
+        let paddyC = std.mix(water, shade, rice);
+        paddyC = std.mix(paddyC, clay, foot);
+        paddyC = std.mix(paddyC, d.vec3f(0.008, 0.011, 0.012), channel);
+        let paddyR = std.mix(0.08, 0.92, rice);
+        paddyR = std.mix(paddyR, 0.35, foot);
+        paddyR = std.mix(paddyR, 0.03, channel);
+        // Raised dry ground round the pump house and its well, and under the straw rick: grass
+        const dryPump = 1 - std.smoothstep(2.6, 3.4, std.length(d.vec2f(fu - PUMP_HOUSE.u - 1.2, fv - PUMP_HOUSE.v)));
+        const dryRick = 1 - std.smoothstep(STRAW.r + 0.9, STRAW.r + 1.6, std.length(d.vec2f(fu - STRAW.u, fv - STRAW.v)));
+        const dry = std.max(dryPump, dryRick) * (1 - channel);
+        paddyC = std.mix(paddyC, lawn * 0.75, dry);
+        paddyR = std.mix(paddyR, 0.85, dry);
         color = std.mix(color, paddyC, pw);
-        rough = std.mix(rough, std.mix(std.mix(0.7, 0.06, water), 0.85, 1 - bund), pw);
-        slopeXZ = slopeXZ * (1 - pw * bund);
+        rough = std.mix(rough, paddyR, pw);
+        // Water lies flat; the rice and the clay keep a little of the ground's relief
+        slopeXZ = slopeXZ * (1 - pw * (1 - std.max(std.max(rice * 0.15, foot), dry)));
       }
 
       // Wear is already tapered across the track and interpolated between authored stretches.
@@ -272,6 +345,38 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
         color = std.mix(color, bank * (0.55 + 0.52 * drained), edgeK);
         rough = std.mix(rough, 0.24 + drained * 0.40 + 0.11 * gPath.rough, edgeK);
         slopeXZ = std.mix(slopeXZ, std.mix(gPath.slope * 0.72, gSand.slope * 0.87, drained), edgeK);
+      }
+
+      // Below the flood line the monsoon scours the banks bare: grey silt and shingle up to ~2.1 m
+      // over low water, wet and dark in the lowest 40 cm, no lawn; the line itself ragged
+      const reach = (1 - std.smoothstep(RIVER.length - 30, RIVER.length, std.abs(rq.x))) * (1 - std.smoothstep(PATCH.half - 6, PATCH.half, std.abs(rq.y)));
+
+      if (reach > 0) {
+        const over = corner.world.y - riverLevelGpu(rq.x);
+        const flood = (1 - std.smoothstep(1.7, 2.5, over + mid * 0.35 + big * 0.2)) * reach;
+        // Grey-brown, never pale: river silt is dark with damp and fine dead leaves, the shingle
+        // grey; with moss breaking through on the shaded upper stretches
+        const siltRaw = std.mix(gSand.color.xyz * d.vec3f(0.36, 0.37, 0.35), gPath.color.xyz * d.vec3f(0.46, 0.5, 0.52), std.saturate(0.45 + mid * 0.6));
+        const siltLum = std.dot(siltRaw, d.vec3f(0.3, 0.55, 0.15));
+        const silt = std.mix(std.mix(d.vec3f(siltLum), siltRaw, 0.6), gLitter.color.xyz * 0.6, std.saturate(big * 0.5 + 0.15) * std.smoothstep(0.8, 1.9, over));
+        const wetBand = 1 - std.smoothstep(0.05, 0.45, over + mid * 0.08);
+        color = std.mix(color, silt * (0.9 + big * 0.15) * (1 - wetBand * 0.5), flood * (1 - edgeK));
+        rough = std.mix(rough, std.mix(0.78, 0.32, wetBand), flood * (1 - edgeK));
+        slopeXZ = std.mix(slopeXZ, gPath.slope * 0.8 + gSand.slope * 0.3, flood * (1 - edgeK));
+      }
+
+      // Above the flood line the ravine is always damp and shaded: its earth darkens to a wet
+      // brown, not open orange laterite, and leaves from the overhanging bamboo and cane lie thick
+      // in drifts, thinner where feet keep the path worn
+      const dell = reach * (1 - std.smoothstep(PATCH.half - 12, PATCH.half - 2, std.abs(rq.y)));
+
+      if (dell > 0) {
+        const lum = std.dot(color, d.vec3f(0.3, 0.55, 0.15));
+        const damp = std.mix(d.vec3f(lum), color, 0.42) * d.vec3f(0.62, 0.58, 0.5);
+        const drift = std.saturate(0.5 + mid * 0.9 + big * 0.4) * (1 - grassy) * 0.8;
+        color = std.mix(color, std.mix(damp, gLitter.color.xyz * 0.85, drift), dell);
+        rough = std.mix(rough, std.mix(0.62, gLitter.rough, drift), dell);
+        slopeXZ = std.mix(slopeXZ, std.mix(slopeXZ, gLitter.slope, drift), dell);
       }
 
       // Undercut faces expose fractured rock beneath the root mat.

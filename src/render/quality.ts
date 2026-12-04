@@ -21,6 +21,9 @@ const DESKTOP = {
   /** scene.ts: distance where trees swap mesh for card. */
   lod: 22,
   lodFade: 16,
+  /** scene.ts: extra mesh reach per metre of tree height. A tall crown fills more of the
+   * screen, so its portrait would be magnified sooner: it keeps its mesh further out. */
+  lodPerMetre: 0.8,
   /** scene.ts: distance where a merged grove takes over from its individual crowns. */
   clusterTo: 160,
   /** scene.ts: moon shadow cascade reach. */
@@ -44,6 +47,7 @@ const PHONE: typeof DESKTOP = {
   underFade: 5,
   lod: 19,
   lodFade: 16,
+  lodPerMetre: 0.4,
   clusterTo: 106,
   shadowFar: 50,
   steps: 5,

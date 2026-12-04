@@ -2,8 +2,56 @@ import { PORTRAIT_SIZE, PORTRAIT_VIEWS } from '../../src/render/specimen-pack.ts
 import type { Specimen } from '../../src/world/vegetation/specimens.ts';
 import { SPRAY } from '../../src/world/vegetation/leaf-spray.ts';
 
-/** Four side elevations and a plan view share the same mesh, leaf cutouts and depth bake. */
+/** Supersampling per axis. Each portrait texel averages ss × ss coverage samples, so the
+ * crown's silhouette and leaf gaps get soft, antialiased edges instead of a binary stair-step. */
+const SUPERSAMPLE = 2;
+
+/**
+ * Four side elevations and a plan view, baked at SUPERSAMPLE × the size and box-filtered down.
+ * Both atlases are premultiplied: an empty sample adds zero colour and zero coverage, and the
+ * card shader divides by alpha (distant-trees.ts), so a half-covered edge texel keeps its true
+ * leaf colour and relief instead of being brightened.
+ */
 export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRAIT_SIZE) {
+  const ss = SUPERSAMPLE, n = ss * ss, big = bakePortrait(model, size * ss);
+  const toLinear = Array.from({ length: 256 }, (_, i) => i <= 10 ? i / (255 * 12.92) : ((i / 255 + 0.055) / 1.055) ** 2.4);
+  const toGamma = (v: number) => Math.round(255 * (v < 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055));
+
+  /** Averages each ss × ss block of a `width` × `height` RGBA atlas; `srgb` blends in linear light. */
+  const shrink = (src: Uint8Array, width: number, height: number, srgb: boolean) => {
+    const out = new Uint8Array(width * height * 4), BW = width * ss;
+
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      let r = 0, g = 0, b = 0, a = 0;
+
+      for (let sy = 0; sy < ss; sy++) for (let sx = 0; sx < ss; sx++) {
+        const i = 4 * ((y * ss + sy) * BW + x * ss + sx);
+
+        // The relief is premultiplied already (its own half-size filter), so it averages as is
+        if (!srgb) { r += src[i]!; g += src[i + 1]!; b += src[i + 2]!; a += src[i + 3]! / 255; continue; }
+        if (!src[i + 3]) continue;
+        r += toLinear[src[i]!]!; g += toLinear[src[i + 1]!]!; b += toLinear[src[i + 2]!]!;
+        a++;
+      }
+
+      const o = 4 * (y * width + x);
+
+      if (srgb) { out[o] = toGamma(r / n); out[o + 1] = toGamma(g / n); out[o + 2] = toGamma(b / n); }
+      else { out[o] = Math.round(r / n); out[o + 1] = Math.round(g / n); out[o + 2] = Math.round(b / n); }
+      out[o + 3] = Math.round(255 * a / n);
+    }
+
+    return out;
+  };
+
+  return {
+    width: big.width, height: big.height,
+    pixels: shrink(big.pixels, size * PORTRAIT_VIEWS, size, true),
+    relief: shrink(big.relief, size * PORTRAIT_VIEWS / 2, size / 2, false),
+  };
+}
+
+function bakePortrait(model: ReturnType<Specimen['build']>, size: number) {
   let half = 0, height = 0;
 
   for (const m of model.meshes) for (let i = 0; i < m.positions.length; i += 3) {

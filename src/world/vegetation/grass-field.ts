@@ -1,3 +1,4 @@
+import { siteFree } from '../trail/trail-sites.ts';
 import { excludedGround } from './exclusions.ts';
 import { grassExtent, grassSamples } from '../../content/grass.ts';
 import { authored, CELL, stretchWear, type GroundData } from '../authored-ground.ts';
@@ -59,11 +60,14 @@ export function grassField(land: Uint8Array, planted: Pick<ReturnType<typeof pla
 
       const trail = trailNear(x, z, 5);
 
-      if (trail.distance < 1.15 || !grassFree(x, z, 0.1)) continue;
+      if (trail.distance < 1.15 || !grassFree(x, z, 0.1) || !siteFree(x, z, 0, true)) continue;
       const { s, v } = riverLocal(x, z);
       const bank = Math.abs(s) < PATCH.length && Math.abs(v) < PATCH.half;
 
-      if (bank && h <= riverLevel(s) + 0.18) continue;
+      // Below the monsoon flood line (2.1 m over low water) the bank is scoured: shingle, silt
+      // and wrack, no tufts; they thin out over the half metre above it
+      if (bank && h <= riverLevel(s) + 2.1 + (Math.sin(s * 0.7) * 0.25)) continue;
+      if (bank && h <= riverLevel(s) + 2.6 && Math.sin(x * 3.1 + z * 2.3) > 0) continue;
       const slope = Math.hypot(groundAt(x + 0.5, z) - h, groundAt(x, z + 0.5) - h) * 2;
       const patch = 0.5 + 0.5 * Math.sin(x * 0.43 + Math.sin(z * 0.27)) * Math.sin(z * 0.38 + x * 0.12);
       const traffic = trail.distance < 3 ? stretchWear(baseTrailWear(trail.along), trail.along, data.stretches) : 0;

@@ -12,7 +12,7 @@ const SNAPSHOT = {
     leaving: { ahead: 10, speed: 5.5, goneDist: 70 },
   },
   herd: {
-    sizes: [1.05, 0.95, 0.55], spreadAngle: 0.9, spacing: 3, startYaw: 1.5, firstWait: [3, 10], stride: 2.6, range: 200, warnDist: 55,
+    sizes: [0.95, 0.78, 0.4], spreadAngle: 0.9, spacing: 3, startYaw: 1.5, firstWait: [3, 10], stride: 2.6, range: 200, warnDist: 55,
     settleRate: 0.045,
     alarm: { threat: 0.3, alert: 0.35, alertRate: 2, rumble: 0.45, trumpet: 0.8, calm: 0.25, charge: 1 },
     charge: { speed: 6.8, mockSpeed: 5, turn: 5, thudEvery: 0.32, hitDist: 2.4, dmg: 0.5, push: 7, afterHit: 0.5, mockRun: 12, mockStop: 7, maxRun: 28, maxT: 9, afterStop: 0.55 },

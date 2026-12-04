@@ -1,7 +1,7 @@
-import { Builder, P, type Mat } from '../../render/geo.ts';
-import { treeForms, barkTraits, type TreeSpecies } from '../../content/trees.ts';
+import { Builder, hex, P, type Mat } from '../../render/geo.ts';
+import { treeForms, barkTraits, leafAge, type TreeSpecies } from '../../content/trees.ts';
 import { SPRAY, speciesOrder, leafSpray } from './leaf-spray.ts';
-import { barkTile } from './bark.ts';
+import { barkMetres, barkTile } from './bark.ts';
 import { add, crs, lerp, nrm, sc, type Clump } from './foliage.ts';
 
 export class TreeBuilder extends Builder {
@@ -11,6 +11,7 @@ export class TreeBuilder extends Builder {
     const model = super.model();
     const layer = speciesOrder.indexOf(this.species);
     const roughness = barkTraits[this.species][3];
+    const span = barkMetres(this.species);
 
     const meshes = model.meshes.map(mesh => {
       const patterns = mesh.extra!.pat!;
@@ -26,11 +27,11 @@ export class TreeBuilder extends Builder {
           if (mesh.uvs[i] === 0 && mesh.uvs[i+1] === 0 && mesh.uvs[i+2]! > 0) {
             const p = i / 2 * 3, xyz = mesh.positions;
             const chord = Math.hypot(xyz[p+3]! - xyz[p]!, xyz[p+4]! - xyz[p+1]!, xyz[p+5]! - xyz[p+2]!);
-            repeats = Math.max(1, Math.round(chord / mesh.uvs[i+2]! / 0.75));
+            repeats = Math.max(1, Math.round(chord / mesh.uvs[i+2]! / span));
           }
 
           mesh.uvs[i] *= repeats;
-          mesh.uvs[i+1] /= 0.75;
+          mesh.uvs[i+1] /= span;
         }
 
         return { ...mesh, material: { ...mesh.material, roughness, textures: { color: { image: 1 } } } };
@@ -94,7 +95,11 @@ export function shoots(b: Builder, r: () => number, clumps: Clump[], bark: Mat, 
         const length = f.blade[0] * (1.55 + 0.21 * f.pairs);
         const middle = add(start, sc(forward, length * 0.53));
         const tip = add(add(start, sc(forward, length)), [0, -length * 0.25, 0]);
-        const leaf = leaves[Math.floor(r() * leaves.length)]!;
+        const pickLeaf = leaves[Math.floor(r() * leaves.length)]!;
+        // Hashed from the spray's place, not drawn, so the branching stays as it was
+        const age = leafAge[b.species];
+        const h = Math.abs(Math.sin(start[0] * 12.9898 + start[1] * 78.233 + start[2] * 37.719) * 43758.5453) % 1;
+        const leaf = age && h < age[0] ? { ...pickLeaf, color: hex(age[1]) } : pickLeaf;
         const outer = Math.hypot(start[0], start[2]) / radius;
         const sky = (start[1] - bottom) / (top - bottom);
         // Quantized openness keeps the baked palette compact for streaming.

@@ -32,7 +32,7 @@ import {
 } from '@typegpu/kit';
 import { memo } from '@typegpu/kit/memo';
 import { d, std, tgpu, type TgpuRoot } from 'typegpu';
-import { defineBuilt, defineFlame, now } from '../render/surfaces.ts';
+import { defineBuilt, defineFlame, INDOOR_SLOTS, indoorSlots, now } from '../render/surfaces.ts';
 import { lampAt } from '../render/flicker.ts';
 import { loadTextures } from '../render/tex.ts';
 import { TUNING } from '../content/tuning.ts';
@@ -90,12 +90,38 @@ type V3 = [number, number, number];
  * Moonlit sky dimmed where nearby surfaces hide it, and a little of the lamplight too: an
  * artist's contact shadow, so chairs, pots and posts sit on the floor rather than float.
  */
+/** The rooms nearest the eye, two vec4s each: centre x z and half sizes; the house's turn as cos
+ * sin, then floor and ceiling heights. A spare slot has a negative half size. */
+const indoorRooms = indoorSlots;
+/** What of the moonlit sky still reaches a room: some through its doors and windows. */
+const INDOOR_SKY = 0.1;
+
+/** How far inside a room a point is: 1 within its walls, 0 out past the wall's outer face. */
+const indoorAt = (p: d.v3f) => {
+  'use gpu';
+  let inside = d.f32(0);
+
+  for (let i = 0; i < INDOOR_SLOTS; i++) {
+    const a = indoorRooms.$[i * 2]!;
+    const b = indoorRooms.$[i * 2 + 1]!;
+    const dx = p.x - a.x;
+    const dz = p.z - a.y;
+    const lx = dx * b.x - dz * b.y;
+    const lz = dx * b.y + dz * b.x;
+    const edge = std.max(std.abs(lx) - a.z, std.abs(lz) - a.w);
+    const level = std.step(b.z - 0.25, p.y) * std.step(p.y, b.w);
+    inside = std.max(inside, (1 - std.smoothstep(-0.05, 0.16, edge)) * level * std.step(0, a.z));
+  }
+
+  return inside;
+};
+
 const occludedSky = (material: shading.Material, point: shading.Point) => {
   'use gpu';
   const m = shading.Material(material);
   m.metallic = std.max(material.metallic, 0);
 
-  return shading.hemisphere(m, point) * ao.at(point.position);
+  return shading.hemisphere(m, point) * ao.at(point.position) * std.mix(1, INDOOR_SKY, indoorAt(point.position));
 };
 
 /**
@@ -300,6 +326,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       tag.textContent += ` ${name}:${((performance.now() - t0) / 1000).toFixed(2)}`;
     }
 
+    // A class per finished stage, so a test browser can wait for one (`body.stage-setup`)
+    document.body.classList.add('stage-' + name.replace(/[^a-z0-9]+/gi, '-'));
     console.log('stage', name, ((performance.now() - t0) / 1000).toFixed(2));
     const mark = performance.mark('game:' + name);
     stages.push({ name, ms: Math.round(mark.startTime) });
@@ -533,13 +561,68 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const guardLamp = lamps.add({ position: [0, -50, 0], color: lampColor.lantern, intensity: 0, range: 10 });
   const glows = riders.map((r) => (r.glow ? lamps.add({ position: [0, -50, 0], color: r.glow.color, intensity: 0, range: r.glow.range }) : null));
 
-  const cells = grid.create(root, {
-    ...lamps.live(),
-    low: d.vec3f(-150, -5, -110),
-    size: d.vec3f(300, 50, 260),
-    sight: Math.max(26, torchBeam.range, ...all.map(l => l.range)),
-    position: lamps.gpu.position,
+  // Lamps sorted by how far they reach, so a pixel only visits those that could light it. One
+  // grid sized for the longest beam (26 m headlights) made every pixel in town walk ~80 m of lamps.
+  // Small wicks, bulbs and TVs (most of them) sit in a fine grid, the street lights and big
+  // lanterns in a coarser one, and the few that move (vehicles, torches, the guard) are always visited.
+  const moverSlots = [...heads, ...tails, torchLamp, ownTorch, guardLamp, ...glows.filter((g) => g !== null)].map((id) => lamps.slotOf(id!));
+  const moverFirst = Math.min(...moverSlots);
+  const moverCount = Math.max(...moverSlots) - moverFirst + 1;
+
+  if (moverCount !== moverSlots.length || ids.some((id) => lamps.slotOf(id) >= moverFirst))
+    throw new Error('the moving lamps must take the last, contiguous slots');
+  const SMALL_REACH = 8;
+  const bigReach = Math.max(SMALL_REACH + 1, ...all.map((l) => l.range));
+  const live = lamps.live();
+  const lampBox = { low: d.vec3f(-150, -5, -110), size: d.vec3f(300, 50, 260) };
+  const smallCells = grid.create(root, {
+    ...live,
+    alive: (i: number) => {
+      'use gpu';
+      return live.alive(i) && i < moverFirst && lamps.gpu.range(i) <= SMALL_REACH;
+    },
+    ...lampBox, sight: SMALL_REACH, position: lamps.gpu.position,
   });
+  const bigCells = grid.create(root, {
+    ...live,
+    alive: (i: number) => {
+      'use gpu';
+      return live.alive(i) && i < moverFirst && lamps.gpu.range(i) > SMALL_REACH;
+    },
+    ...lampBox, sight: bigReach, position: lamps.gpu.position,
+  });
+  const smallNear = smallCells.candidates();
+  const bigNear = bigCells.candidates();
+  const BIG_FROM = 1 << 20;
+  const MOVERS_FROM = 1 << 21;
+  const lampRange = tgpu.fn([d.vec3f, d.u32], lighting.Span)((position, r) => {
+    'use gpu';
+    if (r < smallNear.ranges) {
+      const got = smallNear.range(position, r);
+      return lighting.Span({ first: got.first, count: got.count });
+    }
+
+    if (r < smallNear.ranges + bigNear.ranges) {
+      const got = bigNear.range(position, r - smallNear.ranges);
+      return lighting.Span({ first: got.first + BIG_FROM, count: got.count });
+    }
+
+    return lighting.Span({ first: MOVERS_FROM, count: moverCount });
+  });
+  const lampSlot = tgpu.fn([d.u32], d.u32)((index) => {
+    'use gpu';
+    if (index >= MOVERS_FROM) return index - MOVERS_FROM + moverFirst;
+    if (index >= BIG_FROM) return bigNear.slot(index - BIG_FROM);
+
+    return smallNear.slot(index);
+  });
+  const lampCandidates = { ranges: smallNear.ranges + bigNear.ranges + 1, range: lampRange, slot: lampSlot };
+  const cells = {
+    move: (low: d.v3f) => { smallCells.move(low); bigCells.move(low); },
+    sort: (pass: Parameters<typeof smallCells.sort>[0]) => { smallCells.sort(pass); bigCells.sort(pass); },
+    initAsync: () => Promise.all([smallCells.initAsync(), bigCells.initAsync()]).then(() => undefined),
+    destroy: () => { smallCells.destroy(); bigCells.destroy(); },
+  };
 
   /** The far moon cascade, widened and snapped to a coarse grid so it holds still while you walk
    *  inside it; it then only needs redrawing for what moves within it. */
@@ -587,10 +670,39 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     return std.mix(lit, shading.cascadeShadowed(point, cascade.index + 1), cascade.edge);
   };
 
+  // The rooms of the houses, the nearest to the eye kept in the shader's slots
+  const indoorList = village.indoors;
+  const indoorCount = indoorList.length / 7;
+  const indoorBuf = root.createUniform(d.arrayOf(d.vec4f, INDOOR_SLOTS * 2));
+  const indoorData = Array.from({ length: INDOOR_SLOTS * 2 }, () => d.vec4f(0, 0, -1, -1));
+  const indoorOrder = Array.from({ length: indoorCount }, (_, i) => i);
+  let indoorFrom: [number, number] = [1e9, 1e9];
+  const fillIndoors = (x: number, z: number) => {
+    if (Math.hypot(x - indoorFrom[0], z - indoorFrom[1]) < 3) return;
+    indoorFrom = [x, z];
+    const far = (i: number) => (indoorList[i * 7]! - x) ** 2 + (indoorList[i * 7 + 1]! - z) ** 2;
+    indoorOrder.sort((i, j) => far(i) - far(j));
+
+    for (let k = 0; k < INDOOR_SLOTS; k++) {
+      const i = indoorOrder[k];
+
+      if (i === undefined) {
+        indoorData[k * 2] = d.vec4f(0, 0, -1, -1);
+        indoorData[k * 2 + 1] = d.vec4f(1, 0, 0, 0);
+        continue;
+      }
+      const o = i * 7, yaw = indoorList[o + 4]!;
+      indoorData[k * 2] = d.vec4f(indoorList[o]!, indoorList[o + 1]!, indoorList[o + 2]!, indoorList[o + 3]!);
+      indoorData[k * 2 + 1] = d.vec4f(Math.cos(yaw), Math.sin(yaw), indoorList[o + 5]!, indoorList[o + 6]!);
+    }
+
+    indoorBuf.write(indoorData);
+  };
+
   const light = lighting.create(root, {
     settings: { ...moon, fogDensity: night.fogDensity },
     shading: { ambient: occludedSky, sunShadow: moonShadow, attenuation, reflect: leafLit },
-    points: { table: lamps, candidates: cells.candidates() },
+    points: { table: lamps, candidates: lampCandidates },
     shadow: { eye: view, cascades: 2, splits: [0.32], far: Q.shadowFar, size: 1024, fit: heldFar },
     pointShadow: pointShadow.define({ count: 3, filter: 9 }),
   });
@@ -604,11 +716,11 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       { resolve: { colorSamples: 'hdr' }, jitter: aa.jitter, shared })
     .pipe(view.inject())
     .beneath(light.inject())
-    .pipe(cfg => cfg.with(shading.fog, humidFog).with(now, time).with(windFrame, wind.reading));
+    .pipe(cfg => cfg.with(shading.fog, humidFog).with(now, time).with(windFrame, wind.reading).with(indoorRooms, indoorBuf));
 
   /** The lantern far down the hill at the end, xyz and brightness. */
   const farLantern = root.createUniform(d.vec4f);
-  const withTime = (cfg: Parameters<Parameters<typeof scene.pipe>[0]>[0]) => cfg.with(now, time).with(windFrame, wind.reading);
+  const withTime = (cfg: Parameters<Parameters<typeof scene.pipe>[0]>[0]) => cfg.with(now, time).with(windFrame, wind.reading).with(indoorRooms, indoorBuf);
   const solid = built.renderer().pipe(withTime);
   const flaming = flames.renderer({ blend: 'translucent' }).pipe(withTime);
   const passing = moving.renderer().pipe(withTime);
@@ -622,7 +734,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     const delta = eyeUniform.$.position - at;
     const above = delta.y - std.clamp(delta.y, 0, height);
 
-    return lod + std.length(delta) - std.length(d.vec3f(delta.x, above, delta.z));
+    return lod + height * Q.lodPerMetre + std.length(delta) - std.length(d.vec3f(delta.x, above, delta.z));
   };
 
   const rows = near.gpu;
@@ -746,13 +858,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     },
   });
 
-  const pond = createPond(root, { view, light, size: surface, time, shared });
+  const pond = createPond(root, { view, light, size: surface, time, indoor: indoorBuf, shared });
   const eyes = createEyes(root);
 
   // The town's lamps and the far hamlet, as points of light seen from the hills
   const farLights = createFarLights(distantLamps, time, farLantern);
   const sim = clock.fixedStep({ step: 1 / 60 });
-  const air = createAir(root, view, sim.step, streetLights, wicks, village.chimneys);
+  const air = createAir(root, view, sim.step, streetLights, wicks, village.chimneys, village.steam);
   const thingsDrawn = scene.add(things);
   const discRadius = root.createUniform(d.f32, night.moonRadius);
   const drawnNames = ['land', 'river', 'built', 'moving', 'nearTrees', 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'pond', 'farLights', 'eyes', 'flames', 'sky', 'mist', 'smoke', 'kitchen', 'flies', 'moths'];
@@ -912,7 +1024,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const keep = <T,>(list: T[], first = 0) => (look.props ? list : list.filter((_, i) => i !== first));
 
   const scatter = passes.create(root, screen, { hdr: passes.color }, { label: 'air scatter', shared })
-    .pipe(view.inject()).pipe(light.inject());
+    .pipe(view.inject()).pipe(light.inject()).pipe(cfg => cfg.with(indoorRooms, indoorBuf));
 
   const mist = createAtmosphere(root, scatter, () => screen.textures.depth);
   mist.values.moonDensity = night.moonDensity;
@@ -1336,6 +1448,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
       time.write(seconds);
       cameras.eyeOf(view.pose, windSample);
+      fillIndoors(windSample.x, windSample.z);
       windSample.w = seconds + remainder;
       wind.write(windSample);
       wind.record(frame);

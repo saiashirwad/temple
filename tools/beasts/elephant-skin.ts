@@ -61,6 +61,12 @@ export async function paintHide(prim: Primitive, pigment: Float32Array, age: num
   const corners: [number[], number[], number[]] = [[], [], []];
   const points: [number[], number[], number[]] = [[], [], []];
   const weights = [0, 0, 0];
+  // Wild herds in the Ghats dust-bathe in red laterite and wade in mud: the back and brow go
+  // rust-brown, the legs dark to the knee. Bake both from height in bind space.
+  const dust = new Uint8Array(size * size), mud = new Uint8Array(size * size);
+  let top = 0;
+
+  for (let i = 0; i < pos.getCount(); i++) top = Math.max(top, pos.getElement(i, [0, 0, 0])[1]!);
 
   for (let k = 0; k < indices.getCount(); k += 3) {
     for (let n = 0; n < 3; n++) {
@@ -71,8 +77,7 @@ export async function paintHide(prim: Primitive, pigment: Float32Array, age: num
     }
 
     const foot = points.some(point => point[1]! < 0.15);
-
-    if (!foot && Math.max(...weights) < 0.015) continue;
+    const pigmented = foot || Math.max(...weights) >= 0.015;
     const [a, b, c] = corners;
     const ax = a[0]! * size, ay = a[1]! * size;
     const bx = b[0]! * size, by = b[1]! * size;
@@ -91,6 +96,11 @@ export async function paintHide(prim: Primitive, pigment: Float32Array, age: num
         const interpolate = (axis: number) => points[0]![axis]! * u + points[1]![axis]! * v + points[2]![axis]! * w;
         const xBind = interpolate(0);
         const px = xBind + age, py = interpolate(1), pz = interpolate(2);
+        const h = py / top;
+        dust[y * size + x] = 255 * ramp(0.66, 0.92, h + 0.12 * noise(px, py, pz, 5)) * (0.45 + 0.55 * noise(px, py, pz, 13));
+        mud[y * size + x] = 255 * (1 - ramp(0.1, 0.3, h - 0.06 * noise(px, py, pz, 7)));
+
+        if (!pigmented) continue;
 
         if (foot) {
           nails[y * size + x] = 255 * nailPlate(xBind, py, pz);
@@ -109,9 +119,11 @@ export async function paintHide(prim: Primitive, pigment: Float32Array, age: num
     const lum = raw[k]! * 0.3 + raw[k + 1]! * 0.58 + raw[k + 2]! * 0.12;
     const grey = 15 + lum * (0.55 + age * 0.055) + nails[i]! * 0.18;
     const pink = mask[i]! / 255 * age;
-    raw[k] = grey + 4 + pink * 75;
-    raw[k + 1] = grey + pink * 31;
-    raw[k + 2] = grey - 1 + pink * 25;
+    // Each animal carries its own amount of dust; the calf rolls in it most
+    const red = dust[i]! / 255 * (0.32 + 0.3 * (1 - age)), dark = 1 - mud[i]! / 255 * 0.3;
+    raw[k] = Math.min(255, (grey + 4 + pink * 75) * (1 + red * 0.42) * dark);
+    raw[k + 1] = Math.min(255, (grey + pink * 31) * (1 + red * 0.1) * dark);
+    raw[k + 2] = Math.min(255, (grey - 1 + pink * 25) * (1 - red * 0.12) * dark);
   }
 
   texture.setImage(await sharp(raw, { raw: { width: size, height: size, channels: 3 } }).jpeg({ quality: 88 }).toBuffer()).setMimeType('image/jpeg');

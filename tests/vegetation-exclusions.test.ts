@@ -5,7 +5,7 @@ import { grassExtent, grassSamples } from '../src/content/grass.ts';
 import { BANYAN, ROAD } from '../src/content/world.ts';
 import { decodeWorldLayout, ROW_WORDS } from '../src/world/layout.ts';
 import { roadZ } from '../src/world/terrain.ts';
-import { CHURCH, MOSQUE, PLOTS } from '../src/world/town/town.ts';
+import { CHURCH, MOSQUE, PLOTS, SCHOOL } from '../src/world/town/town.ts';
 import { specimens } from '../src/world/vegetation/specimens.ts';
 import { bakeWorldLayout } from '../tools/build/world-layout.ts';
 
@@ -18,7 +18,7 @@ function occupied(x: number, z: number) {
   // The shop plinths and the bus shelter stand on the north side of the kerb.
   if (x >= -18 && x <= 11 && z >= ROAD.z + ROAD.half && z <= ROAD.z + ROAD.half + 6) return true;
 
-  for (const place of [CHURCH, MOSQUE]) {
+  for (const place of [CHURCH, MOSQUE, SCHOOL]) {
     if (Math.abs(x - place.x) <= place.hx && Math.abs(z - place.z) <= place.hz) return true;
   }
 

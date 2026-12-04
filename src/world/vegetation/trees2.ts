@@ -213,7 +213,7 @@ export function teak(b: Builder, r: () => number, size: number) {
 /** Rosewood forks above a long clear bole, then spreads in lightly ascending fans. */
 export function rosewood(b: Builder, r: () => number, size: number) {
   grow(b, r, {
-    bark: bark(0x69594b), height: 8.2, girth: 0.36, crook: 0.24, lean: 0.065, buttress: 4,
+    bark: bark(0x584a3e), height: 8.2, girth: 0.36, crook: 0.24, lean: 0.065, buttress: 4,
     tiers: [{ at: 0.73, n: 4, up: 0.82, len: 4.3, r: 0.16 }, { at: 0.96, n: 4, up: 1.13, len: 3.6, r: 0.12 }],
     branch: 3, reach: 0.54, curl: 0.29, clump: [0.95, 1.55], light: 0.43, drop: 0.12, crownScale: [1.12, 0.7, 1.12],
     leaves: leaves(0.7, 0x466531, 0x668145, 0x38592c), droop: 0.39,
@@ -287,6 +287,28 @@ export function fig(b: Builder, r: () => number, size: number, peepal = false) {
       b.sweep(bk, [p, [p[0] + (r() - 0.5) * 0.2, (p[1] + end) / 2, p[2] + (r() - 0.5) * 0.2], [p[0], end, p[2]]], ground ? [0.05, 0.06, 0.08] : [0.025, 0.018, 0.008], ground ? 5 : 3);
     }
   }
+}
+
+/** Venteak (Lagerstroemia): a tall straight bole, fluted at the foot, clean and pale where its
+ * bark flakes away, holding a narrow, high crown of small ascending limbs. */
+export function venteak(b: Builder, r: () => number, size: number) {
+  grow(b, r, {
+    bark: bark([0xb0a28c, 0xa69880, 0xbaa894][Math.floor(r() * 3)]!), height: 12.5, girth: 0.27, crook: 0.07, lean: 0.03, buttress: 5,
+    tiers: [{ at: 0.7, n: 3, up: 0.75, len: 2.8, r: 0.09 }, { at: 0.86, n: 3, up: 0.95, len: 2.3, r: 0.075 }, { at: 0.97, n: 2, up: 1.2, len: 1.7, r: 0.06 }],
+    branch: 2, reach: 0.45, curl: 0.2, clump: [0.8, 1.15], light: 0.3, drop: 0.15, crownScale: [1.0, 0.72, 1.0],
+    leaves: leaves(0.8, 0x3a5822, 0x44622a, 0x324e1e), droop: 0.35,
+  }, size);
+}
+
+/** Chadachi (Grewia tiliifolia): a shorter, often crooked dark fibrous bole forking low into
+ * spreading limbs, a broad rounded crown of dull green leaves pale beneath. */
+export function grewia(b: Builder, r: () => number, size: number) {
+  grow(b, r, {
+    bark: bark(0x5a4e42), height: 5.2, girth: 0.25, crook: 0.3, lean: 0.1,
+    tiers: [{ at: 0.66, n: 3, up: 0.5, len: 3.6, r: 0.11 }, { at: 0.94, n: 3, up: 0.85, len: 2.8, r: 0.085 }],
+    branch: 2, reach: 0.5, curl: 0.32, clump: [0.95, 1.3], light: 0.4, drop: 0.2, crownScale: [1.25, 0.62, 1.25],
+    leaves: leaves(0.9, 0x4a5a2a, 0x54642e, 0x3e4e24), droop: 0.4,
+  }, size);
 }
 
 /** Silk cotton: a tall straight grey bole, buttressed and studded with thorns, its limbs in level whorls one above another. */

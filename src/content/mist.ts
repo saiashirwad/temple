@@ -23,7 +23,8 @@ export function mistBeds(): MistBed[] {
   for (let offset = -60; offset <= 60; offset += 12) {
     const s = bridge + offset;
     const [x, z] = riverPoint(s);
-    beds.push({ position: [x, riverLevel(s) + 0.7, z], area: [4, 0.3, 4], size: 8, count: 8 });
+    // Thin wisps just over the water, not a bank of fog filling the ravine
+    beds.push({ position: [x, riverLevel(s) + 0.4, z], area: [3, 0.18, 3], size: 5, count: 4 });
   }
 
   for (let s = 260; s <= 900; s += 16) {

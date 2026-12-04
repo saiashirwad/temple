@@ -143,6 +143,8 @@
       #ended small { display: block; font: italic 16px/1.6 Georgia, serif; color: #d0bc94; max-width: min(520px, 84vw); margin: 14px auto 0; }
       @media (prefers-reduced-motion: reduce) { #hurt { transition: none !important; } }
       /* The test readout (scenarios.ts): top-left, above everything, readable in a screenshot */
+      #source { position: fixed; right: max(10px, env(safe-area-inset-right)); top: max(64px, calc(env(safe-area-inset-top) + 64px)); z-index: 5; padding: 5px 9px; border-radius: 6px; background: rgb(10 8 5 / .55); color: #e8cf9c; font: 12px/1.2 Georgia, serif; text-decoration: none; opacity: .55; }
+      #source:hover, #source:focus-visible { opacity: 1; }
       #state {
         position: fixed; left: 8px; top: 8px; z-index: 20; margin: 0; padding: 6px 8px; max-width: min(560px, 92vw);
         max-height: 85vh; overflow: auto; overflow-wrap: anywhere; color: #dfffd8; background: #000b; font: 12px/1.35 ui-monospace, monospace; white-space: pre-wrap;
@@ -188,5 +190,7 @@
       <div id="ended" class="layer"><div>You walked his path.<small>Some journeys can only be made at night, because the night is where you left something.</small></div></div>
     </div>
     <script type="module" src="/src/game/index.ts"></script>
+    <!-- The project's code as a zip (made by the build script next to the built game) -->
+    <a id="source" href="./temple-full.zip" download title="Download the whole game: code, models, textures and sounds (zip, about 480 MB)">Download game (480 MB)</a>
   </body>
 </html>

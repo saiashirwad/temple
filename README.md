@@ -12,6 +12,17 @@ npm ci
 npm run dev
 ```
 
+### In a Bash.tv sandbox
+
+The sandbox has one CPU and no GPU, so play a production build there rather than the dev server:
+
+```sh
+npx vite build --outDir /tmp/temple-dist
+npx vite preview --outDir /tmp/temple-dist --host 0.0.0.0 --port 5200
+```
+
+The build takes about a minute. Check renders on a GPU browser, and allow more than 15 s for the first load.
+
 ## Workbench
 
 Open [the workbench](http://localhost:5173/?workbench=1) on the Vite development server. The dock shares the game canvas. Choose a Control surface, viewpoint, encounter or a Storyline replay. Collapse the dock to play, or open **Model** to inspect the latest Tick. Knobs are sliders that apply as you drag. A knob that needs a restart shows a dot, and **Restart to apply** appears. **Capture** downloads a JSON checkpoint in the browser and calls the same capture observer used by headless scenarios.

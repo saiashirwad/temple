@@ -17,6 +17,9 @@ import { breezeGpu, mainsGpu, oilGpu, sodiumBadGpu, tubeBadGpu, tubeGpu, tvGpu }
 
 /** Seconds since the scene started, filled by each renderer. */
 export const now = tgpu.accessor(d.f32);
+/** How many house rooms the shader knows at once (the nearest the eye), and their boxes. */
+export const INDOOR_SLOTS = 24;
+export const indoorSlots = tgpu.accessor(d.arrayOf(d.vec4f, INDOOR_SLOTS * 2));
 
 /** True while drawing the pond's mirror image, which drops whatever lies under the water. */
 export const mirrored = tgpu.slot(false);
@@ -48,7 +51,7 @@ const wallUv = (p: d.v3f, nrm: d.v3f) => {
  */
 const TILED = [
   P.OUTCROP, P.LATERITE, P.WATERSTONE, P.PLASTER, P.PAINT, P.CONCRETE, P.GRANITE, P.RIVER_ROCK, P.MARBLE, P.MURAL, P.BRASS, P.GOLD, P.STEEL,
-  P.CLOTH, P.TILE, P.MTILE, P.COPPER, P.TIN, P.WOOD, P.LACQUER, P.POSTER, P.BOARD,
+  P.CLOTH, P.TILE, P.MTILE, P.COPPER, P.TIN, P.WOOD, P.LACQUER, P.POSTER, P.BOARD, P.INDOOR,
 ];
 
 if (TILED.length !== TEXTURED.size || !TILED.every((p) => TEXTURED.has(p))) {
@@ -86,7 +89,7 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
         layer = TEX.laterite;
       } else if (pat === P.PLASTER) {
         layer = TEX.plaster;
-      } else if (pat === P.PAINT) {
+      } else if (pat === P.PAINT || pat === P.INDOOR) {
         layer = TEX.paint;
       } else if (pat === P.OUTCROP) {
         layer = TEX.gravel;
@@ -168,7 +171,9 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
           // faster-drying upper courses of tile accumulate less than stone.
           const flow = n3(p * d.vec3f(3.1, 0.24, 3.1));
           const eave = 1 - std.smoothstep(0, 0.65, uv.y);
-          const shelter = std.select(-0.28, 0.0, stone) + std.select(0.0, eave * 0.55 - 0.49, tile);
+          // Cut laterite in a wall dries between rains: moss in the joints and on the damp side,
+          // not the green coat a boulder in the forest wears
+          const shelter = std.select(-0.28, 0.0, stone) + std.select(0.0, eave * 0.55 - 0.49, tile) + std.select(0.0, -0.22, pat === P.LATERITE);
           const rockDamp = std.select(0.0, 0.17 + n3(p * 2.4) * 0.52, pat === P.OUTCROP);
           const moisture = rockDamp + big * 0.7 + flow * (1 - std.abs(nrm.y)) * 0.68 + grime * 0.35 + shelter;
           const grain = std.dot(tx.normal - nrm, d.vec3f(0.57, 0.72, 0.31));
@@ -181,7 +186,7 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
           const growth = tex.scan(scanLayer, nrm, p, dpx, dpy);
           const patch = std.select(std.smoothstep(0.04, 0.52, moisture + grain * 0.4), 1.0, outcrop);
           const coat = std.select(growth.color.xyz * (0.36 + runoff * 0.18), growth.color.xyz * 0.61, stone);
-          c = std.mix(c, coat, patch * std.select(0.83, 1.0, outcrop));
+          c = std.mix(c, coat, patch * std.select(std.select(0.83, 0.6, pat === P.LATERITE), 1.0, outcrop));
           normal = std.normalize(std.mix(tx.normal, growth.normal, patch));
           m.roughness = std.mix(std.mix(m.roughness, 0.43, runoff * 0.45), growth.rough, patch);
         }
@@ -202,6 +207,17 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
           const moss = std.smoothstep(0.0, 0.35, p.y) * (1 - std.smoothstep(0.35, 0.8, p.y));
           c = std.mix(c, d.vec3f(0.03, 0.05, 0.02), moss * 0.7) * std.mix(1, 0.4, wet);
           m.roughness = std.mix(m.roughness, 0.15, wet);
+        }
+
+        if (pat === P.INDOOR) {
+          // Indoors: only the soft scuffs of hands and furniture and a faint greying near the
+          // floor, not the outside wall's rain
+          // Lived-in rooms are re-limed or repainted every few Onams: keep only a whisper of the
+          // tile's stains and cracks over the wall's own colour
+          c = std.mix(tint * (0.94 + big * 0.06), c, 0.22);
+          const scuff = std.smoothstep(0.2, 0.75, n3(p * 1.3) + big * 0.4) * 0.07;
+          c = c * (1 - scuff);
+          normal = std.normalize(std.mix(nrm, normal, 0.3));
         }
 
         if (pat === P.GOLD) m.roughness = m.roughness * 0.7;
@@ -252,7 +268,10 @@ export function defineBuilt(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }
         const bottom = std.mix(d.vec3f(0.004, 0.014, 0.012), gravel * d.vec3f(0.42, 0.54, 0.45), shallows * shallows);
         const reflection = std.mix(d.vec3f(0.0024, 0.0053, 0.0042), d.vec3f(0.025, 0.041, 0.064), opening);
         m.color = std.mix(bottom, d.vec3f(0.47, 0.57, 0.55), foam);
-        m.emission = reflection * fresnel + d.vec3f(0.052, 0.065, 0.072) * foam;
+        // The sky's reflection broken into ripples, bright on the faces tilted to the open sky and
+        // dark in the troughs, so the river reads as moving water rather than a flat blue sheet
+        const glint = std.saturate(0.4 + crest * wav * 0.5 + wav * 1.0 + perlin3d.sample(d.vec3f(a * d.vec2f(0.6, 1.1), t * 0.05)) * 0.45);
+        m.emission = reflection * fresnel * (0.25 + 1.5 * glint * glint) + d.vec3f(0.052, 0.065, 0.072) * foam;
         m.roughness = 0.11 + 0.07 * shallows + foam * 0.43;
         m.metallic = 0.03;
       } else if (pat === P.BROOK) {

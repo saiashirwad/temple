@@ -38,7 +38,7 @@ test('a real mix: many tree species, the wild ones in the forest, shrubs and wat
   const kinds = Object.keys(c).filter((k) => !NOT_BROAD.has(k));
   assert.ok(kinds.length >= 12, `broadleaf species: ${kinds.join(', ')}`);
 
-  for (const k of ['teak', 'laurel', 'irul', 'fig', 'silk-cotton', 'alstonia']) assert.ok((c[k] ?? 0) > 10, `${k} in the forest`);
+  for (const k of ['teak', 'laurel', 'irul', 'fig', 'silk-cotton', 'alstonia', 'venteak', 'grewia']) assert.ok((c[k] ?? 0) > 10, `${k} in the forest`);
   const pl = count(p.plants);
   console.log('plants by species', JSON.stringify(pl));
 

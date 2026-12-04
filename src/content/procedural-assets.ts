@@ -7,6 +7,7 @@ import { Builder } from '../render/geo.ts';
 import { buildChurch } from '../world/town/church.ts';
 import { buildGrounds } from '../world/town/grounds.ts';
 import { buildMosque } from '../world/town/mosque.ts';
+import { buildSchool } from '../world/town/school.ts';
 import { buildPond } from '../world/town/pond.ts';
 import { buildStreet } from '../world/town/street.ts';
 import { buildTemple } from '../world/town/temple.ts';
@@ -43,9 +44,10 @@ export const proceduralAssets = [
   procedural('town/grounds', 'town/grounds.ts', () => buildGrounds().model),
   { ...procedural('town/street', 'town/street.ts', () => buildStreet().model), framing: shop },
   { ...procedural('town/village', 'town/village.ts', () => buildVillage().model), framing: village },
-  procedural('town/pond', 'town/pond.ts', buildPond),
+  procedural('town/pond', 'town/pond.ts', () => buildPond().model),
   procedural('town/church', 'town/church.ts', assembly(buildChurch)),
   procedural('town/mosque', 'town/mosque.ts', assembly(buildMosque)),
+  procedural('town/school', 'town/school.ts', assembly(buildSchool)),
   procedural('trail/bungalow', 'trail/bungalow.ts', assembly(buildBungalow)),
   { ...procedural('trail/bridge', 'trail/bridge.ts', assembly(buildRiver)), framing: bridge },
   procedural('trail/lantern', 'trail/lantern.ts', lantern),

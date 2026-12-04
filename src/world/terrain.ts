@@ -5,6 +5,8 @@
 import { d, std } from 'typegpu';
 import { BANYAN, COMPOUND, GROUND, PADDY, POND, ROAD } from '../content/world.ts';
 import { carve } from './trail/river.ts';
+import { trailAt, trailNear } from './trail/trail.ts';
+import { APPROACH_CUTS } from '../content/river.ts';
 
 import { authored, interpolateHeight } from './authored-ground.ts';
 
@@ -34,8 +36,11 @@ function sampleEdit(x: number, z: number) {
 
 const PONDS = [2, 0.7, 0.16, 3, 2.1, 0.09, 5, 0.4, 0.05] as const;
 
-/** The temple's bathing ghat: a flight of steps down the pond's west bank. */
-export const GHAT = { x0: 23.6, step: 0.55, rise: 0.4, count: 6, half: 3.6 };
+/**
+ * The temple's bathing ghat: a flight of steps down the pond's west bank. Temple-tank steps are
+ * cut 25-35 cm high on treads a little wider than a foot is long; the fourth is just awash.
+ */
+export const GHAT = { x0: 23.6, step: 0.47, rise: 0.32, count: 7, half: 3.6 };
 
 /** The water's floor, below the surface at y = 0. */
 export const POND_FLOOR = -1.6;
@@ -76,7 +81,52 @@ const boxDistance = (x: number, z: number) => {
 
 /** The height of the land at x, z, with the river's ravine cut through it. */
 export function heightAt(x: number, z: number) {
-  return baseHeight(x, z) + (HEIGHT_EDITS.length ? interpolateHeight(x, z, sampleEdit) : 0);
+  return worn(baseHeight(x, z), x, z) + (HEIGHT_EDITS.length ? interpolateHeight(x, z, sampleEdit) : 0);
+}
+
+// Where the path traverses the ravine's side down to the bridge, feet and rain have worn it
+// into the slope as such paths are: a level tread, a cut bank of earth up its uphill side, the
+// downhill edge falling away. Fades out before each landing, so the bridge's ends stay put.
+const CUTS = APPROACH_CUTS.map(([from, to]) => {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+
+  for (let t = from; t <= to; t += 1) {
+    const c = trailAt(t);
+    x0 = Math.min(x0, c.x - 4); x1 = Math.max(x1, c.x + 4);
+    z0 = Math.min(z0, c.z - 4); z1 = Math.max(z1, c.z + 4);
+  }
+
+  return { from, to, x0, x1, z0, z1 };
+});
+
+function worn(h: number, x: number, z: number) {
+  const cut = CUTS.find(c => x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1);
+
+  if (!cut) return h;
+  const near = trailNear(x, z, 4);
+
+  if (near.distance > 3.4 || near.along < cut.from || near.along > cut.to) return h;
+  const w = ss(cut.from, cut.from + 4, near.along) * (1 - ss(cut.to - 4, cut.to, near.along));
+
+  if (w <= 0) return h;
+  const c = trailAt(near.along);
+  const cx = Math.cos(c.heading), cz = -Math.sin(c.heading);
+  const off = (x - c.x) * cx + (z - c.z) * cz;
+  const centre = baseHeight(c.x, c.z);
+  const uphill = Math.sign(baseHeight(c.x + cx * 2, c.z + cz * 2) - baseHeight(c.x - cx * 2, c.z - cz * 2)) || 1;
+  const ragged = Math.sin(near.along * 1.7) * 0.12 + Math.sin(near.along * 4.3 + off) * 0.05;
+  const tread = centre - 0.08 + ragged * 0.3;
+  const dist = Math.abs(off);
+  // The tread: level across, worn a little below the old surface
+  let out = h + (tread - h) * w * (1 - ss(0.75, 1.15, dist));
+
+  if (off * uphill > 0) {
+    // The cut bank: a steep earth face 0.5-0.9 m high, easing back into the slope above
+    const bank = tread + 0.62 + ragged;
+    out = out + (Math.max(out, bank) - out) * w * ss(0.95, 1.4, dist) * (1 - ss(2.3, 3.3, dist));
+  }
+
+  return out;
 }
 
 export function baseHeight(x: number, z: number) {

@@ -66,6 +66,8 @@ export const P = {
   OUTCROP: 47,
   RIVER_ROCK: 48,
   VEINED_LEAF: 49,
+  /** Inside walls: limewash or distemper out of the rain (no runoff streaks, moss or grime). */
+  INDOOR: 50,
 } as const;
 
 /**
@@ -75,7 +77,7 @@ export const P = {
  */
 export const TEXTURED: ReadonlySet<number> = new Set<number>([
   P.OUTCROP, P.LATERITE, P.WATERSTONE, P.PLASTER, P.PAINT, P.CONCRETE, P.GRANITE, P.RIVER_ROCK, P.MARBLE, P.MURAL, P.BRASS, P.GOLD, P.STEEL,
-  P.CLOTH, P.TILE, P.MTILE, P.COPPER, P.TIN, P.WOOD, P.LACQUER, P.POSTER, P.BOARD,
+  P.CLOTH, P.TILE, P.MTILE, P.COPPER, P.TIN, P.WOOD, P.LACQUER, P.POSTER, P.BOARD, P.INDOOR,
 ]);
 
 /** Untextured roughness in a merged builder, rounded to three levels so near values share a mesh. */
@@ -453,6 +455,11 @@ export class Builder {
     }
   }
 
+
+  /** Where a point given in the current local frame (inside `with`) lies in the world. */
+  worldPoint(p: V3): V3 {
+    return apply(this.t, p);
+  }
 
   /** Runs `fn` with every shape it adds placed by `t` inside the current transform. */
   with(t: Xf, fn: () => void) {

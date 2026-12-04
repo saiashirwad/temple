@@ -4,23 +4,31 @@ import type { V3 } from '../render/geo.ts';
 /** Linear scene colours shared by the sky, surfaces and airborne moisture. */
 export const moon = {
   sunDirection: [-0.55, 0.42, -0.72],
-  sunColor: [0.46, 0.62, 1],
+  // Moonlight is sunlight off grey rock; it reads cool only through the eye's night vision, so a
+  // pale steel blue, not navy (it was [0.46, 0.62, 1]: the forest read as a blue wash)
+  sunColor: [0.6, 0.71, 1],
   sunIntensity: 0.245,
   skyTop: [0.023, 0.033, 0.068],
   skyBottom: [0.010, 0.011, 0.018],
   skyIntensity: 0.86,
   skyReflection: 1,
-  fogColor: [0.024, 0.04, 0.091],
-  fogDensity: 0.021,
+  // Moonlit haze: a grey-blue, less saturated than the sky above it (was [0.024, 0.04, 0.091])
+  fogColor: [0.028, 0.035, 0.052],
+  // A clear dry-season night: haze lies in the hollows (fogFalloff), but the far ridge still
+  // reads as a ridge; 0.021 flattened everything past ~60 m into one grey sheet
+  fogDensity: 0.016,
   fogFalloff: 0.055,
   fogStart: 2.5,
 } satisfies lighting.Options['settings'];
 
 export const nightSky = {
-  zenith: [0.004, 0.008, 0.031],
-  horizon: [0.044, 0.038, 0.081],
-  villageGlow: [0.056, 0.023, 0.038],
-  cloud: [0.025, 0.031, 0.052],
+  // Deep moonlit blue, not ink-violet: a long-exposure night sky is a dull slate blue overhead
+  zenith: [0.0055, 0.009, 0.024],
+  // Moonlit horizon: grey-blue with the haze, no violet (was [0.044, 0.038, 0.081])
+  horizon: [0.035, 0.041, 0.056],
+  // Sodium lamps and cooking fires light the haze over a village a dull orange-brown, not magenta
+  villageGlow: [0.05, 0.03, 0.018],
+  cloud: [0.027, 0.031, 0.044],
   phaseLight: [-0.48, 0.12, 0.87],
   haloCore: 5, // angular width in disc radii
   haloOuter: 14,
@@ -42,7 +50,9 @@ export const lampColor = {
   lantern: [1, 0.62, 0.32],
 } satisfies Record<string, V3>;
 
-export const torchBeam = { color: [1, 0.80, 0.58] satisfies V3, range: 24, inner: 0.12, outer: 0.52, intensity: 8, nearRadius: 0.85, scatter: 0.006 };
+// A torch on a dry night shows only a faint beam; at 0.006 the haze lit up like milk and hid the
+// ground the beam was on
+export const torchBeam = { color: [1, 0.80, 0.58] satisfies V3, range: 24, inner: 0.12, outer: 0.52, intensity: 8, nearRadius: 0.85, scatter: 0.0024 };
 
 export const nightAir = {
   drift: 0.032,
@@ -52,8 +62,10 @@ export const nightAir = {
   sheetAlbedo: 0.46,
   sheetSway: [2.4, 0.1, 0.8] satisfies V3,
   lampDensity: 0.0035,
-  moonDensity: 0.0042,
-  shaftColor: [0.29, 0.46, 0.85] satisfies V3,
+  // Moonbeams in the trees are a hint, not a fog bank: at 0.0042 a low moon filled the whole
+  // ravine with a blue glow
+  moonDensity: 0.0028,
+  shaftColor: [0.44, 0.52, 0.7] satisfies V3,
 };
 
 export const nightPost = {

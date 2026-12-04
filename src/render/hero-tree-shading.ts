@@ -95,18 +95,26 @@ export function moduleSet(
       const wallX = barkTile(point.position.zy * 1.6);
       const wallZ = barkTile(point.position.xy * 1.6);
       const weight = std.abs(point.normal.z) / std.max(0.001, std.abs(point.normal.x) + std.abs(point.normal.z));
-      const fine = std.mix(wallX, wallZ, weight);
+      // A second, finer octave a few times smaller and turned, so up close the bark keeps its
+      // small fissures and flakes instead of going smooth between the big ones
+      const wallX2 = barkTile(point.position.zy * 4.3 + d.vec2f(0.37, 0.61));
+      const wallZ2 = barkTile(point.position.xy * 4.3 + d.vec2f(0.37, 0.61));
+      const fine = std.mix(wallX, wallZ, weight) * 0.6 + std.mix(wallX2, wallZ2, weight) * 0.4;
 
       const grain = std.mix(
         d.vec3f(0, wallX.y - 0.5, wallX.x - 0.5),
         d.vec3f(wallZ.x - 0.5, wallZ.y - 0.5, 0),
         weight,
-      );
+      ) + std.mix(
+        d.vec3f(0, wallX2.y - 0.5, wallX2.x - 0.5),
+        d.vec3f(wallZ2.x - 0.5, wallZ2.y - 0.5, 0),
+        weight,
+      ) * 0.6;
 
       point.normal = std.normalize(
-        point.normal + std.select(0.46, 0, leaf) * (grain - point.normal * std.dot(grain, point.normal)),
+        point.normal + std.select(0.78, 0, leaf) * (grain - point.normal * std.dot(grain, point.normal)),
       );
-      material.color = rgb * std.mix(0.64, 1, data.z) * std.select(0.84 + 0.32 * fine.z, 1, leaf);
+      material.color = rgb * std.mix(0.64, 1, data.z) * std.select(0.62 + 0.76 * fine.z, 1, leaf);
       material.roughness = std.clamp(std.select(0.71 * data.w + 0.15 * (fine.w - 0.5), data.w, leaf), 0.32, 0.94);
       material.metallic = std.select(0, -0.38, leaf);
 

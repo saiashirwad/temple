@@ -4,7 +4,7 @@ import type { V3 } from './geo.ts';
 import { windCharacter } from '../content/wind.ts';
 import { speciesOrder } from '../world/vegetation/leaf-spray.ts';
 
-export const PORTRAIT_SIZE = 96;
+export const PORTRAIT_SIZE = 128;
 export const PORTRAIT_VIEWS = 5;
 
 type Geometry = ReturnType<Specimen['build']>;

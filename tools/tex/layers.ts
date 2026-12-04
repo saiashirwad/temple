@@ -394,7 +394,8 @@ const lacquer: Layer = {
     wood = lerp3(wood, hex(0x1a0e08), g.pores * 0.3);
     const c = lerp3(lac, wood, wear);
     const h = (1 - wear) * 0.0003 - crack * 0.0002 - g.late * 0.0003 * wear - g.check * 0.001 + g.fiber * 0.00005;
-    set(o, c, h, mix(0.28, 0.7, wear) + crack * 0.2, 1 - wear);
+    // Old lacquer has lost its wet gloss to sun and handling: ~0.35 on the sound coat
+    set(o, c, h, mix(0.34, 0.72, wear) + crack * 0.2, 1 - wear);
   },
 };
 
@@ -419,7 +420,8 @@ const brass: Layer = {
     c = lerp3(c, hex(0x3a2a14), pit);
     c = lerp3(c, hex(0xffe4a8), scratch * 0.35);
     const h = -pit * 0.00008 - scratch * 0.00002 + fine * 0.00001;
-    set(o, c, h, clamp(0.2 + tarnish * 0.25 + fine * 0.05 + pit * 0.3 - scratch * 0.06), 1);
+    // Polished brass under fine cleaning scratches measures ~0.25-0.35, not mirror-like 0.2
+    set(o, c, h, clamp(0.27 + tarnish * 0.25 + fine * 0.05 + pit * 0.3 - scratch * 0.05), 1);
   },
 };
 
@@ -440,7 +442,9 @@ const steel: Layer = {
     c = lerp3(c, hex(0x5a5c5e), scuff * 0.3);
     c = lerp3(c, lerp3(hex(0x7a3410), hex(0x3a1808), pits.id), rust);
     const h = brushed * 0.00002 - rustSpot * 0.0003 + rust * fbm(u, v, 200, 200, 2, 13) * 0.0002;
-    set(o, c, h, mix(0.3, 0.9, rust) + scuff * 0.12, 1 - rust);
+    // Dusty mild steel and dull galvanising are ~0.45 (0.3 is machined, freshly wiped steel);
+    // where a dust film settles in scuffs it goes rougher still
+    set(o, c, h, mix(0.44, 0.9, rust) + scuff * 0.1, 1 - rust);
   },
 };
 

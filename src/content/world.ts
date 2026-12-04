@@ -39,33 +39,52 @@ export const BANYAN: V3 = [-20.5, GROUND, 18];
 export const banyanPlanting = { yaw: 1.8, scale: 0.75 };
 
 export const M = {
-  laterite: { color: hex(0x9a4a2c), roughness: 0.92, pattern: P.LATERITE },
-  lateriteDark: { color: hex(0x6e3220), roughness: 0.95, pattern: P.LATERITE },
-  plaster: { color: hex(0xe8e0cf), roughness: 0.85, pattern: P.PLASTER },
-  ochre: { color: hex(0xc98f45), roughness: 0.85, pattern: P.PLASTER },
-  marble: { color: hex(0xebe8dd), roughness: 0.36, pattern: P.MARBLE },
-  granite: { color: hex(0x6c6862), roughness: 0.7, pattern: P.GRANITE },
-  tile: { color: hex(0x8e3b22), roughness: 0.75, pattern: P.TILE },
+  // Roughness and metalness of every tiled pattern (all of these but flame, sodium and dark) come
+  // from the baked tile, not from here: geo.ts merges them at 0.5 and surfaces.ts reads the tile.
+  // Tune them through `rough` in src/content/texture-layers.ts or the layer in tools/tex/layers.ts.
+  // Albedos below are linear means of the real surface (hex is sRGB): the baked tiles keep their
+  // own detail and take this as their average. Cut laterite blocks measure about 0.36 red, 0.11
+  // green (luminance ~0.16); the old value was too dark and too saturated, nearly brick paint.
+  laterite: { color: hex(0xa25f42), roughness: 0.92, pattern: P.LATERITE },
+  /** Old, damp, soot-darkened courses: about half the fresh block's albedo (luminance ~0.08). */
+  lateriteDark: { color: hex(0x7a3e28), roughness: 0.95, pattern: P.LATERITE },
+  /** Lime wash a few monsoons old: 0.6-0.65, not fresh-snow white (was 0.75). */
+  plaster: { color: hex(0xd6cebd), roughness: 0.85, pattern: P.PLASTER },
+  ochre: { color: hex(0xc4904e), roughness: 0.85, pattern: P.PLASTER },
+  /** Foot-polished white marble with dust in it: ~0.69 (was 0.81, brighter than lime wash). */
+  marble: { color: hex(0xdcd8cc), roughness: 0.36, pattern: P.MARBLE },
+  /** Grey gneiss and charnockite, oiled and smoked at the shrine: ~0.24 (was 0.14, near asphalt). */
+  granite: { color: hex(0x8a857c), roughness: 0.7, pattern: P.GRANITE },
+  tile: { color: hex(0x84452e), roughness: 0.75, pattern: P.TILE },
   copper: { color: hex(0x6f4a30), roughness: 0.45, metallic: 0.6, pattern: P.COPPER },
-  wood: { color: hex(0x3b2216), roughness: 0.7, pattern: P.WOOD },
-  woodRed: { color: hex(0x5a1f14), roughness: 0.5, pattern: P.LACQUER },
-  teak: { color: hex(0x5a3420), roughness: 0.6, pattern: P.WOOD },
+  /** Old jackwood, oiled and dark: ~0.05 (was 0.02, darker than charcoal). */
+  wood: { color: hex(0x5a3a26), roughness: 0.7, pattern: P.WOOD },
+  woodRed: { color: hex(0x7a2418), roughness: 0.5, pattern: P.LACQUER },
+  /** Weathered teak, ~0.10: fresh-cut teak is lighter (~0.2), years of oil and smoke darken it. */
+  teak: { color: hex(0x7a5034), roughness: 0.6, pattern: P.WOOD },
   mural: { color: hex(0xb08040), roughness: 0.9, pattern: P.MURAL },
-  mtile: { color: hex(0x9a4020), roughness: 0.75, pattern: P.MTILE },
-  tin: { color: hex(0x7a7c7e), roughness: 0.5, metallic: 0.6, pattern: P.TIN },
+  mtile: { color: hex(0x9a4a30), roughness: 0.75, pattern: P.MTILE },
+  /** Dull galvanised iron, ~0.36: zinc's reflectance is ~0.5-0.6 new, oxide films dull it. */
+  tin: { color: hex(0xa0a2a2), roughness: 0.5, metallic: 0.6, pattern: P.TIN },
   white: { color: hex(0xd8d2c4), roughness: 0.6, pattern: P.PAINT },
-  black: { color: hex(0x1a1716), roughness: 0.6, pattern: P.PAINT },
-  brass: { color: hex(0xd0a24a), roughness: 0.32, metallic: 1, pattern: P.BRASS },
-  gold: { color: hex(0xf0c060), roughness: 0.22, metallic: 1, pattern: P.GOLD },
+  /** Black enamel paint still reflects ~0.03-0.04; 0.009 read as a hole. */
+  black: { color: hex(0x37322e), roughness: 0.6, pattern: P.PAINT },
+  /** Polished then tarnished brass (new brass F0 ~0.91, 0.78, 0.42). */
+  brass: { color: hex(0xd9b26a), roughness: 0.32, metallic: 1, pattern: P.BRASS },
+  /** Gilt copper (gold's F0 is ~1.0, 0.77, 0.34), a little dimmed by soot. */
+  gold: { color: hex(0xf2cf86), roughness: 0.22, metallic: 1, pattern: P.GOLD },
   /** Old bell metal, oiled and smoked: darker and browner than the household brass. */
   bronze: { color: hex(0x9a7038), roughness: 0.34, metallic: 1, pattern: P.BRASS },
   flame: { color: [0, 0, 0], roughness: 1, emission: [9, 4.2, 1.1], pattern: P.FLAME },
   concrete: { color: hex(0x8a877f), roughness: 0.9, pattern: P.CONCRETE },
-  steel: { color: hex(0x55575a), roughness: 0.5, metallic: 0.8, pattern: P.STEEL },
+  /** Dirty mild steel and galvanised poles, ~0.27 (bare iron's F0 is ~0.53). Was 0.095. */
+  steel: { color: hex(0x8c8e90), roughness: 0.5, metallic: 0.8, pattern: P.STEEL },
   sodium: { color: [0, 0, 0], roughness: 1, emission: [14, 6, 1.4], pattern: P.SODIUM },
   sodiumBad: { color: [0, 0, 0], roughness: 1, emission: [14, 6, 1.4], pattern: P.SODIUM_BAD },
-  dark: { color: hex(0x121010), roughness: 0.9, pattern: P.PLAIN },
-  cloth: { color: hex(0xb8261b), roughness: 0.9, pattern: P.CLOTH, doubleSided: true },
+  /** Black PVC wire, soot, shadowed openings: ~0.02 (nothing real is 0.005). */
+  dark: { color: hex(0x2a2725), roughness: 0.9, pattern: P.PLAIN },
+  /** Sun-faded red cotton: red dyes reflect ~0.4 red with a little green and blue left in. */
+  cloth: { color: hex(0xae3326), roughness: 0.9, pattern: P.CLOTH, doubleSided: true },
   pondStone: { color: hex(0x7d4630), roughness: 0.9, pattern: P.WATERSTONE },
 } satisfies Record<string, Mat>;
 

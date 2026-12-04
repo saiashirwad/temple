@@ -1,4 +1,4 @@
-import { shrubs, type Shrub } from '../../content/plants.ts';
+import { shrubs, shrubVariants, type Shrub } from '../../content/plants.ts';
 import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
 import { add, lerp, nrm } from './foliage.ts';
 
@@ -50,10 +50,12 @@ function inflorescence(b: Builder, r: () => number, kind: Shrub, at: V3, bloom: 
 }
 
 /** A few basal canes each carry two lateral shoots. Every leaf grows from a shoot node. */
-export function shrub(b: Builder, r: () => number, kind: Shrub) {
+export function shrub(b: Builder, r: () => number, kind: Shrub, variant = 0) {
   const spec = shrubs[kind];
-  const leaves = spec.leaves.map(color => ({ color: hex(color), roughness: 0.65, pattern: kind === 'croton' ? P.CROTON : P.LEAVES, doubleSided: true }));
-  const bloom = { color: hex(spec.bloom), roughness: 0.68, pattern: P.FLOWER, doubleSided: true };
+  const own = shrubVariants[kind];
+  const pick = <T,>(list: T[] | undefined, fallback: T) => list?.length ? list[variant % list.length]! : fallback;
+  const leaves = pick<readonly number[]>(own?.leaves, spec.leaves).map(color => ({ color: hex(color), roughness: 0.65, pattern: kind === 'croton' ? P.CROTON : P.LEAVES, doubleSided: true }));
+  const bloom = { color: hex(pick(own?.bloom, spec.bloom)), roughness: 0.68, pattern: P.FLOWER, doubleSided: true };
   const size = spec.height * (0.87 + r() * 0.29);
   const phase = r() * Math.PI * 2;
 

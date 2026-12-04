@@ -7,6 +7,7 @@ import { trailAt } from '../world/trail/trail.ts';
 import type { Solid, V3 } from '../render/geo.ts';
 import { clear, footprints, pushOut, type XZ } from '../sim/routes.ts';
 import type { AVATARS, ClipName } from './assets.ts';
+import { homePlans, type Evening } from './npc-homes.ts';
 
 export type Who = keyof typeof AVATARS;
 
@@ -15,7 +16,7 @@ export const WATCHER = 'tea_m01';
 /** How a person spends the evening. */
 export type Plan =
   | { kind: 'walk'; who: Who; watcher?: boolean; route: readonly XZ[]; loop?: boolean; speed: number; from?: number; pause?: number; stopClip?: ClipName; side?: number; lift?: number }
-  | { kind: 'stay'; who: Who; at: XZ; yaw: number; clip: ClipName; lift?: number; swap?: ClipName };
+  | { kind: 'stay'; who: Who; at: XZ; yaw: number; clip: ClipName; lift?: number; swap?: ClipName; indoors?: boolean };
 
 // ---- where everyone is
 const shoulder = (x: number, side: 1 | -1, off = 0.7): XZ => [x, roadZ(x) + side * (ROAD.half + off)];
@@ -41,8 +42,8 @@ const mosqueGate = (): XZ => [MOSQUE.x + MOSQUE.hz * Math.sin(MOSQUE.yaw), MOSQU
  * Everyone's evening, with every route walked round the walls, houses and trunks in `solids`, and
  * everyone standing moved out of them. Seated people keep their seats (the seat is a solid).
  */
-export function plansClear(tulsi: V3[], seats: Seat[], solids: readonly Solid[], feet = footprints(solids), lineup = false): Plan[] {
-  return rawPlans(tulsi, seats, lineup).map((p) => {
+export function plansClear(tulsi: V3[], seats: Seat[], solids: readonly Solid[], feet = footprints(solids), lineup = false, evening?: Evening): Plan[] {
+  return rawPlans(tulsi, seats, lineup, evening).map((p) => {
     if (p.kind === 'walk') {
       // Walking beside a companion: her own line, a step to the side of theirs, kept clear itself
       const line = p.side ? beside(p.route, p.side) : p.route;
@@ -50,7 +51,8 @@ export function plansClear(tulsi: V3[], seats: Seat[], solids: readonly Solid[],
       return { ...p, side: 0, route: clear(line, feet, { loop: p.loop, radius: 0.3 }) };
     }
 
-    if (p.clip.startsWith('sit_') || p.clip === 'close_shutter') return p;
+    // Those at home and at prayer were put clear of the furniture on the floor they stand on
+    if (p.clip.startsWith('sit_') || p.clip === 'close_shutter' || p.indoors) return p;
 
     return { ...p, at: pushOut(p.at, feet, 0.25) };
   });
@@ -66,7 +68,9 @@ const beside = (route: readonly XZ[], side: number): XZ[] =>
     return [p[0] + Math.cos(h) * side, p[1] - Math.sin(h) * side];
   });
 
-export function rawPlans(tulsi: V3[], seats: Seat[], lineup = false): Plan[] {
+/** Everyone's evening; with the village's `evening` (its rooms, door lamps, church and mosque
+ * floors), the people at home and at prayer too (npc-homes.ts). */
+export function rawPlans(tulsi: V3[], seats: Seat[], lineup = false, evening?: Evening): Plan[] {
   const g = mosqueGate();
   const lane = (i: number, n = 4) => LANES[i]!.pts.slice(0, n).map(([x, z]): XZ => [x + 0.5, z]);
 
@@ -91,7 +95,8 @@ export function rawPlans(tulsi: V3[], seats: Seat[], lineup = false): Plan[] {
     { kind: 'walk', who: 'road_m08', route: roadside(-80, 70, 1), speed: 1.25, from: 60, pause: 4 },
     { kind: 'walk', who: 'road_f11', route: roadside(50, -75, -1), speed: 0.95, from: 20, pause: 6 },
     { kind: 'walk', who: 'gate_f02', route: roadside(50, -75, -1), speed: 0.95, from: 20, pause: 6, side: 0.65 },
-    { kind: 'walk', who: 'home_m09', route: roadside(-30, 95, -1, 1.0), speed: 1.3, from: 15, pause: 3 },
+    // A grey-haired man with his umbrella: an old man's evening pace, ~0.95 m/s
+    { kind: 'walk', who: 'home_m09', route: roadside(-30, 95, -1, 1.0), speed: 0.95, from: 15, pause: 3 },
     { kind: 'walk', who: 'tea_m17', route: roadside(95, -40, 1, 1.0), speed: 1.2, from: 5, pause: 3 },
     // Up the lanes
     { kind: 'walk', who: 'lane_m01', route: lane(0, 5), speed: 1.15, from: 5, pause: 5 },
@@ -138,6 +143,8 @@ export function rawPlans(tulsi: V3[], seats: Seat[], lineup = false): Plan[] {
     const [x, z] = plotPoint(home, 0.4, home.d + 5.6);
     out.push({ kind: 'stay', who: 'home_m09', at: [x, z], yaw: home.yaw, clip: 'idle_look_around_01', swap: 'idle_neutral_01' });
   }
+
+  if (evening) out.push(...homePlans(evening, seats, out));
 
   return out;
 }

@@ -106,11 +106,19 @@ export function carve(h: number, x: number, z: number) {
   return h + (cut - h) * (1 - ss(L - 30, L, Math.abs(s)));
 }
 
-/** Whether x, z is in the water, with a margin. */
+/** Whether `s`, `v` is on the dry crown of a gravel bar, where it stands out of the low water. */
+export function onBar(s: number, v: number) {
+  return crossingBars.some(bar => ((s - bar.s) / bar.length) ** 2 + ((v - bar.v - 0.38 * Math.sin(s * 0.33)) / bar.width) ** 2 < 0.3);
+}
+
+/**
+ * Whether x, z is in the water, with a margin. In the water itself (no margin) the bars'
+ * dry crowns are left out, so the willow-like shrubs rooted in their gravel can stand there.
+ */
 export function inRiver(x: number, z: number, margin = 0) {
   const { s, v } = riverLocal(x, z);
 
-  return Math.abs(s) < L && Math.abs(v) < WATER_HALF + margin;
+  return Math.abs(s) < L && Math.abs(v) < WATER_HALF + margin && !(margin <= 0 && onBar(s, v));
 }
 
 // ---------------------------------------------------------------- GPU

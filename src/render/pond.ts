@@ -8,7 +8,7 @@ import { perlin2d } from '@typegpu/noise';
 import { d, std, tgpu, type TgpuRoot, type TgpuTexture, type TgpuUniform } from 'typegpu';
 import { pondQGpu } from '../world/terrain.ts';
 import { humidFog } from './humidity.ts';
-import { mirrored, now } from './surfaces.ts';
+import { indoorSlots, mirrored, now } from './surfaces.ts';
 import { POND } from '../content/world.ts';
 import { Q } from './quality.ts';
 
@@ -54,7 +54,7 @@ const ripplesAt = (p: d.v2f, t: number) => {
   return perlin2d.sample(p * 0.9 + d.vec2f(t * 0.05, t * 0.03)) * 0.015 + perlin2d.sample(p * 3.1 - d.vec2f(t * 0.11, -t * 0.07)) * 0.006;
 };
 
-export function createPond(root: TgpuRoot, opts: { view: OrbitCamera; light: Lighting; size: SizeSource; time: TgpuUniform<d.F32>; shared: passes.Options['shared'] }) {
+export function createPond(root: TgpuRoot, opts: { view: OrbitCamera; light: Lighting; size: SizeSource; time: TgpuUniform<d.F32>; indoor: TgpuUniform<d.WgslArray<d.Vec4f>>; shared: passes.Options['shared'] }) {
   const { view, light, size, time } = opts;
 
   const mirror = targets.create(root, size, {
@@ -105,7 +105,7 @@ export function createPond(root: TgpuRoot, opts: { view: OrbitCamera; light: Lig
     .create(root, mirror, { hdr: passes.color, depth: passes.depth }, { label: 'mirror', shared: opts.shared, enabled: () => visible })
     .pipe(reflected)
     .beneath(light.inject())
-    .pipe(cfg => cfg.with(shading.fog, humidFog).with(now, time));
+    .pipe(cfg => cfg.with(shading.fog, humidFog).with(now, time).with(indoorSlots, opts.indoor));
 
   let warm: Promise<void> | undefined;
   let warming = false;

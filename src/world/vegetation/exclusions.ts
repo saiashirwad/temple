@@ -1,5 +1,5 @@
 import type { V3 } from '../../render/geo.ts';
-import { BUNGALOW } from '../trail/bungalow.ts';
+import { BUNGALOW, compoundYards } from '../trail/bungalow.ts';
 import { COMPOUND, ROAD } from '../../content/world.ts';
 import { onRoad } from '../terrain.ts';
 import { inCompound, inFaithGrounds, inShopForecourt, onLane, PLOTS, yardBounds } from '../town/town.ts';
@@ -11,6 +11,8 @@ const yards = PLOTS.map(p => ({ ...yardBounds(p), x: p.x, z: p.z, c: Math.cos(p.
 
 // Include the veranda and steps in front of the bungalow.
 yards.push({ x: BUNGALOW.x, z: BUNGALOW.z, c: Math.cos(BUNGALOW.yaw), s: Math.sin(BUNGALOW.yaw), hw: 7, back: 5, front: 10 });
+// And its compound behind and beside it: the kitchen, well, washing, trench and the old jeep.
+yards.push(...compoundYards());
 
 /** Ground occupied by streets, buildings, swept yards, water and the trail kerbs.
  * Padding is the reach beyond the sampled point (for example a grass texel). */

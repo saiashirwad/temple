@@ -21,7 +21,7 @@ import { M } from '../../content/world.ts';
 const g = (h: number, rough = 0.9): Mat => ({ color: hex(h), roughness: rough, pattern: P.LEAVES, doubleSided: true });
 
 export const T = {
-  palmBark: { color: hex(0x6a5a4a), roughness: 0.9, pattern: P.PALM_BARK },
+  palmBark: { color: hex(0x726a60), roughness: 0.9, pattern: P.PALM_BARK },
   frond: { color: hex(0x4a6a22), roughness: 0.65, pattern: P.FROND, doubleSided: true },
   frondDark: { color: hex(0x35501a), roughness: 0.65, pattern: P.FROND, doubleSided: true },
   frondDry: { color: hex(0x8a7238), roughness: 0.8, pattern: P.FROND, doubleSided: true },
@@ -46,17 +46,30 @@ export const T = {
   teak: [g(0x3a4a1c, 0.8), g(0x46561f, 0.8)],
 } satisfies Record<string, Mat | Mat[]>;
 
-export function coconutPalm(b: Builder, r: () => number, height: number, leanAngle: number, bend = 0.17 + r() * 0.31) {
+/** Old coconut stems weather from brown to ash grey; the ring scars stay darker. */
+const PALM_STEMS = [0x6a5a4a, 0x76706a, 0x7e7a72, 0x6e655a, 0x857f74];
+/** Nuts: green, the orange 'gowri gathram' kind, and old bunches browning on the palm. */
+const NUTS = [0x6a7a28, 0x5e7024, 0xb07a24, 0x7a5a2c];
+/** Crowns: healthy dark green, and the yellowed crowns of palms short of potash or wilting. */
+const PALM_CROWNS: [number, number][] = [[0x4a6a22, 0x35501a], [0x4e6c24, 0x3a561c], [0x5a6e26, 0x44581e], [0x627028, 0x4c5a20]];
+
+export function coconutPalm(b: Builder, r: () => number, height: number, leanAngle: number, bend = 0.06 + r() ** 1.5 * 0.36) {
+  // Most village palms stand within ten degrees of upright; a few lean twenty or more
+  // toward light or water, curving back up at the crown.
   const lx = Math.sin(leanAngle) * bend * height;
   const lz = Math.cos(leanAngle) * bend * height;
-  b.tube(T.palmBark, [0, -0.3, 0], 0.22, 0.13, height + 0.3, 10, {
+  const stem = { ...T.palmBark, color: hex(PALM_STEMS[Math.floor(r() * PALM_STEMS.length)]!) };
+  const [live, shade] = PALM_CROWNS[Math.floor(r() * PALM_CROWNS.length)]!;
+  const frondLive = { ...T.frond, color: hex(live) }, frondShade = { ...T.frondDark, color: hex(shade) };
+  b.tube(stem, [0, -0.3, 0], 0.22, 0.13, height + 0.3, 10, {
     rings: 14,
     lean: (v) => [lx * (1 - (1-v)**1.8), lz * (1 - (1-v)**1.8)],
     radius: (v) => 0.2 - v * 0.07 + (v < 0.06 ? (0.06 - v) * 3 : 0) + Math.sin(v * 40) * 0.004,
   });
   const top: V3 = [lx, height, lz];
   b.blob(T.husk, top, [0.24, 0.42, 0.24], 9, 5, 0.2);
-  const n = Math.max(3, Math.round((14 + r() * 8) * treeForms.coconut.density));
+  // 12 to 24 fronds: a rhinoceros-beetle or wilt-struck palm carries a thin crown
+  const n = Math.max(3, Math.round((12 + r() * 12) * treeForms.coconut.density));
   const wear = r;
 
   for (let i = 0; i < n; i++) {
@@ -65,20 +78,28 @@ export function coconutPalm(b: Builder, r: () => number, height: number, leanAng
     // Young fronds stand up out of the crown, the rest arch out wide and level before their tips
     // fall; only the oldest few hang
     const rise = 1.0 - age * 1.05;
-    const mat = age > 1.05 ? T.frondDry : r() < 0.5 ? T.frond : T.frondDark;
+    const mat = age > 1.05 ? T.frondDry : r() < 0.5 ? frondLive : frondShade;
     frond(b, mat, T.rib, [top[0], top[1] + 0.25 - age * 0.3, top[2]], yaw, rise, 3.8 + r() * 1.2, 0.35 + age * 0.55, { wear, leaflets: 32, width: treeForms.coconut.blade[1], reach: treeForms.coconut.blade[0] });
   }
 
-  // A dead frond hanging down the trunk
-  if (r() < 0.6) frond(b, T.frondDry, T.husk, [top[0], top[1] - 0.2, top[2]], r() * 6.3, -1.6, 3.2, 0.2, { leaflets: 36, reach: 0.6, width: 0.07 });
+  // Dead fronds hang down the trunk until they drop or the climber cuts them: none to three
+  const dead = Math.floor(r() * r() * 4);
 
-  // Bunches of coconuts tucked under the crown
-  for (let k = 0; k < 3; k++) {
+  // The dead petiole is straw brown, not wood: it swings with the frond, not the trunk
+  const petiole = { ...T.rib, color: hex(0x7a6440) };
+
+  for (let k = 0; k < dead; k++) frond(b, T.frondDry, petiole, [top[0], top[1] - 0.2 - k * 0.15, top[2]], r() * 6.3, -1.6 - r() * 0.5, 2.8 + r() * 0.8, 0.2, { leaflets: 36, reach: 0.6, width: 0.07 });
+
+  // Bunches of coconuts tucked under the crown, one to five, the lowest the ripest
+  const bunches = 1 + Math.floor(r() * 5);
+
+  for (let k = 0; k < bunches; k++) {
     const a = r() * Math.PI * 2;
+    const nut = { ...T.coconut, color: hex(NUTS[k === 0 && r() < 0.45 ? 3 : Math.floor(r() * 3)]!) };
 
-    for (let i = 0; i < 4 + Math.floor(r() * 4); i++) {
+    for (let i = 0; i < 3 + Math.floor(r() * 6); i++) {
       const o = unit(r);
-      b.blob(T.coconut, [top[0] + Math.sin(a) * 0.3 + o[0] * 0.15, top[1] - 0.25 + o[1] * 0.12, top[2] + Math.cos(a) * 0.3 + o[2] * 0.15], [0.12, 0.14, 0.12], 7, 5);
+      b.blob(nut, [top[0] + Math.sin(a) * 0.3 + o[0] * 0.15, top[1] - 0.25 + o[1] * 0.12, top[2] + Math.cos(a) * 0.3 + o[2] * 0.15], [0.12, 0.14, 0.12], 7, 5);
     }
   }
 }
@@ -88,17 +109,22 @@ export function arecaPalm(b: Builder, r: () => number, height: number) {
   const lean = r() * 0.5;
   const lx = Math.sin(la) * lean;
   const lz = Math.cos(la) * lean;
-  b.tube(T.arecaBark, [0, -0.2, 0], 0.1, 0.075, height + 0.2, 8, { rings: 8, lean: (v) => [lx * v, lz * v], radius: (v) => 0.1 - v * 0.025 + Math.sin(v * 90) * 0.003 });
-  b.tube(T.crownshaft, [lx, height, lz], 0.085, 0.07, 1.1, 8, { rings: 2 });
+  // A slender stem, 15 to 18 cm through at the foot, green-grey and pale-ringed when
+  // young, weathering grey with age; the crownshaft from leaf green to yellow-green.
+  const stem = { ...T.arecaBark, color: hex([0x9a9484, 0x8e9482, 0xa29c8c, 0x8a8a7c][Math.floor(r() * 4)]!) };
+  const shaft = { ...T.crownshaft, color: hex([0x5a7a2a, 0x4e7228, 0x6a8230][Math.floor(r() * 3)]!) };
+  b.tube(stem, [0, -0.2, 0], 0.085, 0.062, height + 0.2, 8, { rings: 8, lean: (v) => [lx * v * (0.6 + 0.4 * v), lz * v * (0.6 + 0.4 * v)], radius: (v) => 0.085 - v * 0.023 + Math.sin(v * 90) * 0.003 });
+  b.tube(shaft, [lx, height, lz], 0.072, 0.058, 1.1, 8, { rings: 2 });
   const top: V3 = [lx, height + 1.1, lz];
 
   const fronds = Math.max(3, Math.round((7 + r() * 3) * treeForms.areca.density));
 
   for (let i = 0; i < fronds; i++) frond(b, r() < 0.5 ? T.frond : T.frondDark, T.rib, top, (i / fronds) * Math.PI * 2 + r(), 1.0 - (i % 3) * 0.35, 2.3 + r() * 0.5, 1.0 + (i % 3) * 0.3, { leaflets: 28, reach: treeForms.areca.blade[0], width: treeForms.areca.blade[1] });
 
-  for (let i = 0; i < 2; i++) {
+  // Bunches below the crownshaft: green, or ripening orange before the harvest
+  for (let i = 0; i < 1 + Math.floor(r() * 3); i++) {
     const a = r() * 6.3;
-    b.blob(T.areca, [lx + Math.sin(a) * 0.15, height - 0.1, lz + Math.cos(a) * 0.15], [0.12, 0.2, 0.12], 7, 5, 0.3);
+    b.blob({ ...T.areca, color: hex(r() < 0.6 ? 0x6a7a26 : 0xc07a20) }, [lx + Math.sin(a) * 0.15, height - 0.1, lz + Math.cos(a) * 0.15], [0.12, 0.2, 0.12], 7, 5, 0.3);
   }
 }
 
@@ -125,12 +151,14 @@ export function limb(b: Builder, mat: Mat, from: V3, dir: V3, length: number, r0
 /** Mango or jackfruit: a short trunk forking into limbs, a dome of dense leaf clumps. */
 export function broadleaf(b: Builder, r: () => number, size: number, kind: 'mango' | 'jack') {
   const leaves = kind === 'mango' ? T.mango : T.jack;
+  // Mango bark is near black and fissured; jack's a paler grey-brown
+  const bark = kind === 'mango' ? T.bark : { ...T.bark, color: hex(0x5e5246) };
   const trunkTop: V3 = [(r() - 0.5) * 0.4, (kind === 'mango' ? 1.7 + r() : 2.6 + r()) * size, 0];
-  b.sweep(T.bark, [[0, -0.3, 0], [0.05, 1.2 * size, 0.03], trunkTop], [0.55 * size, 0.3 * size, 0.22 * size], 10);
+  b.sweep(bark, [[0, -0.3, 0], [0.05, 1.2 * size, 0.03], trunkTop], [0.55 * size, 0.3 * size, 0.22 * size], 10);
   const clumps: Clump[] = [];
   const mango = kind === 'mango';
   const axis = r() * Math.PI * 2;
-  const leader = limb(b, T.bark, trunkTop, [0.08, 1, -0.06], (mango ? 4.85 : 5.2) * size, 0.22 * size, 0.035, r, 0.13);
+  const leader = limb(b, bark, trunkTop, [0.08, 1, -0.06], (mango ? 4.85 : 5.2) * size, 0.22 * size, 0.035, r, 0.13);
   clumps.push({ c: leader, r: 1.34 * size });
 
   // A central leader carries progressively shorter scaffolds. Lower limbs
@@ -140,13 +168,13 @@ export function broadleaf(b: Builder, r: () => number, size: number, kind: 'mang
     const a = axis + i * 2.39996 + (r() - .5) * .5;
     const from = lerp(trunkTop, leader, level * .91);
     const reach = (mango ? 3.45 : 2.56) * Math.sqrt(1-level) * (.9 + .22*r()) * size;
-    const shoulder = limb(b, T.bark, from, [Math.sin(a), .38 + level, Math.cos(a)], reach * .72, (.15-.08*level)*size, .055, r, .22);
-    const end = limb(b, T.bark, shoulder, [Math.sin(a+.18), (mango ? -.48 : -.14) + level, Math.cos(a+.18)], reach*.55, .06, .017, r);
-    const fork = limb(b, T.bark, shoulder, [Math.sin(a-.75), .68, Math.cos(a-.75)], reach*.52, .05, .012, r);
+    const shoulder = limb(b, bark, from, [Math.sin(a), .38 + level, Math.cos(a)], reach * .72, (.15-.08*level)*size, .055, r, .22);
+    const end = limb(b, bark, shoulder, [Math.sin(a+.18), (mango ? -.48 : -.14) + level, Math.cos(a+.18)], reach*.55, .06, .017, r);
+    const fork = limb(b, bark, shoulder, [Math.sin(a-.75), .68, Math.cos(a-.75)], reach*.52, .05, .012, r);
     clumps.push({c: end, r: (1.02+.3*r())*size}, {c: fork, r: (1.05+.3*r())*size});
   }
 
-  shoots(b, r, clumps, T.bark, leaves, mango ? .75 : .44);
+  shoots(b, r, clumps, bark, leaves, mango ? .75 : .44);
 
   // Mature orchard trees flare into shallow lateral roots. Sink the taper
   // under the litter so the foot meets sloping ground from either side.
@@ -157,15 +185,18 @@ export function broadleaf(b: Builder, r: () => number, size: number, kind: 'mang
     const base: V3 = [.24 * x * size, (.42 + .3*r()) * size, .24 * z * size];
     const knee: V3 = [.45*x*size, .13*size, .45*z*size];
     const foot: V3 = [x*reach, -.13*size, z*reach];
-    b.sweep(T.bark, [base, knee, foot], [.14*size, .16*size, .023*size], 6);
+    b.sweep(bark, [base, knee, foot], [.14*size, .16*size, .023*size], 6);
   }
 
   if (kind === 'jack') {
     // Jackfruit hang right off the trunk and the big limbs
-    for (let i = 0; i < 7; i++) {
+    // Jackfruit hang right off the trunk and the big limbs: none on some trees, a dozen on
+    // others, 30 to 60 cm long, green or ripening to a dull yellow-brown
+    for (let i = Math.floor(r() * 13); i > 0; i--) {
       const a = r() * 6.3;
       const y = (0.9 + r() * 1.4) * size;
-      b.blob(T.jackfruit, [Math.sin(a) * 0.34 * size, y, Math.cos(a) * 0.34 * size], [0.2, 0.3, 0.2], 8, 6, 0.08);
+      const k = 0.75 + r() * 0.5;
+      b.blob(r() < 0.2 ? { ...T.jackfruit, color: hex(0x8a7a34) } : T.jackfruit, [Math.sin(a) * 0.34 * size, y, Math.cos(a) * 0.34 * size], [0.2 * k, 0.3 * k, 0.2 * k], 8, 6, 0.08);
     }
   }
 }
@@ -376,7 +407,7 @@ export function defineTree(pool: meshPool.MeshPool<{ pat: d.F32; col: d.Vec4f }>
       const above = delta.y - std.clamp(delta.y, 0, tree.fullHeight);
       const distance = std.length(d.vec3f(delta.x, above, delta.z));
       // The portrait is a still bake. Reach its rest pose at the first covered sample.
-      const handoff = Q.lod - Q.lodFade * 0.5;
+      const handoff = Q.lod + tree.fullHeight * Q.lodPerMetre - Q.lodFade * 0.5;
       const weight = std.select(1, 1 - std.smoothstep(handoff * 0.52, handoff, distance), tree.fullHeight > 0);
 
       return canopyWind(vertex.position, vertex.uv, tree.position, tree.rotation, tree.rate, weight);

@@ -1,3 +1,4 @@
+import './bark-photos-load.ts';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { mergeModels, type Builder } from '../../src/render/geo.ts';

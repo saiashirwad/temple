@@ -295,7 +295,11 @@ if (!navigator.gpu) {
       note.dataset.error = String(error);
       note.textContent = 'The scene could not start on this device.';
 
-      if (boot.has('debug')) note.textContent += ' ' + String(error instanceof Error ? error.message : error).slice(0, 3000);
+      // Always say why, small, so a report from someone's device carries the cause
+      const why = document.createElement('small');
+      why.style.cssText = 'display:block;margin-top:1em;opacity:.6;font:12px/1.4 monospace;max-width:90vw;white-space:pre-wrap;user-select:text';
+      why.textContent = String(error instanceof Error ? error.message : error).slice(0, boot.has('debug') ? 3000 : 600);
+      note.append(why);
     },
   });
 }

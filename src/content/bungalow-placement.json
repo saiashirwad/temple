@@ -1,5 +1,15 @@
 {
   "right": 0,
   "forward": 9.5,
-  "turn": 180
+  "turn": 180,
+  "compound": {
+    "fence": { "left": -10, "right": 12.4, "back": -9.3, "front": 13.5, "gate": 1.35, "span": 2.7 },
+    "trench": { "from": -6, "to": 7, "near": -10.4, "far": -12.2, "bund": -9.85 },
+    "outhouse": { "at": [10.4, -4.4], "half": [1.4, 1.7] },
+    "well": { "at": [3.4, -7.8], "outer": 0.95, "inner": 0.65 },
+    "jeep": { "at": [6.3, 10.7], "turn": -14 },
+    "line": { "from": [8.7, -1.6], "to": [8.7, 4.2] },
+    "desk": { "at": [5.35, 5.6] },
+    "sign": { "at": [3.0, 14.2] }
+  }
 }

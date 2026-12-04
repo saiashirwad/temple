@@ -7,11 +7,12 @@ import { herbs, meadowWidth } from '../../content/plants.ts';
 import { meadowPatch } from './meadow-blades.ts';
 import { shrub } from './shrubs.ts';
 import { cassava, forestFloor, liana, graminoid, swordFern, climber, taro, nestFern, mimosa, leafLitter } from './understory.ts';
-import { alstonia, cashew, drumstick, fig, gulmohar, irul, laurel, papaya, screwpine, silkCotton, tamarind, teak, rosewood } from './trees2.ts';
+import { alstonia, cashew, drumstick, fig, grewia, gulmohar, irul, laurel, papaya, screwpine, silkCotton, tamarind, teak, rosewood, venteak } from './trees2.ts';
 
-import { treeForms, type TreeSpecies } from '../../content/trees.ts';
+import { specimenColour, treeForms, type TreeSpecies } from '../../content/trees.ts';
+import { SPRAY } from './leaf-spray.ts';
 import { TreeBuilder } from './tree-shoots.ts';
-import { sapling, windfall } from './windfall.ts';
+import { sapling, snag, windfall } from './windfall.ts';
 
 /** Stable specimen IDs are shared by the bake, the placement table and the inspector. */
 function variants(path: string, count: number, seed: number, draw: (b: Builder, r: () => number, variant: number) => void, merged = true) {
@@ -53,10 +54,25 @@ function trees(species: TreeSpecies, seed: number, draw: (b: TreeBuilder, r: () 
       draw(b, r);
       const model = b.model();
       const spread = f.spread * size * (0.91 + maturity * 0.17);
-      const lean = (r() - 0.5) * 0.22;
+      // Lean along +x, so placement can turn it downhill; how far is the specimen's own
+      const lean = 0.01 + r() * 0.1;
+      // A colour of its own: leaf value and warmth, and bark value, drawn after the shape
+      const leafValue = 1 + (r() - 0.5) * specimenColour.leafValue;
+      const warm = (r() - 0.5) * specimenColour.leafWarmth;
+      const barkValue = 1 + (r() - 0.5) * specimenColour.barkValue;
 
       for (const mesh of model.meshes) {
         const p = mesh.positions, n = mesh.normals;
+        const pat = mesh.extra?.pat, col = mesh.extra?.col;
+        const kind = pat?.[0] ?? 0;
+
+        if (col && (kind >= SPRAY || kind < 0)) {
+          const k = kind < 0 ? [barkValue, barkValue, barkValue * 0.98] : [leafValue * (1 + warm), leafValue * (1 + warm * 0.3), leafValue * (1 - warm)];
+
+          for (let j = 0; j < col.length; j += 4) {
+            col[j] *= k[0]!; col[j + 1] *= k[1]!; col[j + 2] *= k[2]!;
+          }
+        }
 
         for (let j = 0; j < p.length; j += 3) {
           p[j] = p[j]! * spread + p[j + 1]! * lean;
@@ -78,7 +94,8 @@ function trees(species: TreeSpecies, seed: number, draw: (b: TreeBuilder, r: () 
 export type Specimen = ReturnType<typeof variants>[number];
 
 export const specimens = {
-  palms: trees('coconut', 5, (b, r) => coconutPalm(b, r, 11.2, r() * 6.28)),
+  // Each palm leans along its own +z, so a planting yaw toward the water or the road leans it there
+  palms: trees('coconut', 5, (b, r) => coconutPalm(b, r, 11.2, 0)),
   arecas: trees('areca', 12, (b, r) => arecaPalm(b, r, 9.8)),
   mangos: trees('mango', 19, (b, r) => broadleaf(b, r, 1.18, 'mango')),
   jacks: trees('jack', 26, (b, r) => broadleaf(b, r, 1.12, 'jack')),
@@ -87,6 +104,7 @@ export const specimens = {
   rosewoods: trees('rosewood', 157, (b, r) => rosewood(b, r, 1)),
   saplings: trees('sapling', 223, sapling),
   logs: trees('fallen-log', 283, windfall),
+  snags: trees('snag', 307, snag),
   teaks: trees('teak', 31, (b, r) => teak(b, r, 1)),
   laurels: trees('laurel', 33, (b, r) => laurel(b, r, 1)),
   iruls: trees('irul', 35, (b, r) => irul(b, r, 1)),
@@ -94,6 +112,8 @@ export const specimens = {
   peepals: trees('peepal', 38, (b, r) => fig(b, r, 1, true)),
   silks: trees('silk-cotton', 39, (b, r) => silkCotton(b, r, 1)),
   alstonias: trees('alstonia', 40, (b, r) => alstonia(b, r, 1)),
+  venteaks: trees('venteak', 46, (b, r) => venteak(b, r, 1)),
+  grewias: trees('grewia', 48, (b, r) => grewia(b, r, 1)),
   cashews: trees('cashew', 41, (b, r) => cashew(b, r, 1)),
   tamarinds: trees('tamarind', 42, (b, r) => tamarind(b, r, 1)),
   gulmohars: trees('gulmohar', 43, (b, r) => gulmohar(b, r, 1)),
@@ -103,13 +123,14 @@ export const specimens = {
   bamboos: trees('bamboo', 61, (b, r) => bambooClump(b, r, 1)),
   tufts: variants('plant/tuft', 3, 47, (b, r) => graminoid(b, r, 'tuft')),
   ferns: variants('plant/fern', 3, 54, (b, r) => swordFern(b, r)),
-  chethi: variants('plant/chethi', 3, 61, (b, r) => shrub(b, r, 'chethi')),
-  hibiscus: variants('plant/hibiscus', 3, 68, (b, r) => shrub(b, r, 'hibiscus')),
-  jasmine: variants('plant/jasmine', 3, 75, (b, r) => shrub(b, r, 'jasmine')),
-  crotons: variants('plant/croton', 3, 82, (b, r) => shrub(b, r, 'croton')),
+  chethi: variants('plant/chethi', 3, 61, (b, r, i) => shrub(b, r, 'chethi', i)),
+  hibiscus: variants('plant/hibiscus', 3, 68, (b, r, i) => shrub(b, r, 'hibiscus', i)),
+  jasmine: variants('plant/jasmine', 3, 75, (b, r, i) => shrub(b, r, 'jasmine', i)),
+  crotons: variants('plant/croton', 3, 82, (b, r, i) => shrub(b, r, 'croton', i)),
   bananas: variants('plant/banana', 3, 89, (b, r, i) => banana(b, r, i === 0, herbs.banana.height)),
-  tulsis: variants('plant/tulsi', 3, 96, (b, r) => shrub(b, r, 'tulsi')),
-  lantanas: variants('plant/lantana', 3, 49, (b, r) => shrub(b, r, 'lantana')),
+  tulsis: variants('plant/tulsi', 3, 96, (b, r, i) => shrub(b, r, 'tulsi', i)),
+  lantanas: variants('plant/lantana', 3, 49, (b, r, i) => shrub(b, r, 'lantana', i)),
+  strobilanthes: variants('plant/strobilanthes', 3, 252, (b, r, i) => shrub(b, r, 'strobilanthes', i)),
   chromolaenas: variants('plant/chromolaena', 3, 51, (b, r) => chromolaena(b, r, herbs.chromolaena.height)),
   gingers: variants('plant/ginger', 3, 52, (b, r) => ginger(b, r, herbs.ginger.height)),
   rattans: variants('plant/rattan', 3, 54, (b, r) => rattan(b, r, herbs.rattan.height)),

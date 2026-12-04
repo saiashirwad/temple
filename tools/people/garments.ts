@@ -214,7 +214,8 @@ export function paintAtlas(o: Outfit) {
         c = k > 0.85 ? [0.7, 0.8, 0.55] : [0.97, 0.96, 0.9];
       }
 
-      if (u > 0.72 && u < 0.78 && v > 0.75) c = [0.15, 0.14, 0.13];
+      // The slipper sole: black rubber by default, the cream top of a hawai chappal
+      if (u > 0.72 && u < 0.78 && v > 0.75) c = o.slippers ? rgb(o.slippers.sole) : [0.15, 0.14, 0.13];
       // Kasavu is metallic thread woven into the cloth. Dye borders share
       // the fabric response, including the red border on the cream sari.
       const zari = c[0] > 0.62 && c[0] > c[1] * 1.15 && c[1] > c[2] * 1.55 && (s.border === 0xc9993f || o.pallu?.border === 0xc9993f);
@@ -427,7 +428,8 @@ export function buildGarments(body: Body, o: Outfit, female: boolean, bodice: Ge
         const fold = (sari ? 0.008 : 0.004) * Math.cos(e * 7 * Math.PI + 0.8 * Math.sin(u * 0.7));
         const p = add(add(c, mul(across, e * width)), mul(outward, fold + 0.007 - 0.014 * (2 * e) ** 2));
 
-        if (sari && (u < 3.6 || u > 6.6)) {
+        // A towel over a woman's shoulder rests on her top as the pallu does on the blouse
+        if ((sari || (female && bodice)) && (u < 3.6 || u > 6.6)) {
           const sign = u < 3.6 ? -1 : 1;
           const support = overBlouse(p, sign) + sign * (0.010 + fold);
           const free = u < 3.6 ? smooth(2.8, 3.6, u) : 1 - smooth(6.6, 7.4, u);
@@ -825,7 +827,7 @@ export function labelMap(size: number, pos: Float32Array, uv: Float32Array, idx:
 }
 
 /** Preserve palm lines and shade exposed limbs to the same complexion as the face. */
-export function repaintBody(px: Buffer, size: number, labels: Uint8Array, tone: number) {
+export function repaintBody(px: Buffer, size: number, labels: Uint8Array, tone: number, o?: Outfit) {
   const palm: V3 = [0, 0, 0];
   let count = 0;
 
@@ -846,7 +848,8 @@ export function repaintBody(px: Buffer, size: number, labels: Uint8Array, tone: 
       continue;
     }
 
-    const c = part === L.trouser ? rgb(0xd5c5a4) : part === L.foot ? rgb(0x292723) : skin;
+    // The churidar's leggings, and the slipper's strap and underside
+    const c = part === L.trouser ? rgb(o?.leggings ?? 0xd5c5a4) : part === L.foot ? rgb(o?.slippers?.strap ?? 0x292723) : skin;
     const detail = 0.94 + 0.1 * px[i * 3]! / 255;
 
     for (let k = 0; k < 3; k++) px[i * 3 + k] = Math.round(255 * c[k]! * detail);

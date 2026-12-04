@@ -16,6 +16,7 @@ import { heightAt, riverCut } from '../terrain.ts';
 import { TRAIL_LENGTH, trailAt, trailNear, trailWidth } from './trail.ts';
 import { onBridge } from './bridge.ts';
 import { machanFree } from './machan.ts';
+import { trailRoots } from './trail-roots.ts';
 
 const deg = Math.PI / 180;
 
@@ -494,14 +495,16 @@ export function grassFree(x: number, z: number, margin = 0) {
 // ---------------------------------------------------------------- building it
 
 const GRANITE: Mat[] = [0x55524c, 0x4a4842, 0x605a50].map((h) => ({ color: hex(h), roughness: 0.75, pattern: P.GRANITE }));
-const OUTCROP = GRANITE.map(mat => ({ ...mat, pattern: P.OUTCROP }));
 const WATER: Mat = { color: hex(0x0b1210), roughness: 0.05, pattern: P.BROOK };
 const WET_STONE: Mat = { color: hex(0x2e2c28), roughness: 0.25, pattern: P.GRANITE };
+const BANK_STONE: Mat[] = [0x4a4740, 0x58534a, 0x3e3c37, 0x5c4a3c].map((h) => ({ color: hex(h), roughness: 0.75, pattern: P.GRANITE }));
 const VERMILION: Mat = { color: hex(0xa8160c), roughness: 0.55, pattern: P.PLAIN };
 const TURMERIC: Mat = { color: hex(0xd09a14), roughness: 0.6, pattern: P.PLAIN };
 const CLOTH_RED: Mat = { color: hex(0x9a1410), roughness: 0.8, pattern: P.CLOTH, doubleSided: true };
 const MARIGOLD: Mat = { color: hex(0xe87a10), roughness: 0.7, pattern: P.FLOWER };
 const CLAY: Mat = { color: hex(0x7a3a1c), roughness: 0.8, pattern: P.PLAIN };
+/** A clay lamp that has burnt out, oil-dark and sooted. */
+const SOOT: Mat = { color: hex(0x3a2216), roughness: 0.8, pattern: P.PLAIN };
 const IRON: Mat = { color: hex(0x1c1a18), roughness: 0.5, metallic: 0.6, pattern: P.STEEL };
 const COCONUT: Mat = { color: hex(0x4a3018), roughness: 0.8, pattern: P.PLAIN };
 const KERNEL: Mat = { color: hex(0xe8e0cc), roughness: 0.6, pattern: P.PLAIN };
@@ -519,11 +522,64 @@ const EMBER: Mat = { color: [0, 0, 0], roughness: 1, emission: [9, 3.2, 0.8], pa
 
 const g = (x: number, z: number) => heightAt(x, z);
 
+// Ghats rock is charnockite and granite gneiss: dark blue-grey, paler where lichen has it, a
+// little rust where iron weathers out. Broken laterite crust, red-brown and pitted, lies about too.
+const ROCK_GREY: Mat[] = [0x55524c, 0x4a4842, 0x605a50, 0x5d5c57, 0x45443f, 0x5a5048].map((h) => ({ color: hex(h), roughness: 0.75, pattern: P.OUTCROP }));
+// Field laterite crust: the pitted stone-and-soil tile, not the cut-block wall photo (its mortar lines read as brick)
+const CRUST: Mat[] = [0x7a4a34, 0x6a3a28, 0x84553c, 0x5e3a2a].map((h) => ({ ...M.laterite, color: hex(h), pattern: P.OUTCROP }));
+
+/** A blob turned by `yaw` about its own centre, keeping its own lumps (they key off the centre). */
+function turnedBlob(b: Builder, mat: Mat, at: V3, radii: V3, yaw: number, seg: number, rings: number, bump: number) {
+  const c = Math.cos(-yaw), s = Math.sin(-yaw);
+  b.with({ at: [0, 0, 0], yaw }, () => b.blob(mat, [at[0] * c + at[2] * s, at[1], -at[0] * s + at[2] * c], radii, seg, rings, bump));
+}
+
+/**
+ * A rock, each its own shape. Outcrops are weathered domes peeling in sheets (exfoliation);
+ * boulders are rounded corestones, some split along a joint, some broken laterite blocks; all
+ * sit sunk in the soil. The collision cylinder is the same for all of them.
+ */
 function rock(b: Builder, k: Rock) {
   const y = g(k.x, k.z);
-  const mat = OUTCROP[Math.floor(k.seed * OUTCROP.length)]!;
+  const r = rng(Math.round(k.seed * 1e6) + 77);
+  const yaw = r() * Math.PI * 2;
   const h = k.r * k.tall;
-  b.blob(mat, [k.x, y - h * 0.25, k.z], [k.r, h, k.r * (0.75 + k.seed * 0.45)], 9, 6, 0.18);
+  const deep = k.r * (0.75 + k.seed * 0.45);
+  const grey = ROCK_GREY[Math.floor(r() * ROCK_GREY.length)]!;
+  const along = (d: number, side: number): V3 => [k.x + Math.cos(yaw) * d - Math.sin(yaw) * side, 0, k.z - Math.sin(yaw) * d - Math.cos(yaw) * side];
+
+  if (k.r >= 1.6) {
+    // A dome: broad and buried to its shoulders, so only the low crown shows (top stays at 0.75 h)
+    turnedBlob(b, grey, [k.x, y - h * 0.5, k.z], [k.r * 1.04, h * 1.25, deep], yaw, 11, 7, 0.1);
+
+    // One or two shells of rock 10-30 cm thick peeling off a flank, each ending in a ledge
+    for (let i = 0, n = 1 + Math.floor(r() * 2); i < n; i++) {
+      const a = (i ? Math.PI : 0) + (r() - 0.5) * 1.2;
+      const [sx, , sz] = along(Math.cos(a) * k.r * 0.32, Math.sin(a) * deep * 0.32);
+      turnedBlob(b, grey, [sx, y - h * 0.62, sz], [k.r * 0.78, h * 1.22, deep * 0.78], yaw + (r() - 0.5) * 0.4, 9, 6, 0.08);
+    }
+
+    // A block the sheets shed, lying at the foot
+    const [fx, , fz] = along((r() < 0.5 ? -1 : 1) * k.r * (0.95 + r() * 0.2), (r() - 0.5) * deep);
+    const f = 0.25 + r() * 0.3;
+    turnedBlob(b, grey, [fx, g(fx, fz) - f * 0.15, fz], [f * 1.3, f * 0.55, f], r() * 6.28, 7, 4, 0.2);
+  } else if (k.r > 0.45 && r() < 0.2) {
+    // Broken laterite duricrust: flatter, blockier, sunk deeper, its pits in the texture
+    const crust = CRUST[Math.floor(r() * CRUST.length)]!;
+    turnedBlob(b, crust, [k.x, y - h * 0.4, k.z], [k.r, h * 0.95, deep * 0.9], yaw, 6, 3, 0.12);
+  } else if (k.r > 0.45 && r() < 0.28) {
+    // A corestone split along a joint, its halves a hand's width apart
+    const gap = 0.04 + r() * 0.06;
+
+    for (const side of [-1, 1]) {
+      const [hx, , hz] = along(0, side * (deep * 0.5 + gap / 2));
+      turnedBlob(b, grey, [hx, y - h * (0.25 + r() * 0.1), hz], [k.r * (0.92 + r() * 0.1), h, deep * 0.5], yaw + side * r() * 0.12, 8, 5, 0.14);
+    }
+  } else {
+    // A rounded corestone, the small ones more angular, sunk a quarter to a third of its height
+    const sunk = 0.22 + r() * 0.15;
+    turnedBlob(b, grey, [k.x, y - h * sunk, k.z], [k.r, h * (1 + sunk - 0.25), deep], yaw, k.r < 0.45 ? 7 : 9, k.r < 0.45 ? 4 : 6, k.r < 0.45 ? 0.24 : 0.18);
+  }
 
   if (k.r > 0.45) b.solids.push({ kind: 'cyl', c: [k.x, y - 0.2, k.z], r: k.r * 0.85, h: h * 0.75 + 0.2 });
 }
@@ -556,8 +612,15 @@ function brook(b: Builder, br: (typeof BROOKS)[number]) {
     const p = at(Math.min(Math.max(u, -0.4), 1.4), v);
 
     if (trailNear(p[0], p[2], 3).distance < 1.3) continue;
-    const s = 0.06 + r() ** 2 * 0.3;
-    b.blob(WET_STONE, [p[0], Math.min(p[1], g(p[0], p[2])) + s * 0.15, p[2]], [s * (1 + r() * 0.5), s * 0.5, s], 6, 3, 0.25);
+    // Log-normal sizes, median 10 cm, a few of 30-40; wet and dark in the water, dry and paler
+    // on the banks; each its own shape, long axis across the flow
+    const z0 = Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+    const s = Math.min(Math.max(0.1 * Math.exp(0.6 * z0), 0.03), 0.4);
+    const wet = u >= 0 && u <= 1;
+    const mat = wet ? WET_STONE : BANK_STONE[Math.floor(r() * BANK_STONE.length)]!;
+    const flat = 0.4 + r() * 0.3;
+    const [ax, az] = pts[Math.min(Math.floor(v * (n - 1)), n - 2)]!, [bx, bz] = pts[Math.min(Math.floor(v * (n - 1)), n - 2) + 1]!;
+    turnedBlob(b, mat, [p[0], Math.min(p[1], g(p[0], p[2])) + s * flat * (0.4 - r() * 0.3), p[2]], [s * (1.1 + r() * 0.5), s * flat, s], Math.atan2(bx - ax, bz - az) + (r() - 0.5) * 0.8, 6, 3, 0.25);
   }
 
   // Stepping stones across, where the path goes over
@@ -569,7 +632,10 @@ function brook(b: Builder, br: (typeof BROOKS)[number]) {
     const x = p.x + hx * k * 0.55 + (r() - 0.5) * 0.15;
     const z = p.z + hz * k * 0.55 + (r() - 0.5) * 0.15;
     const top = Math.max(g(x, z), ys[Math.floor((n - 1) / 2)] ?? g(x, z)) + 0.1;
-    b.blob(GRANITE[k & 1]!, [x, top - 0.12, z], [0.28, 0.13, 0.24], 8, 4, 0.15);
+    // Flat-topped stones chosen 40-60 cm across and laid flat face up; their tops all at the
+    // same tread height, their thickness and turn their own
+    const w = 0.24 + r() * 0.08, thick = 0.12 + r() * 0.04;
+    turnedBlob(b, GRANITE[(k + 2 + Math.floor(r() * 2)) % GRANITE.length]!, [x, top + 0.01 - thick, z], [w, thick, w * (0.75 + r() * 0.2)], p.heading + (r() - 0.5) * 0.9, 8, 4, 0.12);
   }
 }
 
@@ -577,7 +643,9 @@ function lampAt(lamps: Lamp[], b: Builder, at: V3, seed: number, strength = 1) {
   // A clay lamp with a lit wick
   b.lathe(CLAY, at, [[0.0, 0], [0.05, 0.005], [0.06, 0.02], [0.045, 0.035], [0.0, 0.025]], 8);
   b.flame(M.flame, [at[0], at[1] + 0.03, at[2]], 0.05);
-  lamps.push({ position: [at[0], at[1] + 0.12, at[2]], color: [1, 0.58, 0.24], intensity: 1.3 * strength, range: 6, kind: 'oil', seed });
+  // The light sits a hand above the wick, so it rakes the stone behind and the ground around instead of grazing past at ground level
+  // Lamps are world-space: the shrine's local frame (b.with) applies to the clay and flame only
+  lamps.push({ position: b.worldPoint([at[0], at[1] + 0.3, at[2]]), color: [1, 0.56, 0.22], intensity: 1.5 * strength, range: 7, kind: 'oil', seed });
 }
 
 function shrine(b: Builder, lamps: Lamp[], s: (typeof SHRINES)[number]) {
@@ -604,6 +672,18 @@ function shrine(b: Builder, lamps: Lamp[], s: (typeof SHRINES)[number]) {
       lampAt(lamps, b, [0, 0.07, 0.38], 0.41);
       b.blob(MARIGOLD, [-0.15, 0.08, 0.34], [0.05, 0.03, 0.05], 6, 3, 0.4);
       b.blob(MARIGOLD, [0.15, 0.08, 0.36], [0.05, 0.03, 0.05], 6, 3, 0.4);
+
+      // Rough field stones set round its foot, none alike, and the clay lamps of other nights
+      // left on the slab, burnt out and black at the lip
+      for (let i = 0; i < 7; i++) {
+        const a = 1.0 + i * 0.72 + Math.sin(s.x * 3.1 + i * 7.7) * 0.2;
+        const k = 0.6 + Math.abs(Math.sin(s.z * 5.3 + i * 3.9)) * 0.8;
+        b.blob(GRANITE[i % 3]!, [Math.sin(a) * 0.42, 0.04 * k, Math.cos(a) * 0.32 - 0.05], [0.09 * k, 0.06 * k, 0.07 * k], 6, 3, 0.45);
+      }
+
+      for (const [x, z] of [[-0.28, 0.42], [0.26, 0.28], [0.32, 0.44]] as const) {
+        b.lathe(SOOT, [x, 0.07, z], [[0.0, 0], [0.05, 0.005], [0.06, 0.02], [0.045, 0.035], [0.0, 0.025]], 8);
+      }
     } else if (s.kind === 'naga') {
       // Serpent stones: slabs carved with rearing cobras, set in a row on a laterite ledge, worn
       // smooth and smeared with turmeric, under the trees that are theirs
@@ -760,6 +840,8 @@ export function buildJungle(b: Builder) {
   const r = rng(4242);
 
   for (const k of ROCKS) rock(b, k);
+
+  trailRoots(b);
 
   for (const br of BROOKS) brook(b, br);
 

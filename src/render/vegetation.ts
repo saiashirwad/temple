@@ -13,7 +13,9 @@ import type { Tex } from './tex.ts';
 
 export { loadSpecimenGeometry } from './specimen-pack.ts';
 
-const meshReach = Math.max(Q.lod + Q.lodFade, Q.underTo + Q.underFade);
+/** The tallest crown in the forest, metres: its mesh band reaches furthest (see Q.lodPerMetre). */
+const TALLEST_TREE = 42;
+const meshReach = Math.max(Q.lod + TALLEST_TREE * Q.lodPerMetre + Q.lodFade, Q.underTo + Q.underFade);
 const grassReach = Q.grassTo + Q.grassFade;
 
 // Measure from the nearest two cell edges. A walker at the very corner of a

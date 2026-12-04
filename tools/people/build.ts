@@ -176,7 +176,7 @@ for (const outfit of outfits) {
     o.skirt.kind === 'kurta' && z < knee + 0.1 ? L.trouser : L.arm,
   );
 
-  repaintBody(bodyPx, SIZE, labels, a.skin);
+  repaintBody(bodyPx, SIZE, labels, a.skin, o);
   // Remove the concealed thighs, including the original trouser cuffs.
   const hip = joint('Bip01 Pelvis')[2];
   const visible: number[] = [];

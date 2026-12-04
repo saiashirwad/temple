@@ -104,6 +104,27 @@ const mz = roadZ(-96) + ROAD.half + 3 + 13;
 /** @bakeWorldValue */
 export const MOSQUE = { x: -96, z: mz, yaw: Math.PI, hx: 13, hz: 13 };
 
+/**
+ * The lower-primary school, in the open dip south of the temple where the land runs level north to
+ * south (its ground rises under half a metre along the block): a walled compound (centre and half
+ * sizes, world axes), its front to the west so the building's long side follows the contour. A
+ * murram path comes in from the tharavad lane, round the north of the old house there, to the
+ * gate in the north wall. Clear of every plot, lane, grove and the forest path.
+ */
+/** @bakeWorldValue */
+export const SCHOOL = { x: -3, z: -62, yaw: -Math.PI / 2, hx: 11, hz: 15 };
+
+/** @bakeWorldValue */
+export const SCHOOL_PATH: Lane = { pts: [[-34.2, -32], [-20, -38], [-9.5, -44], [-8.6, -47.6]], half: 1.1 };
+
+const nearSchoolPath = (x: number, z: number, m: number) => {
+  for (let i = 0; i + 1 < SCHOOL_PATH.pts.length; i++) if (segDist(x, z, SCHOOL_PATH.pts[i]!, SCHOOL_PATH.pts[i + 1]!).d < SCHOOL_PATH.half + m) return true;
+
+  return false;
+};
+
+export const inSchool = (x: number, z: number, m: number) => Math.abs(x - SCHOOL.x) < SCHOOL.hx + m && Math.abs(z - SCHOOL.z) < SCHOOL.hz + m;
+
 export { PADDY };
 
 export const inPaddy = (x: number, z: number, m = 0) => ((x - PADDY.x) / (PADDY.rx + m)) ** 2 + ((z - PADDY.z) / (PADDY.rz + m)) ** 2 < 1;
@@ -155,8 +176,10 @@ export function groveTrees(g: Grove, r: () => number) {
 export const inShopForecourt = (x: number, z: number) => x > -22 && x < 14 && z > ROAD.z + ROAD.half - 1 && z < ROAD.z + ROAD.half + 13;
 export const inCompound = (x: number, z: number, m: number) => x > -COMPOUND.x - m && x < COMPOUND.x + m && z > COMPOUND.z0 - m && z < COMPOUND.z1 + m;
 
+/** The walled public grounds (the church's, the mosque's and the school's, with the school's path). */
 export const inFaithGrounds = (x: number, z: number, m: number) =>
   (Math.abs(x - CHURCH.x) < CHURCH.hx + m && Math.abs(z - CHURCH.z) < CHURCH.hz + m) ||
+  inSchool(x, z, m) || nearSchoolPath(x, z, Math.min(m, 1)) ||
   (Math.abs(x - MOSQUE.x) < MOSQUE.hx + m && Math.abs(z - MOSQUE.z) < MOSQUE.hz + m);
 
 /** What faith a household in this part of town most likely keeps. */
@@ -177,6 +200,8 @@ const SIZES: Record<HouseKind, [number, number]> = {
   storey: [4.6, 4.2],
   hut: [2.4, 2.1],
 };
+
+const hashed = (x: number, z: number, k: number) => Math.abs(Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453) % 1;
 
 function layout() {
   const r = rng(77);
@@ -210,7 +235,10 @@ function layout() {
 
     if (!room(x, z, rad)) return false;
     const yaw = Math.atan2(faceX - x, faceZ - z) + (r() - 0.5) * 0.15;
-    plots.push({ kind, faith: faithAt(x, r), x, z, yaw, w, d, lit: r() < 0.85, seed: r() });
+    // No two houses of a kind are the same size: each family built to its own plot and purse.
+    // From fixed dice at the spot (not the layout's), sized down more than up, so spacing holds.
+    const k = kind === 'tharavad' ? [1, 1] : [0.84 + 0.22 * hashed(x, z, 1), 0.86 + 0.18 * hashed(x, z, 2)];
+    plots.push({ kind, faith: faithAt(x, r), x, z, yaw, w: w * k[0]!, d: d * k[1]!, lit: r() < 0.85, seed: r() });
 
     return true;
   };
@@ -373,7 +401,17 @@ export function landMap(settings = soil) {
     });
   }
 
-  for (const big of [CHURCH, MOSQUE]) {
+  // The school's path, murram like the lanes
+  for (let i = 0; i + 1 < SCHOOL_PATH.pts.length; i++) {
+    const a = SCHOOL_PATH.pts[i]!;
+    const b = SCHOOL_PATH.pts[i + 1]!;
+    const pad = SCHOOL_PATH.half + Math.max(1.5, settings.laneShoulder);
+    each(Math.min(a[0], b[0]) - pad, Math.min(a[1], b[1]) - pad, Math.max(a[0], b[0]) + pad, Math.max(a[1], b[1]) + pad, (x, z) => {
+      put(x, z, 1, 1 - ss(SCHOOL_PATH.half - 0.4, SCHOOL_PATH.half + settings.laneShoulder, segDist(x, z, a, b).d));
+    });
+  }
+
+  for (const big of [CHURCH, MOSQUE, SCHOOL]) {
     each(big.x - big.hx - 2, big.z - big.hz - 2, big.x + big.hx + 2, big.z + big.hz + 2, (x, z) => {
       const e = Math.max(Math.abs(x - big.x) - big.hx, Math.abs(z - big.z) - big.hz);
       put(x, z, 0, 1 - ss(-1, 0.5, e));

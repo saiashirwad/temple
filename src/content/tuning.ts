@@ -60,8 +60,10 @@ export const TUNING = {
 
   /** The cow, her sister and a calf in the glade. */
   herd: {
-    /** Body scale of each; the first is the cow. */
-    sizes: [1.05, 0.95, 0.55],
+    /** Body scale of each; the first is the cow. At size 1 the withers stand ~2.54 m (rig top of
+     * shoulder 3.25 units x 0.78): the cow ~2.4 m (Asian cows 2.2-2.5 m, Sukumar 2003), her
+     * younger sister a sub-adult ~2.0 m, the calf under a year ~1.0 m and able to walk under her. */
+    sizes: [0.95, 0.78, 0.4],
     /** Starting spread: radians between them, metres apart; random facing ±. */
     spreadAngle: 0.9,
     spacing: 3,
