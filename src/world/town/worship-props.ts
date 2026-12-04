@@ -23,6 +23,7 @@ const wood = (h: number): Mat => ({ color: hex(h), roughness: 0.6, pattern: P.WO
 const cloth = (h: number): Mat => ({ color: hex(h), roughness: 0.9, pattern: P.CLOTH, doubleSided: true });
 const glow = (pattern: number, emission: V3): Mat => ({ color: [0, 0, 0], roughness: 1, emission, pattern });
 const dim = (m: Mat, k: number): Mat => ({ ...m, color: [m.color[0] * k, m.color[1] * k, m.color[2] * k] });
+
 /** Gold leaf gone dull with a century of candle smoke, unevenly: a little darker piece by piece. */
 const smoked = (r: () => number) => dim(M.gold, 0.62 + r() * 0.3);
 
@@ -138,6 +139,7 @@ export function churchBench(b: Builder, r: () => number, at: V3, yaw: number, le
 
     for (const x of [-hl + 0.05, 0, hl - 0.05]) b.box(w, [x, 0.21, -0.04], [0.025, 0.21, 0.17]);
     b.box(w, [0, 0.12, -0.04], [hl - 0.05, 0.03, 0.012]);
+
     // The kneeler behind, on its two brackets
     if (kneeler) b.open(() => {
       b.box(w, [0, 0.15, -0.42], [hl - 0.08, 0.025, 0.06]);
@@ -186,6 +188,7 @@ export function altarRail(b: Builder, at: V3, hw: number, gate: number, h: numbe
           b.lathe(w, [x, 0.08, 0], [[0.035, 0], [0.03, 0.08], [0.05, 0.22], [0.022, 0.42], [0.03, 0.56], [0.02, 0.62], [0.035, h - 0.16], [0, h - 0.16]], 6);
         }
       });
+
       // The newel posts at the gate and the ends, with brass knobs
       for (const x of [x0, x1]) {
         b.box(w, [x, h / 2, 0], [0.06, h / 2, 0.08]);
@@ -216,6 +219,7 @@ function solomonic(b: Builder, r: () => number, x: number, y0: number, y1: numbe
 
         return [x + Math.cos(a) * rad * 0.55, y0 + 0.16 + t * (y1 - y0 - 0.36), z + Math.sin(a) * rad * 0.55];
       });
+
       b.sweep(g, pts, pts.map(() => rad * 0.42), 5);
     }
 
@@ -289,11 +293,13 @@ export function retablo(b: Builder, r: () => number, at: V3, hw: number, y0: num
         b.open(() => {
           b.box(W.green, [s * (2.2 + (hw - 2.2) / 2 + 0.07), (yb + yt) / 2, 0.02], [(hw - 2.2) / 2 - 0.07, (yt - yb) / 2, 0.02]);
           const sx = s * (2.35 + (hw - 2.35) * 0.4);
+
           const pts: V3[] = Array.from({ length: 9 }, (_, i) => {
             const t = i / 8;
 
             return [sx + s * Math.sin(t * TAU * 0.75) * 0.18, yb + 0.15 + t * (yt - yb - 0.3), 0.06 + Math.cos(t * TAU * 0.75) * 0.03];
           });
+
           b.sweep(g(), pts, pts.map((_, i) => 0.03 + (i % 2) * 0.015), 5);
         });
       }
@@ -451,6 +457,7 @@ export function statue(b: Builder, r: () => number, at: V3, yaw: number, spec: {
     b.open(() => {
       b.box(dim(W.lime, 0.85), [0, 0.92, 0], [0.34, 0.03, 0.34]);
       b.box(dim(W.lime, 0.85), [0, 0.04, 0], [0.34, 0.04, 0.34]);
+
       // A garland of plastic flowers over the pedestal's top and a rosary hung on the hands
       for (let i = 0; i <= 10; i++) {
         const t = i / 10;
@@ -472,6 +479,7 @@ export function pulpit(b: Builder, r: () => number, at: V3, yaw: number) {
     b.block([0.4, 1.0, 0.45], [1.15, 1.0, 0.5]);
     b.open(() => {
       b.lathe(w, [0, 0, 0.45], [[0.2, 0], [0.12, 0.1], [0.08, 0.6], [0.14, 1.1], [0.45, 1.45], [0.5, 1.5], [0.48, 2.5], [0.54, 2.55], [0, 2.55]], 8);
+
       // Gilt panel mouldings round the tub
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * TAU + TAU / 16;
@@ -510,6 +518,7 @@ const STATION_SCENE = (n: number, r: () => number): Fig[] => {
     // Carrying the cross, fallen under it, meeting his mother, the women, Veronica
     const fallen = n === 3 || n === 7 || n === 9;
     figs.push([cx, fallen ? -0.35 : -0.05, 0.12, fallen ? 0.15 : 0.45, red], [cx, fallen ? -0.2 : 0.42, 0.07, 0.08, robe]);
+
     if (n > 1) figs.push([cx + 0.15, fallen ? -0.15 : 0.2, 0.5, 0.05, cross]);
   }
 
@@ -793,6 +802,7 @@ export function prayerRug(b: Builder, r: () => number, at: V3, yaw: number, colo
   b.open(() => b.with({ at, yaw }, () => {
     const y = 0.013;
     b.plane(m, [-0.33, y, -0.58], [0.33, y, -0.58], [0.33, y, 0.58], [-0.33, y, 0.58], [0, 1, 0]);
+
     const arch: V3[] = Array.from({ length: 9 }, (_, i) => {
       const t = i / 8;
 

@@ -217,11 +217,13 @@ export function createAir(root: TgpuRoot, view: CameraBase, step: number, lampHe
   // of the time its stream is shut; the clock is the steps the World has taken, not chance
   const S = SEASON.steam;
   const cooker = particles.create(root, view, { capacity: cap(Math.max(16, vents.length * 90)), step, update: hiss, shade: steamShade, blend: 'over', label: 'cooker steam', settings: { gravity: [0, 0, 0], drag: 0 } });
+
   const whistles = vents.map((v, i) => ({
     stream: cooker.stream(0, { position: v.at, area: [0.12, 0.08, 0.12], velocity: [v.out[0] * 1.4, 0.3, v.out[1] * 1.4], scatter: 0.3, size: 0.1, life: 3.2, variance: 0.3 }),
     every: S.every[0] + ((i * 0.618034) % 1) * (S.every[1] - S.every[0]),
     phase: (i * 0.414214) % 1,
   }));
+
   let steps = 0;
   const beds = mistBeds();
   const count = (n: number) => Math.round(n * Q.air);

@@ -42,6 +42,7 @@ test('every room one can walk into is reached from the front of its house', () =
     const h = Math.abs(Math.sin(p.x * 41.37 + p.z * 17.91) * 24634.6345) % 1;
     const F = top + (p.kind === 'hut' ? 0.2 : p.kind === 'old' ? 0.45 + h * 0.35 : p.kind === 'tharavad' ? 0.45 : 0.3 + h * 0.3);
     const near = village.solids.filter((q) => Math.hypot(q.c[0] - p.x, q.c[2] - p.z) < Math.max(p.w, p.d) + 8);
+
     const blocked = (lx: number, lz: number, y: number) => {
       const [X, Z] = toWorld(lx, lz);
 
@@ -120,6 +121,7 @@ test('the forest bungalow is walked into: front room, bedroom, bath and dining r
   const { x, z, yaw, floor } = BUNGALOW;
   const toWorld = (lx: number, lz: number) => [x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw)] as const;
   const F = floor + BUNGALOW_INTERIOR.floorY;
+
   const blocked = (lx: number, lz: number) => {
     const [X, Z] = toWorld(lx, lz);
 
@@ -135,6 +137,7 @@ test('the forest bungalow is walked into: front room, bedroom, bath and dining r
       return Math.hypot(Math.max(Math.abs(bx) - q.h[0], 0), Math.max(Math.abs(bz) - q.h[2], 0)) < RADIUS;
     });
   };
+
   const cell = 0.08;
   const x0 = -7;
   const z0 = -5;
@@ -163,6 +166,7 @@ test('the forest bungalow is walked into: front room, bedroom, bath and dining r
 
     return false;
   }).map((r) => r.id);
+
   // The store's door is kept shut
   assert.deepEqual(reached, ['front', 'bed', 'bath', 'dining']);
 });

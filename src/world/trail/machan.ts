@@ -140,11 +140,13 @@ export function buildMachans(b: Builder) {
     const step = (top - base) / n;
     // No two built alike: each cut from what stood nearby, rethatched in a different year
     const r = rng(Math.round(m.along * 13) + 5);
+
     const tone = (mat: Mat, k: number, grey: number): Mat => {
       const avg = (mat.color[0] + mat.color[1] + mat.color[2]) / 3;
 
       return { ...mat, color: mat.color.map((v) => (v * (1 - grey) + avg * grey) * k) as V3 };
     };
+
     const post = tone(POST, 0.85 + r() * 0.3, r() * 0.3);
     const plank = tone(PLANK, 0.8 + r() * 0.35, r() * 0.5);
     const thatch = tone(THATCH, 0.7 + r() * 0.45, r() * 0.6);

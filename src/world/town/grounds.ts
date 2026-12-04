@@ -217,13 +217,17 @@ export function buildGrounds() {
 
 // Shaded, damp, never cleaned: the grove's laterite is darker and greener than the temple's
 const KAVU_LAT: Mat[] = [0x6e3a26, 0x5e3424, 0x744230, 0x664030, 0x7a3e28].map(h => ({ ...M.lateriteDark, color: hex(h) }));
+
 // Granite naga stones, some near black with oil and age, one or two greyer and newer
 const NAGA_GRANITE: Mat[] = [0x5a5650, 0x6a655c, 0x4c4944, 0x77726a].map(h => ({ ...M.granite, color: hex(h) }));
+
 /** Turmeric paste caked on the hoods, from fresh yellow to the dull ochre of old smears. */
 const TURMERIC_SMEAR: Mat[] = [0xd8a020, 0xc89018, 0xa87a1e].map(h => ({ color: hex(h), roughness: 0.85, pattern: P.PLAIN }));
 const KAVU_MOSS: Mat[] = [0x2a3818, 0x22301a, 0x34401c].map(h => ({ color: hex(h), roughness: 0.95, pattern: P.PLAIN }));
+
 /** Termite-worked laterite earth, redder and finer than the ground round it. */
 const EARTH: Mat[] = [0x8a4a30, 0x7a4028, 0x94543a].map(h => ({ ...M.laterite, color: hex(h) }));
+
 /** A cast skin: dry, grey-white, translucent in life but read here as pale paper. */
 const SLOUGH: Mat = { color: hex(0xc4bea8), roughness: 0.9, pattern: P.PLAIN };
 const OIL_BLACK: Mat = { color: hex(0x1a1612), roughness: 0.5, pattern: P.PLAIN };
@@ -232,6 +236,7 @@ const BANANA_LEAF: Mat = { color: hex(0x3a5a22), roughness: 0.35, pattern: P.LIL
 const SHELL: Mat = { color: hex(0x4a3020), roughness: 0.9, pattern: P.PLAIN };
 const KERNEL: Mat = { color: hex(0xe8e0cc), roughness: 0.7, pattern: P.PLAIN };
 const WITHERED: Mat[] = [0x7a4a20, 0x8a5a2a, 0x6a3a1a].map(h => ({ color: hex(h), roughness: 0.8, pattern: P.FLOWER }));
+
 // Leaves fallen year on year: mostly brown and grey-brown rotting, a few just down
 const FALLEN: Mat[] = [...dressing.leafColours, '2a2620', '3a3024', dressing.freshLeafColour].map(h => ({ color: hex(parseInt(h, 16)), roughness: 0.35, pattern: P.LILY, doubleSided: true }));
 
@@ -363,6 +368,7 @@ function serpentGrove(b: Builder, lamps: Lamp[]) {
 
   b.with({ at: [tx, 0, tz], yaw: face }, () => {
     b.box(KAVU_LAT[1]!, [0, (top - 0.06 + lo - 0.15) / 2, 0], [1.95, (top - 0.06 - lo + 0.15) / 2, 0.75], 'y-');
+
     // Its top course, a darker and rougher row of blocks
     for (let k = 0; k < 5; k++) b.box(KAVU_LAT[(k * 3) % KAVU_LAT.length]!, [-1.6 + k * 0.8, top - 0.03 + (r() - 0.5) * 0.01, 0], [0.4, 0.03, 0.77 + r() * 0.02], 'y-');
 
@@ -428,6 +434,7 @@ function serpentGrove(b: Builder, lamps: Lamp[]) {
         b.open(() => {
           b.blob(NAGA_GRANITE[1]!, [0, h, 0], [w * 0.42, 0.05, 0.055], 6, 3, 0.4);
           b.blob(KAVU_MOSS[1]!, [w * 0.1, h * 0.8, -0.05], [w * 0.35, h * 0.3, 0.012], 6, 2, 0.4);
+
           if (u > 0) b.blob(TURMERIC_SMEAR[2]!, [0, h * 0.7, 0.054], [w * 0.2, h * 0.12, 0.004], 5, 2, 0.3);
         });
       });

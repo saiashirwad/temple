@@ -143,6 +143,7 @@ function approaches(b: Builder) {
       for (let t = from; t < to; t += 0.9 + r() * 1.6) {
         const c = trailAt(t);
         const ax = Math.sin(c.heading), az = Math.cos(c.heading);
+
         const at = (along: number, off: number, lift: number): V3 => {
           const x = c.x + ax * along + az * off, z = c.z + az * along - ax * off;
 

@@ -48,8 +48,10 @@ export const T = {
 
 /** Old coconut stems weather from brown to ash grey; the ring scars stay darker. */
 const PALM_STEMS = [0x6a5a4a, 0x76706a, 0x7e7a72, 0x6e655a, 0x857f74];
+
 /** Nuts: green, the orange 'gowri gathram' kind, and old bunches browning on the palm. */
 const NUTS = [0x6a7a28, 0x5e7024, 0xb07a24, 0x7a5a2c];
+
 /** Crowns: healthy dark green, and the yellowed crowns of palms short of potash or wilting. */
 const PALM_CROWNS: [number, number][] = [[0x4a6a22, 0x35501a], [0x4e6c24, 0x3a561c], [0x5a6e26, 0x44581e], [0x627028, 0x4c5a20]];
 

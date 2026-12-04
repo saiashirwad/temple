@@ -24,9 +24,11 @@ const LANTERN: Mat = { color: [0, 0, 0], roughness: 1, emission: [2.2, 1.25, 0.5
 const BULB: Mat = { color: [0, 0, 0], roughness: 1, emission: [9, 5, 2], pattern: P.BULB };
 const GLASS: Mat = { color: hex(0x0a0c10), roughness: 0.1, pattern: P.GLASS };
 const GOLD = M.gold;
+
 /** A window lit by the hall's tubes, as the houses' tube-lit windows glow (village.ts). */
 const LIT_WINDOW: Mat = { color: [0, 0, 0], roughness: 1, emission: [1.6, 2.1, 2.2], pattern: P.TUBE };
 const LIME_IN = INTERIOR_WALLS.lime;
+
 /** The dado of green oil paint round the hall to a metre, and the glazed tiles in the mihrab's foot. */
 const DADO: Mat = { color: hex(0x5a7a5e), roughness: 0.6, pattern: P.PAINT };
 const Q_TILE: Mat = { color: hex(0x2a6a6a), roughness: 0.3, pattern: P.PLAIN };
@@ -235,6 +237,7 @@ export function buildMosque(b: Builder) {
     b.box(M.marble, [HW + (md - T) / 2, mTop + 0.175, MZ], [(md - T) / 2, 0.175, mw]);
     b.box(GREEN, [HW + (md - T + 0.3) / 2, mTop + 0.39, MZ], [(md - T + 0.3) / 2 + 0.05, 0.04, mw + 0.35]);
     b.roof(M.tile, [HW + (md - T + 0.3) / 2, 0, MZ], [(md - T + 0.3) / 2 + 0.15, mw + 0.45], [(md - T + 0.3) / 2, 0.05], mTop + 0.43, mTop + 0.85, { rows: 1, sides: [0, 1, 2] });
+
     // The niche's pointed head: soffit from the wall face back to the niche's back, spandrels on the face
     const apts = (inset: number): V3[] => {
       const w = Q.mihrab.w - inset * 2;
@@ -242,6 +245,7 @@ export function buildMosque(b: Builder) {
 
       return [[-w / 2, FL, 0], ...arch(0, mSpring, 0, w, 5).map(([x, y]): V3 => [x, mSpring + (y - mSpring) * k, 0]), [w / 2, FL, 0]];
     };
+
     b.open(() => {
       const head = apts(0).slice(1, -1);
       const back = HW + md - T;
@@ -336,6 +340,7 @@ export function buildMosque(b: Builder) {
     // On the qibla wall: the clocks set to each prayer high up, the prayer-time board by the mimbar
     prayerClocks(b, r, [ix, FL, hzc - 3.6], -Math.PI / 2, Q.prayerClocks, 3.6);
     timesBoard(b, r, [ix, FL, hzc + 3.0 + 1.2], -Math.PI / 2, 1.85);
+
     // Framed calligraphy between the windows on the other walls, a Kaaba print among them; an
     // ordinary clock over the door at twenty to nine
     for (const z of [hzc - 3.0, hzc, hzc + 3.0]) placeProp(b, r, 'calligraphy', [-ix, FL, z], Math.PI / 2, { y: 2.3 });
@@ -362,6 +367,7 @@ export function buildMosque(b: Builder) {
 
     // Fans from the beams, all stopped now; tubes on the walls, three of them still on
     for (const z of beams) for (const x of [-4.4, 0, 4.4]) ceilingFan(b, r, [x, Q.ceiling - 0.24, z], 0, { rod: rodTo(Q.ceiling - 0.24, 3.0) });
+
     const tubes: [V3, number, boolean][] = [
       [[0, FL, zb], 0, true],
       [[-ix, FL, hzc], Math.PI / 2, true],

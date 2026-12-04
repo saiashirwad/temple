@@ -503,6 +503,7 @@ const TURMERIC: Mat = { color: hex(0xd09a14), roughness: 0.6, pattern: P.PLAIN }
 const CLOTH_RED: Mat = { color: hex(0x9a1410), roughness: 0.8, pattern: P.CLOTH, doubleSided: true };
 const MARIGOLD: Mat = { color: hex(0xe87a10), roughness: 0.7, pattern: P.FLOWER };
 const CLAY: Mat = { color: hex(0x7a3a1c), roughness: 0.8, pattern: P.PLAIN };
+
 /** A clay lamp that has burnt out, oil-dark and sooted. */
 const SOOT: Mat = { color: hex(0x3a2216), roughness: 0.8, pattern: P.PLAIN };
 const IRON: Mat = { color: hex(0x1c1a18), roughness: 0.5, metallic: 0.6, pattern: P.STEEL };
@@ -525,6 +526,7 @@ const g = (x: number, z: number) => heightAt(x, z);
 // Ghats rock is charnockite and granite gneiss: dark blue-grey, paler where lichen has it, a
 // little rust where iron weathers out. Broken laterite crust, red-brown and pitted, lies about too.
 const ROCK_GREY: Mat[] = [0x55524c, 0x4a4842, 0x605a50, 0x5d5c57, 0x45443f, 0x5a5048].map((h) => ({ color: hex(h), roughness: 0.75, pattern: P.OUTCROP }));
+
 // Field laterite crust: the pitted stone-and-soil tile, not the cut-block wall photo (its mortar lines read as brick)
 const CRUST: Mat[] = [0x7a4a34, 0x6a3a28, 0x84553c, 0x5e3a2a].map((h) => ({ ...M.laterite, color: hex(h), pattern: P.OUTCROP }));
 

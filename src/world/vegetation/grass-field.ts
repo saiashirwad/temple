@@ -67,6 +67,7 @@ export function grassField(land: Uint8Array, planted: Pick<ReturnType<typeof pla
       // Below the monsoon flood line (2.1 m over low water) the bank is scoured: shingle, silt
       // and wrack, no tufts; they thin out over the half metre above it
       if (bank && h <= riverLevel(s) + 2.1 + (Math.sin(s * 0.7) * 0.25)) continue;
+
       if (bank && h <= riverLevel(s) + 2.6 && Math.sin(x * 3.1 + z * 2.3) > 0) continue;
       const slope = Math.hypot(groundAt(x + 0.5, z) - h, groundAt(x, z + 0.5) - h) * 2;
       const patch = 0.5 + 0.5 * Math.sin(x * 0.43 + Math.sin(z * 0.27)) * Math.sin(z * 0.38 + x * 0.12);

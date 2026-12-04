@@ -7,6 +7,7 @@ import { M } from '../../content/world.ts';
 import { trailNear } from './trail.ts';
 
 const stone = (color: number): Mat => ({ color: hex(color), roughness: 0.85, pattern: P.RIVER_ROCK });
+
 // Kerala's Ghats streams run over charnockite and gneiss, not basalt: dark grey-green
 // boulders, and cobbles of grey gneiss, white vein quartz, brown iron-stained pebbles
 // washed out of the laterite, and the odd black hornblende one.
@@ -14,20 +15,28 @@ const CHARNOCKITE = [0x394445, 0x343c3a, 0x41494a, 0x3b3f38].map(stone);
 const MOSS = stone(0x525835);
 const COBBLE = [0x726450, 0x615e51, 0x696865, 0x7b7a74, 0x57534c, 0x8a8478, 0x6e5a44, 0x3f3d3a].map(stone);
 const QUARTZ = stone(0xa29e94);
+
 // Banded gneiss bedrock: paler and browner than the charnockite boulders, in thin bands
 const GNEISS = [0x57544d, 0x4e4d48, 0x5e5a51, 0x514c45].map(stone);
+
 // The big boulders' dry crowns: paler, greyer charnockite, dusted with silt and lichen
 const BOULDER = [0x5d5b55, 0x66625a, 0x545650, 0x6b675f, 0x5a564c].map(stone);
+
 // Drift logs, stripped of bark by the floods and bleached silver-grey by the sun
 const DRIFTWOOD: Mat = { color: hex(0x8d887d), roughness: 0.7, pattern: P.WOOD };
+
 // Flood wrack: straw-coloured grass stems, then dead leaves gone grey-brown in the sun
 const WRACK = [0x7d7058, 0x6b5f4a, 0x8a7d62, 0x5e4a36, 0x4d3d2c, 0x6a5840].map(c => ({ color: hex(c), roughness: 0.35, pattern: P.LILY, doubleSided: true }));
+
 // A dead bamboo culm, gone straw-grey
 const DEAD_CULM: Mat = { color: hex(0x8f8462), roughness: 0.7, pattern: P.WOOD };
+
 // Twigs the flood stripped and silted grey
 const FLOODWOOD: Mat = { color: hex(0x6d665b), roughness: 0.7, pattern: P.WOOD };
+
 // The black of water standing in a pothole drilled into the shelf
 const POTHOLE = stone(0x0d100f);
+
 // Leaves come down in the wet-season spates and raft up where the water stills.
 const LEAF = dressing.leafColours.map(h => ({ color: hex(parseInt(h, 16)), roughness: 0.35, pattern: P.LILY, doubleSided: true }));
 
@@ -79,8 +88,10 @@ function slab(b: Builder, mat: Mat, s: number, v: number, along: number, across:
     const a = -u * Math.PI * 2;
     const ca = Math.cos(a), sa = Math.sin(a);
     const n = 3.6;
+
     const edge = (1 + 0.07 * Math.sin(3 * a + ph[0]!) + 0.05 * Math.sin(7 * a + ph[1]!) + 0.03 * Math.sin(13 * a + ph[2]!))
       / (Math.abs(ca / along) ** n + Math.abs(sa / across) ** n) ** (1 / n);
+
     // Top out to 90 % of the outline, a rounded lip, then the riser flaring a little to the bed
     const f = w < 0.6 ? Math.max(w / 0.6, 0.002) * 0.9 : w < 0.75 ? 0.9 + 0.1 * Math.sin((w - 0.6) / 0.15 * Math.PI / 2) : 1 + (w - 0.75) / 0.25 * 0.08;
     const drop = w < 0.6 ? 0 : w < 0.75 ? bevel * (1 - Math.cos((w - 0.6) / 0.15 * Math.PI / 2)) : bevel + (top - bottom - bevel) * (w - 0.75) / 0.25;
@@ -113,6 +124,7 @@ function shelves(b: Builder, r: () => number) {
         const radius = 0.08 + r() * 0.17;
         const y = rock.topAt(ds, dv) + 0.006 + radius * 0.08;
         b.disc(POTHOLE, [px, y, pz], radius, 10, 1);
+
         // The grinder, a cobble left in the mouth of the hole
         if (r() < 0.4) pebble(b, r, cobble(r), [px + radius * 0.3, y, pz], radius * 0.35, r() * 6.28, 0.3);
       }
@@ -170,11 +182,13 @@ function boulders(b: Builder, r: () => number) {
         const y = level - 0.08 + (i / 9) * ry * 1.1 + r() * 0.1;
         const lean = (r() - 0.5) * 0.6;
         const across = (r() - 0.5) * 0.6;
+
         const stem: V3[] = [-0.5, 0, 0.5].map((k): V3 => {
           const [px, pz] = riverPoint(s - face - g - k * len * Math.sin(lean) - Math.abs(k) * 0.25, v + across + k * len * Math.cos(lean));
 
           return [px, y + Math.abs(k) * (r() - 0.3) * 0.3, pz];
         });
+
         b.sweep(i % 3 === 0 ? DRIFTWOOD : FLOODWOOD, stem, [g, g * 0.85, g * 0.5], 5);
 
         if (r() < 0.5) {
@@ -465,6 +479,7 @@ export function riverStones(b: Builder) {
 
     return [base[0] * value * (1 + rust), base[1] * value * (1 + green), base[2] * value * (1 - rust - green * 0.5)];
   };
+
   shelves(b, rng(93));
   boulders(b, rng(95));
   floodLine(b, rng(97));

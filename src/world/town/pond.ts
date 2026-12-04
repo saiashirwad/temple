@@ -11,10 +11,12 @@ import { GROUND, M, POND } from '../../content/world.ts';
 import { tourPath } from '../walk.ts';
 
 const LILY = { color: hex(0x1d3a14), roughness: 0.35, pattern: P.LILY, doubleSided: true };
+
 // Pads differ: deep green, bronze-red when just unrolled, yellowing and browning as they die
 const LILY_GREEN = [0x1d3a14, 0x24401a, 0x1a3311, 0x2b4a1c].map(h => ({ ...LILY, color: hex(h) }));
 const LILY_YOUNG = { ...LILY, color: hex(0x4a2a1a) };
 const LILY_OLD = [0x5a5a22, 0x4f3a1c].map(h => ({ ...LILY, color: hex(h) }));
+
 // Leaves blown in from the mango and jack trees round the tank, sodden and darkening
 const LEAF = [...dressing.leafColours, dressing.freshLeafColour].map(h => ({ ...LILY, color: hex(parseInt(h, 16)) }));
 const LOTUS = { color: hex(0xe8a0b4), roughness: 0.6, pattern: P.PLAIN, doubleSided: true };
@@ -24,29 +26,37 @@ const LOTUS_HEART = { color: hex(0xe8c040), roughness: 0.6, pattern: P.PLAIN };
 // replaced in granite after a monsoon took them out.
 const BLOCK = [0x7d4630, 0x86503a, 0x6f3e2b, 0x7a4a36, 0x8a4a2e, 0x6a4232].map(h => ({ ...M.pondStone, color: hex(h) }));
 const REPAIR = { ...M.pondStone, color: hex(0x5d5a55) };
+
 // The parapets are laterite too, carrying the same tide mark and algae as the treads.
 const PARAPET = [0x9a4a2c, 0x8c4a30, 0x7e4229].map(h => ({ ...M.pondStone, color: hex(h) }));
 const COPING = { ...M.pondStone, color: hex(0x6b3a28) };
+
 // The two dry treads are granite slabs, grey with a brown cast and polished dark by bare feet
 const TREAD = [0x8a857c, 0x7f7a72, 0x938d84, 0x77746e, 0x857a6c].map(h => ({ ...M.granite, color: hex(h) }));
+
 // The bank wall: fresh-cut and old laterite runs, a darker top course
 const WALL = [0xa25f42, 0x96583e, 0x8c4f36, 0x9e6446, 0x7a3e28].map(h => ({ ...M.laterite, color: hex(h) }));
 const WALL_TOP = [0x7a3e28, 0x6e3a26, 0x84462e].map(h => ({ ...M.lateriteDark, color: hex(h) }));
+
 /** Granite blackened by a century of oil and lamp smoke. */
 const OILED = { ...M.granite, color: hex(0x5a5650) };
 const SOOT = { color: hex(0x16120f), roughness: 0.95, pattern: P.PLAIN };
+
 /** Splashed and dripped-on stone: darker and glossy where the bathers stood. */
 const WET = { color: hex(0x1d1915), roughness: 0.1, pattern: P.PLAIN };
 const MOSS = [0x2c3a1a, 0x24321a, 0x34421e].map(h => ({ color: hex(h), roughness: 0.95, pattern: P.PLAIN }));
 const CLAY = { color: hex(0x9a5032), roughness: 0.85, pattern: P.PLAIN };
 const SHELL = { color: hex(0x4a3020), roughness: 0.9, pattern: P.PLAIN };
+
 /** A green herbal soap bar, worn soft-edged. */
 const SOAP = { color: hex(0x4a6a3a), roughness: 0.4, pattern: P.PLAIN };
 const OIL_BOTTLE = { color: hex(0x2a5aa8), roughness: 0.3, pattern: P.PLAIN };
 const CAP = { color: hex(0xe0dcd0), roughness: 0.5, pattern: P.PLAIN };
+
 /** A washed white cotton mundu, never quite white, and its thin coloured kara at the hems. */
 const MUNDU = { ...M.cloth, color: hex(0xdcd6c4) };
 const KARA = { ...M.cloth, color: hex(0x2a3a6a) };
+
 /** A thin cotton thorthu, cream with red bands toward its ends. */
 const THORTHU = { ...M.cloth, color: hex(0xd8ccb0) };
 const THORTHU_BAND = { ...M.cloth, color: hex(0xa82a20) };
@@ -255,6 +265,7 @@ function tankWall(b: Builder) {
   const r = rng(29);
   const { q, height, thick, run } = TANK_WALL;
   const { south, north } = wallEnds();
+
   // Where the bank's top comes close to the tour, the wall keeps to the inside edge of it
   const at = (a: number): [number, number] => {
     const c = Math.cos(a), sn = Math.sin(a), R = pondR(a);
@@ -264,6 +275,7 @@ function tankWall(b: Builder) {
 
     return [POND.x + c * R * k, POND.z + sn * R * k];
   };
+
   // The bank as a fine polyline and its length so far, south end first
   const n = 720;
   const pts: [number, number][] = [];
@@ -276,6 +288,7 @@ function tankWall(b: Builder) {
   }
 
   const total = len[n]!;
+
   const point = (s: number): [number, number] => {
     let k = 1;
 
@@ -492,6 +505,7 @@ function leftOnSteps(b: Builder, r: () => number, lamps: Lamp[]) {
       const hw = 0.345;
       const xm = GHAT.x0 - 1.2 + mundu.x;
       const inside = 0.27, outside = mundu.across - inside - 2 * hw;
+
       // The path across: down the ghat-side face, over the top, down the outside face
       const path = (t: number, u: number): [number, number] => {
         const d = t * mundu.across;

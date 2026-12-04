@@ -11,6 +11,7 @@ const yards = PLOTS.map(p => ({ ...yardBounds(p), x: p.x, z: p.z, c: Math.cos(p.
 
 // Include the veranda and steps in front of the bungalow.
 yards.push({ x: BUNGALOW.x, z: BUNGALOW.z, c: Math.cos(BUNGALOW.yaw), s: Math.sin(BUNGALOW.yaw), hw: 7, back: 5, front: 10 });
+
 // And its compound behind and beside it: the kitchen, well, washing, trench and the old jeep.
 yards.push(...compoundYards());
 

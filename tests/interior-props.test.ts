@@ -19,6 +19,7 @@ function variants(name: InteriorProp): Opts[] {
 function bounds(b: Builder) {
   const lo: V3 = [Infinity, Infinity, Infinity];
   const hi: V3 = [-Infinity, -Infinity, -Infinity];
+
   const add = (x: number, y: number, z: number) => {
     lo[0] = Math.min(lo[0], x); lo[1] = Math.min(lo[1], y); lo[2] = Math.min(lo[2], z);
     hi[0] = Math.max(hi[0], x); hi[1] = Math.max(hi[1], y); hi[2] = Math.max(hi[2], z);

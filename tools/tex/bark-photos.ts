@@ -15,6 +15,7 @@ const S = BARK_SIZE;
 mkdirSync(CACHE, { recursive: true });
 
 const ff = (args: string[]) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { maxBuffer: 1 << 26 });
+
 // Area-averaged down to the tile, so fissures stay as dark lines and don't shimmer
 const raw = (file: string) => ff(['-i', file, '-vf', `scale=${S}:${S}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
 
@@ -66,6 +67,7 @@ for (const [species, spec] of Object.entries(barkPhotos) as [TreeSpecies, NonNul
   let lumLo = Infinity, lumHi = 0;
 
   for (let i = 0; i < n; i++) { lumLo = Math.min(lumLo, lum[i]!); lumHi = Math.max(lumHi, lum[i]!); }
+
   const gain = TONE / Math.max(mean, 1);
   const pixels = new Uint8Array(n * 4);
 
@@ -101,4 +103,5 @@ for (const [species, spec] of Object.entries(barkPhotos) as [TreeSpecies, NonNul
 }
 
 writeFileSync(BARK_TILES_FILE, encodeBarkTiles(tiles));
+
 console.log('wrote', BARK_TILES_FILE, tiles.size, 'tiles');

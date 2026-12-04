@@ -24,6 +24,7 @@ function reach(solids: Solid[], frame: { x: number; z: number; yaw: number }, F:
   const s = Math.sin(frame.yaw);
   const toWorld = (lx: number, lz: number) => [frame.x + lx * c + lz * s, frame.z - lx * s + lz * c] as const;
   const near = solids.filter((q) => Math.hypot(q.c[0] - frame.x, q.c[2] - frame.z) < 30);
+
   const blocked = (lx: number, lz: number) => {
     const y = F + floorAt(lx, lz);
     const [X, Z] = toWorld(lx, lz);
@@ -81,12 +82,14 @@ test('the church is walked into through its door, up the nave and aisles to the 
   const C = WORSHIP.church;
   const FL = 0.05;
   const platZ = C.chancelFront - 0.3 * (C.risers - 1);
+
   const floorAt = (x: number, z: number) => {
     if (Math.abs(x) > 4.55 || z > C.chancelFront) return FL;
     const k = z < platZ ? C.risers : Math.min(C.risers, Math.ceil((C.chancelFront - z) / 0.3));
 
     return FL + k * C.riser;
   };
+
   // From the porch just outside the door, inside the facade's thickness
   const got = reach(b.solids, CHURCH, floor, [-8.5, 8.5, -18.5, 8.65], floorAt, [0.5, 8.55]);
   assert.ok(got(0, 6), 'just inside the door');
@@ -110,6 +113,7 @@ test('the mosque hall is walked into through its middle door, along the rows to 
   assert.ok(got(Q.imamX - 0.3, -1.5), "the imam's place before the mihrab");
   assert.ok(got(-5, -5) && got(5, 3), 'the far corners of the hall');
   assert.ok(!got(Q.imamX, 0.3, 0.1), 'not up the mimbar');
+
   const inside = lamps.filter((l) => {
     const dx = l.position[0] - MOSQUE.x;
     const dz = l.position[2] - MOSQUE.z;
@@ -118,5 +122,6 @@ test('the mosque hall is walked into through its middle door, along the rows to 
 
     return Math.abs(dx * c - dz * s) < 6.6 && Math.abs(dx * s + dz * c + 1.5) < 5.6;
   });
+
   assert.equal(inside.length, Q.litTubes, `${inside.length} lamps in the hall`);
 });

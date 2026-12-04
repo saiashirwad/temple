@@ -30,16 +30,22 @@ const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 const canvas = createCanvas(S, S);
 const g = canvas.getContext('2d');
+
 // Alongside the colour: the paper's relief (mid grey is flat on the wall, lighter stands proud)
 // and where paste soaked or glazed it (white), for the data map's normals and roughness
 const relief = createCanvas(S, S);
 const rg = relief.getContext('2d');
 const paste = createCanvas(S, S);
 const pg = paste.getContext('2d');
+
 rg.fillStyle = '#808080';
+
 rg.fillRect(0, 0, S, S);
+
 pg.fillStyle = '#000';
+
 pg.fillRect(0, 0, S, S);
+
 const che = await loadImage(A + 'che.png');
 const star = await loadImage(A + 'hs.png');
 
@@ -262,10 +268,12 @@ const paintedSheet = (x: SKRSContext2D) => {
   x.fillStyle = '#a8241a';
   x.fillRect(0, 0, W, 22);
   centred(x, 'ബസ് സമയം · BUS TIMINGS', W / 2, 16, 'bold 13px Mal', '#f4ecd8', W - 10);
+
   const rows: [string, string, string][] = [
     ['5.40', 'KSRTC', 'തൃശ്ശൂർ'], ['6.15', 'ശ്രീ മുരുകൻ', 'വനപ്പാറ'], ['7.30', 'KSRTC', 'ചാലക്കുടി'], ['9.05', 'ഹോളി ഫാമിലി', 'തൃശ്ശൂർ'],
     ['11.20', 'ലക്ഷ്മി', 'വനപ്പാറ'], ['1.45', 'KSRTC', 'തൃശ്ശൂർ'], ['4.10', 'ശ്രീ മുരുകൻ', 'ചാലക്കുടി'], ['6.50', 'KSRTC', 'വനപ്പാറ'], ['8.40', 'KSRTC', 'തൃശ്ശൂർ'],
   ];
+
   x.fillStyle = '#1c1814';
   x.fillRect(66, 24, 1.5, 110);
   x.fillRect(166, 24, 1.5, 110);
@@ -761,6 +769,7 @@ for (const [i, poster] of POSTERS.entries()) {
 // blues, more at the top; no printed black is darker than ~0.03 or white brighter than ~0.75
 const pixels = g.getImageData(0, 0, S, S);
 const px = pixels.data;
+
 const lin = (v: number) => {
   const c = v / 255;
 

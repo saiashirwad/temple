@@ -351,6 +351,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
 
   // ---- the serpent grove: a dark knot of old trees round the naga stones, inside its wall
   const kavuTrees: Planted[] = [];
+
   const groveTree = (specimen: Specimen, x: number, z: number, scale: number, room: number, yaw?: number) => {
     if (tree(specimen, x, z, scale, 3, room, yaw)) kavuTrees.push(trees.at(-1)!);
   };
@@ -377,6 +378,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
   {
     const kavu = rng(seed + 2207);
     const pickK = <T,>(list: T[]) => list[Math.floor(kavu() * list.length)]!;
+
     const inside = (k: number): [number, number] | null => {
       const a = kavu() * Math.PI * 2;
       const [x, z] = kavuPoint(a, k);
@@ -899,6 +901,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
       const pickQ = <T,>(list: T[]) => list[Math.floor(q() * list.length)]!;
       const within = (range: readonly [number, number]) => range[0] + q() * (range[1] - range[0]);
       const { reach, screwpine, reedBamboo, cane, homonoia } = bankPlanting;
+
       // The angle a specimen's own lean points before it is turned: its `draw`-th draw from its seed
       const leanOf = (specimen: Specimen, draw: number) => {
         const d = rng(specimen.seed);
@@ -961,6 +964,7 @@ export function plantAll(homes: V3[], gaps: V3[], tulsiSpots: V3[] = [], options
         const rise = heightAt(x, z) - riverLevel(s);
 
         if (rise < cane.rise[0] || rise > cane.rise[1] || onBridge(x, z, 2) || inView(x, z) || trailNear(x, z, 5).distance < 2.5) continue;
+
         // A thicket: a few crowns of the clustering cane together
         for (let k = 0; k < 3; k++) {
           const px = x + (q() - 0.5) * 2.4, pz = z + (q() - 0.5) * 2.4;

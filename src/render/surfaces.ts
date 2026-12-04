@@ -17,6 +17,7 @@ import { breezeGpu, mainsGpu, oilGpu, sodiumBadGpu, tubeBadGpu, tubeGpu, tvGpu }
 
 /** Seconds since the scene started, filled by each renderer. */
 export const now = tgpu.accessor(d.f32);
+
 /** How many house rooms the shader knows at once (the nearest the eye), and their boxes. */
 export const INDOOR_SLOTS = 24;
 export const indoorSlots = tgpu.accessor(d.arrayOf(d.vec4f, INDOOR_SLOTS * 2));

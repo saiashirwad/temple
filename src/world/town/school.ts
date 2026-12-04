@@ -59,6 +59,7 @@ const MAL: Pt[][][] = [
   [arc(0.3, 0.35, 0.26, 0, TAU, 9), [[0.56, 0.7], [0.56, 0.05], [0.7, 0.02]]],
   [[[0.05, 0.7], ...arc(0.35, 0.3, 0.3, Math.PI, TAU, 7), [0.65, 0.7]]],
 ];
+
 const VIRAMA: Pt[] = arc(0.4, 0.95, 0.14, Math.PI * 1.1, Math.PI * 0.1, 4);
 
 /** Painted strokes, each a flat quad `w` wide, on the plane z = `z` in the current frame. */
@@ -129,19 +130,23 @@ const pillarX = (i: number) => -S.half + 0.3 + (i * (2 * S.half - 0.6)) / (S.pil
  */
 function wallRun(b: Builder, z: number, u0: number, u1: number, top: number, holes: Opening[], alongZ = false) {
   const t = S.wall / 2;
+
   const piece = (a: number, c: number, y0: number, y1: number) => {
     if (c - a < 0.005 || y1 - y0 < 0.005) return;
     const mid = (a + c) / 2;
     const hw = (c - a) / 2;
+
     const put = (mat: Mat, ya: number, yb: number) => {
       if (yb - ya < 0.005) return;
       const cc: V3 = alongZ ? [z, (ya + yb) / 2, mid] : [mid, (ya + yb) / 2, z];
       const hh: V3 = alongZ ? [t, (yb - ya) / 2, hw] : [hw, (yb - ya) / 2, t];
       b.box(mat, cc, hh);
     };
+
     put(C.brown, y0, Math.min(y1, S.dado));
     put(C.cream, Math.max(y0, S.dado), y1);
   };
+
   const sorted = [...holes].sort((a, c) => a.u0 - c.u0);
   let u = u0;
 
@@ -270,6 +275,7 @@ function building(b: Builder, r: () => number, lamps: Lamp[]) {
 
     if (door) {
       const open = room.i === S.openRoom;
+
       // Two leaves 2.5 cm thick, ledged and panelled; shut ones locked with a hasp and padlock
       for (const s of [-1, 1]) {
         const hinge = s < 0 ? o.u0 : o.u1;
@@ -362,10 +368,12 @@ function chart(b: Builder, r: () => number, x: number, y: number, w: number, h: 
   b.with({ at: [x, y, 0], yaw: 0 }, () => {
     const c = Math.cos(tilt);
     const s = Math.sin(tilt);
+
     const q = (mat: Mat, cx: number, cy: number, hw: number, hh: number, z: number) => {
       const p = (u: number, v: number): V3 => [cx + u * c - v * s, cy + u * s + v * c, z];
       b.quad(mat, p(-hw, -hh), p(hw, -hh), p(hw, hh), p(-hw, hh), [0, 0, 1]);
     };
+
     q(shade(PAPER, 0.85 + r() * 0.15), 0, 0, w / 2, h / 2, 0.004);
     // The title band across the top
     q(CHART_INKS[Math.floor(r() * CHART_INKS.length)]!, 0, h / 2 - 0.06, w / 2 - 0.03, 0.035, 0.006);
@@ -445,6 +453,7 @@ function gandhi(b: Builder, r: () => number, x: number, y: number) {
         b.blob(plain(0x6a4a2a, 0.9), [Math.cos(a) * (fw + 0.02), fh - Math.sin(a) * fh * 1.3, 0.03], [0.022, 0.022, 0.022], 4, 2);
       }
     }
+
     b.bar(M.dark, [0, fh + 0.02, 0.01], [0, fh + 0.12, 0.002], 0.002);
   });
 }
@@ -647,6 +656,7 @@ export function buildSchool(b: Builder) {
     // ---- the compound wall: bare laterite blocks, a cement coping, the gate in the north wall
     const wallMat = (i: number) => (i % 3 === 0 ? M.lateriteDark : M.laterite);
     const gateZ = HZ - 5;
+
     const run = (ax: number, az: number, bx: number, bz: number, gap?: [number, number]) => {
       const len = Math.hypot(bx - ax, bz - az);
       const n = Math.max(1, Math.round(len / 2.4));
@@ -668,6 +678,7 @@ export function buildSchool(b: Builder) {
     run(-HX, HZ, HX, HZ);
     run(-HX, -HZ, -HX, HZ);
     run(HX, -HZ, HX, HZ, [gateZ, 1.6]);
+
     // The gate: two laterite posts, the steel gate standing open
     for (const sz of [-1, 1]) {
       const z = gateZ + sz * 1.45;
@@ -698,6 +709,7 @@ export function buildSchool(b: Builder) {
           b.box(C.signGround, [0, 1.95, 0.0115], [1.23, 0.31, 0.0005]);
           malayalamLine(b, rng(4), C.signLetter, 13, 2.03, 0.17, 0.0128);
           latinWord(b, C.signLetter, 'GOVT. L.P. SCHOOL', 1.7, 0.11, 0.0128);
+
           // Rust bleeding from the bolt holes
           for (const sx of [-1, 1]) b.quad(plain(0x6a3a1e, 0.8), [sx * 1.1 - 0.02, 1.62, 0.0125], [sx * 1.1 + 0.02, 1.62, 0.0125], [sx * 1.1 + 0.015, 2.3, 0.0125], [sx * 1.1 - 0.015, 2.3, 0.0125], [0, 0, 1]);
         });

@@ -139,6 +139,7 @@ export const INTERIOR_WALLS = {
 } satisfies Record<string, Mat>;
 
 export type WallId = keyof typeof INTERIOR_WALLS;
+
 export type FloorId = keyof typeof INTERIOR_FLOORS;
 
 /** Ceilings, by kind; each names what the shells build overhead. */
@@ -704,6 +705,7 @@ export interface Placed {
  */
 const IB_W = 6.42;
 const IB_D = 4.42;
+
 const ibDoor = (a: string, b: string, x: number, z: number, along: 'x' | 'z', width: number, height: number, kind: Doorway['kind'], open: number): Doorway =>
   ({ a, b, at: [x / IB_W, z / IB_D], along, width, height, kind, open });
 

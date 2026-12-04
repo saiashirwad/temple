@@ -32,6 +32,7 @@ const paint = (h: number): Mat => ({ color: hex(h), roughness: 0.6, pattern: P.P
 const wood = (h: number): Mat => ({ color: hex(h), roughness: 0.6, pattern: P.WOOD });
 const cloth = (h: number): Mat => ({ color: hex(h), roughness: 0.9, pattern: P.CLOTH, doubleSided: true });
 const glow = (pattern: number, emission: V3): Mat => ({ color: [0, 0, 0], roughness: 1, emission, pattern });
+
 /** A colour gone a little darker or greyer with years of use, per piece (per-vertex colour, no new mesh). */
 const aged = (m: Mat, r: () => number, by = 1): Mat => {
   const dark = 1 - r() * 0.18 * by;
@@ -100,6 +101,7 @@ const SHEETS = [0x8a2a4a, 0x2a5a8a, 0xd8c8a0, 0x3a7a5a, 0xc8783a, 0x6a3a7a, 0xb8
 const PILLOWS = [0xd8d2c4, 0xc8b8a0, 0xa8c0d0, 0xe0c0c0].map(cloth);
 const CUSHIONS = [0x7a2a24, 0x3a4a6a, 0x8a6a3a, 0x4a5a3a, 0x6a3a4a].map(cloth);
 const REXINE = [0x5a1e1a, 0x3a2418, 0x1e1c1a, 0x6a4a2a, 0x2a2a3a].map((h) => plain(h, 0.35));
+
 /** Godrej Storwel greys, ivory and maroon, and the local copies in the same paints. */
 const ALMIRAH = [0x6e786c, 0xc8c0a8, 0x6a2c2a, 0x5a6670, 0x7a7a70].map(paint);
 const TRUNK = [0x1e2a22, 0x4a1e1e, 0x2a3a5a, 0x3a3a36].map(paint);
@@ -901,6 +903,7 @@ export function gasSlab(b: Builder, r: () => number, at: V3, yaw: number) {
       b.lathe(plain(0xb8201a, 0.45), [gx, 0.53, 0.02], [[0.1, 0], [0.1, 0.06], [0.09, 0.06], [0.09, 0.01], [0, 0.01]], 10);
       b.box(K.black, [gx, 0.6, 0.02], [0.03, 0.025, 0.03]);
       b.sweep(plain(0xe0601a, 0.6), [[gx, 0.6, 0.05], [gx + 0.05, 0.66, 0.2], [sx + 0.05, top - 0.1, 0.26], [sx + 0.3, top + 0.03, 0.16]], [0.008, 0.008, 0.008, 0.008], 5);
+
       // Vessels on the shelf
       for (let i = 0; i < 3; i++) pot(b, r, [0.3 + i * 0.13, 0.315, (r() - 0.5) * 0.15], 0.06 + r() * 0.03, false);
     });
@@ -1334,6 +1337,7 @@ export function calligraphy(b: Builder, r: () => number, at: V3, yaw: number, o:
     for (let l = 0; l < lines; l++) {
       const ly = y + (lines === 1 ? 0 : (0.5 - l / (lines - 1)) * 0.16);
       const ph = r() * 6;
+
       const pts: V3[] = Array.from({ length: 16 }, (_, i) => {
         const x = -0.2 + (i / 15) * 0.4;
         const yy = ly + Math.sin(i * 1.9 + ph) * 0.03 * (lines === 1 ? 1.8 : 1);
@@ -1385,22 +1389,26 @@ export function prayerMatRolled(b: Builder, r: () => number, at: V3, yaw: number
 
 /** A jeweller's bride in her gold: a red silk sari, the gold collar, the jasmine in her hair. */
 const BRIDE = (): [Mat, Fig[]] => [plain(0xd8b88a), [[0, 0.1, 0.4, 0.7, plain(0xb81a2a)], [0, 0.5, 0.16, 0.14, plain(0xa06a48, 0.7)], [0, 0.15, 0.3, 0.1, K.gilt], [0, 0.32, 0.2, 0.06, K.gilt], [0.12, 0.62, 0.05, 0.12, K.jasmine]]];
+
 /** The parish church's white facade under a blue sky, its belfry; or Mary in blue with the Child. */
 const PARISH: (() => [Mat, Fig[]])[] = [
   () => [plain(0x8ab0d8), [[0, -0.2, 0.35, 0.6, plain(0xe8e4dc)], [0, 0.5, 0.06, 0.25, plain(0xe8e4dc)], [0, -0.55, 0.12, 0.25, plain(0x3a2a20)], [0, -0.85, 1, 0.15, plain(0x5a7a3a)]]],
   () => [plain(0xe8dcc0), [[0, 0.02, 0.36, 0.62, plain(0x2a5aa8)], [0, 0.48, 0.14, 0.12, plain(0xa06a48, 0.7)], [0, 0.66, 0.24, 0.06, K.gilt], [0.12, 0.05, 0.14, 0.16, plain(0xe8e4dc)]]],
 ];
+
 /**
  * The Kaaba in its black kiswa with the gold band, the white courtyard and the crowd round it:
  * the calendar a Gulf shop or the mahallu committee gives Mappila homes.
  */
 const KAABA = (): [Mat, Fig[]] => [plain(0xd8d4c8), [[0, 0.75, 1, 0.25, plain(0x7aa0c8)], [0, 0.05, 0.3, 0.36, plain(0x141414)], [0, 0.28, 0.3, 0.04, K.gilt], [0, -0.55, 0.9, 0.12, plain(0x8a8478)], [-0.7, 0.2, 0.14, 0.5, plain(0xc8c0b0)], [0.7, 0.2, 0.14, 0.5, plain(0xc8c0b0)]]];
+
 /** Pictures any household hangs: a hill landscape with its waterfall, a baby, a paddy at sunset. */
 const SECULAR: (() => [Mat, Fig[]])[] = [
   () => [plain(0x6a9ac8), [[0, -0.5, 1, 0.5, plain(0x3a7a3a)], [0.3, -0.1, 0.4, 0.3, plain(0x4a6a4a)], [-0.35, -0.2, 0.05, 0.35, plain(0xd8e0e8)]]],
   () => [plain(0xe0d8d0), [[0, -0.1, 0.45, 0.55, plain(0xd8a890, 0.7)]]],
   () => [plain(0xd88a3a), [[0, -0.55, 1, 0.45, plain(0x4a6a2a)], [0.4, 0.3, 0.12, 0.12, plain(0xf0d070)], [-0.6, -0.1, 0.03, 0.4, plain(0x2a2418)]]],
 ];
+
 /**
  * Calendar pictures by theme, as `calendar`'s `pic` names them: any household's (0, a shop's
  * bride or a landscape), jeweller (1), parish (2), Kaaba (3), secular (4), the gods (5).
@@ -1413,6 +1421,7 @@ const CALENDAR_PICS: (() => [Mat, Fig[]])[][] = [
   SECULAR,
   GODS,
 ];
+
 /** The giver's band under the picture: a jeweller's maroon or gold, a bank's blue, the parish's green. */
 const BANDS = [plain(0xb81a1a), plain(0x1a3a8a), plain(0x1a6a3a)];
 const JEWELLER_BANDS = [plain(0x6a0e16), plain(0xb88a2a), plain(0x8a1a1a)];

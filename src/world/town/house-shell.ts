@@ -17,10 +17,12 @@ import type { Faith, HouseKind } from './town.ts';
 
 /** Outer walls: a 20 cm laterite block or 9" brick with plaster both sides. */
 export const WALL_T = 0.22;
+
 /** Partitions: half-brick (4.5") with plaster both sides. */
 export const PART_T = 0.15;
 
 export type Side = 'front' | 'back' | 'left' | 'right';
+
 export type WinState = 'open' | 'half' | 'shut';
 
 /** A window as the house draws it on its outer face: centre, turn, half width and height. */
@@ -84,6 +86,7 @@ export interface ShellSpec {
 // ---------------------------------------------------------------- small helpers
 
 const dim = (m: Mat, k: number): Mat => ({ ...m, color: [m.color[0] * k, m.color[1] * k, m.color[2] * k] });
+
 const pickW = <T extends string>(r: () => number, xs: [T, number][]): T => {
   let t = r() * xs.reduce((s, [, p]) => s + p, 0);
 
@@ -261,8 +264,10 @@ function dressDoor(b: Builder, r: () => number, d: ShellDoor, y0: number, t: num
 
     for (const h of leaves) {
       const L = W / leaves.length;
+
       const panel = (k: number) => {
         b.box(leaf, [L / 2, H / 2, 0], [L / 2 - 0.004, H / 2 - 0.003, 0.02], 'y-');
+
         // Two raised panels on the face that shows (a quad each, no hidden sides)
         for (const [py, ph] of [[0.72, 0.14], [0.3, 0.18]] as const) {
           const z = k * 0.0215;
@@ -299,6 +304,7 @@ export function roofUnder(b: Builder, under: Mat, timber: Mat, cc: V3, eave: [nu
     for (const side of sides) {
       const [ax, az] = corners[side]!;
       const [bx, bz] = corners[(side + 1) % 4]!;
+
       const P3 = (s: number, v: number, down: number): V3 => {
         const x0 = (ax + (bx - ax) * s) * eave[0];
         const z0 = (az + (bz - az) * s) * eave[1];
@@ -323,6 +329,7 @@ export function roofUnder(b: Builder, under: Mat, timber: Mat, cc: V3, eave: [nu
       const tt = alongX ? top[1] * az : top[0] * ax;
       const n = Math.floor((half * 2) / rafterSpacing);
       const down = drop + rafterHalf[1];
+
       const pt = (u: number, v: number, dn: number): V3 => {
         const w = e + (tt - e) * v;
 
@@ -440,14 +447,17 @@ const SURFACE: Partial<Record<InteriorProp, { y: number; x: number[]; z: number;
 /** Furniture someone sits or sleeps on, for `byCot` and `byChair`. */
 const COTS = new Set<InteriorProp>(['cot', 'ropeCot', 'sleepingMat']);
 const CHAIRS = new Set<InteriorProp>(['plasticChair', 'woodChair', 'teakSofa', 'rexineSofa', 'easyChair', 'bench', 'diningTable']);
+
 /** The fitting each room light comes from. */
 const FITTING: Record<LightId, InteriorProp> = { tube: 'tubeLight', bulb: 'wallBulb', bulb40: 'wallBulb', cfl: 'wallBulb', zero: 'wallBulb', nilavilakku: 'nilavilakku', chimmini: 'chimmini', tv: 'tvStand', sacredHeart: 'sacredHeart' };
+
 /**
  * Vertices a room's furnishings may take before only its big pieces still go in: a lit front
  * room or kitchen is looked into most, a dark room only by the spill through its door. Keeps the
  * town pack near its budget (docs/adr/0005-baked-world-pack.md) with ~40 houses furnished.
  */
 const ROOM_VERTS = { litMain: 1900, lit: 1300, dark: 700 };
+
 /** What a dark room keeps when nobody will see the small things: the furniture. */
 const BIG = (name: InteriorProp) => PROP_MOUNT[name] === 'floor' && INTERIOR_KIT[name].max[1] > 0.35;
 
@@ -528,6 +538,7 @@ function furnish(b: Builder, r: () => number, room: ShellRoom, inner: Rect, edge
 
   const onEdge = (name: InteriorProp, place: string, opts: Opts, wall: boolean) => {
     const spec = INTERIOR_KIT[name];
+
     for (const e of order(place)) {
       const yaw = edgeYaw(e);
       // Whether the item's own x runs with u or against it, from its turn
@@ -581,6 +592,7 @@ function furnish(b: Builder, r: () => number, room: ShellRoom, inner: Rect, edge
         const across = inner.x1 - inner.x0 < inner.z1 - inner.z0;
         b.open(() => b.box(M.wood, [cx, fanY + 0.07, cz], across ? [(inner.x1 - inner.x0) / 2 + 0.1, 0.07, 0.06] : [0.06, 0.07, (inner.z1 - inner.z0) / 2 + 0.1]));
       }
+
       build(name, [cx, fanY, cz], r() * Math.PI, opts);
       continue;
     }
@@ -614,6 +626,7 @@ function furnish(b: Builder, r: () => number, room: ShellRoom, inner: Rect, edge
       const hx = (host.rect.x0 + host.rect.x1) / 2;
       const hz = (host.rect.z0 + host.rect.z1) / 2;
       const along = host.rect.x1 - host.rect.x0 > host.rect.z1 - host.rect.z0;
+
       const at: V3 = along
         ? [Math.min(inner.x1 - 0.3, Math.max(inner.x0 + 0.3, hx + (r() - 0.5) * (host.rect.x1 - host.rect.x0) * 0.6)), 0, cz > hz ? host.rect.z1 + 0.2 : host.rect.z0 - 0.2]
         : [cx > hx ? host.rect.x1 + 0.2 : host.rect.x0 - 0.2, 0, Math.min(inner.z1 - 0.3, Math.max(inner.z0 + 0.3, hz + (r() - 0.5) * (host.rect.z1 - host.rect.z0) * 0.6))];
@@ -677,6 +690,7 @@ export function houseShell(b: Builder, r: () => number, s: ShellSpec): { windows
 
   // The rooms in metres, mirrored if need be, the sit-out left to the house (it is outdoors)
   const src = s.rooms ?? plan.rooms.filter((q) => (q.level ?? 0) === (s.level ?? 0) && q.kind !== 'sitout' && !q.optional).map((q) => ({ ...q, x: [q.x[0] * w, q.x[1] * w] as [number, number], z: [q.z[0] * d, q.z[1] * d] as [number, number] }));
+
   const rooms: ShellRoom[] = src.map((q) => {
     const x0 = Math.min(q.x[0] * k, q.x[1] * k);
     const x1 = Math.max(q.x[0] * k, q.x[1] * k);
@@ -692,6 +706,7 @@ export function houseShell(b: Builder, r: () => number, s: ShellSpec): { windows
 
     return { id: q.id, kind, x0, x1, z0: q.z[0], z1: q.z[1], floor: dim(INTERIOR_FLOORS[fid], 0.9 + r() * 0.15), floorId: fid, wall: dim(INTERIOR_WALLS[wid], 0.88 + r() * 0.12), light: lt ? { id: lt.id, place: lt.place } : null, closed: false, entered: false };
   });
+
   const byId = new Map(rooms.map((q) => [q.id, q]));
   const roomAt = (x: number, z: number) => rooms.find((q) => inside(q, x, z)) ?? null;
 
@@ -848,6 +863,7 @@ export function houseShell(b: Builder, r: () => number, s: ShellSpec): { windows
   // mosaic (cement in a screed room), and in old houses and huts the monsoon's rising damp, the
   // wall's colour gone dull to a ragged line 0.2-0.5 m up, worst on the outer walls
   const older = s.kind === 'old' || s.kind === 'tharavad' || s.kind === 'hut';
+
   const feet = (q: ShellRoom, side: number, outerWall: boolean): Foot[] => {
     const out: Foot[] = [];
 
@@ -868,10 +884,12 @@ export function houseShell(b: Builder, r: () => number, s: ShellSpec): { windows
     const c = sg * ((alongX ? d : w) - T / 2);
     const a0 = alongX ? -w : -d + T;
     const a1 = alongX ? w : d - T;
+
     const holes: Hole[] = [
       ...doors.filter((q) => q.b === 'out' && q.axis === (alongX ? 'x' : 'z') && Math.abs(q.c - c) < 0.01).map(holeOf),
       ...windows.filter((q) => q.side === side).map((q) => ({ u: alongX ? q.at[0] : q.at[2], hw: q.hw, y0: q.at[1] - q.hh - y0, y1: q.at[1] + q.hh - y0 })),
     ].map((h) => ({ ...h, y0: h.y0 + y0, y1: h.y1 + y0 }));
+
     // Room spans along this side
     const spans = rooms
       .filter((q) => (alongX ? (sg > 0 ? q.z1 >= d - 1e-3 : q.z0 <= -d + 1e-3) : sg > 0 ? q.x1 >= w - 1e-3 : q.x0 <= -w + 1e-3))
@@ -952,18 +970,21 @@ export function houseShell(b: Builder, r: () => number, s: ShellSpec): { windows
 
   for (const q of rooms) {
     if (q.closed || s.bare) continue;
+
     const inner: Rect = {
       x0: q.x0 <= -w + 1e-3 ? -w + T : q.x0 + PART_T / 2,
       x1: q.x1 >= w - 1e-3 ? w - T : q.x1 - PART_T / 2,
       z0: q.z0 <= -d + 1e-3 ? -d + T : q.z0 + PART_T / 2,
       z1: q.z1 >= d - 1e-3 ? d - T : q.z1 - PART_T / 2,
     };
+
     const edges: Edge[] = [
       { axis: 'x', c: inner.z0, n: 1, u0: inner.x0, u1: inner.x1, used: [], door: false },
       { axis: 'x', c: inner.z1, n: -1, u0: inner.x0, u1: inner.x1, used: [], door: false },
       { axis: 'z', c: inner.x0, n: 1, u0: inner.z0, u1: inner.z1, used: [], door: false },
       { axis: 'z', c: inner.x1, n: -1, u0: inner.z0, u1: inner.z1, used: [], door: false },
     ];
+
     const keepOut: Rect[] = [];
 
     for (const e of edges) {

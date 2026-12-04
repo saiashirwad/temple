@@ -544,6 +544,7 @@ export function buildStreet() {
   /** A nylon cord from x0 to x1 at height y, sagging, with packets clipped along it at z. */
   function packetLine(x0: number, x1: number, y: number, z: number) {
     const sag = 0.12;
+
     const yAt = (x: number) => {
       const u = (x - x0) / (x1 - x0);
 
@@ -855,6 +856,7 @@ export function buildStreet() {
       }
 
       b.box(plain(0x5a2a14, 0.7), [kx, 1.27, 0.55], [0.12, 0.04, 0.05]);
+
       // Sliced loaves in their printed wrappers on top of the cake case, and the bulb on its flex
       for (let k = 0; k < 3; k++) b.box(plain(k % 2 ? 0xe8c040 : 0xd83020, 0.5), [kx - 0.18 + k * 0.18, 1.71, 0.6 + (k - 1) * 0.04], [0.065, 0.07, 0.12]);
       b.bar(M.dark, [0.6, H + 0.25, D - 1.0], [0.6, H - 0.33, D - 1.0], 0.004);

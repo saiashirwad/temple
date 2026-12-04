@@ -27,6 +27,7 @@ export interface Roadside {
 const cloth = (h: number): Mat => ({ color: hex(h), roughness: 0.85, pattern: P.CLOTH, doubleSided: true });
 const paint = (h: number, rough = 0.75): Mat => ({ color: hex(h), roughness: rough, pattern: P.PAINT });
 const plain = (h: number, rough = 0.6, metallic = 0): Mat => ({ color: hex(h), roughness: rough, metallic, pattern: P.PLAIN });
+
 // The poster atlas's own material (geo.ts POSTER_MAT): the merged builder puts these in its mesh
 const SHEET_MAT: Mat = { color: [1, 1, 1], roughness: 0.7, pattern: P.POSTER, doubleSided: true };
 const hashed = (x: number, z: number, k = 0) => Math.abs(Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453) % 1;
@@ -200,6 +201,7 @@ export function buildJunction({ b, beside, world, light, pasted }: Roadside) {
 
       for (const s of [-1, 1]) {
         b.box(wall, [s * (L / 2 - 0.1), Bk / 2, D / 2], [0.1, Bk / 2, D / 2], 'y-');
+
         // Up under the slab the end walls follow its slope
         for (const [u, o] of [[L / 2, s], [L / 2 - 0.2, -s]] as const) b.tri(wall, [s * u, Bk, 0], [s * u, Bk, D], [s * u, slope(0), 0], [o, 0, 0]);
         b.plane(wall, [s * (L / 2 - 0.2), Bk, 0], [s * (L / 2), Bk, 0], [s * (L / 2), slope(0), 0], [s * (L / 2 - 0.2), slope(0), 0], [0, 0, -1]);
@@ -269,6 +271,7 @@ export function buildJunction({ b, beside, world, light, pasted }: Roadside) {
       b.open(() => {
         // 'Stick no bills', stencilled in black high on the east end, the posters pasted up to it
         b.with({ at: [L / 2 + 0.004, 2.12, D - 0.25], yaw: -Math.PI / 2 }, () => scrawl(b, plain(0x1a1816, 0.9), 'ivn rax kax', 0, 0, 0.1, 0, 0.12));
+
         // The day's bus tickets dropped round the bench, small white and pink slips, and a
         // folded newspaper left on the seat
         for (let k = 0; k < 9; k++) {
@@ -334,6 +337,7 @@ export function buildJunction({ b, beside, world, light, pasted }: Roadside) {
         scrawl(b, red, line, 0.78, 0.92, big, face - 0.01, 0.12);
         const small = 'mrax vao ekr';
         scrawl(b, charcoal, small, 0.2, 0.48, Math.min(0.13, 2.0 / measure(small)), face - 0.01, 0.11);
+
         // A red border, brushed
         for (const v of [0.35, 1.41]) b.box(red, [-1.2, v, face - 0.01], [1.1, 0.012, 0.002]);
 
@@ -424,11 +428,13 @@ export function buildJunction({ b, beside, world, light, pasted }: Roadside) {
   function flag(kind: FlagKind, top: V3, fly: number, seed: number) {
     const W = 0.9, Hf = 0.6;
     const phase = hashed(seed, 5, 64) * 3;
+
     const S = (u: number, v: number): V3 => [
       top[0] + fly * u * W * 0.82,
       top[1] - v * Hf - 0.42 * u * u - 0.08 * u * v,
       top[2] + Math.sin(u * Math.PI * 2.6 + phase) * 0.07 * u + 0.02 * Math.sin(v * 3 + phase),
     ];
+
     const patch = (mat: Mat, u0: number, u1: number, v0: number, v1: number, nu: number, nv: number, lift = 0) => {
       for (let i = 0; i < nu; i++) {
         for (let j = 0; j < nv; j++) {

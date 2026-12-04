@@ -72,6 +72,7 @@ function block(rows: number[], groundAt: (x: number, z: number) => number, x: nu
  */
 function checkSteps(rows: number[], wearAt: (s: number) => number, groundAt: (x: number, z: number) => number) {
   const random = rng(311);
+
   const grade = (s: number) => {
     const a = trailAt(s - 1), b = trailAt(s + 1);
 

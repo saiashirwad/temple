@@ -93,6 +93,7 @@ type V3 = [number, number, number];
 /** The rooms nearest the eye, two vec4s each: centre x z and half sizes; the house's turn as cos
  * sin, then floor and ceiling heights. A spare slot has a negative half size. */
 const indoorRooms = indoorSlots;
+
 /** What of the moonlit sky still reaches a room: some through its doors and windows. */
 const INDOOR_SKY = 0.1;
 
@@ -575,48 +576,62 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const bigReach = Math.max(SMALL_REACH + 1, ...all.map((l) => l.range));
   const live = lamps.live();
   const lampBox = { low: d.vec3f(-150, -5, -110), size: d.vec3f(300, 50, 260) };
+
   const smallCells = grid.create(root, {
     ...live,
     alive: (i: number) => {
       'use gpu';
+
       return live.alive(i) && i < moverFirst && lamps.gpu.range(i) <= SMALL_REACH;
     },
     ...lampBox, sight: SMALL_REACH, position: lamps.gpu.position,
   });
+
   const bigCells = grid.create(root, {
     ...live,
     alive: (i: number) => {
       'use gpu';
+
       return live.alive(i) && i < moverFirst && lamps.gpu.range(i) > SMALL_REACH;
     },
     ...lampBox, sight: bigReach, position: lamps.gpu.position,
   });
+
   const smallNear = smallCells.candidates();
   const bigNear = bigCells.candidates();
   const BIG_FROM = 1 << 20;
   const MOVERS_FROM = 1 << 21;
+
   const lampRange = tgpu.fn([d.vec3f, d.u32], lighting.Span)((position, r) => {
     'use gpu';
+
     if (r < smallNear.ranges) {
       const got = smallNear.range(position, r);
+
       return lighting.Span({ first: got.first, count: got.count });
     }
 
     if (r < smallNear.ranges + bigNear.ranges) {
       const got = bigNear.range(position, r - smallNear.ranges);
+
       return lighting.Span({ first: got.first + BIG_FROM, count: got.count });
     }
 
     return lighting.Span({ first: MOVERS_FROM, count: moverCount });
   });
+
   const lampSlot = tgpu.fn([d.u32], d.u32)((index) => {
     'use gpu';
+
     if (index >= MOVERS_FROM) return index - MOVERS_FROM + moverFirst;
+
     if (index >= BIG_FROM) return bigNear.slot(index - BIG_FROM);
 
     return smallNear.slot(index);
   });
+
   const lampCandidates = { ranges: smallNear.ranges + bigNear.ranges + 1, range: lampRange, slot: lampSlot };
+
   const cells = {
     move: (low: d.v3f) => { smallCells.move(low); bigCells.move(low); },
     sort: (pass: Parameters<typeof smallCells.sort>[0]) => { smallCells.sort(pass); bigCells.sort(pass); },
@@ -677,6 +692,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const indoorData = Array.from({ length: INDOOR_SLOTS * 2 }, () => d.vec4f(0, 0, -1, -1));
   const indoorOrder = Array.from({ length: indoorCount }, (_, i) => i);
   let indoorFrom: [number, number] = [1e9, 1e9];
+
   const fillIndoors = (x: number, z: number) => {
     if (Math.hypot(x - indoorFrom[0], z - indoorFrom[1]) < 3) return;
     indoorFrom = [x, z];
@@ -691,6 +707,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         indoorData[k * 2 + 1] = d.vec4f(1, 0, 0, 0);
         continue;
       }
+
       const o = i * 7, yaw = indoorList[o + 4]!;
       indoorData[k * 2] = d.vec4f(indoorList[o]!, indoorList[o + 1]!, indoorList[o + 2]!, indoorList[o + 3]!);
       indoorData[k * 2 + 1] = d.vec4f(Math.cos(yaw), Math.sin(yaw), indoorList[o + 5]!, indoorList[o + 6]!);

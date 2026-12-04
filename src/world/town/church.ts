@@ -124,6 +124,7 @@ export function buildChurch(b: Builder) {
     for (const s of [-1, 1]) {
       const xi = s * (NW - AT / 2);
       const xo = s * (NW + AT / 2);
+
       // The arcade: pillars on moulded bases, round arches between them, responds at the ends
       for (const z of pillarsZ) {
         b.lathe(M.granite, [s * NW, FL, z], [[0.44, 0], [0.44, 0.22], [0.38, 0.3], [0, 0.3]], 12);
@@ -314,6 +315,7 @@ export function buildChurch(b: Builder) {
     }
 
     for (const z of C.benchRows) for (const s of [-1, 1]) churchBench(b, r, [s * (C.walk + 1.68), FL, z], Math.PI, 3.3);
+
     // Benches along the aisle walls for the old, under the windows
     for (const s of [-1, 1]) for (const z of [-6.5, -1.5, 2.6]) churchBench(b, r, [s * (AW - WT - 0.3), FL, z], (-s * Math.PI) / 2, 2.0, false);
 
@@ -375,6 +377,7 @@ export function buildChurch(b: Builder) {
       for (const s of [-1, 1]) b.box(M.teak, [s * (DW - 0.04), DH / 2, fz + FD / 2], [0.04, DH / 2, FD / 2 + 0.01]);
       b.box(M.teak, [0, DH - 0.04, fz + FD / 2], [DW, 0.04, FD / 2 + 0.01]);
     });
+
     // Its two teak leaves: the left shut, the right swung in against the wall, the door ajar
     // after the rosary while the sacristan tidies up
     const leaf = (at: V3, yaw: number) => b.with({ at, yaw }, () => {
@@ -384,6 +387,7 @@ export function buildChurch(b: Builder) {
         b.bar(M.brass, [-0.42, 1.1, 0.06], [-0.42, 1.3, 0.06], 0.015);
       });
     });
+
     leaf([-0.54, 0, fz + 0.12], 0);
     leaf([1.02 + 0.5 * 0.17, 0, fz + 0.05 - 0.5 * 0.985], Math.atan2(0.985, 0.17));
     b.box(LIME, [0, 11.2, fz + FD / 2], [NW + 0.3, 2.2, FD / 2]);
@@ -481,16 +485,19 @@ export function buildChurch(b: Builder) {
     {
       const wr = rng(29);
       const WAX: Mat[] = [0xd8d0b4, 0xc8bc98, 0xb8a888, 0x9a8a6a].map((h) => ({ color: hex(h), roughness: 0.4, pattern: P.PLAIN }));
+
       // The tops of the bottom and second steps, their half sizes, and the front edge
       const ledges = [
         { y: kg + 0.7, half: 1.5, inner: 1.1 },
         { y: kg + 0.8, half: 1.1, inner: 0.7 },
       ];
+
       b.open(() => {
         for (const [li, l] of ledges.entries()) {
           // Soot on the riser above the ledge, thickest in the middle where the most burn
           const riser = l.inner;
           const sh = li === 0 ? 0.1 : 0.4;
+
           // (three layers of the stone's own surface, each smaller and darker, so it fades out at the edges)
           for (let k = 0; k < 3; k++) {
             const sm: Mat = { ...M.granite, color: M.granite.color.map((v) => v * (0.72 - k * 0.17)) as V3 };
@@ -556,6 +563,7 @@ export function buildChurch(b: Builder) {
       const rr = rng(53);
       b.with({ at: [GX, gg0, GZ], yaw: -0.5 }, () => {
         b.block([0, 0.9, -0.55], [1.45, 0.9, 0.45]);
+
         // The rocks, smaller toward the crown, leaving an arched mouth ~1.0 m wide and 1.6 m high
         for (let i = 0; i < 26; i++) {
           const a = Math.PI * (i / 25);
@@ -602,6 +610,7 @@ export function buildChurch(b: Builder) {
     const EARTH: Mat = { ...M.laterite, color: M.laterite.color.map((v) => v * 0.8) as V3 };
     const fresh = new Set([5, 18]);
     const lit = [5, 13, 22];
+
     // A cross, square in section, leaning by `lean` (metres at the top, along x), an arm broken off if `broken`
     const cross = (mat: Mat, ht: number, arm: number, lean: number, broken: boolean, t = 0.055) => {
       b.bar(mat, [0, 0, 0], [lean, ht, 0], t);
@@ -609,6 +618,7 @@ export function buildChurch(b: Builder) {
       const ax = lean * 0.72;
       b.bar(mat, [ax - (broken ? 0.06 : arm), ay, 0], [ax + arm, ay, 0], t);
     };
+
     // Wax and stubs on a slab's head end, some burning tonight
     const candles = (x: number, y: number, z: number, n: number, burning: boolean) => {
       for (let k = 0; k < n; k++) {

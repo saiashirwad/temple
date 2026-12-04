@@ -20,6 +20,7 @@ function reach(solids: Solid[], frame: { x: number; z: number; yaw: number }, F:
   const c = Math.cos(frame.yaw);
   const s = Math.sin(frame.yaw);
   const near = solids.filter((q) => Math.hypot(q.c[0] - frame.x, q.c[2] - frame.z) < 30);
+
   const blocked = (lx: number, lz: number) => {
     const X = frame.x + lx * c + lz * s;
     const Z = frame.z - lx * s + lz * c;
@@ -38,6 +39,7 @@ function reach(solids: Solid[], frame: { x: number; z: number; yaw: number }, F:
 
     return false;
   };
+
   const cell = 0.1;
   const [x0, x1, z0, z1] = box;
   const nx = Math.ceil((x1 - x0) / cell) + 1;

@@ -125,8 +125,10 @@ const dist = (a: XZ, b: XZ) => Math.hypot(a[0] - b[0], a[1] - b[1]);
  */
 export function homePlans(ev: Evening, seats: readonly Seat[], others: readonly Plan[]): Plan[] {
   const out: Plan[] = [];
+
   const taken = (who: Who, at: XZ) =>
     out.filter((p) => p.who === who).length >= HOME_TIMES || [...others, ...out].some((p) => p.kind === 'stay' && p.who === who && dist(p.at, at) < 30);
+
   const turnOf = new Map<string, number>();
 
   /** The next of the role's cast not already standing near `at`, in turn. */
@@ -153,6 +155,7 @@ export function homePlans(ev: Evening, seats: readonly Seat[], others: readonly 
   const byNear = <T>(xs: readonly T[], at: (x: T) => XZ) => [...xs].sort((a, b) => Math.hypot(...at(a)) - Math.hypot(...at(b)));
   const lit = byNear(ev.rooms.filter((q) => q.lit && q.entered), (q) => [plotOf(q).x, plotOf(q).z]);
   const home = new Map<number, Who[]>();
+
   const add = (q: RoomRec | null, p: Plan) => {
     out.push(p);
 
@@ -196,6 +199,7 @@ export function homePlans(ev: Evening, seats: readonly Seat[], others: readonly 
     // Its chairs (interior-props.ts diningTable): x -0.28 on the far side, +0.28 on the near, 0.56 out
     const places: [XZ, number][] = [[[-0.28, 0.56], Math.PI], [[0.28, -0.56], 0]];
     const [a, b] = HOME_CAST[faith].diner;
+
     const pair = places.map(([[x, z]]) => {
       const [dx, dz] = turn(x, z, table.yaw);
 
@@ -261,6 +265,7 @@ export function homePlans(ev: Evening, seats: readonly Seat[], others: readonly 
     const paper = q.things.find((t) => t.name === 'newspaper');
     const by = radio ?? paper;
     const role: Role = radio ? 'radio' : paper ? 'paper' : 'chair';
+
     const chairs = q.things.flatMap((t) => (SITS[t.name as InteriorProp] ?? []).map((s) => ({ t, s })))
       .map(({ t, s }) => {
         const [x, z] = turn(s[0], s[1], t.yaw);
@@ -271,6 +276,7 @@ export function homePlans(ev: Evening, seats: readonly Seat[], others: readonly 
       // The knees and feet out in front must not be in a doorway either
       .filter((c) => !q.doorways.some((d) => near(d, c.feet[0], c.feet[1], 0.12)))
       .sort((a, b) => (by ? Math.hypot(a.x - by.at[0], a.z - by.at[2]) - Math.hypot(b.x - by.at[0], b.z - by.at[2]) : 0));
+
     const c = chairs[0];
 
     if (!c) continue;

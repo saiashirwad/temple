@@ -107,6 +107,7 @@ export function buildBungalow(b: Builder, building = BUNGALOW) {
     // ±W/±D + 15 cm and the extra thickness taken inside, so the windows sit in deep reveals
     const T = 0.225;
     const IN = 0.075;
+
     const wall = (ax: number, az: number, bx: number, bz: number, gaps: [number, number, number][]) => {
       // gaps: [centre along, half width, sill height]: windows and doors cut as wall pieces round them
       const len = Math.hypot(bx - ax, bz - az);
@@ -238,6 +239,7 @@ export function buildBungalow(b: Builder, building = BUNGALOW) {
       const size = (u: number, y: number, o: number): V3 => (along ? [u, y, o] : [o, y, u]);
       const R = -0.17;
       b.box(M.granite, at(0, 0.88, -0.1), size(half + 0.1, 0.03, 0.13));
+
       // A lit room behind is seen through the open casement; the others are shut, the glass black
       if (!lit) b.box(M.black, at(0, 1.7, R - 0.05), size(half - 0.04, 0.78, 0.01));
       b.box(FRAME, at(0, 0.95, R + 0.02), size(half, 0.04, 0.06));
@@ -252,7 +254,9 @@ export function buildBungalow(b: Builder, building = BUNGALOW) {
       // have them, a stile each side, rails top, middle and foot, slats tilted between
       for (const u of [-1, 1]) {
         const cu = u * (half + 0.33);
+
         for (const e of [-1, 1]) b.box(SHUTTER, at(cu + e * 0.245, 1.7, 0.045), size(0.025, 0.8, 0.022));
+
         for (const y of [0.93, 1.7, 2.47]) b.box(SHUTTER, at(cu, y, 0.045), size(0.22, 0.035, 0.022));
 
         for (const [y0, y1] of [[0.97, 1.66], [1.74, 2.43]]) {
@@ -279,14 +283,19 @@ export function buildBungalow(b: Builder, building = BUNGALOW) {
     b.box(FRAME, [0, 2.4, D + 0.02], [0.68, 0.06, 0.08]);
 
     for (const u of [-0.64, 0.64]) b.box(FRAME, [u, 1.2, D + 0.02], [0.05, 1.15, 0.08]);
+
     // Each leaf panelled: stiles and rails proud of four sunk panels, a brass handle
     const leaf = (handle: number) => () => {
       b.box(SHUTTER, [-0.3, 1.2, 0], [0.3, 1.1, 0.02]);
+
       for (const e of [-0.27, 0.27]) b.box(SHUTTER, [-0.3 + e, 1.2, 0.022], [0.035, 1.1, 0.012]);
+
       for (const y of [0.14, 1.05, 1.5, 2.26]) b.box(SHUTTER, [-0.3, y, 0.022], [0.24, 0.045, 0.012]);
+
       for (const [y, hh] of [[0.6, 0.41], [1.88, 0.33]]) b.box(FRAME, [-0.3, y, 0.026], [0.17, hh - 0.02, 0.004]);
       b.box(M.brass, [handle, 1.1, 0.04], [0.012, 0.06, 0.012]);
     };
+
     for (const u of [-1, 1]) b.with({ at: [u * 0.57, 0, D - 0.02], yaw: -Math.PI / 2 }, leaf(-0.55));
 
     // ---- the veranda: square pillars on bases, a half wall, a wooden beam
@@ -389,6 +398,7 @@ export function buildBungalow(b: Builder, building = BUNGALOW) {
   // ---- the way there: the Forest Department's board where the path leaves the road, a stone
   // every hundred metres saying how far is left, and a warning where the forest begins
   const sr = rng(85);
+
   /** Paint or limewash a few years out: a little darker, gone toward grey, each its own way. */
   const aged = (m: Mat, by = 1): Mat => {
     const dark = 1 - sr() * 0.16 * by;
@@ -428,6 +438,7 @@ export function buildBungalow(b: Builder, building = BUNGALOW) {
     b.board([0, y, 0.0], [0, 0, 1], w, h, which);
     b.open(() => {
       const z = 0.0025;
+
       // The foot, where rain runs off, rusted through in a ragged band
       for (let x = -w / 2; x < w / 2 - 0.01; ) {
         const len = 0.03 + sr() * 0.12;
@@ -604,6 +615,7 @@ export function compoundYards(building = BUNGALOW) {
   const { right, back } = C.fence;
   const { from, to, far } = C.trench;
   const [jx, jz] = C.jeep.at as [number, number];
+
   const rects: [number, number, number, number][] = [
     [(right + 0.3 - 1) / 2, (back + -1.5) / 2, (right + 0.3 + 1) / 2, (-1.5 - back) / 2],
     [(from + to) / 2, (back + 0.2 + far - 0.3) / 2, (to - from) / 2 + 0.3, (back + 0.2 - far + 0.3) / 2],
@@ -624,6 +636,7 @@ const ALU: Mat = { ...M.steel, color: hex(0xb2b3ae) };
 const SOOT: Mat = { color: hex(0x16120f), roughness: 0.95, pattern: P.PLAIN };
 const EARTH: Mat = { color: hex(0x5a3424), roughness: 1, pattern: P.PLASTER };
 const COIR: Mat = { color: hex(0x7a5a36), roughness: 1, pattern: P.PLAIN };
+
 // The embers glow on the lantern glass's mesh (a new emission would be a new mesh in the pool)
 const EMBER = LANTERN;
 const ASH: Mat = { color: hex(0x6a6660), roughness: 1, pattern: P.PLAIN };
@@ -703,6 +716,7 @@ function fence(b: Builder, r: () => number, ground: (lx: number, lz: number) => 
 
       // Skip the opening of the gate, between the last post and the first
       if (len > span * 1.5) continue;
+
       const at = (t: number, h: number, sag: number): V3 => {
         const tx = q.top[0] + (p.top[0] - q.top[0]) * t;
         const tz = q.top[2] + (p.top[2] - q.top[2]) * t;
@@ -805,12 +819,14 @@ function trench(b: Builder, r: () => number, ground: (lx: number, lz: number) =>
       const x1 = Math.min(to, x + step);
       // The ends narrow where the digging stopped
       const pinch = (u: number) => Math.min(1, (u - from) / 1.2, (to - u) / 1.2);
+
       const zs = (u: number) => {
         const p = Math.max(0.15, pinch(u));
         const m = (near + far) / 2;
 
         return [m + (near - m) * p, m + (near - m) * p * 0.33, m + (far - m) * p * 0.33, m + (far - m) * p];
       };
+
       const a = zs(x);
       const c = zs(x1);
 
@@ -864,6 +880,7 @@ function clothesLine(b: Builder, r: () => number, ground: (lx: number, lz: numbe
   const line: V3[] = Array.from({ length: 9 }, (_, k) => at(k / 8));
   b.open(() => {
     b.sweep({ ...M.white, color: hex(0x2a5a9a) }, line, Array(9).fill(0.003), 4);
+
     // The ends knotted round the poles
     for (const t of [0, 1]) b.blob({ ...M.white, color: hex(0x2a5a9a) }, at(t), [0.05, 0.012, 0.05], 6, 2);
 
@@ -927,6 +944,7 @@ function visitorsBook(b: Builder, r: () => number, kit: Kit) {
       const rightH = 0.008;
       b.box(page, [bx, TOP + 0.004 + leftH / 2, -0.11], [0.168, leftH / 2, 0.105]);
       b.box(page, [bx, TOP + 0.004 + rightH / 2, 0.11], [0.168, rightH / 2, 0.105]);
+
       // Each page's top surface rises from the gutter and falls a little to its edge
       const lift = (zz: number) => {
         const h = zz < 0 ? leftH : rightH;
@@ -1090,6 +1108,7 @@ function jeep(b: Builder, r: () => number, ground: (lx: number, lz: number) => n
       b.box(olive, [BX0, (SY0 + SY1) / 2, 0], [0.018, (SY1 - SY0) / 2, 0.65]);
 
       for (const v of [-0.5, 0.5]) b.box({ ...M.steel, color: hex(0x5a1810) }, [BX0 - 0.02, 0.82, v], [0.004, 0.035, 0.03]);
+
       // The rear benches along the sides, their cushions split, and the front seats
       for (const v of [-1, 1]) {
         b.box(canvas, [-1.15, 0.73, v * 0.5], [0.5, 0.05, 0.13]);
@@ -1130,12 +1149,14 @@ function jeep(b: Builder, r: () => number, ground: (lx: number, lz: number) => n
       b.box({ color: [0.02, 0.025, 0.03], roughness: 0.05, pattern: P.GLASS }, [BX1, 1.35, 0.33], [0.003, 0.23, 0.3]);
       b.tri({ color: [0.02, 0.025, 0.03], roughness: 0.05, pattern: P.GLASS }, [BX1, 1.12, -0.64], [BX1, 1.3, -0.64], [BX1, 1.12, -0.42], [1, 0, 0]);
       b.bar(M.white, [BX1 + 0.004, 1.2, 0.08], [BX1 + 0.004, 1.47, 0.58], 0.0015);
+
       // The steering wheel and column on the right, the gear and transfer levers by it
       const ring = Array.from({ length: 13 }, (_, k): V3 => {
         const t = (k / 12) * Math.PI * 2;
 
         return [0.02, 1.12 + Math.cos(t) * 0.2, 0.32 + Math.sin(t) * 0.2];
       });
+
       // Tilted back toward the driver: the ring's plane leans ~30 degrees off upright
       b.sweep(M.black, ring.map(([px, py, pz]): V3 => [px + (py - 1.12) * 0.5, py, pz]), Array(13).fill(0.012), 5);
       b.bar(M.black, [0.02, 1.12, 0.32], [0.3, 0.8, 0.32], 0.02);
@@ -1320,6 +1341,7 @@ function outhouse(b: Builder, r: () => number, ground: (lx: number, lz: number) 
         b.seeded(0.21, () => {
           for (let k = 0; k < 5; k++) b.blob(EMBER, [u + (r() - 0.5) * 0.18, fl + 0.1 + r() * 0.04, HZ + 0.2 + r() * 0.08], [0.03 + r() * 0.02, 0.015, 0.025], 5, 3);
         });
+
         // Two half-burnt billets still in the mouth, their ends charred
         for (const v of [-0.04, 0.05]) {
           const out = 0.25 + r() * 0.15;
@@ -1343,6 +1365,7 @@ function outhouse(b: Builder, r: () => number, ground: (lx: number, lz: number) 
         b.lathe(ALU, [px, py + tall - 0.01, pz], [[rad * 0.9, 0], [rad * 0.6, 0.025], [0.02, 0.035], [0.02, 0.055], [0, 0.06]], 12);
       }
     };
+
     b.open(() => {
       pot(-0.25, HY, HZ, 0.19, 0.24, true);
       pot(0.45, HY, HZ, 0.13, 0.16, false);
@@ -1400,11 +1423,13 @@ function outhouse(b: Builder, r: () => number, ground: (lx: number, lz: number) 
     b.box(kit.aged(M.laterite, 1), [wx, g + 0.1, wz], [0.3, 0.32, 0.45]);
     b.open(() => {
       b.box(M.granite, [wx, g + 0.44, wz], [0.32, 0.025, 0.47]);
+
       // Upturned to drain: a big pot, a middling one, a dented little one on its side
       const up = (px: number, pz: number, rad: number, tall: number) => {
         b.lathe(ALU, [px, g + 0.465, pz], [[rad * 0.92, 0], [rad * 0.88, 0.006], [rad * 0.96, tall * 0.15], [rad, tall * 0.65], [rad * 0.75, tall], [0, tall]], 14);
         b.lathe(SOOT, [px, g + 0.465 + tall * 0.55, pz], [[rad * 1.005, 0], [rad * 0.76, tall * 0.452], [0, tall * 0.455]], 14);
       };
+
       up(wx - 0.05, wz - 0.22, 0.17, 0.2);
       up(wx + 0.08, wz + 0.17, 0.12, 0.15);
       b.with({ at: [wx - 0.12, g + 0.53, wz + 0.25], yaw: 0.6 }, () => b.blob(ALU, [0, 0, 0], [0.07, 0.065, 0.05], 8, 4, 0.08));

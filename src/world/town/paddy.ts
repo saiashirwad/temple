@@ -16,18 +16,23 @@ const mat = (h: number, roughness: number, pattern: number, extra: Partial<Mat> 
 // Bund clay: grey-brown alluvium, darker and wetter at the foot where the water stands. Concrete's
 // tile gives it grain and the damp line its grime; the tint carries the mud.
 const CLAY = [0x4e4034, 0x56473a, 0x463a30, 0x5a4a3a, 0x4a3e36].map((h) => mat(h, 0.9, P.CONCRETE));
+
 // Grass and moss on the bund tops: the outcrop pattern's full moss coat; the trodden clay is paler
 const SWARD = mat(0x3a4a26, 0.9, P.OUTCROP);
 const TRODDEN = mat(0x6a5a48, 0.8, P.CONCRETE);
+
 // Bund grass (Cynodon, sedges) and rice: blade colours, young rice a fresher yellow-green
 const GRASS = [0x3f5426, 0x4a5c2a, 0x56602e, 0x354a22].map((h) => mat(h, 0.75, P.GRASS, { doubleSided: true }));
 const RICE = [0x5d7a2c, 0x67822e, 0x52702a, 0x6e8a34].map((h) => mat(h, 0.7, P.GRASS, { doubleSided: true }));
+
 // Split coconut trunk, weathered silver-brown, and the old wood of the scarecrow
 const PALM_LOG = mat(0x6b5c4a, 0.8, P.WOOD);
 const STICK = mat(0x5a4a38, 0.85, P.WOOD);
+
 // Cement plaster over brick, a few years unpainted, and the brick where it has spalled
 const PLASTER = mat(0x9a948a, 0.9, P.PLASTER);
 const BRICK = [0x8a4a34, 0x7e4430, 0x94523a].map((h) => mat(h, 0.9, P.CONCRETE));
+
 // Asbestos-cement sheet: pale grey, darkened by lichen and soot
 const AC_SHEET = mat(0x8e8c84, 0.9, P.CONCRETE);
 const DOOR = mat(0x3e5a4c, 0.6, P.PAINT);
@@ -36,11 +41,13 @@ const WELL_WATER = mat(0x080c0b, 0.05, P.PLAIN);
 const BULB: Mat = { color: [0, 0, 0], roughness: 1, emission: [12, 7, 2.6], pattern: P.BULB };
 const POLE = mat(0x8c8a84, 0.9, P.CONCRETE);
 const INSULATOR = mat(0xd8d4c8, 0.3, P.PLAIN);
+
 // The scarecrow: a whitewashed pot, its face in soot, and a man's cast-off shirt and mundu
 const POT = mat(0xcfc8b8, 0.8, P.PLASTER);
 const SHIRT = [mat(0x5a6e8a, 0.9, P.CLOTH, { doubleSided: true }), mat(0x8a6a4a, 0.9, P.CLOTH, { doubleSided: true })];
 const MUNDU = mat(0xb8b0a0, 0.9, P.CLOTH, { doubleSided: true });
 const SACK = [mat(0xd8d4c8, 0.7, P.CLOTH, { doubleSided: true }), mat(0x9aa0a8, 0.6, P.CLOTH, { doubleSided: true })];
+
 // Straw a season old: gold inside, weathered grey-brown on the outside of the rick
 const STRAW_OLD = mat(0x7a6c52, 0.95, P.PLAIN);
 const STRAW_FRESH = mat(0x9a8456, 0.95, P.PLAIN);
@@ -53,6 +60,7 @@ const unit = (n: V3): V3 => {
 
 const C = Math.cos(FIELD_YAW);
 const S = Math.sin(FIELD_YAW);
+
 /** Builder yaw that turns local +z along field direction (du, dv). */
 const yawAlong = (du: number, dv: number) => Math.atan2(du * C - dv * S, du * S + dv * C);
 const flat = (x: number, z: number) => Math.hypot((x - PADDY.x) / PADDY.rx, (z - PADDY.z) / PADDY.rz) < 0.86 && !onRoad(x, z, 4.5);
@@ -80,6 +88,7 @@ const KEEP: [number, number, number][] = [
   [PUMP_HOUSE.u + 2.6, PUMP_HOUSE.v - 0.5, 1.0],
   [STRAW.u, STRAW.v, STRAW.r + 0.6],
 ];
+
 const kept = (u: number, v: number) => KEEP.some(([ku, kv, r]) => Math.hypot(u - ku, v - kv) < r);
 
 /** Builds the paddy into the village's builder `b`; returns its one lamp. */
@@ -113,6 +122,7 @@ export function buildPaddy(b: Builder) {
   const bund = (u0: number, v0: number, du: number, dv: number, len: number, dims: { top: number; base: number; height: number }, tufts: number, skip: (u: number, v: number) => boolean) => {
     const yaw = yawAlong(du, dv);
     let wob = (r() - 0.5) * 0.1;
+
     // The runs of it that stand: sampled every 25 cm, broken where the field ends, at the road,
     // the channel and whatever stands in the way, then laid in pieces of about BUND.piece
     const ok = (t: number) => {
@@ -120,6 +130,7 @@ export function buildPaddy(b: Builder) {
 
       return flat(x, z) && !skip(u0 + du * t, v0 + dv * t) && !kept(u0 + du * t, v0 + dv * t);
     };
+
     const pieces: { t: number; step: number }[] = [];
     let start = -1;
 
@@ -155,6 +166,7 @@ export function buildPaddy(b: Builder) {
 
       b.with({ at: [x, y, z], yaw: yaw + (r() - 0.5) * 0.03 }, () => {
         b.frustum(pick(CLAY), [0, 0, 0], [base, half], [top, half], -0.12, h);
+
         if (dims === BUND.main) {
           // Feet have worn a bare line of clay down the middle of the main bund, wandering a little
           const path = 0.13 + r() * 0.05;
@@ -270,10 +282,12 @@ function pumpHouse(b: Builder, r: () => number, lamps: Lamp[]) {
     const wallH = h - floor;
     const mid = y0 + wallH / 2;
     b.box(PLASTER, [0, mid + 0.12, -d / 2 + t], [w / 2, wallH / 2 + 0.12, t], 'y-');
+
     for (const s of [-1, 1]) b.box(PLASTER, [s * (w / 2 - t), mid + 0.03, 0], [t, wallH / 2 + 0.03, d / 2 - 2 * t], 'y-');
     // The front, with a door 0.8 m wide and 1.85 m high
     const dw = 0.4;
     const dh = 1.85;
+
     for (const s of [-1, 1]) b.box(PLASTER, [s * (dw + (w / 2 - dw) / 2), mid, d / 2 - t], [(w / 2 - dw) / 2, wallH / 2, t], 'y-');
     b.box(PLASTER, [0, y0 + dh + (wallH - dh) / 2, d / 2 - t], [dw, (wallH - dh) / 2, t]);
     // The steel door, shut and padlocked, its paint gone to rust at the foot
@@ -297,6 +311,7 @@ function pumpHouse(b: Builder, r: () => number, lamps: Lamp[]) {
     // A small ventilator high on the back wall: an opening and three bars
     b.open(() => {
       b.box(M.dark, [0, y0 + wallH - 0.35, -d / 2 - 0.003], [0.22, 0.12, 0.004]);
+
       for (const bx of [-0.11, 0, 0.11]) b.box(M.steel, [bx, y0 + wallH - 0.35, -d / 2 - 0.01], [0.006, 0.12, 0.006]);
     });
 
@@ -308,15 +323,19 @@ function pumpHouse(b: Builder, r: () => number, lamps: Lamp[]) {
     const yFront = h + 0.02;
     const yBack = h + 0.34;
     const W = w / 2 + 0.2;
+
     const sheet = (u: number, v: number, lift: number): V3 => {
       const sx = (u - 0.5) * 2 * W;
       const sz = back + (front - back) * v;
+
       // 146 mm pitch, 48 mm deep, the profile Everest and Charminar sheets have
       return [sx, yBack + (yFront - yBack) * v + Math.sin((sx / 0.146) * Math.PI * 2) * 0.024 + lift, sz];
     };
+
     b.open(() => {
       b.surface(AC_SHEET, Math.round((W * 2) / 0.146) * 4, 2, (u, v) => sheet(u, v, 0));
       b.surface(AC_SHEET, Math.round((W * 2) / 0.146) * 4, 2, (u, v) => sheet(u, v, -0.006), true);
+
       for (const [sx, sv] of [[-0.5, 0.35], [0.6, 0.6]] as const) {
         const p = sheet(0.5 + sx / (2 * W), sv, 0);
         b.box(M.lateriteDark, [p[0], p[1] + 0.07, p[2]], [0.16, 0.07, 0.1]);
@@ -346,6 +365,7 @@ function pumpHouse(b: Builder, r: () => number, lamps: Lamp[]) {
     const pz = CHANNEL.v1 - PUMP_HOUSE.v - 0.2;
     b.open(() => {
       b.sweep(PVC, [[-w / 2 + 0.1, y0 + 0.4, pz * 0.25], [-w / 2 - 0.4, y0 + 0.4, pz * 0.4], [toChannel + 0.5, y0 + 0.35, pz], [toChannel + 0.1, y0 + 0.3, pz], [toChannel, y0 + 0.05, pz]], [0.045, 0.045, 0.045, 0.045, 0.045], 8);
+
       for (const sx of [-w / 2 - 0.6, toChannel + 0.8]) b.box(BRICK[0]!, [sx, 0.17, pz * 0.6], [0.12, 0.17, 0.12]);
     });
     b.box(M.concrete, [toChannel, -0.02, pz], [0.5, 0.32, 0.45], 'y-');
@@ -374,12 +394,14 @@ function scarecrow(b: Builder, r: () => number) {
       b.bar(STICK, [-0.55, 1.28, 0.02], [0.55, 1.32, 0.02], 0.018);
       // The pot head, upside down on the stick top, whitewashed and painted with soot eyes and moustache
       b.lathe(POT, [0.07, 1.58, 0.03], [[0.04, 0.33], [0.1, 0.3], [0.15, 0.2], [0.16, 0.1], [0.12, 0.02], [0.08, 0]], 12);
+
       for (const s of [-1, 1]) b.blob(M.dark, [0.07 + s * 0.06, 1.77, 0.185], [0.025, 0.02, 0.01], 5, 3);
       b.bar(M.dark, [0.0, 1.71, 0.19], [0.14, 1.71, 0.19], 0.008);
       b.blob(M.woodRed, [0.07, 1.665, 0.185], [0.03, 0.012, 0.01], 5, 3);
       // The shirt hung on the cross-piece: body, sleeves out along the arms, sagging and torn short
       b.with({ at: [0.02, 0, 0.02], yaw: 0 }, () => {
         b.frustum(shirt, [0, 0, 0], [0.24, 0.06], [0.2, 0.07], 0.72, 1.32);
+
         for (const s of [-1, 1]) b.frustum(shirt, [s * 0.36, 0, 0], [0.16, 0.06], [0.16, 0.05], 1.12, 1.3);
       });
       // An old mundu tied round below, one end flapping loose
@@ -443,6 +465,7 @@ function poles(b: Builder) {
 
     return [px + local[0] * c + local[2] * s, y + local[1], z - local[0] * s + local[2] * c];
   };
+
   const arms = [-0.6, -0.2, 0.2, 0.6];
   // The town's last road pole, where this line carries on from
   const first = roadPoles.reduce((a, p) => (p.px < a ? p.px : a), Infinity);
@@ -455,6 +478,7 @@ function poles(b: Builder) {
 
     b.with({ at: [px, y, z], yaw }, () => {
       b.frustum(POLE, [0, 0, 0], [0.14, 0.1], [0.07, 0.06], -0.3, 8.4, 'top');
+
       for (let hy = 1.2; hy < 7.5; hy += 0.6) b.box(M.dark, [0, hy, 0.101 - (hy / 8.4) * 0.04], [0.03, 0.08, 0.01]);
       b.box(M.steel, [0, 8.1, 0], [0.7, 0.03, 0.04]);
       b.open(() => {

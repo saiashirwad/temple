@@ -63,6 +63,7 @@ export const H = {
 
 const CLOTHS: Mat[] = [0xb8261b, 0x2a5a9a, 0xd8d2c4, 0xc89a2a, 0x3a7a4a, 0x8a2a6a, 0xd87a3a].map((h) => ({ color: hex(h), roughness: 0.9, pattern: P.CLOTH, doubleSided: true }));
 const lime = (h: number): Mat => ({ color: hex(h), roughness: 0.85, pattern: P.PLASTER });
+
 // Old houses as a Palakkad village has them: mostly limewash (fresh white, gone grey, or blued
 // with neelam), a pale green or a yellow-ochre wash, and some never plastered at all
 const OLD_WALLS: Mat[] = [M.plaster, lime(0xe2dccb), lime(0xd2cab6), lime(0xcdd8dc), lime(0xc2cfb0), M.ochre, lime(0xdcc088), paint(0xd8c8a0), paint(0xb8c8b0), M.laterite];
@@ -193,6 +194,7 @@ function dressShell(c: Ctx, spec: ShellSpec, dice: WinDice[], style: 'wood' | 'm
       c.doorLamps.push({ at: world(c, x, spec.y0 + 0.012, z), door: plotPoint(c.p, spec.frontX ?? 0, spec.d), yaw: c.p.yaw, kind: spec.kind });
     }
   }
+
   out.windows.forEach((win, i) => windowDraw(c, win.at, win.yaw, win.hw, win.hh, style, false, dice[i]!, win.state, win.lit));
 
   // Supper's rice in a pressure cooker on the stove: its whistle's steam out of the kitchen window
@@ -309,6 +311,7 @@ function windowDraw(c: Ctx, at: V3, yaw: number, w: number, h: number, style: 'w
       b.box(M.teak, [0, -h - 0.04, 0.05], [w + 0.1, 0.04, 0.08]);
 
       for (let k = -2; k <= 2; k++) b.bar(M.dark, [(k * w) / 2.6, -h, 0.05], [(k * w) / 2.6, h, 0.05], 0.012 * Math.SQRT2);
+
       // Shutters folded back against the wall, those not shut in the opening
       for (const s of [-1, 1]) if (!shut.includes(s)) plankShutter(c, [s * (w * 1.5 + 0.05), 0, 0.03], w * 0.5, h, c.shutter, -s);
     } else {
@@ -386,6 +389,7 @@ function grille(c: Ctx, w: number, h: number, kind: number) {
       const a1 = (Math.PI * (k + 1)) / 6;
       b.bar(H.grill, [hub[0] + Math.cos(a0) * 0.1, hub[1] + Math.sin(a0) * 0.1, z], [hub[0] + Math.cos(a1) * 0.1, hub[1] + Math.sin(a1) * 0.1, z], rod);
     }
+
     b.box(H.grill, [0, h * 0.2, z], [w, 0.008, 0.008]);
   }
 }
@@ -624,11 +628,13 @@ function yard(c: Ctx, hw: number, front: number, back: number) {
     const sd = interiorDice(p, 10);
     const S = SEASON.sabarimala;
     const black = (hs: readonly number[]): Mat => ({ color: hex(hs[Math.floor(sd() * hs.length)]!), roughness: 0.95, pattern: P.CLOTH, doubleSided: true });
+
     const lineY = (z: number) => {
       const t = (z - cz0) / (cz1 - cz0);
 
       return gy(c, cx, cz0) * (1 - t) + gy(c, cx, cz1) * t + h - 0.01;
     };
+
     const zm = cz0 + (cz1 - cz0) * (0.35 + sd() * 0.2);
     // The mundu, 1.8 x 1.1 m, folded once and laid over: 0.9 m along the line, 0.55 m down each side
     const mundu = black(S.mundu);
@@ -645,11 +651,13 @@ function yard(c: Ctx, hw: number, front: number, back: number) {
 
       for (const s of [-1, 1]) b.box(shirt, [cx + 0.03, ys - 0.12, zs + s * 0.3], [0.004, 0.1, 0.08]);
     }
+
     // The thorthu, 0.75 x 1.5 m, hung doubled over
     const zt = zm - 0.75;
 
     if (zt > cz0 + 0.3) b.box(black(S.towel), [cx - 0.025, lineY(zt) - 0.36, zt], [0.004, 0.36, 0.3]);
   }
+
   // Firewood under the back eave, coconut husks heaped beside it
   const fx = Math.sign(wx) * -1 * (hw * 0.3);
   const fz = -c.p.d - 0.7;
@@ -728,10 +736,12 @@ function oldHouse(c: Ctx) {
   }
 
   doorAt(c, [0, 0, d], 1.0, 2.05, c.door, r() < 0.3, true);
+
   const wins: WinIn[] = [
     ...[-1, 1].map((s) => ({ at: [s * w * 0.62, 1.45, d] as V3, yaw: 0, hw: 0.42, hh: 0.5 })),
     ...[-1, 1].map((s) => ({ at: [s * w, 1.45, -d * 0.3] as V3, yaw: (s * Math.PI) / 2, hw: 0.38, hh: 0.45 })),
   ];
+
   const dice = wins.map((_, i) => windowDice(c, p.lit && r() < (i < 2 ? 0.7 : 0.4)));
 
   // Damp rising from the ground darkens the foot of the limewash, and where the plaster has
@@ -741,6 +751,7 @@ function oldHouse(c: Ctx) {
       b.with({ at: [x, 0, z], yaw }, () => damp(c, half, wall));
     }
   }
+
   // The hipped roof running out over the veranda, ridge tiles and finials
   // Tiles a shade apart from house to house: new orange, weathered brown, black with lichen
   const tile = weathered(r() < 0.55 ? M.tile : M.mtile, r, 1.6);
@@ -802,6 +813,7 @@ function oldHouse(c: Ctx) {
           // The way through from the house, kept clear (its hole is in the house's back wall)
           { a: 'kitchen', b: 'out', at: [(ux - kx) / kw, 1], along: 'x', width: 0.8, height: 1.95, kind: 'opening', open: 1 },
         ] });
+
       c.lamps.push(...wing.lamps);
       record(c, wing.rooms, -0.1, kx, -d - 2.2 + wd);
     });
@@ -822,6 +834,7 @@ function oldHouse(c: Ctx) {
 
 const vsub = (a: V3, q: V3): V3 => [a[0] - q[0], a[1] - q[1], a[2] - q[2]];
 const vcross = (a: V3, q: V3): V3 => [a[1] * q[2] - a[2] * q[1], a[2] * q[0] - a[0] * q[2], a[0] * q[1] - a[1] * q[0]];
+
 const vnorm = (a: V3): V3 => {
   const l = Math.hypot(a[0], a[1], a[2]) || 1;
 
@@ -847,6 +860,7 @@ function roofPatches(c: Ctx, k: number, cc: V3, eave: [number, number], top: [nu
     const [ax, az] = corners[side]!;
     const [bx, bz] = corners[(side + 1) % 4]!;
     const out: V3 = [(ax + bx) / 2, 0, (az + bz) / 2];
+
     // The same surface as Builder.roof
     const at = (u: number, v: number): V3 => {
       const x0 = (ax + (bx - ax) * u) * eave[0];
@@ -862,6 +876,7 @@ function roofPatches(c: Ctx, k: number, cc: V3, eave: [number, number], top: [nu
     const vs: number[] = [0];
 
     for (let j = 1; j <= rows; j++) vs.push(vs[j - 1]! + Math.hypot(...vsub(at(0.5, j / rows), at(0.5, (j - 1) / rows))));
+
     const vm = (v: number) => {
       const f = Math.min(v * rows, rows - 1e-6);
       const j = Math.floor(f);
@@ -916,10 +931,12 @@ function tharavad(c: Ctx) {
   // the plinth, under a ceiling of teak planks on joists (thattu) that carries the upper floor
   doorAt(c, [0, pl + 0.1, d], 1.3, 2.3, c.door, false, true);
   slippers(c, 0, pl + 0.12, d, 2 + Math.floor(r() * 4));
+
   const wins: WinIn[] = [
     ...[-w * 0.7, -w * 0.35, w * 0.35, w * 0.7].map((x) => ({ at: [x, pl + 1.6, d] as V3, yaw: 0, hw: 0.42, hh: 0.55 })),
     ...[-1, 1].flatMap((s) => [-d * 0.5, d * 0.3].map((z) => ({ at: [s * w, pl + 1.6, z] as V3, yaw: (s * Math.PI) / 2, hw: 0.42, hh: 0.55 }))),
   ];
+
   const dice = wins.map((_, i) => windowDice(c, p.lit && r() < (i < 4 ? 0.45 : 0.3)));
   b.box(H.oxide, [0, pl + 0.05, 0], [w - 0.1, 0.05, d - 0.1], 'y-');
   const thattu = INTERIOR_CEILINGS.thattu;
@@ -1078,11 +1095,13 @@ function concrete(c: Ctx) {
   });
   doorAt(c, [sx, 0.05, d], 1.0, 2.1, c.door, false, true);
   slippers(c, sx, 0.072, d, 1 + Math.floor(r() * 4));
+
   const wins: WinIn[] = [
     { at: [m * (w - mainW - 0.35), 1.55, d], yaw: 0, hw: mainW, hh: 0.6 },
     { at: [sx - m * sh * 0.5, 1.55, d], yaw: 0, hw: smallW, hh: 0.6 },
     ...[-1, 1].map((s) => ({ at: [s * w, 1.55, -d * 0.35] as V3, yaw: (s * Math.PI) / 2, hw: sideW, hh: 0.6 })),
   ];
+
   const dice = wins.map((_, i) => windowDice(c, p.lit && r() < [0.7, 0.4, 0.45, 0.45][i]!));
   // The rooms under the slab, the plan drawn the hand the sit-out is on
   dressShell(c, { kind: 'concrete', faith: p.faith, lit: p.lit, w, d, y0: 0.05, top: 3.15, outer: wall, leaf: c.door, windows: wins, fanY: 3.14, frontX: sx, mirror: m < 0, band: { mat: TRIM, y1: 0.35 } }, dice, 'modern');
@@ -1111,6 +1130,7 @@ function concrete(c: Ctx) {
     b.box(M.concrete, [m * (w + 0.05), 3.42, -d - 0.05], [0.13, 0.12, 0.13]);
     dish(c, [m * (w + 0.05), 3.54, -d - 0.05], 0);
   }
+
   props(c, d + S * 0.5, wall, 0.06, sx + m * sh * 0.7, sx, sx + m * (sh * 0.7 - 0.7));
 }
 
@@ -1211,6 +1231,7 @@ function storey(c: Ctx) {
   // The DTH dish on a bracket off a side wall, under the eave
   if (plotDice(p, 6) < 0.5) {
     const s = plotDice(p, 7) < 0.5 ? 1 : -1;
+
     for (const y of [4.85, 5.25]) b.box(M.steel, [s * (w + 0.2), y, d - 0.7], [0.2, 0.015, 0.015]);
     dish(c, [s * (w + 0.4), 4.75, d - 0.7], 1);
   }
@@ -1363,6 +1384,7 @@ function props(c: Ctx, vz: number, wall: Mat, floor = 0, chairX = c.p.w * 0.45, 
 }
 
 const CHIRATH: Mat = { color: hex(0x8a4226), roughness: 0.9, pattern: P.PLAIN };
+
 /** Oil-soaked and sooted at the lip where the wick lies. */
 const CHIRATH_OLD: Mat = { color: hex(0x4a2a1c), roughness: 0.7, pattern: P.PLAIN };
 
@@ -1653,6 +1675,7 @@ function streetTube(b: Builder, side: number, lit: boolean, lamps: Lamp[], seed:
   b.open(() => {
     b.bar(M.steel, [side * 0.07, 5.45, 0], [side * 0.5, 5.62, 0], 0.021);
     b.bar(M.steel, [side * 0.5, 5.62, 0], [ax, 5.78, 0], 0.021);
+
     // Clamped to the pole with two GI straps
     for (const y of [5.35, 5.55]) b.box(M.steel, [0, y, 0], [0.085, 0.015, 0.075]);
     b.box(BATTEN, [ax, 5.74, 0], [0.035, 0.022, 0.63]);
@@ -1691,6 +1714,7 @@ function lanePower(b: Builder, lamps: Lamp[]): V3[] {
         const px = ax + dx * t;
         const pz = az + dz * t;
         const off = l.half + 1.0;
+
         const side = [1, -1].find((sd) => {
           const x = px - dz * sd * off;
           const z = pz + dx * sd * off;
@@ -1843,6 +1867,7 @@ export function buildVillage() {
     const c = Math.cos(MOSQUE.yaw), s = Math.sin(MOSQUE.yaw);
     indoors.push(+(MOSQUE.x - 1.5 * s).toFixed(2), +(MOSQUE.z - 1.5 * c).toFixed(2), 7, 6, +MOSQUE.yaw.toFixed(4), +mosque.floor.toFixed(2), +(mosque.floor + 7).toFixed(2));
   }
+
   // The school's five rooms under their one roof (the veranda stays under the sky)
   indoors.push(...school.indoors);
 

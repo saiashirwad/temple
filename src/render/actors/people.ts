@@ -228,6 +228,7 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
       else if (!p.shown && far < r) {
         const clip = p.walker ? (p.usingPlanClip && p.plan.kind === 'walk' && p.plan.stopClip ? p.plan.stopClip : 'moving')
           : p.usingPlanClip ? (p.plan.clip === 'close_shutter' && closingAt === undefined ? 'idle_neutral_01' : p.plan.clip) : (p.plan.kind === 'stay' && p.plan.swap ? p.plan.swap : 'idle_neutral_01');
+
         p.pose = figures.add(clip, time, p.walker ? { mix: 1 } : {});
         p.id = set.add(p.body, { pose: p.pose, ...p.place });
         p.shown = true;
@@ -253,6 +254,7 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
         if (p.plan.clip === 'close_shutter') {
           if (closingAt === undefined && Math.hypot(you[0] - p.plan.at[0], you[1] - p.plan.at[1]) < 12) {
             closingAt = time;
+
             if (p.shown) figures.play(p.pose, p.plan.clip, time, { fade: 0.4, loop: false });
           }
 
@@ -261,6 +263,7 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
 
             if (p.usingPlanClip && time - closingAt > 6) {
               p.usingPlanClip = false;
+
               if (p.shown) figures.play(p.pose, 'idle_neutral_01', time, { fade: 0.5 });
             }
           }
@@ -271,6 +274,7 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
 
         if (swap && (p.next -= dt) < 0) {
           p.usingPlanClip = !p.usingPlanClip;
+
           if (p.shown) figures.play(p.pose, p.usingPlanClip ? p.plan.clip : swap, time, { fade: 0.8 });
           p.next = 7 + random() * 9;
         }
@@ -284,6 +288,7 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
       if (p === guardOf && guard.gone) {
         // His beat is finished
         p.place.position = [0, -50, 0];
+
         if (p.shown) set.write(p.id, { position: [0, -50, 0] });
         guard.lantern = [0, -50, 0];
         guard.at = [0, -50, 0];
@@ -294,6 +299,7 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
 
       p.place.position = [x, heightAt(x, z) + (plan.lift ?? 0), z];
       p.place.rotation = yawQ(p.walker.yaw);
+
       if (p.shown) set.write(p.id, { position: p.place.position, rotation: p.place.rotation });
       where[i] = [x, heightAt(x, z), z];
 
@@ -327,6 +333,7 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
 
         if (working !== p.usingPlanClip) {
           p.usingPlanClip = working;
+
           if (p.shown) figures.play(p.pose, working ? plan.stopClip : 'moving', time, { fade: 0.35, mix });
         }
 

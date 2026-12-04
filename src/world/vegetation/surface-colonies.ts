@@ -7,6 +7,7 @@ const paint = (h: number): Mat => ({ color: hex(h), roughness: 0.72, pattern: P.
 const moss = [0x495839, 0x526441, 0x64744b].map(paint);
 const shoot = [0x416047, 0x657e45, 0x738450].map(paint);
 const fibre = paint(0x51483b);
+
 // A Kerala road or path cut shows the laterite profile: pale mottled lithomarge clay at the
 // foot, iron-red vesicular laterite above it, dark humus-stained soil under the turf.
 const soil = [0x8a7160, 0x84513a, 0x5a4232].map(h => ({ ...paint(h), pattern: P.LATERITE }));

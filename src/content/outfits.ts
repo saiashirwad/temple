@@ -26,6 +26,7 @@ export interface Outfit {
 const KASAVU = 0xeee3c8;
 const GOLD = 0xc9993f;
 const WHITE = 0xf0ede4;
+
 // The blue-strapped, cream-soled rubber hawai chappal everyone owns; brown leather for going out
 const HAWAI = { strap: 0x2a4a9a, sole: 0xd8d2c2 };
 const LEATHER = { strap: 0x4a3020, sole: 0x2e2218 };

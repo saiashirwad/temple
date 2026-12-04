@@ -5,10 +5,12 @@ import { speciesOrder } from './leaf-spray.ts';
 const cache = new Map<TreeSpecies, ReturnType<typeof paintBark>>();
 export const BARK_SIZE = 128;
 const size = BARK_SIZE;
+
 /** The baked scan tiles (tools/tex/bark-photos.ts), read by the specimen bake from the repo root. */
 export const BARK_TILES_FILE = 'tools/tex/bark-tiles.bin';
 
 type PhotoTile = { pixels: Uint8Array<ArrayBuffer>; metres: number };
+
 const photos = new Map<TreeSpecies, PhotoTile>();
 
 /** Use these scan tiles in place of the painted ones (the specimen bake calls this first). */

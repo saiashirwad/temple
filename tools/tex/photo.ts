@@ -106,6 +106,7 @@ for (const recipe of textureRecipes) {
     const r0 = a[i * 3 + 1]! / 255;
 
     for (let k = 0; k < 3; k++) texel.c[k] = Math.min(1, lin(c[i * 3 + k]!) * ao);
+
     for (let k = 0; k < 3; k++) texel.c[k] = Math.max(0, photoMean[k]! + (texel.c[k]! - photoMean[k]!) * contrast);
     texel.rough = rough ? Math.min(1, Math.max(0.02, rough.mean + (r0 - roughMean) * rough.spread)) : r0;
     texel.alpha = METAL.has(name) ? Math.max(1, a[i * 3 + 2]!) / 255 : 1;

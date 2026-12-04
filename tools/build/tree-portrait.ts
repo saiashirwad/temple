@@ -29,6 +29,7 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRA
 
         // The relief is premultiplied already (its own half-size filter), so it averages as is
         if (!srgb) { r += src[i]!; g += src[i + 1]!; b += src[i + 2]!; a += src[i + 3]! / 255; continue; }
+
         if (!src[i + 3]) continue;
         r += toLinear[src[i]!]!; g += toLinear[src[i + 1]!]!; b += toLinear[src[i + 2]!]!;
         a++;
@@ -38,6 +39,7 @@ export function treePortrait(model: ReturnType<Specimen['build']>, size = PORTRA
 
       if (srgb) { out[o] = toGamma(r / n); out[o + 1] = toGamma(g / n); out[o + 2] = toGamma(b / n); }
       else { out[o] = Math.round(r / n); out[o + 1] = Math.round(g / n); out[o + 2] = Math.round(b / n); }
+
       out[o + 3] = Math.round(255 * a / n);
     }
 

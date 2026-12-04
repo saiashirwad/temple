@@ -188,12 +188,14 @@ const RUST: Mat = { ...M.steel, color: hex(0x6a3a22) };
 const RUST_DEEP: Mat = { ...M.steel, color: hex(0x3e2416) };
 const RUST_ORANGE: Mat = { ...M.steel, color: hex(0x8a4a24) };
 const GI: Mat = { ...M.steel, color: hex(0x7c7e7a) };
+
 // Teak and jungle-wood planks gone silver-grey, the rotted ones dark and soft
 const PLANK: Mat = { color: hex(0x6a6458), roughness: 0.85, pattern: P.WOOD };
 const ROT: Mat = { color: hex(0x3e382e), roughness: 0.95, pattern: P.WOOD };
 const POLE: Mat = { color: hex(0x4c463a), roughness: 0.9, pattern: P.BARK };
 const ROPE: Mat = { color: hex(0x5e5440), roughness: 0.95, pattern: P.PLAIN };
 const MOSS: Mat = { color: hex(0x34401e), roughness: 0.95, pattern: P.PLAIN };
+
 // Forest bark: dark grey-brown; a fig's smooth pale grey; sapwood bared by tusks, cream turning tan
 const BARK: Mat = { color: hex(0x4a4036), roughness: 0.85, pattern: P.BARK };
 const FIG_BARK: Mat = { color: hex(0x6c685c), roughness: 0.8, pattern: P.BARK };
@@ -202,6 +204,7 @@ const SAP_OLD: Mat = { color: hex(0x8a7454), roughness: 0.8, pattern: P.WOOD };
 const GOUGE: Mat = { color: hex(0x5a4430), roughness: 0.9, pattern: P.PLAIN };
 const SCAR: Mat = { color: hex(0x4c463c), roughness: 0.85, pattern: P.PLAIN };
 const SCRATCH: Mat = { color: hex(0xa89878), roughness: 0.8, pattern: P.PLAIN };
+
 // Granite: grey, darker and greener where it stays wet; a laterite bank of raw red earth
 const STONE: Mat = { color: hex(0x5a564e), roughness: 0.75, pattern: P.GRANITE };
 const STONE_MOSSY: Mat = { color: hex(0x3e4232), roughness: 0.8, pattern: P.GRANITE };
@@ -211,6 +214,7 @@ const EARTH_WET: Mat = { ...M.laterite, color: hex(0x55291a), pattern: P.OUTCROP
 const PRINT: Mat = { color: hex(0x2a160c), roughness: 0.6, pattern: P.PLAIN };
 const DUNG_OLD: Mat = { color: hex(0x6e6248), roughness: 0.92, pattern: P.BARK };
 const WATER: Mat = { color: hex(0x0b1210), roughness: 0.05, pattern: P.BROOK };
+
 // Sindhooram fades from scarlet to a dull brick pink in a season of rain
 const VERMILION_OLD: Mat = { color: hex(0x8a3a2c), roughness: 0.8, pattern: P.PLAIN };
 const BRONZE_OLD: Mat = { color: hex(0x4a4230), roughness: 0.6, metallic: 0.7, pattern: P.BRASS };
@@ -386,6 +390,7 @@ function watchtower(b: Builder) {
       b.bar(steel(), [-k - 0.2, ridge, 0], [k + 0.2, ridge, 0], 0.025);
 
       for (const v of [-1, 1]) b.bar(steel(), [-k - 0.2, ry, v * (k + 0.2)], [k + 0.2, ry, v * (k + 0.2)], 0.025);
+
       const sheet = (x0: number, x1: number, v: number, drop = 0) => {
         const mat = tone(M.tin, 0.4 + r() * 0.2, 0.5);
         const e = v * (k + 0.3);
@@ -813,6 +818,7 @@ function figShrine(b: Builder) {
       for (let i = 0; i < 18; i++) {
         const x = (r() - 0.5) * 1.2, z = 0.1 + r() * 0.6;
         const y = Math.max(z < 0.42 && Math.abs(x) < 0.5 ? 0.265 : 0, ground(s, x, z)) + 0.008;
+
         if (i % 3) b.with({ at: [x, y, z], yaw: r() * 6.28 }, () => b.box(tone(SAP_OLD, 0.5 + r() * 0.3, 0.2), [0, 0, 0], [0.035, 0.002, 0.06]));
         else b.blob(tone(CLAY, 0.8), [x, y + 0.008, z], [0.012, 0.01, 0.012], 5, 3);
       }
@@ -894,6 +900,7 @@ function hunterHide(b: Builder) {
   b.open(() => b.with({ at: [s.x, s.y, s.z], yaw: s.yaw }, () => {
     // The frame: hung from its inner corners at the fork, its outer edge dropped 1.9 m
     const top = fork + (heightAt(tx, tz) - s.y);
+
     const hang = (lx: number, d: number): V3 => {
       const t = d / 1.5;
 
@@ -965,17 +972,20 @@ function glowingLog(b: Builder) {
   const [a, c] = logEnds();
   const R = T.log.radius;
   const n = 8;
+
   // Resting along the ground, sagging over its curve the way a soft old trunk settles
   const axis = (t: number): V3 => {
     const x = a[0] + (c[0] - a[0]) * t, z = a[1] + (c[1] - a[1]) * t;
 
     return [x, heightAt(x, z) + R * 0.72, z];
   };
+
   const radius = (t: number) => R * (1.05 - t * 0.3) * (1 + 0.05 * Math.sin(t * 17));
   const pts = Array.from({ length: n + 1 }, (_, i) => axis(i / n));
   b.sweep(tone(BARK, 0.7, 0.2), pts, pts.map((_, i) => radius(i / n)), 16);
   const dir = [(c[0] - a[0]) / T.log.length, (c[1] - a[1]) / T.log.length] as const;
   const side: V3 = [-dir[1], 0, dir[0]];
+
   // A point on the log's skin at t along it, `ang` round from the top (toward `side` positive)
   const skin = (t: number, ang: number, out = 0.004): V3 => {
     // To the middle of the 16-sided skin's faces, so nothing on it floats
@@ -1125,6 +1135,7 @@ function falls(b: Builder) {
   for (let i = 0; i < 17; i++) {
     const a = (i / 17) * Math.PI * 2 + (r() - 0.5) * 0.2;
     const downstream = Math.sin(a);
+
     // Leave the spill gap, and the upstream side where the face and the bank are
     if (downstream > 0.97 || downstream < -0.45) continue;
     const o = 1.04 + r() * 0.1;

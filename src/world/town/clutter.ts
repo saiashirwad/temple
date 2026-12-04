@@ -80,6 +80,7 @@ export function teaGlass(b: Builder, r: () => number, at: V3, yaw: number, opts:
 export function newspaper(b: Builder, r: () => number, at: V3, yaw: number) {
   b.open(() => b.with({ at, yaw: yaw + (r() - 0.5) * 0.5 }, () => {
     b.box(PAPER, [0, 0.004, 0], [0.19, 0.004, 0.145]);
+
     // Second fold half-opened, lifting off the first a little
     if (r() < 0.4) b.box(PAPER, [0.02, 0.011, 0.01], [0.18, 0.002, 0.135]);
     const top = r() < 0.4 ? 0.013 : 0.0085;
