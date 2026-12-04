@@ -1,6 +1,6 @@
 import { herdIntent, type Danger } from '../../sim/danger.ts';
 import { HERD_CLIPS } from '../../content/herd-clips.ts';
-import { BEAST_FILES } from '../../content/assets.ts';
+import { BEAST_FILES } from '../../content/asset-files.ts';
 import { gltf, instances, meshPool, poses, shading, type Frame } from '@typegpu/kit';
 import type { TgpuRoot } from 'typegpu';
 import * as d from 'typegpu/data';

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { HtmlTagDescriptor, Plugin } from 'vite';
-import { materialLayers } from '../../src/content/materials.ts';
+import { materialLayers } from '../../src/content/asset-files.ts';
 
 // At intermediate viewport sizes the device pixel ratio decides the colour tier.
 // Only preload a colour pack when the tier is certain. See web.host's 1.5 ratio cap.

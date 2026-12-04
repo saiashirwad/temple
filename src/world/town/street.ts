@@ -7,7 +7,8 @@
 // cross still lit. The junction's bus stop (junction.ts), a parked auto, a scooter, a bicycle.
 
 import { lampColor } from '../../content/night.ts';
-import { Builder, hex, mapV3, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, mapV3, P, type Mat, type V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import type { Lamp, LampKind } from '../../render/flicker.ts';
 import { parkedScooter, shops, teaBench, type Shop } from '../../content/shopfront.ts';
 import { M, ROAD } from '../../content/world.ts';

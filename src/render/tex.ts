@@ -7,7 +7,7 @@ import { loadScanArrays } from './scan-arrays.ts';
 import { images } from '@typegpu/kit';
 import { d, std, tgpu, type TgpuRoot } from 'typegpu';
 import { TEX, TEX_LAYERS } from '../generated/textures.gen.ts';
-import { materialLayers as LAYERS } from '../content/materials.ts';
+import { materialLayers as LAYERS } from '../content/asset-files.ts';
 import { Q } from './quality.ts';
 
 export { TEX };

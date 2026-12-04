@@ -1,4 +1,5 @@
-import { Builder, mergeModels, rng } from '../../render/geo.ts';
+import { Builder, mergeModels } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import { bambooClump } from '../trail/jungle.ts';
 import { arecaPalm, banyan, broadleaf, coconutPalm, rubberTree } from './trees.ts';
 import { banana, chromolaena, ginger, rattan } from './plants.ts';

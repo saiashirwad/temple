@@ -1,4 +1,5 @@
-import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import { bedrockShelves, bigBoulders, bridgeBamboo, channel, crossingBars, driftLogs, riversideTrees } from '../../content/river.ts';
 import dressing from '../../content/surface-dressing.json';
 import { heightAt } from '../terrain.ts';

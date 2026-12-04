@@ -10,7 +10,8 @@
 
 import { trailSites as T } from '../../content/jungle.ts';
 import { M } from '../../content/world.ts';
-import { Builder, hex, mapV3, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, mapV3, P, type Mat, type V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import { heightAt } from '../terrain.ts';
 import { SPRAY, speciesOrder } from '../vegetation/leaf-spray.ts';
 import { BROOK_HALF, BROOKS, CROSSING, ROCKS, SHRINES, bambooClump, brookDistance, crossingDistance } from './jungle.ts';

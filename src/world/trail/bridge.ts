@@ -4,7 +4,8 @@
 // steel stringers. Planks are solid one by one, so the deck you walk on sags with the cables,
 // and an unseen wall each side at hand height keeps you on it.
 
-import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import { M } from '../../content/world.ts';
 import { heightAt, riverCut } from '../terrain.ts';
 import { PATCH, riverLevel, riverPoint, WATER_HALF } from './river.ts';

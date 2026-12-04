@@ -1,5 +1,5 @@
 import { authored, CELL, type Grid } from '../authored-ground.ts';
-import { rng } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 
 /** Each mask cell owns one seeded candidate. Changing a neighbour leaves it in place. */
 export function densityCandidates(mask: Grid, seed: number, rate: number) {

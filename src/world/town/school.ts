@@ -4,7 +4,8 @@
 // its barred windows; class I's door left open. One bulb burns on the veranda; the rest is dark.
 // Built at bake time into the village's builder; all variation from fixed seeds.
 
-import { Builder, hex, mapV3, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, mapV3, P, type Mat, type V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { M } from '../../content/world.ts';
 import { INTERIOR_CEILINGS } from '../../content/interiors.ts';

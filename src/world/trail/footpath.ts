@@ -1,5 +1,5 @@
 // Bake the uneven setting of the laterite kerbs into the World layout.
-import { rng } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import { qmul, xQ, yawQ } from '../../math/quat.ts';
 import { heightAt, riverCut } from '../terrain.ts';
 import { baseTrailWear, TRAIL_LENGTH, trailAt, trailNear, trailWear, trailWidth } from './trail.ts';

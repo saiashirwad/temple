@@ -17,7 +17,7 @@ import { heightAt } from '../../world/terrain.ts';
 import type { Plan, Who } from '../../content/npc-plans.ts';
 import { type Foot, pushOut } from '../../sim/routes.ts';
 import { shutterDrop } from '../../content/shopfront.ts';
-import { AVATARS, type ClipName } from '../../content/assets.ts';
+import { AVATARS, type ClipName } from '../../content/asset-files.ts';
 import { bodyScale } from '../../content/outfits.ts';
 import { makeWalker, stepWalker } from '../../sim/walker.ts';
 import { loadModel } from '../model-files.ts';

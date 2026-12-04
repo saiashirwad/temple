@@ -6,7 +6,8 @@
 // the forest on every hill beyond. Pure CPU layout: everything else places itself from here.
 
 import soil from '../../content/soil.json';
-import { rng, type V3 } from '../../render/geo.ts';
+import type { V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import { BANYAN, COMPOUND, PADDY, POND, ROAD } from '../../content/world.ts';
 import { onRoad, pondQ, roadZ } from '../terrain.ts';
 

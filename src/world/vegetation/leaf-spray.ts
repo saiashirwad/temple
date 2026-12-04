@@ -1,6 +1,6 @@
 import type { images } from '@typegpu/kit';
 import { treeForms, type TreeSpecies } from '../../content/trees.ts';
-import { rng } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 
 export const SPRAY = 64;
 export const speciesOrder = Object.keys(treeForms).filter((key): key is TreeSpecies => Object.hasOwn(treeForms, key));

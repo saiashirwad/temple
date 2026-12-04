@@ -4,7 +4,8 @@
 // with its one bulb, the LT line along the road, a scarecrow, a straw rick and, near the edge
 // you look out from, young rice hill by hill. Seeded and baked with the town.
 
-import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import type { Lamp } from './temple.ts';
 import { M, PADDY } from '../../content/world.ts';
 import { BUND, CHANNEL, CROSS, MAIN_STRIP, PADDY_POLES, PUMP_HOUSE, RAGS, RICE_PATCHES, SCARECROW, STRAW, STRIPS, FIELD_YAW, fieldToWorld } from '../../content/paddy.ts';

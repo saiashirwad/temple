@@ -6,7 +6,7 @@ Read `AGENTS.md`, `GLOSSARY.md` and `docs/adr/0007-hero-assets-as-meshes.md` fir
 
 An agent can list every visible asset, see where it comes from, and judge its quality from one image, without walking through the game.
 
-Today the registry is split across `src/content/assets.ts` (avatars, beasts, sounds), `src/content/materials.ts` (texture layers, posters, signs), `src/generated/textures.gen.ts`, `tools/models/list.ts` (Poly Haven models and budgets) and `tools/asset-catalog.ts` (the Vite plugin behind `virtual:temple-assets`).
+Today the registry is split across `src/content/asset-files.ts` (avatars, beasts, sounds, texture layers, posters, signs), `src/generated/textures.gen.ts`, `tools/models/list.ts` (Poly Haven models and budgets) and `tools/asset-catalog.ts` (the Vite plugin behind `virtual:temple-assets`).
 
 ## Scope
 

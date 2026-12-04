@@ -1054,5 +1054,3 @@ export function hex(h: number, k = 1): V3 {
 
   return [c((h >> 16) & 255) * k, c((h >> 8) & 255) * k, c(h & 255) * k];
 }
-
-export { rng } from '../math/random.ts';

@@ -3,7 +3,8 @@
 // the cloister front, the small offering stones round the shrine, a laterite well, a tulsi stand,
 // an uruli of floating flowers, and outside the wall a serpent grove with its naga stones.
 
-import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import type { Lamp } from './temple.ts';
 import { heightAt } from '../terrain.ts';
 import { floatingLeaf } from '../trail/river-stones.ts';

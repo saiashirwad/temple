@@ -18,7 +18,7 @@ import { trafficVoices, type Rider } from './traffic.ts';
 
 export type { Rider } from './traffic.ts';
 
-import { SOUND_FILES as FILES } from '../content/assets.ts';
+import { SOUND_FILES as FILES } from '../content/asset-files.ts';
 
 type SpriteKey = [sheet: 'steps', item: keyof typeof SPRITES.steps] | [sheet: 'calls', item: Call];
 

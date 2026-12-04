@@ -5,7 +5,8 @@
 // its foot; a cemetery of white crosses at the back; and down at the road, the little glass
 // wayside shrine (kurishady) with a tube light and candles.
 
-import { Builder, hex, mapV3, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, mapV3, P, type Mat, type V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { M, ROAD } from '../../content/world.ts';
 import { INTERIOR_CEILINGS, INTERIOR_FLOORS, WORSHIP, type InteriorLight } from '../../content/interiors.ts';

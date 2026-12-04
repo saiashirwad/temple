@@ -3,7 +3,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Builder, rng, type V3 } from '../src/render/geo.ts';
+import { Builder, type V3 } from '../src/render/geo.ts';
+import { rng } from '../src/math/random.ts';
 import { HOUSE_PLANS, INTERIOR_LIGHTS, INTERIOR_PROPS, PROP_MOUNT, ROOM_DRESS, type InteriorProp } from '../src/content/interiors.ts';
 import { INTERIOR_KIT, placeProp, type Opts } from '../src/world/town/interior-props.ts';
 

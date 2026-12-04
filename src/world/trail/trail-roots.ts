@@ -2,7 +2,8 @@
 // the lateral roots of the trees beside it come up through it: a hand's thickness where they
 // leave the verge, thinning to a finger as they cross, mostly still buried, polished on top
 // where feet land on them. Visual only: a few centimetres proud, the walker rides over them.
-import { Builder, hex, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, type Mat, type V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import { M } from '../../content/world.ts';
 import { heightAt } from '../terrain.ts';
 import { TRAIL_LENGTH, trailAt, trailWear, trailWidth } from './trail.ts';

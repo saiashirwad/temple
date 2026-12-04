@@ -1,4 +1,5 @@
-import { Builder, hex, P, rng } from '../../render/geo.ts';
+import { Builder, hex, P } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { GHAT, heightAt, POND_FLOOR, pondQ, pondR } from '../terrain.ts';
 import { floatingLeaf } from '../trail/river-stones.ts';

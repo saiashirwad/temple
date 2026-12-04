@@ -14,7 +14,8 @@
 import { plantingExclusion } from './exclusions.ts';
 import { hillMix, jungle } from '../../content/jungle.ts';
 import { densityCandidates, keepPlacement, masks as authoredMasks } from './density-mask.ts';
-import { rng, type V3 } from '../../render/geo.ts';
+import type { V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import { heightAt, onRoad, pondQ, riverCut, roadZ } from '../terrain.ts';
 import { inRiver, RIVER, riverLevel, riverPoint, WATER_HALF } from '../trail/river.ts';
 import { bankPlanting, bedrockShelves, bigBoulders, bridgeBamboo, crossingBars, riversideTrees } from '../../content/river.ts';

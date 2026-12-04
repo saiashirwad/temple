@@ -12,7 +12,8 @@
 // pedestal or a cross by the door, firewood and coconut husks round the back. Up on the far
 // hills, houses are only roofs and a lit window or two through the trees.
 
-import { Builder, hex, mapV3, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, mapV3, P, type Mat, type V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import type { Lamp } from './temple.ts';
 import { M } from '../../content/world.ts';
 import { INTERIOR_CEILINGS, INTERIOR_WALLS, ROOM_DRESS, SEASON, type InteriorProp } from '../../content/interiors.ts';

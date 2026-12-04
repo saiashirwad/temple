@@ -10,7 +10,8 @@
 // old jeep in the yard, the washing line, a barbed-wire fence with a bamboo gate, the elephant trench.
 
 import { lampColor } from '../../content/night.ts';
-import { Builder, hex, mapV3, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, mapV3, P, type Mat, type V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import { slipperPairs } from '../town/clutter.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { M } from '../../content/world.ts';

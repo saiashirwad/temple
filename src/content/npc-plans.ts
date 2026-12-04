@@ -6,7 +6,7 @@ import type { Seat } from '../world/town/village.ts';
 import { trailAt } from '../world/trail/trail.ts';
 import type { Solid, V3 } from '../render/geo.ts';
 import { clear, footprints, pushOut, type XZ } from '../sim/routes.ts';
-import type { AVATARS, ClipName } from './assets.ts';
+import type { AVATARS, ClipName } from './asset-files.ts';
 import { homePlans, type Evening } from './npc-homes.ts';
 
 export type Who = keyof typeof AVATARS;

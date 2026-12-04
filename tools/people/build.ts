@@ -1,4 +1,4 @@
-import { AVATARS as bodies, CLIP_NAMES } from '../../src/content/assets.ts';
+import { AVATARS as bodies, CLIP_NAMES } from '../../src/content/asset-files.ts';
 // Builds the townsfolk from Microsoft's Rocketbox avatar library (MIT licence): downloads each
 // chosen avatar's FBX and colour maps, converts it with FBX2glTF, warms the skin to Kerala tones
 // dresses each in Kerala clothes (see garments.ts), packs the textures in, and converts the

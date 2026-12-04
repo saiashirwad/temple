@@ -7,7 +7,8 @@
 // every lit flame's light.
 
 import { lampColor } from '../../content/night.ts';
-import { Builder, P, rng, type V3 } from '../../render/geo.ts';
+import { Builder, P, type V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import { BALIKKAL, CLOISTER, COMPOUND, GANAPATHI, GATE, GROUND, KOOTH, LAMP_TOWER, M, MANDAPAM, SHRINE } from '../../content/world.ts';
 import type { Lamp } from '../../render/flicker.ts';
 

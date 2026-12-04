@@ -4,7 +4,8 @@
 // door and two slender minarets, their balconies ringed with green tube lights and loudspeakers.
 // Beside it, the ablution tank; in front, a gate arch on the road.
 
-import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import { slipperPairs } from './clutter.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { M } from '../../content/world.ts';

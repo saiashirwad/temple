@@ -3,7 +3,8 @@
 // and for sitting out the night. Their floors separate resting walkers from Dholes below.
 
 import { lampColor } from '../../content/night.ts';
-import { Builder, hex, mapV3, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, mapV3, P, type Mat, type V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { GLADE_MACHAN } from '../../content/wildlife.ts';
 import { M } from '../../content/world.ts';

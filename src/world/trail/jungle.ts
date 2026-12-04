@@ -7,7 +7,8 @@
 // Everything is laid out from the path itself (trail.ts), so it follows if the path moves.
 
 import { jungle } from '../../content/jungle.ts';
-import { Builder, hex, P, rng, type Mat, type V3 } from '../../render/geo.ts';
+import { Builder, hex, P, type Mat, type V3 } from '../../render/geo.ts';
+import { rng } from '../../math/random.ts';
 import type { Lamp } from '../../render/flicker.ts';
 import { SPRAY, speciesOrder } from '../vegetation/leaf-spray.ts';
 import { treeForms } from '../../content/trees.ts';
