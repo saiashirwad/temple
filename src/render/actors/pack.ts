@@ -4,8 +4,11 @@ import { gltf, instances, meshPool, poses, shading, type Frame } from '@typegpu/
 import type { TgpuRoot } from 'typegpu';
 import * as d from 'typegpu/data';
 import * as std from 'typegpu/std';
+import { furRim, moon } from '../../content/night.ts';
 import { heightAt } from '../../world/terrain.ts';
 import { loadModel } from '../model-files.ts';
+
+const moonDirection = std.normalize(d.vec3f(...moon.sunDirection));
 
 type V3 = [number, number, number];
 
@@ -65,6 +68,11 @@ export function createPack(root: TgpuRoot, model: ModelData, count: number) {
       const m = shading.Material(base);
       m.color = base.color * pixel.carried.xyz;
       m.roughness = std.clamp(pixel.carried.w, 0.35, 0.95);
+      // Moon and sky catch the guard hairs along the edge of the body, so a dog outside the
+      // torch still reads as a form against the dark path instead of a hole in it
+      const edge = std.pow(1 - std.saturate(std.dot(pixel.point.normal, pixel.point.view)), furRim.power);
+      const toMoon = std.saturate(std.dot(pixel.point.normal, moonDirection));
+      m.emission = m.color * edge * furRim.strength * (1 + furRim.moonShare * toMoon);
 
       return m;
     },

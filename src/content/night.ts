@@ -54,6 +54,11 @@ export const lampColor = {
 // ground the beam was on
 export const torchBeam = { color: [1, 0.80, 0.58] satisfies V3, range: 24, inner: 0.12, outer: 0.52, intensity: 8, nearRadius: 0.85, scatter: 0.0024 };
 
+// Guard hairs on a dhole's flanks and back scatter light at grazing angles, so a coat shows a
+// faint halo of rim where the body turns away from the eye, strongest on the side the moon is on.
+// `strength` is linear radiance at the very edge; the moon's side gets `moonShare` more of it.
+export const furRim = { strength: 0.2, power: 2, moonShare: 0.7 };
+
 export const nightAir = {
   drift: 0.032,
   bandContrast: 0.62,
