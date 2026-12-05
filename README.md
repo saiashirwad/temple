@@ -78,6 +78,15 @@ npm run build
 npm run scenario -- world.walk --built --game --seed 42 --param encounter=tea-seller --shot encounter --out /tmp/tea-seller
 ```
 
+## Traffic
+
+The scooter, the auto and the bus are Model state (`src/sim/traffic.ts`). They slow and stop for you, for anyone on the road and for a slower vehicle ahead, then go on; the solid world holds you out of their bodies. Watch the bus stop for you in the road. [Before and after clips](docs/captures/vehicles/README.md)
+
+```sh
+npm run build
+npm run scenario -- world.walk --game --built --seed 42 --param encounter=bus-yields --shot encounter-start --clip 30 --out /tmp/bus-yields
+```
+
 ## Inspect assets
 
 Run `npm run assets -- --list` to list asset IDs, kinds, sources and licences and check shipped files. Register a file-backed mesh in `src/content/asset-files.ts` with its path relative to `public/`. Poly Haven import recipes live in `src/content/props.ts`. An optional `reference` is an image path relative to `public/`.
