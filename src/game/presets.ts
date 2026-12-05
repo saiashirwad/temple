@@ -25,6 +25,11 @@ const standAt = (s: Scene, spot: Spot) => {
   s.view.jump();
 };
 
+/** The forest exposure eases in and the torch with it; without a moment to settle, animals summoned now are in the dark. */
+function settle(s: Scene) {
+  for (let tick = 0; tick < 90; tick++) s.test.stepJourney(TICK_SECONDS);
+}
+
 function dholePlacement(x: number, z: number, yaw: number) {
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
 
@@ -83,9 +88,7 @@ export const RUNS = {
       if (s.model.player.mode === 'held' || Math.hypot(...footAt(s.model.player)) < 150) standAt(s, SPOTS['2']!.at);
       s.send({ kind: 'torch', on: true });
 
-      // The forest exposure eases in and the torch with it. Without a moment to settle the pack
-      // arrives in the dark and has gone again before the lamp lights it.
-      for (let tick = 0; tick < 90; tick++) s.test.stepJourney(TICK_SECONDS);
+      settle(s);
       s.send({ kind: 'summon' });
       s.test.stepJourney(TICK_SECONDS);
     },
@@ -99,8 +102,7 @@ export const RUNS = {
       standAt(s, SPOTS['2']!.at);
       s.send({ kind: 'torch', on: true });
 
-      // Let the forest exposure and the player's torch settle before the Pack arrives.
-      for (let tick = 0; tick < 90; tick++) s.test.stepJourney(TICK_SECONDS);
+      settle(s);
       const [x, z, yaw] = SPOTS['2'].at;
       const at = dholePlacement(x, z, yaw);
       s.send({ kind: 'showPack', at: [at(2.85, 0.70, 0, -0.52), at(3.8, -0.55, 1, 0.75), at(5.1, 2.15, 1.5, -1.05)] });
@@ -118,7 +120,7 @@ export const RUNS = {
       standAt(s, SPOTS['6']!.at);
       s.send({ kind: 'crouch' });
       s.send({ kind: 'torch', on: true });
-      s.test.stepJourney(TICK_SECONDS);
+      settle(s);
     },
     judge: (st, t) => st.danger.charge === 'mock' || st.danger.retreat > 0 ? 'PASS' : t > 35 ? 'FAIL: no warning charge' : null,
   },
@@ -128,6 +130,8 @@ export const RUNS = {
     async start(s) {
       await s.test.requireWildlife('herd');
       standAt(s, SPOTS['6']!.at);
+      s.send({ kind: 'torch', on: true });
+      settle(s);
       s.send({ kind: 'startle', level: 1 });
       s.test.stepJourney(TICK_SECONDS);
     },
