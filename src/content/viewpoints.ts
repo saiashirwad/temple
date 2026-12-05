@@ -9,6 +9,8 @@ export const SPOTS = {
   tea: { shot: 'tea-shop', name: 'the tea seller', at: [7.0, 32.55, 2.12, 0.18, 1.62] },
   scooter: { shot: 'parked-scooter', name: 'scooter at the tea shop', at: [1.55, 32.1, 2.29, 0.25, 1.3] },
   bicycle: { shot: 'roadster', name: 'bicycle at the bus shelter', at: [-7.0, 31.8, 2.50, 0.25, 1.35] },
+  // Standing in the bus's lane at the temple end of the shops, facing back along the road the bus comes by
+  'town-road': { shot: 'town-road', name: 'standing in the road, the bus coming', at: [-8, 27.75, 1.5708, 0.04, 1.62] },
   mosque: { shot: 'mosque-gate', name: 'through the mosque gate', at: [-94.2, 29.6, 2.91, -0.16, 1.6] },
   'town-window': { shot: 'town-window', name: 'road beside a concrete sit-out', at: [-29.7, 27.8, 2.78, 0.03, 1.62] },
   'town-soil': { shot: 'town-soil', name: 'packed earth at the temple gate', at: [0.15, 25.2, -0.08, 0.63, 1.62] },

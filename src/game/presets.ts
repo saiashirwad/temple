@@ -2,6 +2,8 @@ import { TICK_SECONDS } from '../sim/model.ts';
 import { footAt } from '../sim/character.ts';
 import type { createScene } from './scene.ts';
 import { SPOTS, type Spot } from '../content/viewpoints.ts';
+import { VEHICLES } from '../content/traffic.ts';
+import { roadZ } from '../world/terrain.ts';
 
 export type Scene = Awaited<ReturnType<typeof createScene>>;
 
@@ -31,6 +33,9 @@ function dholePlacement(x: number, z: number, yaw: number) {
     yaw: Math.atan2(fx, fz) + Math.PI + turn, speed,
   });
 }
+
+/** Whether the bus has stopped for you yet, in the encounter now running. */
+let busYielded = false;
 
 const pass = (ok: boolean, why: string) => (ok ? 'PASS' : `FAIL: ${why}`);
 
@@ -171,6 +176,43 @@ export const RUNS = {
       s.test.stepJourney(TICK_SECONDS);
     },
     judge: (st, t) => (st.downs > 0 && st.danger.health > 0.5 ? 'PASS' : t > 3 ? 'FAIL: not down' : null),
+  },
+  // You stand in the bus's lane as it comes, walk up to it once it has stopped, then step off the road
+  b: {
+    id: 'bus-yields', spot: 'town-road', name: 'the bus and you in the road',
+    async start(s) {
+      busYielded = false;
+      standAt(s, SPOTS['town-road'].at);
+      s.send({ kind: 'launchVehicle', slot: VEHICLES.findIndex(v => v.kind === 'bus'), metres: 45 });
+      s.test.stepJourney(TICK_SECONDS);
+      const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
+      const bus = () => s.inspect().traffic.find(v => v.kind === 'bus')!;
+
+      void (async () => {
+        while (!(bus().held && bus().speed < 0.05)) await wait(100);
+        busYielded = true;
+        await wait(2000);
+        s.send({ kind: 'walkForward', seconds: 3 });
+        await wait(4000);
+        s.send({ kind: 'key', key: 'd', pressed: true });
+        await wait(2200);
+        s.send({ kind: 'key', key: 'd', pressed: false });
+        // Turn to watch it go by
+        s.view.goal.yaw = -Math.PI / 2;
+      })();
+    },
+    judge(st, t) {
+      const bus = st.traffic.find(v => v.kind === 'bus')!;
+      const half = VEHICLES.find(v => v.kind === 'bus')!.half;
+      const gap = bus.x === null ? Infinity : st.at[0] - bus.x - half[2];
+      const inLane = Math.abs(st.at[1] - roadZ(st.at[0]) + 1.75) < half[0];
+
+      if (inLane && gap > 0 && gap < 0.25 && bus.speed > 0.5) return 'FAIL: the bus ran into you';
+
+      if (busYielded && bus.x !== null && bus.x > st.at[0] + 8) return 'PASS';
+
+      return t > 45 ? pass(false, busYielded ? 'it stopped but never went on' : 'it never stopped for you') : null;
+    },
   },
   g: {
     id: 'walk-forward',

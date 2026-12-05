@@ -11,23 +11,34 @@ export interface Traffic { s: number[]; speed: number[]; wait: number[]; held: n
 
 /** How near it stops: from its front to whatever is ahead. */
 const STOP_SHORT = 3;
+
 /** The least room it ever leaves, which no braking, however late, may use up. */
 const CLEARANCE = 0.9;
+
 /** The hardest it brakes, for someone who steps out close in front. */
 const EMERGENCY = 8;
+
 /** Nobody beyond this is looked at. */
 const LOOK = 70;
+
 /** A person is this wide, as a radius. */
 const PERSON = 0.3;
+
 /** Anyone this close to the sides of its body is in its way; a little further out it crawls past. */
-const IN_WAY = 0.55;
-const BESIDE = 1.5;
+const IN_WAY = 1;
+const BESIDE = 2;
 const CRAWL = 4;
 const CRAWL_WITHIN = 14;
 
 export const initialTraffic = (): Traffic => ({
   s: VEHICLES.map(() => -1), speed: VEHICLES.map(() => 0), wait: VEHICLES.map((v) => v.start), held: VEHICLES.map(() => 0), parked: false,
 });
+
+/** Sends a vehicle out at once, `metres` into its run at its cruising speed. */
+export function launchVehicle(t: Traffic, slot: number, metres: number) {
+  t.s[slot] = metres;
+  t.speed[slot] = VEHICLES[slot]!.cruise;
+}
 
 /** Stands every vehicle by the tea shop, for a look at the models. */
 export function parkTraffic(t: Traffic) {
