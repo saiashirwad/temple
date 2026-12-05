@@ -11,7 +11,12 @@ export const SPOTS = {
   bicycle: { shot: 'roadster', name: 'bicycle at the bus shelter', at: [-7.0, 31.8, 2.50, 0.25, 1.35] },
   // Standing in the bus's lane at the temple end of the shops, facing back along the road the bus comes by
   'town-road': { shot: 'town-road', name: 'standing in the road, the bus coming', at: [-8, 27.75, 1.5708, 0.04, 1.62] },
-  mosque: { shot: 'mosque-gate', name: 'through the mosque gate', at: [-94.2, 29.6, 2.91, -0.16, 1.6] },
+  // The two places of worship from the road at night, the town loaded round them (a shot named
+  // town-* loads its residents): ?preset=mosque and ?preset=church. The mosque through its gate arch;
+  // the church straight on from the far lane, its gate arch framing the granite cross and candles,
+  // the wayside shrine lit beside it and the facade's door lamp above
+  mosque: { shot: 'town-mosque', name: 'through the mosque gate', at: [-94.2, 29.6, 2.91, -0.16, 1.6] },
+  church: { shot: 'town-church', name: 'the church from the road', at: [88, 42, 0, -0.1, 1.62] },
   'town-window': { shot: 'town-window', name: 'road beside a concrete sit-out', at: [-29.7, 27.8, 2.78, 0.03, 1.62] },
   'town-soil': { shot: 'town-soil', name: 'packed earth at the temple gate', at: [0.15, 25.2, -0.08, 0.63, 1.62] },
   'trail-soil': { shot: 'trail-soil', name: 'torchlit laterite trail', at: [-8.53, -154.39, 1.73, 0.65, 1.62] },

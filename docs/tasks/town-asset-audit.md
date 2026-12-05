@@ -51,7 +51,7 @@ For the mosque, the older timber upper storey and tiled roofs informed the choic
 
 ```sh
 npm run assets:sheets -- --out /tmp/town-sheets
-npm run scenario -- world.walk --game --seed 42 --shot parked-scooter --shot roadster --shot mosque-gate --out /tmp/town-kerb
+npm run scenario -- world.walk --game --seed 42 --shot parked-scooter --shot roadster --shot town-mosque --out /tmp/town-kerb
 npm run scenario -- world.walk --game --seed 42 --param at=-1.15,33.20,3.07,-0.08,1.41 --shot camera --out /tmp/town-grocer
 npm run scenario -- world.walk --game --seed 42 --param park=1 --param at=-5.65,30.5,1.24,-0.02,1.62 --shot camera --out /tmp/town-bus
 HERO_PYTHON=/tmp/temple-models/bin/python npm run gen:models -- scooter roadster groceries sachets bus
