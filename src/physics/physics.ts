@@ -1,4 +1,4 @@
-import { ROW_WORDS, type Placements } from '../world/layout.ts';
+import { trunkSolids, type Placements } from '../world/layout.ts';
 // The solid world, in Box3D: the land as one triangle mesh, and every wall, plinth, step, post,
 // pillar, tree trunk and heavy prop as a static shape, recorded while the scene was built. The
 // walker is Box3D's character mover, a capsule riding a little above the ground on a spring, so
@@ -89,11 +89,8 @@ export async function createPhysics(colliders: WorldColliders, engine?: Box3DMod
     count++;
   }
 
-  const { trunks, radii, rows } = colliders.trees;
-
-  for (let i = 0; i < trunks.length; i++) {
-    const r = trunks[i] * ROW_WORDS;
-    staticCylinder([rows[r], rows[r + 1] - 0.3, rows[r + 2]], radii[i] * rows[r + 3], 3.2);
+  for (const t of trunkSolids(colliders.trees)) {
+    staticCylinder(t.c, t.r, t.h);
     count++;
   }
 
@@ -108,13 +105,24 @@ export async function createPhysics(colliders: WorldColliders, engine?: Box3DMod
     return b3.b3CreateBody(world, d);
   };
 
-  /** A person, as a capsule 0.25 m round from the ground to 1.7 m. */
-  const person = () => {
+  /** The collider of each person, so a person's own question can leave it out. */
+  const ownColliders: ColliderId[] = [];
+
+  /** A person, as a capsule 0.25 m round from the ground to `height`. */
+  const person = (height = 1.7) => {
     const body = kinematic();
-    b3.b3CreateCapsuleShape(body, solidDef, { center1: [0, 0.25, 0], center2: [0, 1.45, 0], radius: 0.25 });
+    ownColliders[movers.length] = b3.b3CreateCapsuleShape(body, solidDef, { center1: [0, 0.25, 0], center2: [0, height - 0.25, 0], radius: 0.25 });
     movers.push(body);
 
     return movers.length - 1;
+  };
+
+  /** Someone who stays where they are standing, sitting or crouching: a capsule from the feet to `height`. */
+  const standing = (feet: V3, height: number) => {
+    const d = b3.b3DefaultBodyDef();
+    d.position = feet;
+    b3.b3CreateCapsuleShape(b3.b3CreateBody(world, d), solidDef, { center1: [0, 0.25, 0], center2: [0, height - 0.25, 0], radius: 0.25 });
+    count++;
   };
 
   /** A vehicle, as a box from its half sizes, standing on the ground at its position. */
@@ -137,7 +145,10 @@ export async function createPhysics(colliders: WorldColliders, engine?: Box3DMod
 
   type Plane = { plane: { normal: b3Vec3; offset: number }; pushLimit: number; push: number; clipVelocity: boolean };
 
-  const collect = (planes: Plane[]) => (_id: ColliderId, buf: PlaneResultBuffer) => {
+  /** Gathers the planes the capsule touches, leaving out the shape `skip` (the mover's own). */
+  const collect = (planes: Plane[], skip: ColliderId | undefined) => (id: ColliderId, buf: PlaneResultBuffer) => {
+    if (skip && id.index1 === skip.index1) return true;
+
     for (let i = 0, n = b3.getNumPlaneResults(buf); i < n; i++) {
       b3.getPlaneResultAt(planeResult, buf, i);
       const nrm = planeResult.plane.normal;
@@ -160,6 +171,7 @@ export async function createPhysics(colliders: WorldColliders, engine?: Box3DMod
     count,
     groundAt,
     person,
+    standing,
     vehicle,
     place,
     /**
@@ -172,9 +184,12 @@ export async function createPhysics(colliders: WorldColliders, engine?: Box3DMod
     },
     /**
      * Where the body goes in `dt`, wishing to move at `wish` (x and z, metres a second). Reads
-     * the solid world and returns the next body; the one it was given is not changed.
+     * the solid world and returns the next body; the one it was given is not changed. `self` is
+     * the mover (a `person`) standing for this body in the world, which it walks past rather
+     * than into.
      */
-    moveCharacter(body: Body, wish: readonly number[], dt: number): Body {
+    moveCharacter(body: Body, wish: readonly number[], dt: number, self?: number): Body {
+      const own = self === undefined ? undefined : ownColliders[self];
       dt = Math.min(dt, 1 / 20);
       let position: b3Vec3 = [body.feet[0]!, body.feet[1]! + CENTRE, body.feet[2]!];
       let velocity: b3Vec3 = [body.velocity[0]!, body.velocity[1]!, body.velocity[2]!];
@@ -217,7 +232,7 @@ export async function createPhysics(colliders: WorldColliders, engine?: Box3DMod
 
       const target: b3Vec3 = [position[0] + dt * velocity[0], position[1] + dt * (velocity[1] + spring), position[2] + dt * velocity[2]];
       const planes: Plane[] = [];
-      const gather = collect(planes);
+      const gather = collect(planes, own);
 
       for (let iter = 0; iter < 5; iter++) {
         planes.length = 0;

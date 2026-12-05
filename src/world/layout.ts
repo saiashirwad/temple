@@ -2,6 +2,7 @@ import type { Plan } from '../content/npc-plans.ts';
 import type { Interest } from './trail/jungle.ts';
 import { fetchPack, readPack } from './baked-pack.ts';
 import type { CoverData } from '../sim/cover.ts';
+import type { Solid } from '../math/solid.ts';
 
 export const KERB_WORDS = 11;
 export const CELL_SIZE = 12;
@@ -24,6 +25,16 @@ export interface Placements {
   trunks: Uint32Array;
   radii: Float64Array;
   cover: CoverData;
+}
+
+/** The tree trunks a walker bumps into, as upright cylinders from just under the ground. */
+export function trunkSolids({ trunks, radii, rows }: Pick<Placements, 'trunks' | 'radii' | 'rows'>): Extract<Solid, { kind: 'cyl' }>[] {
+  return Array.from(trunks, (row, i) => {
+    const r = row * ROW_WORDS;
+    const base: [number, number, number] = [rows[r]!, rows[r + 1]! - 0.3, rows[r + 2]!];
+
+    return { kind: 'cyl', c: base, r: radii[i]! * rows[r + 3]!, h: 3.2 };
+  });
 }
 
 export interface LayoutDirectory extends Pick<Placements, 'counts' | 'catalog' | 'canopy' | 'ground'> {
