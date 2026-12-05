@@ -11,6 +11,7 @@ import { initialUnease } from './unease.ts';
 import { assignBody, JUMP, newBody, placeFeet, rest, walked, type Body } from './character.ts';
 import { tourPath } from './tour.ts';
 import { initialDholes, placeDhole, steerDholes, type Dholes } from './dholes.ts';
+import { initialTraffic, parkTraffic, stepTraffic, type Traffic } from './traffic.ts';
 
 export const TICK_SECONDS = 1 / 30;
 
@@ -30,11 +31,14 @@ export type Observation = Omit<EncounterObservation, 'torch' | 'wild' | 'safe' |
   habitat?: HabitatObservation;
   guardDistance: number; guardX: number; guardZ: number; spot: Interest | null;
   moving: boolean; bridge: boolean;
+  /** Where anyone walking near the road stands, as x, z pairs; vehicles give way to them. */
+  walkers?: number[];
 };
 
 export type Command =
   | { kind: 'observe'; world: Observation }
   | { kind: 'departure'; command: DepartureCommand }
+  | { kind: 'parkTraffic' }
   | { kind: 'examine' | 'close' | 'summon' | 'touch' | 'jump' | 'crouch' | 'above' | 'releaseKeys' }
   | { kind: 'lostEyes'; from: V3; to: V3 }
   | { kind: 'torch'; on?: boolean }
@@ -88,6 +92,8 @@ export interface Model {
   danger: Danger;
   /** Where the pack's dholes are, by slot. */
   dholes: Dholes;
+  /** Where the vehicles on the town road are, by slot. */
+  traffic: Traffic;
   story: ReturnType<typeof initialStory>;
   unease: ReturnType<typeof initialUnease>;
   wildlife: ReturnType<typeof initialAmbientWildlife>;
@@ -110,7 +116,7 @@ export function createModel(seed = 0, temperament?: Danger['temperament']): Mode
   const ambience = { seed: seed + 1 };
   placeFeet(player, ...tourPath().sample(0));
 
-  return { tick: 0, wildlife: initialAmbientWildlife(seed), player, danger: initialDanger({ seed }, temperament), dholes: initialDholes(seed), story: initialStory(), unease: initialUnease(seed + 2),
+  return { tick: 0, wildlife: initialAmbientWildlife(seed), player, danger: initialDanger({ seed }, temperament), dholes: initialDholes(seed), traffic: initialTraffic(), story: initialStory(), unease: initialUnease(seed + 2),
     ambience, howlIn: 30 + draw(ambience) * 40, replyIn: -1, creakIn: 1,
     torchOff: false, torch: 0, furthest: 0, deep: 0, near: null, reading: null, wind: [0, 1],
     arrived: false, arrivedAt: -99, ended: false, guardGone: false, guardPeriod: -1,
@@ -161,10 +167,14 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
 
       if (c.world.habitat) observeHabitat(m.wildlife, c.world.habitat, tick, facts);
       observeJourney(m, c.world, seconds, elapsed, facts);
+      // You count only on foot or held at a viewpoint, not as the tour's camera or in the air
+      const you = p.mode === 'walk' || p.mode === 'held' ? [p.body.feet[0]!, p.body.feet[2]!] : [];
+      stepTraffic(m.traffic, elapsed, [...(c.world.walkers ?? []), ...you]);
       m.tick = tick;
       break;
     }
 
+    case 'parkTraffic': parkTraffic(m.traffic); break;
     case 'departure': requestDeparture(m.story, c.command, facts); break;
     case 'torch': m.torchOff = c.on === undefined ? !m.torchOff : !c.on; break;
     case 'key': {
