@@ -80,8 +80,8 @@ test('a walker does not walk through someone standing in their way, and a snapsh
 
 test('the traffic is told of the walkers near the road and of no one else', () => {
   const model = createModel(1);
-  const onRoad = [40, roadZ(40) + 2], far = [40, roadZ(40) + 40];
-  update(model, { kind: 'population', plans: [{ route: [onRoad as [number, number], [50, onRoad[1]!]], speed: 1 }, { route: [far as [number, number], [50, far[1]!]], speed: 1 }, { route: [onRoad as [number, number], [50, onRoad[1]!]], speed: 1 }], heights: [0, 0, 0] }, 0);
+  const onRoad: [number, number] = [40, roadZ(40) + 2], far: [number, number] = [40, roadZ(40) + 40];
+  update(model, { kind: 'population', plans: [{ route: [onRoad, [50, onRoad[1]]], speed: 1 }, { route: [far, [50, far[1]]], speed: 1 }, { route: [onRoad, [50, onRoad[1]]], speed: 1 }], heights: [0, 0, 0] }, 0);
   model.townsfolk.gone[2] = true;
   assert.deepEqual(walkersOnRoad(model.townsfolk), onRoad);
 });
