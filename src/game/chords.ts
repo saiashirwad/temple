@@ -45,7 +45,8 @@ import type { Launch } from './launch.ts';
 import { encounterFor, type Run, type Scene } from './presets.ts';
 import { gameReplay } from './replay.ts';
 
-export function scenarios(stateBox: HTMLPreElement, launch: Launch) {
+/** `clock` tells the judges how long a scenario has run; the stage hands it the game's own seconds. */
+export function scenarios(stateBox: HTMLPreElement, launch: Launch, clock = () => performance.now() / 1000) {
   const queued: string[] = [];
   let chord = false;
   let scene: Scene | null = null;
@@ -120,7 +121,7 @@ export function scenarios(stateBox: HTMLPreElement, launch: Launch) {
 
     if (!r) return;
     delete stateBox.dataset.error;
-    const active: NonNullable<typeof current> = { run: r, t0: performance.now(), from: footAt(s.model.player), verdict: null, ready: false };
+    const active: NonNullable<typeof current> = { run: r, t0: clock(), from: footAt(s.model.player), verdict: null, ready: false };
     current = active;
 
     try {
@@ -134,7 +135,7 @@ export function scenarios(stateBox: HTMLPreElement, launch: Launch) {
       if (current !== active) return;
 
       if (spot) pendingView = key;
-      active.t0 = performance.now();
+      active.t0 = clock();
       active.from = footAt(s.model.player);
     } catch (error) {
       active.verdict = `FAIL: ${String(error)}`;
@@ -162,7 +163,9 @@ export function scenarios(stateBox: HTMLPreElement, launch: Launch) {
   });
 
   let lastText = '';
-  setInterval(() => {
+
+  /** Judges the running scenario and redraws the readout. Runs on a timer, and by hand where time is stepped. */
+  const refresh = () => {
     stateBox.hidden = !shown;
 
     if (!shown || !scene) return;
@@ -170,7 +173,7 @@ export function scenarios(stateBox: HTMLPreElement, launch: Launch) {
     let head = 'no scenario';
 
     if (current) {
-      const t = (performance.now() - current.t0) / 1000;
+      const t = clock() - current.t0;
 
       if (current.ready && !current.verdict && current.run.judge) current.verdict = current.run.judge(st, t, scene);
       const moved = Math.hypot(st.at[0]! - current.from[0], st.at[1]! - current.from[1]);
@@ -181,9 +184,16 @@ export function scenarios(stateBox: HTMLPreElement, launch: Launch) {
     const text = [head, `clock ×${scene.test.timeScale}`, ...fields].join('\n');
 
     if (text !== lastText) stateBox.textContent = lastText = text;
-  }, 250);
+  };
+
+  setInterval(refresh, 250);
 
   return {
+    refresh,
+    /** The running scenario's verdict so far: PASS, FAIL: why, or null while it waits or has none. */
+    verdict: () => current?.verdict ?? null,
+    /** Runs a chord's scenario (a viewpoint key, or an encounter's key) as if its key were pressed. */
+    enter: (key: string, s: Scene) => run(key, s),
     get prepared() { return replay.active ? replay.prepared : prepared; },
     takeViewChange() {
       const key = pendingView;

@@ -46,6 +46,7 @@ import { humidFog, humidity } from '../render/humidity.ts';
 import { moonRadius, sky } from '../render/sky.ts';
 import { moon, nightKnobs, resolveNight, lampColor, nightPost, torchBeam } from '../content/night.ts';
 import { torchCookie } from '../render/torch.ts';
+import { createSnapshotter } from '../render/snapshot.ts';
 import { grade } from '../render/look.ts';
 import { createVegetation, preloadVegetation, type loadSpecimenGeometry } from '../render/vegetation.ts';
 import { createPond } from '../render/pond.ts';
@@ -72,6 +73,7 @@ import { GLADE } from '../world/trail/jungle.ts';
 import { farLanternAt, observeWorld, wakePosition, type WorldPose } from '../world/journey.ts';
 import { createModel, update, hunting, TICK_SECONDS, type Command, type Fact } from '../sim/model.ts';
 import { sitting, storyDebug } from '../sim/story.ts';
+import { torchTarget } from '../sim/journey.ts';
 import { createWildlife } from '../world/wildlife.ts';
 import { createDholePoses } from '../render/dhole-poses.ts';
 import { dholesShown } from '../sim/dholes.ts';
@@ -165,6 +167,9 @@ const occludedLamp = (point: shading.Point, toLight: d.v3f, distance: number, ra
 const PROBE_STAGES = boot.has('probe');
 
 type SceneInputs = { night?: ReturnType<typeof resolveNight>; temperament?: Parameters<typeof createModel>[1]; bakedLayout: Promise<WorldLayout>; launch: Launch; engine: ReturnType<typeof loadPhysics>; specimensReady: ReturnType<typeof loadSpecimenGeometry>; town: Promise<TownData> };
+
+/** Commands that start something to be seen by torchlight. */
+const LIT_ENCOUNTERS = new Set<Command['kind']>(['summon', 'showPack', 'startle']);
 
 export async function createScene(root: TgpuRoot, surface: Surface, { launch, specimensReady, town, engine, bakedLayout, temperament, night = resolveNight(nightKnobs) }: SceneInputs) {
   const groundGrid = loadGroundGrid();
@@ -368,6 +373,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   // The eye adapts: opening a little in a dark lane, closing before a blaze of lamps, held to a
   // narrow range so the night always stays night
   const eye = exposure.create(root, { source: aa, settings: { ...nightPost.exposure, lowest: night.lowest, highest: night.highest } });
+
+  const shots = createSnapshotter(root.device, surface.format);
 
   const final = finish.create(root, {
     format: surface.format,
@@ -1267,6 +1274,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   }
 
   function applyCommand(c: Command, next = model.tick) {
+    // A pack let loose while the torch is still easing up is met in the dark and judged on a picture
+    // that shows nothing. Say so, rather than let a scenario pass for the wrong reason.
+    if (LIT_ENCOUNTERS.has(c.kind) && !test.lit()) test.problems.push(`${c.kind} before the torch was up (torch ${model.torch.toFixed(2)}, target ${torchTarget(model).toFixed(2)})`);
     const facts = update(model, c, next);
 
     for (const fact of facts) apply(fact);
@@ -1387,6 +1397,24 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       if (dt === 0) step(0);
       else advance(dt);
     },
+    /** Seconds of eye adaptation per frame: a big number takes the target at once. Undefined follows the frame. */
+    // SAFETY: only widens the initial `undefined` so the harness can assign a number later.
+    exposureSeconds: undefined as number | undefined,
+    /** Draws into the snapshotter's texture and never into the canvas (see render/snapshot.ts). */
+    offscreen: false,
+    /** Holds the dynamic resolution at full, so a picture does not depend on how fast this machine drew it. */
+    pinResolution: false,
+    /** The next frame's finished picture, read back from the GPU. */
+    snapshot: () => shots.request(),
+    /** What a scenario or the stage noticed going wrong, such as an encounter started in the dark. */
+    // SAFETY: only types the empty list; every entry pushed is a string.
+    problems: [] as string[],
+    /** Resolves once the townsfolk and the props near the camera are in: before this, a picture or a Tick can differ run to run. */
+    villageReady: () => Promise.all([residentsReady(), propsReady()]).then(() => undefined),
+    /** False while the pond's reflection compiles, when frames are skipped rather than drawn. */
+    get drawing() { return !pond.waitingForPicture; },
+    /** True once the torch has eased to where the Model wants it; a picture or an encounter before that is a dark one. */
+    lit: () => Math.abs(model.torch - torchTarget(model)) < 0.03,
     /** Which drawing group the scene pass leaves out (`x chord), -1 for none. */
     skip: -1,
     /** Times the scene pass without each drawing group in turn, at full resolution (`b chord). */
@@ -1473,6 +1501,10 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         scale: +detail.scale.toFixed(2),
         wildlife: ambient.inspect(model), lastWildlifeCall: audioFacts.lastWildlifeCall,
         sound: sound.stats,
+        keys: [...model.player.keys],
+        problems: test.problems.slice(),
+        /** Townsfolk drawn: the renderers of every group loaded, which is nothing until the residents are in. */
+        drawnPeople: population.reduce((n, group) => n + group.renderers.length, 0),
         meshes: { built: pool.meshes.length, vegetation: vegetation.meshCount(), props: propPool.meshes.length },
       };
     },
@@ -1504,7 +1536,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       // A camera turn can reach the pond while an explicit viewpoint jump is still warming it.
       // Present the last finished picture until those pipelines can draw the complete reflection.
       if (framesShown && pond.waitingForPicture) {
-        final.record(frame, surface.view(frame));
+        final.record(frame, test.offscreen ? shots.view(surface.width, surface.height, true)! : surface.view(frame));
 
         return;
       }
@@ -1612,7 +1644,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
       const steps = sim.update(frame.dt);
 
-      if (bench.on || profile) detail.scale = 1;
+      if (bench.on || profile || test.pinResolution) detail.scale = 1;
       else detail.update(frame);
       const compute = frame.encoder.beginComputePass({ timestampWrites: opening.writes() });
       cells.sort(compute);
@@ -1654,9 +1686,18 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       chooseHalos();
       mist.record(frame, seconds);
       aa.record(frame, { timestampWrites: aaTime.writes() });
-      eye.record(frame);
+      eye.record(frame, test.exposureSeconds === undefined ? undefined : { dt: test.exposureSeconds });
       glow.record(frame, { timestampWrites: glowTime.writes() });
-      final.record(frame, surface.view(frame), { timestampWrites: closing.writes() });
+      const copy = shots.view(surface.width, surface.height, test.offscreen);
+
+      // Offscreen, the picture goes only into our own texture; otherwise a requested picture is a second copy of the frame
+      final.record(frame, test.offscreen ? copy! : surface.view(frame), { timestampWrites: closing.writes() });
+
+      if (copy) {
+        if (!test.offscreen) final.record(frame, copy);
+        frame.afterSubmit(() => void shots.copy());
+      }
+
       gpu.capture(frame);
       mark('r.post');
       cpuFrames++;
@@ -1670,7 +1711,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       herd?.destroy();
       dholes?.destroy();
 
-      for (const made of [tex, gpu, resolved, screen, early, occlusion, lamps, cells, light, aa, built, props, flames, moving, vegetation, wind, nearGrass, landTex, trailTex, ...population, discRadius.buffer, pool, propPool, pond, air, glow, mist, eye]) made.destroy();
+      for (const made of [shots, tex, gpu, resolved, screen, early, occlusion, lamps, cells, light, aa, built, props, flames, moving, vegetation, wind, nearGrass, landTex, trailTex, ...population, discRadius.buffer, pool, propPool, pond, air, glow, mist, eye]) made.destroy();
     },
   };
 }
