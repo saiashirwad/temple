@@ -25,6 +25,9 @@ export interface Script {
 
 const pack = '/?seed=42';
 
+/** The glade at four times the night's exposure, so a camera can see the herd; the Model is the same. */
+const lit = '/?seed=42&brightness=400';
+
 const defined = {
   /** Just look at the first frame, then keep still: the feet must not move. */
   'idle': { url: pack, check: true, async run(d) {
@@ -127,6 +130,58 @@ const defined = {
     await d.send({ kind: 'torch', on: true });
     await d.send({ kind: 'summon' });
     await d.advance(0.2, false);
+  } },
+
+  /** The cow is startled and charges the camera, stops short, and the family settles. */
+  'herd-charge': { url: lit, start: 'herd-charge', async run(d) {
+    await d.shot('start');
+
+    for (let i = 1; i <= 6; i++) {
+      await d.advance(3);
+      await d.shot('t' + i * 3);
+    }
+  } },
+
+  /** Crouched in the grass downwind: the family feeds, notices, warns, and either charges or settles. */
+  'herd-warning': { url: lit, start: 'herd-warning', async run(d) {
+    await d.shot('start');
+
+    for (let i = 1; i <= 5; i++) {
+      await d.advance(9);
+      await d.shot('t' + i * 9);
+    }
+  } },
+
+  /** Stand up and walk at the family: they raise their heads, rumble, display and charge. */
+  'herd-approach': { url: lit, start: 'herd-warning', async run(d) {
+    await d.key('keydown', 'c');
+    await d.key('keyup', 'c');
+    await d.shot('start');
+    await d.hold(['w'], 5);
+    await d.shot('walked');
+    await d.advance(15);
+    await d.shot('after');
+  } },
+
+  /** Startled from the forest side, 22 m back from the glade, away from the path, so the charge runs through the trees. */
+  'herd-forest-charge': { url: lit, start: 'herd-warning', async run(d) {
+    const [x, z] = [-106.5, -276.3];
+    await d.send({ kind: 'move', x, z, yaw: Math.atan2(x + 106.55, z + 254.3), fresh: true });
+    await d.advance(1, false);
+    await d.shot('start');
+    await d.send({ kind: 'startle', level: 1 });
+
+    for (let i = 1; i <= 5; i++) {
+      await d.advance(2);
+      await d.shot('t' + i * 2);
+    }
+  } },
+
+  /** The herd's bodies through a warning, a charge and a long feed: none stands in a trunk, a rock or another body, turns faster than it can, or stays stuck. */
+  'herd-checks': { url: pack, start: 'herd-charge', check: true, noVideo: true, async run(d) {
+    await d.advance(20, false);
+    await d.enter('herd-warning');
+    await d.advance(90, false);
   } },
 
   /** The town with its residents, entered by a viewpoint and by a free camera: the same people either way. */
