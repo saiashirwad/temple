@@ -16,7 +16,7 @@ const WATCHER = 'tea_m01';
 
 /** How a person spends the evening. */
 export type Plan =
-  | { kind: 'walk'; who: Who; watcher?: boolean; route: readonly XZ[]; loop?: boolean; speed: number; from?: number; pause?: number; stopClip?: ClipName; side?: number; lift?: number }
+  | { kind: 'walk'; who: Who; watcher?: boolean; stairs?: boolean; route: readonly XZ[]; loop?: boolean; speed: number; from?: number; pause?: number; stopClip?: ClipName; side?: number; lift?: number }
   | { kind: 'stay'; who: Who; at: XZ; yaw: number; clip: ClipName; lift?: number; swap?: ClipName; indoors?: boolean };
 
 // ---- where everyone is
@@ -43,20 +43,44 @@ const mosqueGate = (): XZ => [MOSQUE.x + MOSQUE.hz * Math.sin(MOSQUE.yaw), MOSQU
  * Everyone's evening, with every route walked round the walls, houses and trunks in `solids`, and
  * everyone standing moved out of them. Seated people keep their seats (the seat is a solid).
  */
-export function plansClear(tulsi: V3[], seats: Seat[], solids: readonly Solid[], feet = footprints(solids), lineup = false, evening?: Evening): Plan[] {
+export function plansClear(tulsi: V3[], seats: Seat[], solids: readonly Solid[], lineup = false, evening?: Evening, extra: readonly Solid[] = []): Plan[] {
+  const all = [...solids, ...extra];
+  // Stairs are walls seen from the side, except to the one who climbs them by their way
+  const feet = footprints(all);
+  const climbing = footprints(all, 3);
+
   return rawPlans(tulsi, seats, lineup, evening).map((p) => {
     if (p.kind === 'walk') {
       // Walking beside a companion: her own line, a step to the side of theirs, kept clear itself
       const line = p.side ? beside(p.route, p.side) : p.route;
 
-      return { ...p, side: 0, route: clear(line, feet, { loop: p.loop, radius: 0.3 }) };
+      return { ...p, side: 0, route: clear(line, p.stairs ? climbing : feet, { loop: p.loop, radius: 0.3 }) };
     }
 
     // Those at home and at prayer were put clear of the furniture on the floor they stand on
     if (p.clip.startsWith('sit_') || p.clip === 'close_shutter' || p.indoors) return p;
 
-    return { ...p, at: pushOut(p.at, feet, 0.25) };
+    const at = pushOut(p.at, feet, 0.25);
+
+    return { ...p, at, lift: p.lift ?? stepUnder(solids, at) };
   });
+}
+
+/** How high above the land a slab at x, z lifts someone standing there (a stair tread, a plinth); undefined on bare ground. */
+function stepUnder(solids: readonly Solid[], [x, z]: XZ): number | undefined {
+  const g = heightAt(x, z);
+  let top = g;
+
+  for (const s of solids) {
+    if (s.kind !== 'box' || Math.min(s.h[0], s.h[2]) <= 0.12) continue;
+    const dx = x - s.c[0], dz = z - s.c[2];
+    const u = dx * Math.cos(s.yaw) - dz * Math.sin(s.yaw), v = dx * Math.sin(s.yaw) + dz * Math.cos(s.yaw);
+    const up = s.c[1] + s.h[1];
+
+    if (Math.abs(u) <= s.h[0] && Math.abs(v) <= s.h[2] && up > g + 0.04 && up <= g + 1.3 && s.c[1] - s.h[1] < g + 0.5) top = Math.max(top, up);
+  }
+
+  return top > g ? top - g : undefined;
 }
 
 /** A route moved `side` metres to the right of the way it goes (as the walker steps out). */
@@ -81,7 +105,7 @@ export function rawPlans(tulsi: V3[], seats: Seat[], lineup = false, evening?: E
     { kind: 'walk', who: 'dev_m11', route: CIRCUIT, loop: true, speed: 0.95, from: 40 },
     { kind: 'walk', who: 'dev_f06', route: CIRCUIT, loop: true, speed: 0.75, from: 70 },
     // Up the gate path to pray before the lamp, and back down to the road
-    { kind: 'walk', who: 'gate_f02', route: [[0.9, 27], [0.6, 20], [0.4, 13.4]], speed: 0.9, pause: 9 },
+    { kind: 'walk', who: 'gate_f02', route: [[0.9, 27], [0.6, 20], [0.4, 13.4]], speed: 0.9, pause: 9, stairs: true },
     { kind: 'stay', who: 'lamp_m08', at: [-1.3, 13.2], yaw: Math.PI - 0.15, clip: 'idle_neutral_02' },
     // The tea shop: two on the bench, one at the counter, one listening
     { kind: 'stay', who: 'home_m12', at: [TEA[0] + teaBench.grandfather, TEA[1] - 0.8], yaw: Math.PI, clip: 'sit_chair_idle_neutral_01', lift: 0 },

@@ -11,12 +11,15 @@ export type Foot = { kind: 'box'; x: number; z: number; hx: number; hz: number; 
 /** How high a person steps up without thinking: a stair, a kerb, a plinth's edge. */
 const STEP = 0.45;
 
+/** The most a stair may rise above the land to count as a floor reached from a floor: the Box3D mover climbs about this much, so beyond it a tread seen from the side is a wall. */
+const CLIMB = 0.55;
+
 /**
  * What stands in a walker's way, as footprints on the ground. Floors are left out: a slab whose
  * top can be stepped onto from the ground, or from another floor beside it (stairs, the gate's
  * plinth, a veranda), is walked on, not into. So is anything above head height.
  */
-export function footprints(solids: readonly Solid[]): Foot[] {
+export function footprints(solids: readonly Solid[], climb = CLIMB): Foot[] {
   type S = { s: Solid; g: number; lo: number; hi: number; x0: number; x1: number; z0: number; z1: number; floor: boolean };
 
   const all: S[] = solids.map((s) => {
@@ -50,7 +53,7 @@ export function footprints(solids: readonly Solid[]): Foot[] {
     grew = false;
 
     for (const a of all) {
-      if (a.floor || a.s.kind !== 'box' || Math.min(a.s.h[0], a.s.h[2]) <= 0.12 || a.hi > a.g + 3) continue;
+      if (a.floor || a.s.kind !== 'box' || Math.min(a.s.h[0], a.s.h[2]) <= 0.12 || a.hi > a.g + climb) continue;
 
       search: for (let i = Math.floor((a.x0 - 0.2) / cell); i <= Math.floor((a.x1 + 0.2) / cell); i++)
         for (let j = Math.floor((a.z0 - 0.2) / cell); j <= Math.floor((a.z1 + 0.2) / cell); j++)

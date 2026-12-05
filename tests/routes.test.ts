@@ -16,8 +16,9 @@ const feet = footprints(solids);
 test('no route passes through a solid once cleared', () => {
   const before = rawPlans(village.tulsi, village.seats).flatMap((p) => (p.kind === 'walk' ? blocked(p.route, feet, 0.3 + Math.abs(p.side ?? 0), p.loop) : []));
   console.log('legs through walls before:', before.length);
+  const climbing = footprints(solids, 3);
   const after = plansClear(village.tulsi, village.seats, solids);
-  const bad = after.flatMap((p) => (p.kind === 'walk' ? blocked(p.route, feet, 0.29, p.loop).map((b) => `${p.who} leg ${b.leg}`) : []));
+  const bad = after.flatMap((p) => (p.kind === 'walk' ? blocked(p.route, p.stairs ? climbing : feet, 0.29, p.loop).map((b) => `${p.who} leg ${b.leg}`) : []));
   assert.deepEqual(bad, []);
 });
 

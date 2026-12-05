@@ -4,6 +4,8 @@ import { specimens } from '../../src/world/vegetation/specimens.ts';
 import { gzipSync } from 'node:zlib';
 import { kerbPlacements } from '../../src/world/trail/footpath.ts';
 import { plansClear } from '../../src/content/npc-plans.ts';
+import { propSolids } from '../../src/world/town/prop-solids.ts';
+import { trunkSolids } from '../../src/world/layout.ts';
 import { bindStorySpeakers } from '../../src/world/journey.ts';
 import { surfacePlanting } from '../../src/world/vegetation/surface-placement.ts';
 import { buildTown } from '../../src/world/town/build.ts';
@@ -28,7 +30,7 @@ export function encodeWorldLayout({ plans, lineup, interests, lineupInterests, p
 
 export function bakeWorldLayout(level = 9, seed?: number) {
   const town = buildTown();
-  const { village, gaps, solids, feet } = town;
+  const { village, gaps, solids } = town;
   const land = landMap();
   const planted = plantAll(village.homes, gaps, village.tulsi, { seed });
   const options = { seed, excluded: planted.excluded };
@@ -79,8 +81,10 @@ export function bakeWorldLayout(level = 9, seed?: number) {
     windfalls.push({ kind: 'cyl', c: [p.at[0], p.at[1] - 0.2, p.at[2]], r: size[0] * p.scale, h: Math.min(size[1] * p.scale, 4) + 0.2 });
   }
 
-  const plans = plansClear(village.tulsi, village.seats, solids, feet, false, town.evening);
-  const lineup = plansClear(village.tulsi, village.seats, solids, feet, true, town.evening);
+  // Everything a person bumps into in the game: walls, props such as benches and poles, tree trunks, fallen logs
+  const extra = [...propSolids(town.placed).map(p => p.solid), ...trunkSolids(placements), ...windfalls];
+  const plans = plansClear(village.tulsi, village.seats, solids, false, town.evening, extra);
+  const lineup = plansClear(village.tulsi, village.seats, solids, true, town.evening, extra);
 
   const source = gzipSync(encodeWorldLayout({ plans, lineup, interests: bindStorySpeakers(plans), lineupInterests: bindStorySpeakers(lineup), placements, land, grassField: grassField(land.pixels, planted), kerbs: kerbPlacements() }), { level });
 
