@@ -6,6 +6,12 @@ import { bungalowInteraction, hunting, type Fact, type Model, type Observation }
 import { markStory, noteCaption, program, restCaption, storyInputs, watcherCaption } from './story.ts';
 import { stepUnease } from './unease.ts';
 
+/** How bright the player's torch is easing toward: lit once the trees close in, off above the world. */
+export const torchTarget = (m: Model) => (m.player.mode !== 'above' && !m.torchOff ? smooth(0.25, 0.6, m.deep) : 0);
+
+/** The ease of `m.torch` toward its target, per second. A settled picture waits for it. */
+export const TORCH_EASE = 2;
+
 export function closeReading(m: Model, facts: Fact[]) {
   if (!m.reading) return;
   facts.push({ kind: 'closed', id: m.reading.id });
@@ -116,8 +122,7 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
     if (left || (o.moving && seconds - m.readAt > 0.6)) closeReading(m, facts);
   }
 
-  const want = p.mode !== 'above' && !m.torchOff ? smooth(0.25, 0.6, m.deep) : 0;
-  m.torch += (want - m.torch) * Math.min(1, dt * 2);
+  m.torch += (torchTarget(m) - m.torch) * Math.min(1, dt * TORCH_EASE);
   stepUnease(m, o, seconds, dt, facts);
   const safe = o.shrine || o.aloft || (!m.guardGone && o.guardDistance < 9) || radius < 130 || o.bungalowDistance < 30;
   m.hidden = isHidden({ ...o, safe });

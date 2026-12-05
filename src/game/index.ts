@@ -8,12 +8,15 @@ import { boot } from './boot.ts';
 import { resolveLaunch } from './launch.ts';
 import { scenarios } from './chords.ts';
 import { createHud, type Hud } from './hud.ts';
+import { installHarness } from './harness.ts';
+import type { Scene } from './presets.ts';
+import { randomSeed, rng } from '../math/random.ts';
 
 const canvas = document.querySelector('canvas')!;
 const forcedPhone = boot.has('phone');
 const coarse = forcedPhone || matchMedia('(pointer: coarse)').matches;
 
-import { moving, threat, type Command } from '../sim/model.ts';
+import { moving, threat, TICK_SECONDS, type Command } from '../sim/model.ts';
 import { sitting } from '../sim/story.ts';
 
 /** The on-screen stick, wired to the walker. */
@@ -75,7 +78,13 @@ const { launch, temperament } = (() => {
   }
 })();
 
-const tests = scenarios(document.querySelector<HTMLPreElement>('#state')!, launch);
+// `?harness` hands the frames to window.harness (harness.ts): a hand-stepped clock and a seeded Math.random
+const harnessed = boot.has('harness');
+let steppedScene: Scene | null = null;
+
+if (harnessed) Math.random = rng(randomSeed(boot.get('seed')) + 7);
+
+const tests = scenarios(document.querySelector<HTMLPreElement>('#state')!, launch, harnessed ? () => (steppedScene ? steppedScene.model.tick * TICK_SECONDS : 0) : undefined);
 
 if (boot.has('debug')) {
   addEventListener('error', (e) => (note.textContent = 'ERR ' + String(e.message).slice(0, 3000)));
@@ -131,10 +140,11 @@ if (!navigator.gpu) {
   const inputs = { night: dock?.nightValues(), launch, temperament, engine: loadPhysics(), specimensReady, town, bakedLayout };
   web.host((root, surface) => createScene(root, surface, inputs), {
     canvas,
+    schedule: harnessed ? false : undefined,
     // Phones have small, dense screens and modest GPUs: fewer pixels there go a long way
     maxPixelRatio: coarse ? 1.15 : 1.5,
     optionalFeatures: ['timestamp-query', 'indirect-first-instance', ...(boot.has('heroTrees') ? ['texture-compression-bc', 'texture-compression-astc'] as const : [])],
-    attach: ({ scene }) => {
+    attach: ({ scene, loop, root }) => {
       const controls = web.orbitControls(scene.view, canvas, { sensitivity: coarse ? 0.007 : 0.005, onChange: () => scene.send({ kind: 'touch' }) });
 
       const { model: state, send } = scene;
@@ -269,6 +279,12 @@ if (!navigator.gpu) {
       };
 
       tests.attach(scene);
+
+      if (harnessed) {
+        steppedScene = scene;
+        installHarness({ scene, loop, device: root.device, canvas, enter: tests.enter, verdict: tests.verdict, refresh: tests.refresh });
+      }
+
       void report(scene);
 
       return controls;
