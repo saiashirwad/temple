@@ -26,6 +26,7 @@
     "world:edit": "tsx tools/world-edit.ts",
     "scenario": "tsx tools/scenario.ts",
     "startup": "tsx tools/startup.ts",
+    "record": "tsx tools/record.ts",
     "lint:anti-slop": "oxlint --deny-warnings .",
     "assets:sheets": "tsx tools/asset-sheets.ts",
     "deploy": "vite build && node tools/deploy-files.mjs && wrangler deploy"
