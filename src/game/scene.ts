@@ -38,7 +38,7 @@ import { loadTextures } from '../render/tex.ts';
 import { TUNING } from '../content/tuning.ts';
 import { hasTownResidents } from '../content/viewpoints.ts';
 import { provision } from '../content/shopfront.ts';
-import { RIDERS, rideAt } from '../world/town/traffic.ts';
+import { RIDERS, ridePose } from '../world/town/traffic.ts';
 import { kerbModels } from '../generated/kerbs.gen.ts';
 import { createGround, loadGroundGrid } from '../render/ground.ts';
 import { humidFog, humidity } from '../render/humidity.ts';
@@ -61,7 +61,7 @@ import { createPack, loadPack } from '../render/actors/pack.ts';
 import { createAtmosphere, HALOS } from '../render/atmosphere.ts';
 import { soundFacts } from '../audio/facts.ts';
 import { createSound, type Rider as Heard } from '../audio/sound.ts';
-import { heightAt } from '../world/terrain.ts';
+import { heightAt, roadZ } from '../world/terrain.ts';
 import { createWalker } from '../world/walk.ts';
 import { createPhysics, type loadPhysics, type Physics } from '../physics/physics.ts';
 import { TRAIL_MAP } from '../world/trail/trail.ts';
@@ -286,6 +286,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const seed = randomSeed(boot.get('seed'));
   const model = createModel(seed, temperament);
+
+  // Test only: every vehicle standing by the tea shop
+  if (boot.has('park')) update(model, { kind: 'parkTraffic' }, 0);
   const walker = createWalker(view, model.player);
   const wildlifeWorld = createWildlife(seed);
   const packPoses = createDholePoses(model, TUNING.dholes.size[1]);
@@ -455,7 +458,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     stage('physics');
     physics = p;
     walker.physics = p;
-    vehicleBodies = riders.map((r) => p.vehicle(VEHICLE[r.kind] ?? [0.5, 0.7, 1]));
+    vehicleBodies = riders.map((r) => p.vehicle(r.vehicle.half));
     herdBodies = TUNING.herd.sizes.map((sz) => p.vehicle([0.85 * sz, 1.4 * sz, 1.9 * sz]));
     console.log('physics', p.count, 'shapes');
 
@@ -467,7 +470,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     }
   });
 
-  const VEHICLE = { scooter: [0.36, 0.6, 0.95], auto: [0.72, 0.85, 1.4], bus: [1.25, 1.5, 5.3] } satisfies Record<typeof riders[number]['kind'], V3>;
   let vehicleBodies: number[] = [];
   let herdBodies: number[] = [];
   stage('props');
@@ -1111,19 +1113,31 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const parked = new Set<number>();
   const personBodies: number[] = [];
 
-  const ride = (t: number) => {
+  /** The vehicles' run as of the last Tick, to draw them between it and the next. */
+  const lastRun = riders.map(() => -1);
+  /** Where a vehicle is drawn: `s` metres along its run, eased from the last Tick's by `alpha`. */
+  const drawnRun = (i: number, alpha: number) => {
+    const now = model.traffic.s[i]!;
+    const was = lastRun[i]!;
+
+    return now < 0 || was < 0 || now < was ? now : was + (now - was) * alpha;
+  };
+
+  const ride = (alpha: number) => {
     riders.forEach((r, i) => {
-      const at = rideAt(r, t);
+      const run = drawnRun(i, alpha);
+      const on = run >= 0;
+      const at = ridePose(r.vehicle, run);
       const h = heard[i]!;
-      h.on = at.on;
+      h.on = on;
       h.position = at.position;
-      h.velocity[0] = Math.sin(at.yaw) * r.speed;
-      h.velocity[2] = Math.cos(at.yaw) * r.speed;
+      h.velocity[0] = Math.sin(at.yaw) * model.traffic.speed[i]!;
+      h.velocity[2] = Math.cos(at.yaw) * model.traffic.speed[i]!;
       const id = rideIds[i]!;
       const head = heads[i]!;
       const tail = tails[i]!;
 
-      if (!at.on) {
+      if (!on) {
         if (parked.has(id)) return;
         parked.add(id);
         moving.write(id, { position: [0, -50, 0] });
@@ -1143,7 +1157,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       // Each wheel at its hub, turned by the ground it has rolled over
       r.wheels.forEach((w, k) => {
         const o = qrot(q, w.at);
-        const spin = at.travelled / w.rad;
+        const spin = run / w.rad;
         moving.write(wheelIds[i]![k]!, {
           position: [at.position[0] + o[0], at.position[1] + o[1], at.position[2] + o[2]],
           rotation: qmul(q, [Math.sin(spin / 2), 0, 0, Math.cos(spin / 2)]),
@@ -1188,7 +1202,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   // ---- what the night sounds like
   const cover = createCover(placements.cover);
   const sound = createSound({ homes: village.homes, inCover: cover.inCover, fires: wicks }, random.audio);
-  const heard: Heard[] = riders.map((_, i) => ({ position: [0, -50, 0], velocity: [0, 0, 0], kind: riders[i]!.kind, on: false }));
+  const heard: Heard[] = riders.map((_, i) => ({ position: [0, -50, 0], velocity: [0, 0, 0], kind: riders[i]!.vehicle.kind, on: false }));
   /** This frame, as every system sees it: one object, filled in place by `samplePose` once the view has moved. */
   const tick: WorldPose = { eye: [0, 0, 0], fwd: [0, 0, -1], yaw: 0, x: 0, z: 0 };
   const eyeAt = tick.eye;
@@ -1250,6 +1264,17 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     return facts;
   }
 
+  /** Where everyone out near the road stands, as x, z pairs, for the traffic to give way to. */
+  function peopleOnRoad() {
+    const at: number[] = [];
+
+    for (const group of population) for (const [x, y, z] of group.where) {
+      if (y > -10 && Math.abs(z - roadZ(x)) < 12) at.push(x, z);
+    }
+
+    return at;
+  }
+
   function placePeople(dt: number) {
     const ph = physics;
     let body = 0;
@@ -1272,8 +1297,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     if (physics) {
       const ph = physics;
       riders.forEach((rider, i) => {
-        const at = rideAt(rider, seconds + dt);
-        ph.place(vehicleBodies[i]!, at.on ? at.position : [0, -100, 0], at.yaw);
+        const run = model.traffic.s[i]!;
+        const at = ridePose(rider.vehicle, run);
+        ph.place(vehicleBodies[i]!, run >= 0 ? at.position : [0, -100, 0], at.yaw);
       });
     }
 
@@ -1288,7 +1314,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
     samplePose();
     packPoses.remember();
+    lastRun.splice(0, lastRun.length, ...model.traffic.s);
     const observation = observeWorld(model, cover, people.guard.at, wildlifeWorld, interests);
+    observation.walkers = peopleOnRoad();
     observation.habitat = ambient.observe(tick.x, tick.z, model.dholes, dholesShown(danger));
     applyCommand({ kind: 'observe', world: observation }, model.tick + Number(dt > 0));
     seconds = model.tick * TICK_SECONDS;
@@ -1515,7 +1543,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         void Promise.all([residentsReady(), propsReady()]).catch(e => console.error('village assets', e));
       }
 
-      ride(seconds);
+      ride(alpha);
       mark('traffic');
       samplePose();
 
