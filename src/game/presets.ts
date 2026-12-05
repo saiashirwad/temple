@@ -109,7 +109,8 @@ export const RUNS = {
     },
     judge: (st, t) => (st.danger.pack === 'leaving' || st.danger.pack === 'away' && t > 4 ? 'PASS' : t > 14 ? `FAIL: still ${st.danger.pack}, nerve ${st.danger.nerve}` : null),
   },
-  H: {
+  // Not `H`: that key is the old tiled house's viewpoint, which the chord and the URL would pick first.
+  ';': {
     id: 'herd-warning', spot: '6', wildlife: 'herd',
     name: 'wind across the glade',
     async start(s) {
