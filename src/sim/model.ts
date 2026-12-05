@@ -11,7 +11,7 @@ import { initialUnease } from './unease.ts';
 import { assignBody, JUMP, newBody, placeFeet, rest, walked, type Body } from './character.ts';
 import { tourPath } from './tour.ts';
 import { initialDholes, placeDhole, steerDholes, type Dholes } from './dholes.ts';
-import { initialTraffic, parkTraffic, stepTraffic, type Traffic } from './traffic.ts';
+import { initialTraffic, launchVehicle, parkTraffic, stepTraffic, type Traffic } from './traffic.ts';
 
 export const TICK_SECONDS = 1 / 30;
 
@@ -39,6 +39,7 @@ export type Command =
   | { kind: 'observe'; world: Observation }
   | { kind: 'departure'; command: DepartureCommand }
   | { kind: 'parkTraffic' }
+  | { kind: 'launchVehicle'; slot: number; metres: number }
   | { kind: 'examine' | 'close' | 'summon' | 'touch' | 'jump' | 'crouch' | 'above' | 'releaseKeys' }
   | { kind: 'lostEyes'; from: V3; to: V3 }
   | { kind: 'torch'; on?: boolean }
@@ -175,6 +176,7 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
     }
 
     case 'parkTraffic': parkTraffic(m.traffic); break;
+    case 'launchVehicle': launchVehicle(m.traffic, c.slot, c.metres); break;
     case 'departure': requestDeparture(m.story, c.command, facts); break;
     case 'torch': m.torchOff = c.on === undefined ? !m.torchOff : !c.on; break;
     case 'key': {
