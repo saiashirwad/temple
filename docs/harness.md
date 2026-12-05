@@ -30,6 +30,18 @@ The last row is why an Amp orb's software GPU can run the game at all. SwiftShad
 | `blur()`, `look(yaw, pitch)`, `send(command)` | Focus loss, mouse look, a Command to the Model. |
 | `state()`, `trace()`, `problems()`, `states()` | The Model and World as numbers, sampled every 0.2 s, what went wrong, every state name. |
 
+## Jump there yourself, in your own browser
+
+Open the dev server at any named spot from [`src/content/viewpoints.ts`](../src/content/viewpoints.ts) with `?preset=<name>`, or at any coordinates with `?at=x,z,yaw,pitch,height`. Add `harness` to step the game by hand and call `await harness.enter('church')` or `await harness.goto([88, 42, 0, -0.1, 1.62])` from the console.
+
+| Place | URL |
+| --- | --- |
+| The mosque, through its gate | `/?seed=42&preset=mosque` |
+| The church, from the road | `/?seed=42&preset=church` |
+| Any spot | `/?seed=42&at=x,z,yaw,pitch,height` (yaw 0 faces -z, π/2 faces -x; height is the eye above the ground) |
+
+A new place is one line in `SPOTS`: a key, a shot name and `[x, z, yaw, pitch, height]`. Start the shot name with `town` so the town's residents and props load round it. The key then works as `?preset=`, `harness.enter` and `npm run record -- --start`. Letter and digit keys are also chords (backquote, then the key).
+
 ## What it reports
 
 `problems()` collects what no screenshot shows:
