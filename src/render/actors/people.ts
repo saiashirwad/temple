@@ -8,6 +8,7 @@
 //
 // Each avatar has its own proportions, so each has its own set of poses. Walk clips have their
 // root motion taken out and their own speed measured, so feet keep to the ground they cover.
+// Where the walkers are is the Model's (townsfolk); this only draws them there.
 
 import { gltf, instances, meshPool, poses, shading, type Frame } from '@typegpu/kit';
 import type { TgpuRoot } from 'typegpu';
@@ -15,11 +16,10 @@ import * as d from 'typegpu/data';
 import { reflectPerson } from './people-light.ts';
 import { heightAt } from '../../world/terrain.ts';
 import type { Plan, Who } from '../../content/npc-plans.ts';
-import { type Foot, pushOut } from '../../sim/routes.ts';
 import { shutterDrop } from '../../content/shopfront.ts';
 import { AVATARS, type ClipName } from '../../content/asset-files.ts';
 import { bodyScale } from '../../content/outfits.ts';
-import { makeWalker, stepWalker } from '../../sim/walker.ts';
+import type { Model } from '../../sim/model.ts';
 import { loadModel } from '../model-files.ts';
 
 type V3 = [number, number, number];
@@ -104,7 +104,8 @@ const Person = instances.define('Person', {
 
 const yawQ = (y: number): [number, number, number, number] => [0, Math.sin(y / 2), 0, Math.cos(y / 2)];
 
-export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], feet: readonly Foot[], random: () => number) {
+/** `slotOf` says which of the Model's walkers a walking plan is. */
+export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], model: Model, slotOf: (plan: Plan) => number, random: () => number) {
   /** Where you are, so people stop for you and step round you instead of through you. */
   const you: [number, number] = [1e9, 1e9];
   const used = [...new Set(list.map((p) => p.who))];
@@ -172,17 +173,17 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
       const place = { position, rotation: yawQ(plan.yaw), scale };
       const id = g.set.add(body, { pose, ...place });
 
-      return { plan, g, body, pose, id, tall, place, shown: true, next: 8 + phase * 10, usingPlanClip: true };
+      return { plan, g, body, pose, id, tall, place, shown: true, slot: -1, slow: 0, walk: 0, next: 8 + phase * 10, usingPlanClip: true };
     }
 
-    const walker = makeWalker(plan);
+    const slot = slotOf(plan);
     const pose = g.figures.add('moving', 0, { mix: 2, from: phase });
     const slow = (files.animations.get(`${sex}_walk_slow_01`)!.pace || 0.8) * tall;
     const walk = (files.animations.get(`${sex}_walk_neutral_01`)!.pace || 1.1) * tall;
     const hidden: V3 = [0, -50, 0];
     const id = g.set.add(body, { pose, position: [0, -50, 0], scale });
 
-    return { plan, g, body, pose, id, tall, place: { position: hidden, rotation: yawQ(0), scale }, shown: true, slow, walk, walker, next: 0, usingPlanClip: false };
+    return { plan, g, body, pose, id, tall, place: { position: hidden, rotation: yawQ(0), scale }, shown: true, slow, walk, slot, next: 0, usingPlanClip: false };
   });
 
   /** The man walking the dark lane with a torch: where his torch is and which way it points. */
@@ -194,18 +195,11 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
   /** The forest guard: where his lantern swings, and where he is and which way he faces. */
   const guardOf = people.find((p) => p.plan.kind === 'walk' && p.plan.watcher);
 
-  type Guard = { lantern: V3; at: V3; yaw: number; stopped: boolean; gone: boolean };
+  type Guard = { lantern: V3; yaw: number; stopped: boolean };
 
-  const guard: Guard = { lantern: [0, -50, 0], at: [0, -50, 0], yaw: 0, stopped: false, gone: false };
+  const guard: Guard = { lantern: [0, -50, 0], yaw: 0, stopped: false };
 
-  const pushedOut = (x: number, z: number) => {
-    const q = pushOut([x, z], feet, 0.28);
-
-    return q[0] !== x || q[1] !== z;
-  };
-
-  /** Where everyone is, for their bodies in the solid world. */
-  const where: V3[] = people.map(() => [0, -50, 0]);
+  const folk = model.townsfolk;
 
   let closingAt: number | undefined;
   let drop = 0;
@@ -218,7 +212,7 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
 
   const cull = (time: number) => {
     for (const p of people) {
-      const at = p.walker ? where[people.indexOf(p)]! : [p.plan.kind === 'stay' ? p.plan.at[0] : 0, 0, p.plan.kind === 'stay' ? p.plan.at[1] : 0];
+      const at = p.slot >= 0 ? folk.bodies[p.slot]?.feet ?? [0, -50, 0] : [p.plan.kind === 'stay' ? p.plan.at[0] : 0, 0, p.plan.kind === 'stay' ? p.plan.at[1] : 0];
       const far = Math.hypot(you[0] - at[0]!, you[1] - at[2]!);
       const r = reach(p);
       const { figures, set } = p.g;
@@ -229,10 +223,10 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
         p.shown = false;
       }
       else if (!p.shown && far < r) {
-        const clip = p.walker ? (p.usingPlanClip && p.plan.kind === 'walk' && p.plan.stopClip ? p.plan.stopClip : 'moving')
+        const clip = p.plan.kind === 'walk' ? (p.usingPlanClip && p.plan.stopClip ? p.plan.stopClip : 'moving')
           : p.usingPlanClip ? (p.plan.clip === 'close_shutter' && closingAt === undefined ? 'idle_neutral_01' : p.plan.clip) : (p.plan.kind === 'stay' && p.plan.swap ? p.plan.swap : 'idle_neutral_01');
 
-        p.pose = figures.add(clip, time, p.walker ? { mix: 1 } : {});
+        p.pose = figures.add(clip, time, p.plan.kind === 'walk' ? { mix: 1 } : {});
         p.id = set.add(p.body, { pose: p.pose, ...p.place });
         p.shown = true;
       }
@@ -250,10 +244,10 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
   };
 
   const walkAll = (time: number, dt: number) => {
-    people.forEach((p, i) => {
+    people.forEach((p) => {
       const { figures, set } = p.g;
 
-      if (!p.walker) {
+      if (p.plan.kind === 'stay') {
         if (p.plan.clip === 'close_shutter') {
           if (closingAt === undefined && Math.hypot(you[0] - p.plan.at[0], you[1] - p.plan.at[1]) < 12) {
             closingAt = time;
@@ -286,53 +280,54 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
       }
 
       const plan = p.plan;
-      const { x, z } = stepWalker(p.walker, plan, dt, you, pushedOut);
+      const body = folk.bodies[p.slot];
 
-      if (p === guardOf && guard.gone) {
+      if (!body) return;
+
+      if (folk.gone[p.slot]) {
         // His beat is finished
         p.place.position = [0, -50, 0];
 
         if (p.shown) set.write(p.id, { position: [0, -50, 0] });
         guard.lantern = [0, -50, 0];
-        guard.at = [0, -50, 0];
-        where[i] = [0, -50, 0];
 
         return;
       }
 
-      p.place.position = [x, heightAt(x, z) + (plan.lift ?? 0), z];
-      p.place.rotation = yawQ(p.walker.yaw);
+      const x = body.feet[0]!, floor = body.feet[1]!, z = body.feet[2]!;
+      const yaw = folk.yaw[p.slot]!;
+      const speed = folk.speed[p.slot]!;
+      p.place.position = [x, floor + (plan.lift ?? 0), z];
+      p.place.rotation = yawQ(yaw);
 
       if (p.shown) set.write(p.id, { position: p.place.position, rotation: p.place.rotation });
-      where[i] = [x, heightAt(x, z), z];
 
       if (p === guardOf) {
         // In his left hand, at the knee, swinging with his stride
-        const fx = Math.sin(p.walker.yaw);
-        const fz = Math.cos(p.walker.yaw);
-        const swing = Math.sin(time * 3.4) * 0.06 * Math.min(1, p.walker.speed);
-        guard.lantern = [x + fz * 0.3 + fx * (0.12 + swing), heightAt(x, z) + 0.62 * p.tall, z - fx * 0.3 + fz * (0.12 + swing)];
-        guard.at = [x, heightAt(x, z), z];
-        guard.yaw = p.walker.yaw;
-        guard.stopped = p.walker.wait > 0 || p.walker.speed < 0.2;
+        const fx = Math.sin(yaw);
+        const fz = Math.cos(yaw);
+        const swing = Math.sin(time * 3.4) * 0.06 * Math.min(1, speed);
+        guard.lantern = [x + fz * 0.3 + fx * (0.12 + swing), floor + 0.62 * p.tall, z - fx * 0.3 + fz * (0.12 + swing)];
+        guard.yaw = yaw;
+        guard.stopped = folk.wait[p.slot]! > 0 || speed < 0.2;
       }
 
       if (p === torchBearer) {
         // Held at the hip on his right, swinging a little with his stride, aimed at the path ahead
-        const fx = Math.sin(p.walker.yaw);
-        const fz = Math.cos(p.walker.yaw);
-        const sway = Math.sin(time * 5.2) * 0.06 * Math.min(1, p.walker.speed);
+        const fx = Math.sin(yaw);
+        const fz = Math.cos(yaw);
+        const sway = Math.sin(time * 5.2) * 0.06 * Math.min(1, speed);
         torch.on = true;
-        torch.position = [x + fx * 0.3 - fz * 0.22, heightAt(x, z) + 0.95 * p.tall, z + fz * 0.3 + fx * 0.22];
+        torch.position = [x + fx * 0.3 - fz * 0.22, floor + 0.95 * p.tall, z + fz * 0.3 + fx * 0.22];
         torch.aim = [fx + -fz * sway, -0.2, fz + fx * sway];
       }
 
       // The line: 0 standing, 1 the slow walk, 2 the walk, each at the pace it was made for
       const { slow, walk } = p;
-      const mix = p.walker.speed <= slow ? p.walker.speed / slow : 1 + Math.min(1, (p.walker.speed - slow) / Math.max(0.05, walk - slow));
+      const mix = speed <= slow ? speed / slow : 1 + Math.min(1, (speed - slow) / Math.max(0.05, walk - slow));
 
       if (plan.stopClip) {
-        const working = p.walker.wait > 0 && p.walker.speed < 0.15;
+        const working = folk.wait[p.slot]! > 0 && speed < 0.15;
 
         if (working !== p.usingPlanClip) {
           p.usingPlanClip = working;
@@ -356,7 +351,6 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], f
       you[1] = z;
     },
     get shutterDrop() { return drop; },
-    where,
     torch,
     guard,
     step,

@@ -12,6 +12,7 @@ import { assignBody, JUMP, newBody, placeFeet, rest, walked, type Body } from '.
 import { tourPath } from './tour.ts';
 import { initialDholes, placeDhole, steerDholes, type Dholes } from './dholes.ts';
 import { initialTraffic, launchVehicle, parkTraffic, stepTraffic, type Traffic } from './traffic.ts';
+import { initialTownsfolk, populate, settle, walkersOnRoad, type Townsfolk, type WalkPlan } from './townsfolk.ts';
 
 export const TICK_SECONDS = 1 / 30;
 
@@ -31,8 +32,6 @@ export type Observation = Omit<EncounterObservation, 'torch' | 'wild' | 'safe' |
   habitat?: HabitatObservation;
   guardDistance: number; guardX: number; guardZ: number; spot: Interest | null;
   moving: boolean; bridge: boolean;
-  /** Where anyone walking near the road stands, as x, z pairs; vehicles give way to them. */
-  walkers?: number[];
 };
 
 export type Command =
@@ -50,6 +49,8 @@ export type Command =
   | { kind: 'move'; x: number; z: number; yaw: number; fresh: boolean }
   | { kind: 'look'; yaw: number; pitch: number }
   | { kind: 'moved'; dt: number; body: Body; drive: number[]; tour: number }
+  | { kind: 'population'; plans: readonly WalkPlan[]; heights: readonly number[] }
+  | { kind: 'townsfolkMoved'; dt: number; bodies: readonly Body[] }
   | { kind: 'showPack'; at: readonly Placement[] }
   | { kind: 'startle'; level: number }
   | { kind: 'hurt'; amount: number };
@@ -95,6 +96,8 @@ export interface Model {
   dholes: Dholes;
   /** Where the vehicles on the town road are, by slot. */
   traffic: Traffic;
+  /** Where the townsfolk who walk are, and the forest guard. */
+  townsfolk: Townsfolk;
   story: ReturnType<typeof initialStory>;
   unease: ReturnType<typeof initialUnease>;
   wildlife: ReturnType<typeof initialAmbientWildlife>;
@@ -117,7 +120,7 @@ export function createModel(seed = 0, temperament?: Danger['temperament']): Mode
   const ambience = { seed: seed + 1 };
   placeFeet(player, ...tourPath().sample(0));
 
-  return { tick: 0, wildlife: initialAmbientWildlife(seed), player, danger: initialDanger({ seed }, temperament), dholes: initialDholes(seed), traffic: initialTraffic(), story: initialStory(), unease: initialUnease(seed + 2),
+  return { tick: 0, wildlife: initialAmbientWildlife(seed), player, danger: initialDanger({ seed }, temperament), dholes: initialDholes(seed), traffic: initialTraffic(), townsfolk: initialTownsfolk(), story: initialStory(), unease: initialUnease(seed + 2),
     ambience, howlIn: 30 + draw(ambience) * 40, replyIn: -1, creakIn: 1,
     torchOff: false, torch: 0, furthest: 0, deep: 0, near: null, reading: null, wind: [0, 1],
     arrived: false, arrivedAt: -99, ended: false, guardGone: false, guardPeriod: -1,
@@ -170,7 +173,7 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
       observeJourney(m, c.world, seconds, elapsed, facts);
       // You count only on foot or held at a viewpoint, not as the tour's camera or in the air
       const you = p.mode === 'walk' || p.mode === 'held' ? [p.body.feet[0]!, p.body.feet[2]!] : [];
-      stepTraffic(m.traffic, elapsed, [...(c.world.walkers ?? []), ...you]);
+      stepTraffic(m.traffic, elapsed, [...walkersOnRoad(m.townsfolk), ...you]);
       m.tick = tick;
       break;
     }
@@ -240,6 +243,13 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
       break;
     }
 
+    case 'population':
+      populate(m.townsfolk, c.plans, c.heights);
+
+      if (m.guardGone && m.townsfolk.guard >= 0) m.townsfolk.gone[m.townsfolk.guard] = true;
+      break;
+    case 'townsfolkMoved': settle(m.townsfolk, c.bodies, [p.body.feet[0]!, p.body.feet[2]!], c.dt); break;
+
     case 'hold': {
       const [x, z, yaw, pitch, height] = c.at;
       p.mode = 'held';
@@ -300,7 +310,11 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
   for (let i = first; i < facts.length; i++) {
     const f = facts[i]!;
 
-    if (f.kind === 'guardGone') m.guardGone = true;
+    if (f.kind === 'guardGone') {
+      m.guardGone = true;
+
+      if (m.townsfolk.guard >= 0) m.townsfolk.gone[m.townsfolk.guard] = true;
+    }
 
     if (f.kind === 'end') m.ended = true;
 

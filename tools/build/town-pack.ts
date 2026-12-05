@@ -29,7 +29,7 @@ export function bakeTown(town: ReturnType<typeof buildTown>, level: number) {
     return id;
   }
 
-  const { solids, feet, gaps, village, placed, lamps, streetLights } = town;
+  const { solids, gaps, village, placed, lamps, streetLights } = town;
 
   const propRows = new Float32Array(placed.length * PROP_WORDS);
   const groups = new Map<string, number[]>();
@@ -55,7 +55,7 @@ export function bakeTown(town: ReturnType<typeof buildTown>, level: number) {
 
   const staticColliders = bakeColliders(solids, placed);
   arrays.push(staticColliders, propRows);
-  const directory: TownDirectory = { render, gameplay: { staticColliders: staticColliders.length, feet, gaps, village, land } };
+  const directory: TownDirectory = { render, gameplay: { staticColliders: staticColliders.length, gaps, village, land } };
 
   return gzipSync(writePack(3, directory, arrays), { level });
 }

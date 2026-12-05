@@ -17,7 +17,7 @@ export interface TownDirectory {
     occupants: Record<'scooter' | 'auto' | 'bus', number>;
     props: PropGroup[]; propWords: number; wicks: V3[]; farLights: { at: V3; color: V3; strength: number }[]; lamps: Town['lamps']; streetLights: Town['streetLights'];
   };
-  gameplay: Pick<Town, 'feet' | 'gaps' | 'village'> & { staticColliders: number; land: { positions: number; indices: number }[] };
+  gameplay: Pick<Town, 'gaps' | 'village'> & { staticColliders: number; land: { positions: number; indices: number }[] };
 }
 
 export function decodeTown(buffer: ArrayBuffer) {

@@ -14,7 +14,6 @@ test('baked town meshes, terrain triangles and render placement IDs match the bu
   assert.deepEqual(town.buildings, original.buildings);
   assert.deepEqual(town.flames, original.flames);
   assert.deepEqual(town.land, collisionLand());
-  assert.deepEqual(town.feet, original.feet);
   assert.equal(town.placed.rows.length, original.placed.length * PROP_WORDS);
 
   for (const group of town.placed.groups) {

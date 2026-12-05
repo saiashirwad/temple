@@ -57,12 +57,14 @@ import { KERB_WORDS, type WorldLayout } from '../world/layout.ts';
 import { LAND, townSummary } from '../world/town/town.ts';
 import type { TownData } from '../world/town/load.ts';
 import { createPeople, peopleLoader } from '../render/actors/people.ts';
+import { createCrowd } from '../world/crowd.ts';
+import { guardAt, startOf } from '../sim/townsfolk.ts';
 import { createHerd, loadHerd } from '../render/actors/herd.ts';
 import { createPack, loadPack } from '../render/actors/pack.ts';
 import { createAtmosphere, HALOS } from '../render/atmosphere.ts';
 import { soundFacts } from '../audio/facts.ts';
 import { createSound, type Rider as Heard } from '../audio/sound.ts';
-import { heightAt, roadZ } from '../world/terrain.ts';
+import { heightAt } from '../world/terrain.ts';
 import { createWalker } from '../world/walk.ts';
 import { createPhysics, type loadPhysics, type Physics } from '../physics/physics.ts';
 import { TRAIL_MAP } from '../world/trail/trail.ts';
@@ -380,13 +382,18 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   // These passes depend only on the surface and camera. Compile while the World downloads.
   const screenPasses = { occlusion, aa, glow, eye, final };
   const screenReady = PROBE_STAGES ? undefined : pipelines.compile(Object.values(screenPasses));
-  const { buildings, occupants, shutter, lantern: lanternModel, land: collisionLand, flames: flameModel, village, placed, staticColliders, wicks, farLights: distantLamps, feet, lamps: all, streetLights } = await town;
+  const { buildings, occupants, shutter, lantern: lanternModel, land: collisionLand, flames: flameModel, village, placed, staticColliders, wicks, farLights: distantLamps, lamps: all, streetLights } = await town;
   stage('built');
   const propGroups = splitProps(placed, launch.forest || !launch.people ? launch.camera : undefined);
   const propFiles = loadProps(propGroups.first);
   const { plans: bakedPlans, lineup, interests: bakedInterests, lineupInterests, placements, land, kerbs, grassField } = await bakedLayout;
   stage('layout');
   const plans = boot.has('lineup') ? lineup : bakedPlans;
+  const walking = plans.filter((p): p is Extract<typeof p, { kind: 'walk' }> => p.kind === 'walk');
+  update(model, { kind: 'population', plans: walking, heights: walking.map(p => heightAt(...startOf(p))) }, 0);
+  const crowd = createCrowd(model);
+  const slots = new Map<typeof plans[number], number>(walking.map((p, i) => [p, i]));
+  const slotOf = (plan: typeof plans[number]) => slots.get(plan) ?? -1;
   const interests = boot.has('lineup') ? lineupInterests : bakedInterests;
   const isWatcher = (p: typeof plans[number]) => p.kind === 'walk' && p.watcher;
   // A town capture includes all residents. Other views can stream them after the first frame.
@@ -459,6 +466,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     stage('physics');
     physics = p;
     walker.physics = p;
+    crowd.attach(p, plans);
+    walker.standIn = crowd.you;
     vehicleBodies = riders.map((r) => p.vehicle(r.vehicle.half));
     herdBodies = TUNING.herd.sizes.map((sz) => p.vehicle([0.85 * sz, 1.4 * sz, 1.9 * sz]));
     console.log('physics', p.count, 'shapes');
@@ -795,7 +804,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const things = props.renderer({ cull: true });
   const foliage = [nearTrees, ...farCards, plants, grass];
   const culled = [...foliage, solidTrees, solidPlants, ...solidCards, things];
-  const people = createPeople(root, folk, initialPlans, feet, random.people);
+  const people = createPeople(root, folk, initialPlans, model, slotOf, random.people);
   const population = [people];
   let residents: typeof people | undefined;
 
@@ -804,7 +813,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     const files = await loadPeople(town);
 
     if (disposed) return;
-    const group = createPeople(root, files, town, feet, random.people);
+    const group = createPeople(root, files, town, model, slotOf, random.people);
 
     try {
       await Promise.all([group.ready, group.initAsync()]);
@@ -1112,7 +1121,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const RED: V3 = [1, 0.12, 0.08];
   /** Riders already put away out of sight. */
   const parked = new Set<number>();
-  const personBodies: number[] = [];
 
   /** The vehicles' run as of the last Tick, to draw them between it and the next. */
   const lastRun = riders.map(() => -1);
@@ -1266,30 +1274,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     return facts;
   }
 
-  /** Where everyone out near the road stands, as x, z pairs, for the traffic to give way to. */
-  function peopleOnRoad() {
-    const at: number[] = [];
-
-    for (const group of population) for (const [x, y, z] of group.where) {
-      if (y > -10 && Math.abs(z - roadZ(x)) < 12) at.push(x, z);
-    }
-
-    return at;
-  }
-
   function placePeople(dt: number) {
-    const ph = physics;
-    let body = 0;
-
     for (const group of population) {
       group.setPlayer(model.player.body.feet[0]!, model.player.body.feet[2]!);
       group.step(seconds, dt);
-
-      if (ph) for (const position of group.where) {
-        ph.place(personBodies[body] ?? (personBodies[body] = ph.person()), position, 0);
-        body++;
-      }
     }
+
+    crowd.place();
   }
 
   function step(dt: number) {
@@ -1307,22 +1298,24 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
     if (dt) {
       // The camera says where it faces; the solid world says where the feet go; the Model keeps both
+      physics?.sync(dt);
       applyCommand(walker.look(dt));
       const moved = walker.move(dt);
 
       if (moved) applyCommand(moved);
       walker.follow(dt);
+      const folk = crowd.move(dt);
+
+      if (folk) applyCommand(folk);
     }
 
     samplePose();
     packPoses.remember();
     lastRun.splice(0, lastRun.length, ...model.traffic.s);
-    const observation = observeWorld(model, cover, people.guard.at, wildlifeWorld, interests);
-    observation.walkers = peopleOnRoad();
+    const observation = observeWorld(model, cover, guardAt(model.townsfolk), wildlifeWorld, interests);
     observation.habitat = ambient.observe(tick.x, tick.z, model.dholes, dholesShown(danger));
     applyCommand({ kind: 'observe', world: observation }, model.tick + Number(dt > 0));
     seconds = model.tick * TICK_SECONDS;
-    people.guard.gone = model.guardGone;
     wildlifeWorld.step(danger, tick.x, tick.z, model.player.mode === 'walk' && model.wakeAt < 0 ? dt : 0);
     ambient.move(model, dt);
     moments.step(dt, model.torch, pending);
@@ -1404,7 +1397,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     },
     /** Replay seated Ticks against the stationary chair before revealing a direct entry. */
     rehearseSeated(until: 'guard-gone' | 'ending') {
-      const world = observeWorld(model, cover, people.guard.at, wildlifeWorld, interests);
+      const world = observeWorld(model, cover, guardAt(model.townsfolk), wildlifeWorld, interests);
 
       for (let i = 0; i < 3600; i++) {
         if (until === 'ending' ? model.ended : model.guardGone) break;
@@ -1412,12 +1405,11 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       }
 
       seconds = model.tick * TICK_SECONDS;
-      people.guard.gone = model.guardGone;
-      placePeople(0);
+        placePeople(0);
     },
     requireWildlife, prepareView, grassCounts: nearGrass.counts,
     get guardGone() {
-      return people.guard.gone;
+      return model.guardGone;
     },
   };
 
@@ -1463,7 +1455,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         arrived: model.arrived,
         ended: model.ended,
         downs: model.downs,
-        guardGone: people.guard.gone,
+        guardGone: model.guardGone,
         danger: { pack: danger.pack, intents: Object.values(danger.dogs).map(dog => dog.intent), warned: danger.warned, retreat: +danger.retreat.toFixed(2), size: danger.size, nerve: +danger.nerve.toFixed(1), packIn: +danger.packIn.toFixed(1), alarm: +danger.alarm.toFixed(2), charge: danger.charge ? (danger.charge.mock ? 'mock' : 'real') : null, health: +danger.health.toFixed(2) },
         story: storyDebug(model.story),
         traffic: VEHICLES.map((v, i) => ({ kind: v.kind, x: model.traffic.s[i]! < 0 ? null : +vehicleX(v, model.traffic.s[i]!).toFixed(1), speed: +model.traffic.speed[i]!.toFixed(2), held: !!model.traffic.held[i] })),
@@ -1568,7 +1560,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       const lp = people.guard.lantern;
       moving.write(lanternId, { position: lp, rotation: yawQ(people.guard.yaw) });
       lamps.fields.position.set(guardLamp, lp[0], lp[1] + 0.05, lp[2]);
-      lamps.fields.intensity.set(guardLamp, lp[1] > -40 && !people.guard.gone ? 2.2 * (0.92 + Math.sin(seconds * 13) * 0.03 + Math.sin(seconds * 7.3) * 0.05) : 0);
+      lamps.fields.intensity.set(guardLamp, lp[1] > -40 && !model.guardGone ? 2.2 * (0.92 + Math.sin(seconds * 13) * 0.03 + Math.sin(seconds * 7.3) * 0.05) : 0);
       const tp = (residents ?? people).torch;
       lamps.fields.position.set(torchLamp, tp.position[0], tp.position[1], tp.position[2]);
       lamps.fields.aim.set(torchLamp, tp.aim[0], tp.aim[1], tp.aim[2]);

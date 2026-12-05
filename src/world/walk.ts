@@ -27,6 +27,8 @@ export function createWalker(view: OrbitCamera, player: Model['player']) {
   let eyeY = heightAt(...path.sample(0)) + EYE;
   // The solid world, once it's loaded: until then the eye follows the land alone
   let physics: Physics | null = null;
+  /** The player's stand-in in the solid world, which the feet walk past rather than into. */
+  let self: number | undefined;
   /** The feet's height last Tick, for how hard a landing was. */
   let foot = eyeY - EYE;
 
@@ -155,6 +157,9 @@ export function createWalker(view: OrbitCamera, player: Model['player']) {
     set physics(p: Physics | null) {
       physics = p;
     },
+    set standIn(id: number | undefined) {
+      self = id;
+    },
     /** The camera's turn for this Tick, then where it faces, for the Model. Apply it before `move`. */
     look(dt: number): Command {
       idle += dt;
@@ -190,10 +195,9 @@ export function createWalker(view: OrbitCamera, player: Model['player']) {
       if (player.mode !== 'walk') return null;
 
       if (!physics) throw new Error('Box3D is required to walk');
-      physics.sync(dt);
       const wish = drive(player, dt);
 
-      return { kind: 'moved', dt, body: physics.moveCharacter(body, wish, dt), drive: wish, tour: player.tour };
+      return { kind: 'moved', dt, body: physics.moveCharacter(body, wish, dt, self), drive: wish, tour: player.tour };
     },
     /** Moves the head after the feet, in the Tick. */
     follow(dt: number) {
