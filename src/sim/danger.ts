@@ -41,8 +41,8 @@ export interface EncounterObservation extends Player {
   cover: boolean;
   safe: boolean;
   wild: boolean;
-  herdDistance: number; gladeDistance: number; gladeRadius: number; forageDue: number;
-  herdAt: readonly AnimalPose[];
+  herdDistance: number; gladeDistance: number; gladeRadius: number;
+  herdAt: readonly (AnimalPose & { stopped?: boolean })[];
   packAt: readonly DholeObservation[];
 }
 
@@ -265,15 +265,6 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
       m.warned = 0;
     }
 
-    for (let i = 0; i < H.sizes.length; i++) {
-      if (!(p.forageDue & (1 << i)) || (i === 0 && m.charge)) continue;
-      const wait = randIn(H.feed.wait);
-      const a = random() * Math.PI * 2, r = random() * p.gladeRadius * H.feed.roam;
-      const dx = i === 2 ? rand(-H.feed.calfNear, H.feed.calfNear) : Math.sin(a) * r;
-      const dz = i === 2 ? rand(-H.feed.calfNear, H.feed.calfNear) : Math.cos(a) * r;
-      facts.push({ kind: 'forage', slot: i, dx, dz, wait });
-    }
-
     if (m.charge) {
       const e = cow;
       m.charge.t += dt;
@@ -304,8 +295,8 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
           m.alarm = HC.afterHit;
           m.retreat = 8 * herd.patience;
         }
-      } else if ((m.charge.mock && (far > HC.mockRun || (!p.aloft && d < HC.mockStop))) || far > HC.maxRun || m.charge.t > HC.maxT) {
-        // She stops short, shakes her head, and goes back to the others
+      } else if ((m.charge.mock && (far > HC.mockRun || (!p.aloft && d < HC.mockStop))) || far > HC.maxRun || m.charge.t > HC.maxT || (cow.stopped && m.charge.t > HC.blockedFor)) {
+        // She stops short, shakes her head, and goes back to the others. A trunk or a wall in her way stops her as well as the distance
         m.charge = null;
         m.alarm = HC.afterStop;
         m.retreat = 8 * herd.patience;

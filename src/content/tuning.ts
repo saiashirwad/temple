@@ -69,8 +69,15 @@ export const TUNING = {
     spacing: 3,
     startYaw: 1.5,
     firstWait: [3, 10],
-    /** Stride at size 1, for the gait. */
-    stride: 2.6,
+    /** Half the width of a body at size 1: the round footprint no two bodies share, and the body the solid world is asked about. */
+    footprint: 0.75,
+    /** How far from its middle a body reaches at size 1 (it is longer than wide), and the room kept between two when choosing where to stand. */
+    reach: 1.3,
+    gap: 0.5,
+    /** Ground speed at size 1 at which the walk clip looks planted; every walking pace is a multiple of it. */
+    walkPace: 1.3,
+    /** The fastest a body this heavy turns, radians a second: walking, and running. */
+    turnRate: { walk: 1, run: 1.8 },
     /** Further than this from the glade nothing is simulated; the alarm only decays. */
     range: 200,
     /** Nearer than this you're told how to pass them. */
@@ -111,13 +118,15 @@ export const TUNING = {
       maxRun: 28,
       maxT: 9,
       afterStop: 0.55,
+      /** A charge with a trunk or a wall in its way stops after this long. */
+      blockedFor: 0.5,
     },
 
-    /** Alert: the calf keeps this far behind its mother; speed, turn, and turning to face you. */
-    alert: { calfBehind: 2, speed: 1.2, turn: 1.5, face: 1.2 },
+    /** Alert: the calf keeps this far from its mother, on the side away from you; the turn and turning to face you. */
+    alert: { calfBehind: 2.6, turn: 1.5, face: 1.2 },
 
     /** Feeding: pause between moves; wander within this of the glade's radius; calf near mother. */
-    feed: { wait: [6, 16], roam: 0.55, calfNear: 3, speed: 0.6, calfSpeed: 0.8, turn: 0.8 },
+    feed: { wait: [6, 16], roam: 0.55, calfNear: 3, pace: 1, calfSpeed: 0.8, turn: 0.8 },
   },
 
   /** You. */

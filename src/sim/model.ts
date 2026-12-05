@@ -13,6 +13,7 @@ import { tourPath } from './tour.ts';
 import { initialDholes, placeDhole, steerDholes, type Dholes } from './dholes.ts';
 import { initialTraffic, launchVehicle, parkTraffic, stepTraffic, type Traffic } from './traffic.ts';
 import { initialTownsfolk, populate, settle, walkersOnRoad, type Townsfolk, type WalkPlan } from './townsfolk.ts';
+import { initialHerd, placeHerd, steerHerd, type Glade, type Herd, type HerdStep } from './herd.ts';
 
 export const TICK_SECONDS = 1 / 30;
 
@@ -26,7 +27,7 @@ type V3 = [number, number, number];
 
 type Placement = { x: number; z: number; yaw: number; speed: number };
 
-export type Observation = Omit<EncounterObservation, 'torch' | 'wild' | 'safe' | 'packAt' | 'x' | 'z' | 'fx' | 'fz' | 'pace'> & {
+export type Observation = Omit<EncounterObservation, 'torch' | 'wild' | 'safe' | 'packAt' | 'herdAt' | 'herdDistance' | 'gladeRadius' | 'x' | 'z' | 'fx' | 'fz' | 'pace'> & {
   along: number; distance: number; trailLength: number; gladeDistance: number; gladeAlong: number;
   bungalowDistance: number; atSteps: boolean; atNote: boolean; crossing: boolean; shrine: boolean;
   habitat?: HabitatObservation;
@@ -52,6 +53,7 @@ export type Command =
   | { kind: 'population'; plans: readonly WalkPlan[]; heights: readonly number[] }
   | { kind: 'townsfolkMoved'; dt: number; bodies: readonly Body[] }
   | { kind: 'showPack'; at: readonly Placement[] }
+  | { kind: 'herdMoved'; dt: number; step: HerdStep }
   | { kind: 'startle'; level: number }
   | { kind: 'hurt'; amount: number };
 
@@ -73,7 +75,6 @@ export type Fact =
   | { kind: 'examined'; spot: Interest }
   | { kind: 'closed'; id?: BungalowInteraction }
   | { kind: 'placeDhole'; slot: number } & Placement
-  | { kind: 'forage'; slot: number; dx: number; dz: number; wait: number }
   | Extract<Command, { kind: 'hold' | 'move' }>;
 
 export interface PlayerMode {
@@ -98,6 +99,8 @@ export interface Model {
   traffic: Traffic;
   /** Where the townsfolk who walk are, and the forest guard. */
   townsfolk: Townsfolk;
+  /** Where the glade herd's cow, sister and calf are, by slot. */
+  herd: Herd;
   story: ReturnType<typeof initialStory>;
   unease: ReturnType<typeof initialUnease>;
   wildlife: ReturnType<typeof initialAmbientWildlife>;
@@ -113,14 +116,14 @@ export interface Model {
   huntingGround: boolean; alertUntil: number; releaseForwardAt: number;
 }
 
-export function createModel(seed = 0, temperament?: Danger['temperament']): Model {
+export function createModel(seed = 0, temperament?: Danger['temperament'], glade?: Glade): Model {
   const player: PlayerMode = { mode: 'tour', keys: [], stickX: 0, stickY: 0, sneaking: false, crouching: false,
     stamina: 1, winded: false, running: false, body: newBody(), drive: [0, 0], yaw: 0, pitch: 0, tour: 0, pace: 0, stride: 0 };
 
   const ambience = { seed: seed + 1 };
   placeFeet(player, ...tourPath().sample(0));
 
-  return { tick: 0, wildlife: initialAmbientWildlife(seed), player, danger: initialDanger({ seed }, temperament), dholes: initialDholes(seed), traffic: initialTraffic(), townsfolk: initialTownsfolk(), story: initialStory(), unease: initialUnease(seed + 2),
+  return { tick: 0, wildlife: initialAmbientWildlife(seed), player, danger: initialDanger({ seed }, temperament), dholes: initialDholes(seed), herd: initialHerd(seed, glade), traffic: initialTraffic(), townsfolk: initialTownsfolk(), story: initialStory(), unease: initialUnease(seed + 2),
     ambience, howlIn: 30 + draw(ambience) * 40, replyIn: -1, creakIn: 1,
     torchOff: false, torch: 0, furthest: 0, deep: 0, near: null, reading: null, wind: [0, 1],
     arrived: false, arrivedAt: -99, ended: false, guardGone: false, guardPeriod: -1,
@@ -305,6 +308,7 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
       for (let slot = 0; slot < m.danger.size; slot++) facts.push({ kind: 'placeDhole', slot, ...c.at[slot]! });
       break;
     case 'hurt': damage(m.danger, c.amount, 0, 0, facts); break;
+    case 'herdMoved': placeHerd(m.herd, c.step, c.dt); break;
   }
 
   for (let i = first; i < facts.length; i++) {
@@ -337,8 +341,13 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
     }
   }
 
-  // The pack walks only while the player does, as its decisions are made.
-  if (c.kind === 'observe' && p.mode === 'walk' && m.wakeAt < 0) steerDholes(m.dholes, m.danger, elapsed);
+  // The pack and the herd go about only while the player walks, as their decisions are made.
+  if (c.kind === 'observe') {
+    const walking = p.mode === 'walk' && m.wakeAt < 0;
+
+    if (walking) steerDholes(m.dholes, m.danger, elapsed);
+    steerHerd(m.herd, m.danger, p.body.feet[0]!, p.body.feet[2]!, walking ? elapsed : 0);
+  }
 
   return facts;
 }

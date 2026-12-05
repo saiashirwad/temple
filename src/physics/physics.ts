@@ -10,6 +10,7 @@ import { trunkSolids, type Placements } from '../world/layout.ts';
 
 import type { b3BodyId, b3Capsule, b3ShapeId as ColliderId, b3Vec3, Box3DModule, PlaneResultBuffer } from 'box3d.js';
 import type { Body } from '../sim/character.ts';
+import { TUNING } from '../content/tuning.ts';
 
 type V3 = [number, number, number];
 
@@ -25,6 +26,16 @@ const CAPSULE: b3Capsule = { center1: [0, -HALF, 0], center2: [0, HALF, 0], radi
 /** The spring's rest length, from the lower sphere's centre to the ground. */
 const REST = HOVER + RADIUS;
 const GRAVITY = 18;
+
+/** A beast's body: a round capsule as wide as it is, riding clear of grass and stones so only trunks, walls and heavy things stop it. */
+const BEAST_CLEARANCE = 0.55;
+const BEAST_RADIUS = TUNING.herd.footprint;
+
+/** A surface whose normal points up more than this is ground to a beast, not an obstacle. */
+const GROUND_SLOPE = 0.7;
+
+/** How far into something a beast may sink before it counts as standing in it, metres: a contact plane's offset is how deep, and is near 0 for a body sliding along a trunk. */
+const PENETRATION = 0.05;
 
 export interface WorldColliders {
   staticColliders: Float64Array;
@@ -137,6 +148,16 @@ export async function createPhysics(colliders: WorldColliders, engine?: Box3DMod
     return movers.length - 1;
   };
 
+  /** A member of the herd, as a box standing on the ground: a mirror of the Model's body, for the player and the rest of the herd to bump into. */
+  const beast = (h: V3) => {
+    const body = kinematic();
+    ownColliders[movers.length] = b3.b3CreateBoxShape(body, solidDef, h[0], h[1], h[2]);
+    movers.push(body);
+    lift[movers.length - 1] = h[1];
+
+    return movers.length - 1;
+  };
+
   const place = (id: number, at: V3, yaw: number) => b3.b3Body_SetTransform(movers[id]!, [at[0], at[1] + (lift[id] ?? 0), at[2]], yawQ(yaw));
 
   // ---- the walker. Not a body: the Model owns the feet, and each call below is a question put to
@@ -167,13 +188,76 @@ export async function createPhysics(colliders: WorldColliders, engine?: Box3DMod
     return ray.hit ? from - ray.fraction * depth : heightAt(x, z);
   };
 
+  // ---- the herd. Like the walker these are questions put to the solid world, which a beast's own mirror doesn't answer
+  const beastCapsule = (size: number): b3Capsule => {
+    const radius = BEAST_RADIUS * size;
+
+    return { center1: [0, BEAST_CLEARANCE + radius, 0], center2: [0, Math.max(BEAST_CLEARANCE + radius, 2 * size), 0], radius };
+  };
+
+  /** Keeps what stands in a beast's way: a trunk, a wall, another body. The ground under it, however it slopes, is for its feet to follow. */
+  const obstacles = (planes: Plane[]) => {
+    let kept = 0;
+
+    for (const plane of planes) if (Math.abs(plane.plane.normal[1]) < GROUND_SLOPE) planes[kept++] = plane;
+    planes.length = kept;
+  };
+
+  /** Where a beast's feet rest at x, z: the ground, never more than a stone's height off the land. */
+  const beastGround = (x: number, z: number) => {
+    const land = heightAt(x, z);
+
+    return Math.min(Math.max(groundAt(x, z, land + 1.2, 3), land - 0.3), land + 0.8);
+  };
+
   return {
     count,
     groundAt,
     person,
     standing,
     vehicle,
+    beast,
     place,
+    /** How many solid things beast `id`, of this size, standing with its feet at x, y, z, is pressed into: touching one, as it slides along a trunk, is not. */
+    solidsAt(id: number, x: number, y: number, z: number, size: number) {
+      const planes: Plane[] = [];
+      b3.b3World_CollideMover(world, [x, y, z], beastCapsule(size), filter, collect(planes, ownColliders[id]));
+      obstacles(planes);
+
+      return planes.filter(plane => plane.plane.offset > PENETRATION).length;
+    },
+    /**
+     * Where a beast goes in `dt`, wishing to move at `wish` (x and z, metres a second): along the
+     * wish until a trunk or a wall is in the way, then along it. `blocked` is true when less than
+     * half the wished step happened, so whoever steers it can choose another way.
+     */
+    moveBeast(id: number, from: readonly number[], wish: readonly number[], dt: number, size: number) {
+      dt = Math.min(dt, 1 / 20);
+      const capsule = beastCapsule(size);
+      let x = from[0]!, z = from[2]!, y = from[1]!;
+      const tx = x + wish[0]! * dt, tz = z + wish[1]! * dt;
+      const planes: Plane[] = [];
+      const gather = collect(planes, ownColliders[id]);
+
+      for (let iter = 0; iter < 4; iter++) {
+        planes.length = 0;
+        b3.b3World_CollideMover(world, [x, y, z], capsule, filter, gather);
+        obstacles(planes);
+        const delta = b3.b3SolvePlanes([tx - x, 0, tz - z], planes).delta;
+        const f = b3.b3World_CastMover(world, [x, y, z], capsule, [delta[0], 0, delta[2]], filter, always);
+        x += delta[0] * f;
+        z += delta[2] * f;
+        y = beastGround(x, z);
+
+        if (delta[0] * delta[0] + delta[2] * delta[2] < 1e-4) break;
+      }
+
+      const wished = Math.hypot(wish[0]!, wish[1]!) * dt;
+
+      const feet: V3 = [x, y, z];
+
+      return { feet, blocked: wished > 1e-4 && Math.hypot(x - from[0]!, z - from[2]!) < wished * 0.5 };
+    },
     /**
      * Brings the broadphase up to date with the kinematic bodies set this Tick. Nothing here is
      * driven by the solver (the walker is a mover, beasts and vehicles are placed), so one
