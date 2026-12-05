@@ -1,4 +1,5 @@
 import { SPOTS } from '../src/content/viewpoints.ts';
+import { RUNS } from '../src/game/presets.ts';
 import { launchOptions } from '../src/game/boot.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -52,6 +53,13 @@ test('named encounters use the same entry camera and resources as their keyboard
   assert.deepEqual(open('encounter=herd-charge'), open('preset=h'));
   assert.throws(() => open('encounter=missing'), /Unknown encounter/);
   assert.throws(() => open('encounter=herd-charge&preset=2'), /Choose one/);
+});
+
+test('no encounter key doubles as a viewpoint key, so every encounter is reachable by name', () => {
+  for (const [key, run] of Object.entries(RUNS)) {
+    assert.equal(Object.hasOwn(SPOTS, key), false, `${run.id} is on ${key}, which is a viewpoint`);
+    assert.equal(open(`encounter=${run.id}`).preset, key);
+  }
 });
 
 test('launch switches preserve coordinates and repeatable shots, and expand debug shortcuts', () => {
