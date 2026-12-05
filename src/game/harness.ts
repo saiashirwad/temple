@@ -77,6 +77,10 @@ interface TraceSample {
   pack: Inspected['danger']['pack'];
   intents: Inspected['danger']['intents'];
   health: Inspected['danger']['health'];
+  /** Where the herd stands (x, z, speed each) and what its alarm has come to. */
+  herd: [number, number, number][];
+  alarm: Inspected['danger']['alarm'];
+  charge: Inspected['danger']['charge'];
   torch: number;
   caption: Inspected['caption'];
 }
@@ -118,7 +122,7 @@ export function installHarness(hooks: HarnessHooks) {
 
     if (++frames % SAMPLE_EVERY === 0) {
       const s = scene.inspect();
-      trace.push({ t: s.t, mode: s.mode, at: s.at, keys: [...player.keys], pack: s.danger.pack, intents: s.danger.intents, health: s.danger.health, torch: +scene.model.torch.toFixed(2), caption: s.caption });
+      trace.push({ t: s.t, mode: s.mode, at: s.at, keys: [...player.keys], pack: s.danger.pack, intents: s.danger.intents, health: s.danger.health, herd: s.herd.map(e => [e.x, e.z, e.speed]), alarm: s.danger.alarm, charge: s.danger.charge, torch: +scene.model.torch.toFixed(2), caption: s.caption });
     }
   }
 
@@ -237,7 +241,7 @@ export function installHarness(hooks: HarnessHooks) {
     const stable = {
       t: s.t, mode: s.mode, solid: s.solid, at: s.at, yaw: s.yaw, along: s.along, deep: s.deep, stamina: s.stamina, torch: s.torch, hidden: s.hidden,
       near: s.near, interactionId: s.interactionId, reading: s.reading, caption: s.caption, arrived: s.arrived, ended: s.ended, downs: s.downs, guardGone: s.guardGone,
-      townsfolk: s.townsfolk, danger: s.danger, story: s.story, traffic: s.traffic, hiding: s.hiding, heroTrees: s.heroTrees, wildlife: s.wildlife,
+      townsfolk: s.townsfolk, herd: s.herd, herdProbe: s.herdProbe, danger: s.danger, story: s.story, traffic: s.traffic, hiding: s.hiding, heroTrees: s.heroTrees, wildlife: s.wildlife,
       lastWildlifeCall: s.lastWildlifeCall, problems: s.problems, drawnPeople: s.drawnPeople, meshes: s.meshes,
     };
 
