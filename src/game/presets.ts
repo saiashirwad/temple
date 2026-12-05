@@ -76,6 +76,11 @@ export const RUNS = {
       await s.test.requireWildlife('dholes');
 
       if (s.model.player.mode === 'held' || Math.hypot(...footAt(s.model.player)) < 150) standAt(s, SPOTS['2']!.at);
+      s.send({ kind: 'torch', on: true });
+
+      // The forest exposure eases in and the torch with it. Without a moment to settle the pack
+      // arrives in the dark and has gone again before the lamp lights it.
+      for (let tick = 0; tick < 90; tick++) s.test.stepJourney(TICK_SECONDS);
       s.send({ kind: 'summon' });
       s.test.stepJourney(TICK_SECONDS);
     },
