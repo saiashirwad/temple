@@ -1456,6 +1456,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         ended: model.ended,
         downs: model.downs,
         guardGone: model.guardGone,
+        townsfolk: model.townsfolk.bodies.map((b, i) => (model.townsfolk.gone[i] ? null : [+b.feet[0]!.toFixed(2), +b.feet[1]!.toFixed(2), +b.feet[2]!.toFixed(2)])),
         danger: { pack: danger.pack, intents: Object.values(danger.dogs).map(dog => dog.intent), warned: danger.warned, retreat: +danger.retreat.toFixed(2), size: danger.size, nerve: +danger.nerve.toFixed(1), packIn: +danger.packIn.toFixed(1), alarm: +danger.alarm.toFixed(2), charge: danger.charge ? (danger.charge.mock ? 'mock' : 'real') : null, health: +danger.health.toFixed(2) },
         story: storyDebug(model.story),
         traffic: VEHICLES.map((v, i) => ({ kind: v.kind, x: model.traffic.s[i]! < 0 ? null : +vehicleX(v, model.traffic.s[i]!).toFixed(1), speed: +model.traffic.speed[i]!.toFixed(2), held: !!model.traffic.held[i] })),

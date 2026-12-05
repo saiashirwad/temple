@@ -5,9 +5,9 @@ import { test } from 'node:test';
 import { createPhysics } from '../src/physics/physics.ts';
 import { createModel, update, TICK_SECONDS } from '../src/sim/model.ts';
 import { createCrowd } from '../src/world/crowd.ts';
-import { heightAt } from '../src/world/terrain.ts';
+import { heightAt, roadZ } from '../src/world/terrain.ts';
 import { collisionLand } from '../tools/build/collision-land.ts';
-import type { WalkPlan } from '../src/sim/townsfolk.ts';
+import { walkersOnRoad, type WalkPlan } from '../src/sim/townsfolk.ts';
 import type { Plan } from '../src/content/npc-plans.ts';
 
 const NO_TREES = { trunks: new Uint32Array(0), radii: new Float64Array(0), rows: new Float32Array(0) };
@@ -76,4 +76,12 @@ test('a walker does not walk through someone standing in their way, and a snapsh
   run(30, () => (closest = Math.min(closest, Math.hypot(model.townsfolk.bodies[0]!.feet[0]! - 40, model.townsfolk.bodies[0]!.feet[2]! - Z))));
   assert.ok(closest > 0.45, `came within ${closest.toFixed(2)} m`);
   assert.deepEqual(JSON.parse(JSON.stringify(model.townsfolk)), model.townsfolk);
+});
+
+test('the traffic is told of the walkers near the road and of no one else', () => {
+  const model = createModel(1);
+  const onRoad = [40, roadZ(40) + 2], far = [40, roadZ(40) + 40];
+  update(model, { kind: 'population', plans: [{ route: [onRoad as [number, number], [50, onRoad[1]!]], speed: 1 }, { route: [far as [number, number], [50, far[1]!]], speed: 1 }, { route: [onRoad as [number, number], [50, onRoad[1]!]], speed: 1 }], heights: [0, 0, 0] }, 0);
+  model.townsfolk.gone[2] = true;
+  assert.deepEqual(walkersOnRoad(model.townsfolk), onRoad);
 });
