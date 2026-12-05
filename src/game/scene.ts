@@ -74,8 +74,10 @@ import { farLanternAt, observeWorld, wakePosition, type WorldPose } from '../wor
 import { createModel, update, hunting, TICK_SECONDS, type Command, type Fact } from '../sim/model.ts';
 import { sitting, storyDebug } from '../sim/story.ts';
 import { torchTarget } from '../sim/journey.ts';
-import { createWildlife } from '../world/wildlife.ts';
 import { createDholePoses } from '../render/dhole-poses.ts';
+import { createHerdPoses } from '../render/herd-poses.ts';
+import type { HerdStep } from '../sim/herd.ts';
+import { createHerdProbe } from './herd-probe.ts';
 import { dholesShown } from '../sim/dholes.ts';
 import { forestMoments } from '../world/forest-moments.ts';
 import { trailAt } from '../world/trail/trail.ts';
@@ -171,7 +173,7 @@ type SceneInputs = { night?: ReturnType<typeof resolveNight>; temperament?: Para
 /** Commands that start something to be seen by torchlight. */
 const LIT_ENCOUNTERS = new Set<Command['kind']>(['summon', 'showPack', 'startle']);
 
-export async function createScene(root: TgpuRoot, surface: Surface, { launch, specimensReady, town, engine, bakedLayout, temperament, night = resolveNight(nightKnobs) }: SceneInputs) {
+export async function createScene(root: TgpuRoot, surface: Surface, { launch, specimensReady, town, engine, bakedLayout, temperament, night = resolveNight({ ...nightKnobs, brightness: Number(boot.get('brightness') ?? nightKnobs.brightness) }) }: SceneInputs) {
   const groundGrid = loadGroundGrid();
   const random = randomStreams(boot.get('seed'));
   // GPU time decides how many pixels to draw: below the budget, full size; over it, fewer,
@@ -293,13 +295,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   });
 
   const seed = randomSeed(boot.get('seed'));
-  const model = createModel(seed, temperament);
+  const model = createModel(seed, temperament, GLADE);
 
   // Test only: every vehicle standing by the tea shop
   if (boot.has('park')) update(model, { kind: 'parkTraffic' }, 0);
   const walker = createWalker(view, model.player);
-  const wildlifeWorld = createWildlife(seed);
   const packPoses = createDholePoses(model, TUNING.dholes.size[1]);
+  const herdPoses = createHerdPoses(model);
 
   if (launch.camera) {
     for (const f of update(model, { kind: 'hold', at: launch.camera }, 0)) walker.apply(f);
@@ -472,11 +474,12 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const physicsSetup = engine.then(b3 => createPhysics(collisionWorld, b3)).then(p => {
     stage('physics');
     physics = p;
+    herdProbe = createHerdProbe(model, (slot, x, y, z, size) => p.solidsAt(herdBodies[slot]!, x, y, z, size), text => test.problems.push(text));
     walker.physics = p;
     crowd.attach(p, plans);
     walker.standIn = crowd.you;
     vehicleBodies = riders.map((r) => p.vehicle(r.vehicle.half));
-    herdBodies = TUNING.herd.sizes.map((sz) => p.vehicle([0.85 * sz, 1.4 * sz, 1.9 * sz]));
+    herdBodies = TUNING.herd.sizes.map((sz) => p.beast([0.85 * sz, 1.4 * sz, 1.9 * sz]));
     console.log('physics', p.count, 'shapes');
 
     if (PROBE_STAGES) {
@@ -489,6 +492,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   let vehicleBodies: number[] = [];
   let herdBodies: number[] = [];
+  let herdProbe: ReturnType<typeof createHerdProbe> | undefined;
   stage('props');
 
   const ambient = createAmbientWorld(seed, placements);
@@ -1056,7 +1060,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   function requireWildlife(species: 'herd' | 'dholes') {
     return wildlife[species] ??= species === 'herd'
-      ? prepareWildlife('herd', loadHerd, model => createHerd(root, model, TUNING.herd.sizes.length, random.herd), made => { herd = made; })
+      ? prepareWildlife('herd', loadHerd, model => createHerd(root, model, TUNING.herd.sizes.length), made => { herd = made; })
       : prepareWildlife('dholes', loadPack, model => createPack(root, model, TUNING.dholes.size[1]), made => { dholes = made; });
   }
 
@@ -1256,7 +1260,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   function apply(f: Fact) {
     if (f.kind === 'move') settle(f.x, f.z);
     walker.apply(f);
-    wildlifeWorld.apply(f);
     audioFacts.apply(f);
 
     switch (f.kind) {
@@ -1322,17 +1325,39 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     samplePose();
     packPoses.remember();
     lastRun.splice(0, lastRun.length, ...model.traffic.s);
-    const observation = observeWorld(model, cover, guardAt(model.townsfolk), wildlifeWorld, interests);
+    const observation = observeWorld(model, cover, guardAt(model.townsfolk), interests);
     observation.habitat = ambient.observe(tick.x, tick.z, model.dholes, dholesShown(danger));
     applyCommand({ kind: 'observe', world: observation }, model.tick + Number(dt > 0));
     seconds = model.tick * TICK_SECONDS;
-    wildlifeWorld.step(danger, tick.x, tick.z, model.player.mode === 'walk' && model.wakeAt < 0 ? dt : 0);
+    moveHerd(dt);
     ambient.move(model, dt);
     moments.step(dt, model.torch, pending);
     placePeople(dt);
-    wildlifeWorld.herd.forEach((e, i) => {
-      if (physics && herdBodies[i] !== undefined) physics.place(herdBodies[i]!, [e.x, heightAt(e.x, e.z), e.z], e.yaw);
-    });
+  }
+
+  /** Asks the solid world how far each of the herd gets this Tick, and tells the Model. */
+  function moveHerd(dt: number) {
+    const { herd } = model;
+    herdPoses.remember();
+
+    if (!physics) return;
+    const solid = physics;
+
+    if (herd.live) {
+      const step: HerdStep = { feet: [], stopped: [] };
+
+      herd.x.forEach((x, i) => {
+        const wish = [Math.sin(herd.yaw[i]!) * herd.speed[i]!, Math.cos(herd.yaw[i]!) * herd.speed[i]!];
+        const got = solid.moveBeast(herdBodies[i]!, [x, herd.y[i]!, herd.z[i]!], wish, dt, TUNING.herd.sizes[i]!);
+        step.feet.push(got.feet);
+        step.stopped.push(got.blocked);
+      });
+
+      applyCommand({ kind: 'herdMoved', dt, step });
+    }
+
+    herd.x.forEach((x, i) => solid.place(herdBodies[i]!, [x, herd.y[i]!, herd.z[i]!], herd.yaw[i]!));
+    herdProbe?.step(dt);
   }
 
   function advance(dt: number) {
@@ -1380,7 +1405,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     const p = model.player;
     sound.body(dt, p.winded ? 1 : Math.max(0, Math.min(1, (0.7 - p.stamina) * 1.6)), danger.health < 0.4 ? (0.4 - danger.health) / 0.4 : hunting(model) ? 0.25 : 0);
     updateDholeEyes(eyes, packPoses.poses, eyeAt, tick.fwd, model.torch);
-    herd?.update(wildlifeWorld.herdPose, danger, seconds);
+    herd?.update(herdPoses.poses, danger, seconds);
     dholes?.update(packPoses.poses, danger.pack, seconds);
 
   }
@@ -1425,7 +1450,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     },
     /** Replay seated Ticks against the stationary chair before revealing a direct entry. */
     rehearseSeated(until: 'guard-gone' | 'ending') {
-      const world = observeWorld(model, cover, guardAt(model.townsfolk), wildlifeWorld, interests);
+      const world = observeWorld(model, cover, guardAt(model.townsfolk), interests);
 
       for (let i = 0; i < 3600; i++) {
         if (until === 'ending' ? model.ended : model.guardGone) break;
@@ -1486,6 +1511,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         guardGone: model.guardGone,
         townsfolk: model.townsfolk.bodies.map((b, i) => (model.townsfolk.gone[i] ? null : [+b.feet[0]!.toFixed(2), +b.feet[1]!.toFixed(2), +b.feet[2]!.toFixed(2)])),
         danger: { pack: danger.pack, intents: Object.values(danger.dogs).map(dog => dog.intent), warned: danger.warned, retreat: +danger.retreat.toFixed(2), size: danger.size, nerve: +danger.nerve.toFixed(1), packIn: +danger.packIn.toFixed(1), alarm: +danger.alarm.toFixed(2), charge: danger.charge ? (danger.charge.mock ? 'mock' : 'real') : null, health: +danger.health.toFixed(2) },
+        herd: model.herd.x.map((x, i) => ({ x: +x.toFixed(2), y: +model.herd.y[i]!.toFixed(2), z: +model.herd.z[i]!.toFixed(2), yaw: +model.herd.yaw[i]!.toFixed(2), speed: +model.herd.speed[i]!.toFixed(2), alert: +model.herd.alert[i]!.toFixed(2), grazing: !!model.herd.graze[i], stuck: +model.herd.stuck[i]!.toFixed(1) })),
+        herdProbe: herdProbe?.stats,
         story: storyDebug(model.story),
         traffic: VEHICLES.map((v, i) => ({ kind: v.kind, x: model.traffic.s[i]! < 0 ? null : +vehicleX(v, model.traffic.s[i]!).toFixed(1), speed: +model.traffic.speed[i]!.toFixed(2), held: !!model.traffic.held[i] })),
         fps: +fpsNow.toFixed(0),
@@ -1524,7 +1551,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       advance(dt);
       const alpha = Math.max(0, Math.min(1, remainder / TICK_SECONDS));
       walker.present(alpha);
-      wildlifeWorld.interpolate(alpha);
+      herdPoses.interpolate(alpha);
       packPoses.interpolate(alpha);
       mark('walker');
       // On foot the view keeps right up with the head, only smoothing out the jitter of the

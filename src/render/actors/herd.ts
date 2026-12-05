@@ -1,4 +1,6 @@
 import { herdIntent, type Danger } from '../../sim/danger.ts';
+import { TUNING } from '../../content/tuning.ts';
+import type { HerdPose } from '../herd-poses.ts';
 import { HERD_CLIPS } from '../../content/herd-clips.ts';
 import { BEAST_FILES } from '../../content/asset-files.ts';
 import { gltf, instances, meshPool, poses, shading, type Frame } from '@typegpu/kit';
@@ -33,23 +35,15 @@ function gestureFor(m: Danger, slot: number) {
   }
 }
 
-/** What the herd needs from each elephant the danger module moves. */
-interface HerdMember {
-  x: number;
-  z: number;
-  yaw: number;
-  speed: number;
-  alert: number;
-  on: boolean;
-  size: number;
-}
-
 /** Convert the common rig units to an adult shoulder height around 2.4 m. The World supplies each member’s relative size. */
 const SCALE = 0.78;
 
 /** Ground speeds, in metres a second at size 1, at which the walk and the run clips look planted. */
-const WALK_PACE = 1.3;
+const WALK_PACE = TUNING.herd.walkPace;
 const RUN_PACE = 4.2;
+
+/** How far apart, as a share of the body's size, the ground is sampled along and across it to find its lie. */
+const LENGTH = 1.6, WIDTH = 0.6;
 
 export async function loadHerd(base = import.meta.env.BASE_URL): Promise<ModelData> {
   const { cow, sister, calf } = BEAST_FILES.herd;
@@ -82,7 +76,25 @@ const Elephant = instances.define('Elephant', {
   },
 });
 
-export function createHerd(root: TgpuRoot, model: ModelData, count: number, random: () => number) {
+/** How the ground tilts under a body: nose up on a rise, the near side up on a bank. */
+function lie(e: HerdPose): [pitch: number, roll: number] {
+  const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw), lx = fz, lz = -fx;
+  const long = LENGTH * e.size, wide = WIDTH * e.size;
+  const rise = heightAt(e.x + fx * long, e.z + fz * long) - heightAt(e.x - fx * long, e.z - fz * long);
+  const bank = heightAt(e.x + lx * wide, e.z + lz * wide) - heightAt(e.x - lx * wide, e.z - lz * wide);
+
+  return [Math.max(-0.35, Math.min(0.35, -Math.atan2(rise, 2 * long))), Math.max(-0.25, Math.min(0.25, Math.atan2(bank, 2 * wide)))];
+}
+
+/** Yaw about up, then pitch about the body's side, then roll about its length: the product of the three half-angle quaternions. */
+function quaternion(yaw: number, pitch: number, roll: number): [number, number, number, number] {
+  const sy = Math.sin(yaw / 2), cy = Math.cos(yaw / 2), sp = Math.sin(pitch / 2), cp = Math.cos(pitch / 2), sr = Math.sin(roll / 2), cr = Math.cos(roll / 2);
+  const ax = cy * sp, ay = sy * cp, az = -sy * sp, aw = cy * cp;
+
+  return [ax * cr + ay * sr, ay * cr - ax * sr, aw * sr + az * cr, aw * cr - az * sr];
+}
+
+export function createHerd(root: TgpuRoot, model: ModelData, count: number) {
   const members = [model, model.parts['elephant-sister']!, model.parts['elephant-calf']!];
   const pool = meshPool.create(root, { ...meshPool.roomFor(members), anisotropy: 4 });
   const bodies = members.map(member => pool.add(member));
@@ -98,43 +110,33 @@ export function createHerd(root: TgpuRoot, model: ModelData, count: number, rand
   );
 
   const set = instances.create(root, pool, { kind: Elephant, capacity: count * model.meshes.length, history: true });
-  const hidden: V3 = [0, -60, 0];
 
   type ElephantAnimation = {
     pose: ReturnType<typeof figures.add>;
     id: ReturnType<typeof set.add>;
     doing: string;
-    until: number;
-    shown: boolean;
   };
 
   const herd = Array.from({ length: count }, (_, i): ElephantAnimation => {
     const pose = figures.add('moving', 0, { from: i * 1.7 });
-    const id = set.add(bodies[i]!, { position: hidden, pose });
+    const id = set.add(bodies[i]!, { position: [0, -60, 0], pose });
 
-    return { pose, id, doing: 'moving', until: 0, shown: false };
+    return { pose, id, doing: 'moving' };
   });
 
   return {
     renderer: set.renderer().pipe(figures.inject()),
     /** Places and animates each elephant from where danger has it, once a frame. */
-    update(members: readonly HerdMember[], encounter: Danger, seconds: number) {
+    update(members: readonly HerdPose[], encounter: Danger, seconds: number) {
       members.forEach((e, i) => {
         const h = herd[i];
 
         if (!h) return;
 
-        if (!e.on) {
-          if (h.shown) set.write(h.id, { position: hidden });
-          h.shown = false;
-
-          return;
-        }
-
-        h.shown = true;
         const s = SCALE * e.size;
-        const rotation: [number, number, number, number] = [0, Math.sin(e.yaw / 2), 0, Math.cos(e.yaw / 2)];
-        const position: V3 = [e.x, heightAt(e.x, e.z) - 0.04, e.z];
+        const [pitch, roll] = lie(e);
+        const rotation = quaternion(e.yaw, pitch, roll);
+        const position: V3 = [e.x, e.y - 0.04, e.z];
         set.write(h.id, { position, rotation, scale: s });
         // What she's doing: the threat display once as a charge begins, grazing between rests
         // when at ease, otherwise walking or running at her pace
@@ -144,12 +146,7 @@ export function createHerd(root: TgpuRoot, model: ModelData, count: number, rand
         const gesture = gestureFor(encounter, i);
 
         if (gesture) want = gesture;
-        else if (speed < 0.15 && e.alert < 0.3) {
-          if (seconds > h.until) {
-            h.until = seconds + 8 + random() * 10;
-            want = h.doing === HERD_CLIPS.feed ? 'moving' : HERD_CLIPS.feed;
-          } else want = h.doing === HERD_CLIPS.feed ? HERD_CLIPS.feed : 'moving';
-        }
+        else if (e.graze) want = HERD_CLIPS.feed;
 
         if (want !== h.doing) {
           figures.play(h.pose, want, seconds, { fade: gesture ? 0.25 : 0.6 });

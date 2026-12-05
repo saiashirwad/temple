@@ -3,13 +3,12 @@ import { test } from 'node:test';
 import { createModel, update, TICK_SECONDS, type Command, type Fact, type Model } from '../src/sim/model.ts';
 import type { Body } from '../src/sim/character.ts';
 import { createCover, bakeCover } from '../src/sim/cover.ts';
-import { createWildlife } from '../src/world/wildlife.ts';
+import { stepHerdFree } from '../src/sim/herd.ts';
 import { observeWorld } from '../src/world/journey.ts';
 import { NOTE_AT } from '../src/world/trail/bungalow.ts';
 
 test('one Command log replays identical Model and Fact traces, including after a JSON checkpoint', () => {
   const initial = createModel(42);
-  const wildlife = createWildlife(42);
   const cover = createCover(bakeCover([], []));
   const log: { tick: number; command: Command }[] = [];
   const original: string[] = [];
@@ -19,7 +18,6 @@ test('one Command log replays identical Model and Fact traces, including after a
     log.push({ tick, command: structuredClone(command) });
     const facts = update(initial, command, tick);
 
-    for (const f of facts) wildlife.apply(f);
     original.push(JSON.stringify({ m: initial, facts }));
   }
 
@@ -42,9 +40,11 @@ test('one Command log replays identical Model and Fact traces, including after a
     if (tick === 180) record(tick, { kind: 'hurt', amount: 2 });
     record(tick, { kind: 'look', yaw: Math.sin(tick / 40) * 0.2, pitch: 0 });
     record(tick, { kind: 'moved', dt: TICK_SECONDS, body: stood(tick), drive: [0, 0], tour: 0 });
-    const world = observeWorld(initial, cover, [0, 0, 0], wildlife);
+    const world = observeWorld(initial, cover, [0, 0, 0]);
     record(tick, { kind: 'observe', world });
-    wildlife.step(initial.danger, initial.player.body.feet[0]!, initial.player.body.feet[2]!, TICK_SECONDS);
+
+    // No solid world here either: the herd, if awake, takes the step nothing stands in the way of, as a `herdMoved` the log keeps
+    if (initial.herd.live) record(tick, { kind: 'herdMoved', dt: TICK_SECONDS, step: stepHerdFree(initial.herd, TICK_SECONDS) });
   }
 
   function replay(m: Model, start = 0) {

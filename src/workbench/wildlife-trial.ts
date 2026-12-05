@@ -13,7 +13,7 @@ export function trial(seed: number, drives: typeof temperament) {
   const world: EncounterObservation = {
     x: 0, z: 0, fx: 0, fz: -1, wx: 1, wz: 0, crouching: false, running: false,
     pace: 0, torch: false, voice: false, aloft: false, safe: false, wild: false, cover: false,
-    gladeDistance: 300, herdDistance: 300, gladeRadius: 12, forageDue: 0, herdAt: [], packAt: [],
+    gladeDistance: 300, herdDistance: 300, gladeRadius: 12, herdAt: [], packAt: [],
   };
 
   function step() {

@@ -1,8 +1,8 @@
 import { stepDanger, isHidden, type Player } from '../src/sim/danger.ts';
 import { createModel, update, threat, hunting, type Fact, type Call, TICK_SECONDS } from '../src/sim/model.ts';
 import { GLADE } from '../src/world/trail/jungle.ts';
-import { createWildlife } from '../src/world/wildlife.ts';
 import { dholePoses, dholesShown, placeDhole, steerDholes } from '../src/sim/dholes.ts';
+import { herdDistance, herdPoses, placeHerd, steerHerd, stepHerdFree } from '../src/sim/herd.ts';
 import { initialStory, program, storyDebug, storyInputs } from '../src/sim/story.ts';
 import type { StoryEvent } from '../src/content/narrative.ts';
 
@@ -10,15 +10,12 @@ interface EncounterLog { marks: StoryEvent[]; sounds: Call[]; downs: number }
 
 /** Isolate an encounter at fixed Ticks while feeding back its World observations. */
 export function encounter(seed: number, cover = false) {
-  const m = createModel(seed);
-  const world = createWildlife(seed);
+  const m = createModel(seed, undefined, GLADE);
   const log: EncounterLog = { marks: [], sounds: [], downs: 0 };
   let remainder = 0;
 
   const apply = (facts: Fact[]) => {
     for (const f of facts) {
-      world.apply(f);
-
       if (f.kind === 'placeDhole') placeDhole(m.dholes, f.slot, f.x, f.z, f.yaw, f.speed);
 
       if (f.kind === 'mark') log.marks.push(f.event);
@@ -44,10 +41,11 @@ export function encounter(seed: number, cover = false) {
       while (remainder + 1e-10 >= TICK_SECONDS) {
         remainder -= TICK_SECONDS;
         const facts: Fact[] = [];
-        stepDanger(m.danger, { ...p, ...world.observe(p.x, p.z), packAt: dholePoses(m.dholes, m.danger.size), gladeDistance: Math.hypot(p.x - GLADE.x, p.z - GLADE.z), cover, safe: false, wild: true }, TICK_SECONDS, facts);
+        stepDanger(m.danger, { ...p, herdAt: herdPoses(m.herd), herdDistance: herdDistance(m.herd, p.x, p.z), gladeRadius: m.herd.glade.r, packAt: dholePoses(m.dholes, m.danger.size), gladeDistance: Math.hypot(p.x - GLADE.x, p.z - GLADE.z), cover, safe: false, wild: true }, TICK_SECONDS, facts);
         apply(facts);
         steerDholes(m.dholes, m.danger, TICK_SECONDS);
-        world.step(m.danger, p.x, p.z, TICK_SECONDS);
+        steerHerd(m.herd, m.danger, p.x, p.z, TICK_SECONDS);
+        placeHerd(m.herd, stepHerdFree(m.herd, TICK_SECONDS), TICK_SECONDS);
       }
 
       return { hidden: isHidden({ ...p, safe: false, cover }) };

@@ -2,6 +2,7 @@ import { smooth } from '../math/math.ts';
 import { draw } from '../math/random.ts';
 import { isHidden, stepDanger } from './danger.ts';
 import { dholePoses } from './dholes.ts';
+import { herdDistance, herdPoses } from './herd.ts';
 import { bungalowInteraction, hunting, type Fact, type Model, type Observation } from './model.ts';
 import { markStory, noteCaption, program, restCaption, storyInputs, watcherCaption } from './story.ts';
 import { stepUnease } from './unease.ts';
@@ -57,7 +58,9 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
   m.deep += (goal - m.deep) * Math.min(1, dt * 0.5);
   m.huntingGround = m.deep > 0.5 && !m.arrived && o.along > 230 && o.along < o.trailLength - 50 && o.gladeDistance > 70;
 
-  if (o.herdDistance < 26) {
+  const herdNear = herdDistance(m.herd, x, z);
+
+  if (herdNear < 26) {
     facts.push({ kind: 'hush', seconds: 1.5 });
     markStory(m.story, 'hush', facts);
     m.metHerd = true;
@@ -127,7 +130,7 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
   const safe = o.shrine || o.aloft || (!m.guardGone && o.guardDistance < 9) || radius < 130 || o.bungalowDistance < 30;
   m.hidden = isHidden({ ...o, safe });
 
-  if (p.mode === 'walk' && m.wakeAt < 0 && dt) stepDanger(m.danger, { ...o, packAt: dholePoses(m.dholes, m.danger.size), x, z, fx: -Math.sin(p.yaw), fz: -Math.cos(p.yaw), pace: p.pace, safe, wild: m.huntingGround, torch: m.torch > 0.3 }, dt, facts);
+  if (p.mode === 'walk' && m.wakeAt < 0 && dt) stepDanger(m.danger, { ...o, packAt: dholePoses(m.dholes, m.danger.size), herdAt: herdPoses(m.herd), herdDistance: herdNear, gladeRadius: m.herd.glade.r, x, z, fx: -Math.sin(p.yaw), fz: -Math.cos(p.yaw), pace: p.pace, safe, wild: m.huntingGround, torch: m.torch > 0.3 }, dt, facts);
 
   if (!m.arrived && o.atSteps) {
     m.arrived = true;

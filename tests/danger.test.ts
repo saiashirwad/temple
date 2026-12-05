@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { stepDanger } from '../src/sim/danger.ts';
 import { createModel, type Fact, TICK_SECONDS } from '../src/sim/model.ts';
 import { createCover, bakeCover } from '../src/sim/cover.ts';
-import { createWildlife } from '../src/world/wildlife.ts';
+import { herdDistance, herdPoses, placeHerd, steerHerd, stepHerdFree } from '../src/sim/herd.ts';
 import { MACHANS } from '../src/world/trail/machan.ts';
 import { GLADE_MACHAN } from '../src/content/wildlife.ts';
 import { GLADE } from '../src/world/trail/jungle.ts';
@@ -122,7 +122,7 @@ function herdEncounter(x: number, z: number, wx: number, aloft = false) {
 
   const p = { ...player({ x, z, wx, wz: 0, crouching: true, pace: 0.45, torch: false, aloft }), herdAt: [
     { x: 0, z: 0, yaw: 0 }, { x: 2, z: -4, yaw: 0 }, { x: 0, z: -6, yaw: 0 },
-  ], packAt: [], herdDistance: Math.hypot(x, z), gladeRadius: 12, gladeDistance: 12, forageDue: 0, cover: true, safe: aloft, wild: false };
+  ], packAt: [], herdDistance: Math.hypot(x, z), gladeRadius: 12, gladeDistance: 12, cover: true, safe: aloft, wild: false };
 
   const warnings = new Set<number>();
   const facts: Fact[] = [];
@@ -162,8 +162,8 @@ test('the startled cow can bump a platform and withdraw, leaving its occupant un
 test('the glade machan is within reach of a disturbed cow in the World', () => {
   const platform = MACHANS.find(m => m.along === GLADE_MACHAN.along)!;
   const cover = createCover(bakeCover([], []));
-  const world = createWildlife(42);
-  const { danger } = createModel(42);
+  const model = createModel(42, undefined, GLADE);
+  const { danger, herd } = model;
   const dx = GLADE.x - platform.x, dz = GLADE.z - platform.z;
   const distance = Math.hypot(dx, dz);
 
@@ -175,10 +175,9 @@ test('the glade machan is within reach of a disturbed cow in the World', () => {
 
   for (let tick = 0; tick < 600 && !bumped; tick++) {
     const facts: Fact[] = [];
-    stepDanger(danger, { ...p, ...world.observe(p.x, p.z), packAt: [], safe: true, cover: false, wild: false, gladeDistance: distance }, TICK_SECONDS, facts);
-
-    for (const f of facts) world.apply(f);
-    world.step(danger, p.x, p.z, TICK_SECONDS);
+    stepDanger(danger, { ...p, herdAt: herdPoses(herd), herdDistance: herdDistance(herd, p.x, p.z), gladeRadius: herd.glade.r, packAt: [], safe: true, cover: false, wild: false, gladeDistance: distance }, TICK_SECONDS, facts);
+    steerHerd(herd, danger, p.x, p.z, TICK_SECONDS);
+    placeHerd(herd, stepHerdFree(herd, TICK_SECONDS), TICK_SECONDS);
     bumped = facts.some(f => f.kind === 'creak');
   }
 
