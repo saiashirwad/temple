@@ -186,7 +186,11 @@ if (!navigator.gpu) {
         if (!forcedPhone) hud.setTouch(false);
         const k = e.key.toLowerCase();
 
-        if (moveKeys.has(k)) {
+        // Cmd, Ctrl and Alt chords belong to the browser. macOS never sends the key-up of a key
+        // pressed with Cmd held, so a chord like Cmd+A would leave the player strafing for good.
+        const chord = e.ctrlKey || e.metaKey || e.altKey;
+
+        if (moveKeys.has(k) && !chord) {
           if (k.startsWith('arrow')) e.preventDefault();
           send({ kind: 'key', key: k, pressed: true });
 
@@ -194,7 +198,7 @@ if (!navigator.gpu) {
         }
 
         // Leave browser shortcuts (Ctrl+F, Cmd+E…) to the browser
-        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (chord) return;
 
         if (k === ' ' && player.mode !== 'above') e.preventDefault();
 
@@ -218,7 +222,8 @@ if (!navigator.gpu) {
             break;
         }
       });
-      addEventListener('keyup', (e) => send({ kind: 'key', key: e.key.toLowerCase(), pressed: false }));
+      // A key held while Cmd goes down has its key-up swallowed, so letting go of Cmd frees every key
+      addEventListener('keyup', (e) => send(e.key === 'Meta' ? { kind: 'releaseKeys' } : { kind: 'key', key: e.key.toLowerCase(), pressed: false }));
       // Keys let go while the window was away would otherwise keep you walking
       addEventListener('blur', () => send({ kind: 'releaseKeys' }));
       scene.attachHud(f => {
