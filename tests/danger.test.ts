@@ -175,7 +175,7 @@ test('the glade machan is within reach of a disturbed cow in the World', () => {
 
   for (let tick = 0; tick < 600 && !bumped; tick++) {
     const facts: Fact[] = [];
-    stepDanger(danger, { ...p, ...world.observe(p.x, p.z), safe: true, cover: false, wild: false, gladeDistance: distance }, TICK_SECONDS, facts);
+    stepDanger(danger, { ...p, ...world.observe(p.x, p.z), packAt: [], safe: true, cover: false, wild: false, gladeDistance: distance }, TICK_SECONDS, facts);
 
     for (const f of facts) world.apply(f);
     world.step(danger, p.x, p.z, TICK_SECONDS);
