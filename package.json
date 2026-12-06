@@ -24,6 +24,7 @@
     "gen:beasts": "nice npx tsx tools/beasts/elephant.ts && nice npx tsx tools/beasts/dhole.ts",
     "gen:people": "tsx tools/people/build.ts",
     "world:edit": "tsx tools/world-edit.ts",
+    "map:id": "tsx tools/map-id.ts",
     "scenario": "tsx tools/scenario.ts",
     "startup": "tsx tools/startup.ts",
     "record": "tsx tools/record.ts",

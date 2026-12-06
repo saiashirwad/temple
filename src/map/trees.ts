@@ -46,6 +46,9 @@ export function plantings(layout: Pick<WorldLayout, 'placements'>): Plantings {
 
 export const groupName = (p: Plantings, i: number) => GROUPS[p.group[i]!]!;
 
+/** The layer a planting group belongs to: the understory has its own, the rest is canopy. */
+export const plantingLayer = (group: number): 'canopy' | 'understory' => (group === 3 ? 'understory' : 'canopy');
+
 /** Which planting stands nearest `at` within `reach` metres, or -1. A linear scan is fast enough for a click. */
 export function nearestPlanting(p: Plantings, at: XZ, reach: number, wanted: (i: number) => boolean) {
   let best = -1, bestD = reach;

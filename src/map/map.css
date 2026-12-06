@@ -1,20 +1,46 @@
 @import '../workbench/ui/tokens.css';
 
-body.wb { margin: 0; overflow: hidden; background: #0d1210 }
-canvas { position: fixed; inset: 0; display: block; cursor: grab; touch-action: none }
-canvas.dragging { cursor: grabbing }
-.left, .right { position: fixed; top: var(--gap); z-index: var(--z); width: 270px; max-height: calc(100vh - 2 * var(--gap)); display: flex; flex-direction: column; gap: var(--sp-2) }
+body.wb { margin: 0; overflow: hidden; background: #0b1113 }
+canvas[data-testid=map] { position: fixed; inset: 0; display: block; cursor: grab; touch-action: none }
+canvas[data-testid=map].box { cursor: crosshair }
+canvas[data-testid=map].dragging { cursor: grabbing }
+.left, .right { position: fixed; top: var(--gap); z-index: var(--z); width: 280px; max-height: calc(100vh - 2 * var(--gap)); display: flex; flex-direction: column; gap: var(--sp-2) }
 .left { left: var(--gap) }
-.right { right: var(--gap) }
+.right { right: var(--gap); width: 320px }
 .hint, .coords { color: var(--ink-3); font: var(--fs-sm) var(--font-num) }
-.detail { margin: 0; color: var(--ink-2) }
+.detail { margin: 0 0 var(--sp-1); color: var(--ink-2) }
 .note { margin: 0; color: var(--ink-3); font-size: var(--fs-sm) }
 .warn { color: var(--torch-ink) }
 .error { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-2); background: var(--alarm-wash); color: var(--alarm) }
-.fields { display: flex; gap: var(--sp-2); margin: var(--sp-1) 0 }
+.fields { display: flex; gap: var(--sp-2) }
 .fields label { flex: 1; display: flex; align-items: center; gap: 4px; color: var(--ink-3) }
 .fields input { width: 100%; min-width: 0; height: var(--row); padding: 0 var(--sp-2); border: 0; border-radius: var(--r-2); background: var(--wash); color: var(--ink); font: var(--fs-md) var(--font-num) }
-.actions, .buttons { display: flex; gap: var(--sp-2) }
-.actions > :global(*) { flex: 1 }
+.actions, .buttons, .tools { display: flex; gap: var(--sp-2) }
+.actions > :global(*), .tools > :global(*) { flex: 1 }
 .matches { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column }
-.matches :global(.tool) { justify-content: flex-start; width: 100% }
+.matches :global(.tool) { justify-content: flex-start; width: 100%; gap: var(--sp-2) }
+.matches small { margin-left: auto; color: var(--ink-3) }
+.layer { display: flex; align-items: center; gap: var(--sp-2); min-height: 24px; padding: 0 var(--sp-1); border-radius: var(--r-1); color: var(--ink); cursor: pointer }
+.layer:hover { background: var(--wash) }
+.layer.off { color: var(--ink-3) }
+.layer.off :global(canvas) { opacity: 0.35 }
+.layer span { flex: 1 }
+.layer small { color: var(--ink-3); font: var(--fs-sm) var(--font-num) }
+.layer input { width: 13px; height: 13px; margin: 0; accent-color: var(--torch) }
+.legend { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px }
+.legend li { display: flex; align-items: center; gap: var(--sp-2); color: var(--ink-2) }
+.rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; max-height: 300px; overflow: auto; border: 1px solid var(--hairline); border-radius: var(--r-2); scrollbar-width: thin }
+.rows li { padding: 6px var(--sp-2); border-bottom: 1px solid var(--hairline) }
+.rows li:last-child { border-bottom: 0 }
+.rows .top { display: flex; align-items: center; gap: var(--sp-2) }
+.rows code { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--torch-ink); font: var(--fs-md) var(--font-num) }
+.rows .what { display: flex; align-items: baseline; gap: var(--sp-2); margin-top: 1px }
+.rows .what b { font-weight: 500 }
+.rows small { color: var(--ink-3) }
+.rows .more { color: var(--ink-3); font-size: var(--fs-sm) }
+.chip { padding: 0 6px; border-radius: 8px; background: var(--wash-hi); color: var(--ink-2); font-size: var(--fs-xs) }
+.x { border: 0; background: transparent; color: var(--ink-3); font-size: 15px; line-height: 1; cursor: pointer; padding: 0 4px; border-radius: var(--r-1) }
+.x:hover { color: var(--ink); background: var(--wash-hi) }
+dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px var(--sp-2); font-size: var(--fs-sm) }
+dt { color: var(--ink-3) }
+dd { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; font-family: var(--font-num) }

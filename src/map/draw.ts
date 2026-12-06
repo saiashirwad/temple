@@ -1,368 +1,625 @@
-// Draws the Model on a canvas. Reads the Model, the features and the plantings; never changes
-// them. North is up (-z), east is right, and a metre on the screen is `view.mpp` metres apart.
+// Draws the Model on a canvas, in the one style palette.ts sets. Reads the Model, the features and
+// the rasters; never changes them. North is up (-z), east is right, `view.mpp` metres a pixel.
+// Layers go down in a fixed order: ground, forest, water, grounds and groves, paths, buildings,
+// routes, places, then the selection and the labels, which are placed last so they never cover
+// a symbol and never cover each other.
 
-import { corners, shifted, type Feature, type LayerId, type Geometry, type XZ } from './features.ts';
+import { anchorOf, BOUNDS, corners, shifted, type Feature, type Geometry, type XZ } from './features.ts';
+import { drawArrow, drawIcon } from './icons.ts';
+import { showsAt } from './lod.ts';
 import { toScreen, type MapModel } from './model.ts';
-import { BOUNDS } from './features.ts';
+import { PALETTE } from './palette.ts';
+import { GRAIN } from './canopy.ts';
 import type { Plantings } from './trees.ts';
 import { CELL, type Terrain } from './terrain.ts';
 
 export interface Scene {
   features: readonly Feature[];
-  /** Where saved moves came from, by feature id: drawn as a faint ghost so a change can be seen against the layout's own. */
+  /** Where saved moves came from, by feature id, drawn as a ghost while editing. */
   origins: Readonly<Record<string, XZ>>;
-  plantings: Plantings | null;
   terrain: Terrain | null;
+  canopy: HTMLCanvasElement | null;
+  understory: HTMLCanvasElement | null;
+  /** Where a selected tree stands. */
+  plantings: Plantings;
 }
 
-const TORCH = '#f4a84f';
+type Box = [number, number, number, number];
 
-const PATH_STYLE = new Map([
-  ['path:road', { color: '#8b8678', min: 2 }], ['path:trail', { color: '#d9a05c', min: 1.6 }], ['path:school', { color: '#b49a72', min: 1.2 }],
-  ['path:river', { color: '#3a7fa8', min: 2 }], ['prop:bridge', { color: '#8a6a44', min: 2 }],
-]);
+interface Label {
+  x: number;
+  y: number;
+  text: string;
+  priority: number;
+  colour: string;
+  /** Radius of the symbol the label belongs to: it sits beside it. Zero centres the label on the point. */
+  gap: number;
+  style: 'place' | 'name' | 'small';
+}
 
-const GROUP_COLOR = ['#4f8a7e', '#a3c99a', '#c6d88f', '#8a9a5a'];
+const FONT = { place: '700 12px system-ui, sans-serif', name: 'italic 500 11px system-ui, sans-serif', small: '600 10.5px system-ui, sans-serif' } as const;
 
-const LABELED = new Set(['building:temple', 'building:church', 'building:mosque', 'building:school', 'building:bungalow', 'prop:pond', 'path:road', 'path:trail', 'path:river']);
+const TAU = Math.PI * 2;
+
+const CIVIC = new Set<Feature['kind']>(['temple', 'church', 'mosque', 'school', 'bungalow']);
+
+const overlaps = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
 export function draw(ctx: CanvasRenderingContext2D, m: MapModel, scene: Scene, ratio: number) {
   const { w, h } = m.size;
-  const s = (x: number, z: number) => toScreen(m, x, z);
-  const metres = (n: number) => n / m.view.mpp;
-  taken = [];
+  const mpp = m.view.mpp;
+  const s = (p: XZ) => toScreen(m, p[0], p[1]);
+  const px = (metres: number) => metres / mpp;
+  // The two panels and the scale bar cover the map: nothing is labelled under them
+  const taken: Box[] = [[0, 0, 300, h], [w - 340, 0, w, h], [w - 560, h - 60, w, h]];
+  const labels: Label[] = [];
+  const shown = (f: Feature) => m.layers[f.layer] && showsAt(f, mpp);
+  const place = (f: Feature): Geometry => (m.moves[f.id] ? shifted(f.geometry, m.moves[f.id]!) : f.geometry);
+
+  const label = (x: number, y: number, text: string, priority: number, colour: string, gap: number, style: Label['style'] = 'small') =>
+    labels.push({ x, y, text, priority, colour, gap, style });
+
+  /** Reserves the room a symbol takes, so labels go round it. */
+  const reserve = (x: number, y: number, r: number) => taken.push([x - r, y - r, x + r, y + r]);
+
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  ctx.fillStyle = '#0d1210';
+  ctx.fillStyle = PALETTE.ink;
   ctx.fillRect(0, 0, w, h);
 
-  if (scene.terrain) {
-    const [x0, z0] = s(BOUNDS.x0, BOUNDS.z0);
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(scene.terrain.canvas, x0, z0, scene.terrain.canvas.width * CELL / m.view.mpp, scene.terrain.canvas.height * CELL / m.view.mpp);
+  // ---- the ground
+  const [x0, z0] = s([BOUNDS.x0, BOUNDS.z0]);
+  const [x1, z1] = s([BOUNDS.x1, BOUNDS.z1]);
+  ctx.fillStyle = PALETTE.land;
+  ctx.fillRect(x0, z0, x1 - x0, z1 - z0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  if (m.layers.terrain && scene.terrain) {
+    ctx.drawImage(scene.terrain.relief, x0, z0, scene.terrain.relief.width * CELL / mpp, scene.terrain.relief.height * CELL / mpp);
+    inWorld(ctx, m, ratio, () => {
+      ctx.lineWidth = 0.9 * mpp;
+      ctx.strokeStyle = PALETTE.contour;
+      ctx.stroke(scene.terrain!.minor);
+      ctx.lineWidth = 1.2 * mpp;
+      ctx.strokeStyle = PALETTE.contourIndex;
+      ctx.stroke(scene.terrain!.index);
+    });
+  }
+
+  // ---- the forest, as density
+  for (const [on, raster] of [[m.layers.canopy, scene.canopy], [m.layers.understory, scene.understory]] as const) {
+    if (on && raster) ctx.drawImage(raster, x0, z0, raster.width * GRAIN / mpp, raster.height * GRAIN / mpp);
+  }
+
+  // Close in, each tree is its own crown, so a tree can be picked
+  if (mpp < 0.3 && (m.layers.canopy || m.layers.understory)) {
+    const p = scene.plantings;
+    const x0w = m.view.x - w / 2 * mpp - 8, x1w = m.view.x + w / 2 * mpp + 8, z0w = m.view.z - h / 2 * mpp - 8, z1w = m.view.z + h / 2 * mpp + 8;
+    ctx.lineWidth = 1;
+
+    for (let i = 0; i < p.count; i++) {
+      const x = p.x[i]!, z = p.z[i]!;
+
+      if (x < x0w || x > x1w || z < z0w || z > z1w) continue;
+      const under = p.group[i] === 3;
+
+      if (under ? !m.layers.understory : !m.layers.canopy || p.group[i] === 0) continue;
+      const [cx, cz] = s([x, z]);
+      ctx.beginPath();
+      ctx.arc(cx, cz, Math.max(1.5, px(p.r[i]!)), 0, TAU);
+      ctx.strokeStyle = under ? 'rgba(170,190,100,0.35)' : 'rgba(120,190,140,0.4)';
+      ctx.stroke();
+    }
   }
 
   grid(ctx, m);
 
-  const layer = (id: LayerId) => m.layers[id];
-  const place = (f: Feature): Geometry => m.moves[f.id] ? shifted(f.geometry, m.moves[f.id]!) : f.geometry;
-  const ordered = ['paths', 'town', 'npcs', 'vehicles', 'props', 'encounters', 'viewpoints'] as const;
+  const ofLayer = (...kinds: Feature['kind'][]) => scene.features.filter(f => kinds.includes(f.kind) && shown(f));
 
-  if (scene.plantings) {
-    for (const [layerId, groups] of [['far', [0]], ['trees', [1, 2]], ['plants', [3]]] as const) {
-      if (layer(layerId)) plantingDots(ctx, m, scene.plantings, groups);
-    }
-  }
+  // ---- water
+  for (const f of ofLayer('paddy', 'pond')) {
+    const g = f.geometry;
 
-  for (const id of ordered) {
-    if (!layer(id)) continue;
-
-    for (const f of scene.features) {
-      if (f.layer === id) feature(ctx, m, f, place(f), !!m.moves[f.id]);
-    }
-  }
-
-  // Where a moved thing came from, joined to where it is now
-  for (const f of scene.features) {
-    const to = m.moves[f.id];
-
-    if (!to || !layer(f.layer) || f.geometry.kind === 'line') continue;
-    const [fx, fz] = s(f.geometry.at[0], f.geometry.at[1]);
-    const [tx, tz] = s(to[0], to[1]);
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = TORCH;
-    ctx.beginPath();
-    ctx.moveTo(fx, fz);
-    ctx.lineTo(tx, tz);
+    if (g.kind !== 'polygon') continue;
+    path(ctx, g.pts.map(s), true);
+    ctx.fillStyle = f.kind === 'paddy' ? PALETTE.paddy : PALETTE.water;
+    ctx.fill();
+    ctx.strokeStyle = f.kind === 'paddy' ? PALETTE.paddyBund : PALETTE.waterEdge;
+    ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.setLineDash([]);
-    outline(ctx, m, f.geometry, 'rgba(244,168,79,0.45)', true);
+    label(...s(anchorOf(g)), f.name, 3, PALETTE.waterText, 0, 'name');
   }
 
+  for (const f of ofLayer('river', 'brook')) {
+    const g = f.geometry;
+
+    if (g.kind !== 'line') continue;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    path(ctx, g.pts.map(s), false);
+    ctx.strokeStyle = PALETTE.waterEdge;
+    ctx.lineWidth = Math.max(f.kind === 'river' ? 4.5 : 2.2, px(g.width) + 1.6);
+    ctx.stroke();
+    path(ctx, g.pts.map(s), false);
+    ctx.strokeStyle = PALETTE.water;
+    ctx.lineWidth = Math.max(f.kind === 'river' ? 3 : 1.2, px(g.width));
+    ctx.stroke();
+
+    if (f.kind === 'river') label(...s(onScreen(g.pts, s, w, h)), 'River', 3, PALETTE.waterText, 0, 'name');
+  }
+
+  // ---- walled grounds and planted groves
   for (const f of scene.features) {
-    const from = scene.origins[f.id];
+    const g = place(f);
 
-    if (from && layer(f.layer) && f.geometry.kind !== 'line') outline(ctx, m, shifted(f.geometry, from), 'rgba(232,228,218,0.4)', true);
-  }
+    if (!shown(f) || g.kind !== 'rect') continue;
 
-  const selected = m.selected;
-
-  if (selected?.kind === 'feature') {
-    const f = scene.features.find(x => x.id === selected.id);
-
-    if (f) outline(ctx, m, place(f), TORCH, false, 2.5);
-  } else if (selected?.kind === 'planting' && scene.plantings) {
-    const [x, z] = s(scene.plantings.x[selected.index]!, scene.plantings.z[selected.index]!);
-    ring(ctx, x, z, Math.max(7, metres(scene.plantings.r[selected.index]!)), TORCH);
-  } else if (selected?.kind === 'ground') {
-    const [x, z] = s(selected.at[0], selected.at[1]);
-    cross(ctx, x, z);
-  }
-
-  if (layer('player') && m.player) player(ctx, m, m.player.at, m.player.yaw);
-
-  scaleBar(ctx, m);
-}
-
-function grid(ctx: CanvasRenderingContext2D, m: MapModel) {
-  const target = 100 * m.view.mpp, step = [10, 20, 50, 100, 200].find(v => v >= target) ?? 500;
-  const [x0, z0] = [m.view.x - m.size.w / 2 * m.view.mpp, m.view.z - m.size.h / 2 * m.view.mpp];
-  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
-  ctx.fillStyle = 'rgba(255,255,255,0.35)';
-  ctx.font = '10px ui-monospace, monospace';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-
-  for (let x = Math.ceil(x0 / step) * step; x < x0 + m.size.w * m.view.mpp; x += step) {
-    const [sx] = toScreen(m, x, 0);
-    ctx.moveTo(sx, 0);
-    ctx.lineTo(sx, m.size.h);
-  }
-
-  for (let z = Math.ceil(z0 / step) * step; z < z0 + m.size.h * m.view.mpp; z += step) {
-    const [, sz] = toScreen(m, 0, z);
-    ctx.moveTo(0, sz);
-    ctx.lineTo(m.size.w, sz);
-  }
-
-  ctx.stroke();
-
-  for (let x = Math.ceil(x0 / step) * step; x < x0 + m.size.w * m.view.mpp; x += step) ctx.fillText(String(x), toScreen(m, x, 0)[0] + 3, m.size.h - 4);
-
-  for (let z = Math.ceil(z0 / step) * step; z < z0 + m.size.h * m.view.mpp; z += step) ctx.fillText(String(z), 4, toScreen(m, 0, z)[1] - 3);
-}
-
-function plantingDots(ctx: CanvasRenderingContext2D, m: MapModel, p: Plantings, groups: readonly number[]) {
-  const x0 = m.view.x - m.size.w / 2 * m.view.mpp - 10, x1 = m.view.x + m.size.w / 2 * m.view.mpp + 10;
-  const z0 = m.view.z - m.size.h / 2 * m.view.mpp - 10, z1 = m.view.z + m.size.h / 2 * m.view.mpp + 10;
-
-  ctx.globalAlpha = groups[0] === 0 ? 0.3 : 0.75;
-
-  for (const group of groups) {
-    ctx.fillStyle = GROUP_COLOR[group]!;
-
-    for (let i = 0; i < p.count; i++) {
-      if (p.group[i] !== group) continue;
-      const x = p.x[i]!, z = p.z[i]!;
-
-      if (x < x0 || x > x1 || z < z0 || z > z1) continue;
-      const [sx, sz] = toScreen(m, x, z);
-      const r = Math.max(group === 3 ? 0.8 : 1.1, p.r[i]! / m.view.mpp);
-      ctx.fillRect(sx - r, sz - r, r * 2, r * 2);
-    }
-  }
-
-  ctx.globalAlpha = 1;
-}
-
-function feature(ctx: CanvasRenderingContext2D, m: MapModel, f: Feature, geometry: Geometry, moved: boolean) {
-  const s = (x: number, z: number) => toScreen(m, x, z);
-  const metres = (n: number) => n / m.view.mpp;
-
-  if (f.layer === 'paths' || f.layer === 'vehicles' || f.layer === 'npcs' || (f.layer === 'props' && geometry.kind === 'line')) {
-    if (geometry.kind === 'line') {
-      const style = PATH_STYLE.get(f.id) ?? (f.layer === 'vehicles' ? { color: 'rgba(120,180,255,0.85)', min: 1.4 } : f.layer === 'npcs' ? { color: 'rgba(240,220,120,0.85)', min: 1.2 } : { color: '#9d8f6e', min: 1.2 });
-      ctx.strokeStyle = style.color;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.max(style.min, metres(geometry.width));
-      ctx.setLineDash(f.layer === 'npcs' ? [5, 3] : []);
-      ctx.beginPath();
-      geometry.pts.forEach(([x, z], i) => (i ? ctx.lineTo(...s(x, z)) : ctx.moveTo(...s(x, z))));
+    if (f.kind === 'grove' || f.kind === 'church' || f.kind === 'mosque' || f.kind === 'school' || f.kind === 'temple' || f.kind === 'bungalow') {
+      path(ctx, corners(g).map(s), true);
+      ctx.fillStyle = f.kind === 'grove' ? PALETTE.grove : PALETTE.grounds;
+      ctx.fill();
+      ctx.strokeStyle = f.kind === 'grove' ? PALETTE.groveEdge : PALETTE.groundsEdge;
+      ctx.lineWidth = 1;
+      ctx.setLineDash(f.kind === 'grove' ? [3, 4] : []);
       ctx.stroke();
       ctx.setLineDash([]);
-
-      if (f.layer === 'vehicles' || f.layer === 'npcs') arrows(ctx, m, geometry.pts, style.color, f.layer === 'vehicles' ? 40 : 18);
-
-      if (LABELED.has(f.id) && m.view.mpp < 1.2) label(ctx, ...s(...geometry.pts[Math.floor(geometry.pts.length / 2)]!), f.name);
-
-      return;
     }
   }
 
-  if (geometry.kind === 'rect') {
-    const poly = corners(geometry);
-    ctx.beginPath();
-    poly.forEach(([x, z], i) => (i ? ctx.lineTo(...s(x, z)) : ctx.moveTo(...s(x, z))));
-    ctx.closePath();
-    const big = f.id.startsWith('building:') && !f.id.startsWith('building:house');
-    ctx.fillStyle = f.id.startsWith('grove') ? 'rgba(110,150,80,0.22)' : big ? 'rgba(210,180,140,0.2)' : moved ? 'rgba(244,168,79,0.55)' : 'rgba(225,200,170,0.5)';
-    ctx.fill();
-    ctx.strokeStyle = moved ? TORCH : f.id.startsWith('grove') ? 'rgba(140,180,100,0.5)' : big ? 'rgba(235,215,180,0.8)' : 'rgba(40,30,20,0.8)';
-    ctx.lineWidth = big ? 1.5 : 1;
-    ctx.stroke();
+  // ---- paths: the road, the lanes, then the trail on top
+  const roadLike = ofLayer('road', 'lane', 'trail', 'bridge');
+  const order: Feature['kind'][] = ['lane', 'road', 'trail', 'bridge'];
 
-    if (LABELED.has(f.id) && m.view.mpp < 1.5) label(ctx, ...s(...geometry.at), f.name);
+  for (const kind of order) {
+    for (const f of roadLike.filter(r => r.kind === kind)) {
+      const g = f.geometry;
 
-    return;
+      if (g.kind !== 'line') continue;
+      const wide = f.kind === 'road' ? Math.min(14, Math.max(3.4, px(g.width))) : f.kind === 'lane' ? Math.max(2, px(g.width)) : f.kind === 'bridge' ? Math.max(3, px(g.width)) : Math.max(2.4, px(g.width));
+      const colour = f.kind === 'road' ? PALETTE.road : f.kind === 'lane' ? PALETTE.lane : f.kind === 'bridge' ? PALETTE.prop : PALETTE.trail;
+      ctx.lineCap = f.kind === 'bridge' ? 'butt' : 'round';
+      ctx.lineJoin = 'round';
+      path(ctx, g.pts.map(s), false);
+      ctx.strokeStyle = PALETTE.roadCasing;
+      ctx.lineWidth = wide + 2.4;
+      ctx.stroke();
+      path(ctx, g.pts.map(s), false);
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = wide;
+      ctx.stroke();
+
+      if (f.kind === 'road' || f.kind === 'trail') label(...s(onScreen(g.pts, s, w, h)), f.kind === 'road' ? 'Town road' : 'Forest trail', 3, f.kind === 'road' ? PALETTE.textMuted : PALETTE.trail, 0, 'name');
+    }
   }
 
-  if (geometry.kind === 'circle') {
-    const [x, z] = s(...geometry.at);
-    const color = f.id === 'dholes:pack' ? '#ee7d69' : f.id === 'herd:glade' ? '#c6a4e8' : f.layer === 'town' ? '#3a7fa8' : '#a9c7e0';
-    ctx.setLineDash(f.layer === 'encounters' ? [6, 4] : []);
-    ctx.strokeStyle = color;
-    ctx.fillStyle = f.layer === 'encounters' ? 'transparent' : 'rgba(58,127,168,0.2)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(x, z, Math.max(3, metres(geometry.r)), 0, Math.PI * 2);
+  // ---- buildings
+  for (const f of ofLayer('house')) {
+    const g = place(f);
+
+    if (g.kind !== 'rect') continue;
+    path(ctx, corners(g).map(s), true);
+    ctx.fillStyle = f.lit ? PALETTE.houseLit : PALETTE.houseDark;
     ctx.fill();
+    ctx.strokeStyle = PALETTE.houseEdge;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // ---- routes people and vehicles take (off until asked for)
+  for (const f of ofLayer('walker', 'vehicle')) {
+    const g = f.geometry;
+
+    if (g.kind !== 'line') continue;
+    const colour = f.kind === 'vehicle' ? PALETTE.vehicle : PALETTE.person;
+    ctx.lineCap = 'round';
+    path(ctx, g.pts.map(s), false);
+    ctx.strokeStyle = colour;
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = f.kind === 'vehicle' ? 1.8 : 1.3;
+    ctx.setLineDash(f.kind === 'vehicle' ? [7, 4] : [2, 3]);
     ctx.stroke();
     ctx.setLineDash([]);
-
-    if (f.layer === 'encounters') label(ctx, x, z - Math.max(3, metres(geometry.r)) - 4, f.name, color);
-    else if (LABELED.has(f.id) && m.view.mpp < 1.5) label(ctx, x, z + Math.max(3, metres(geometry.r)) + 12, f.name);
-
-    return;
+    ctx.globalAlpha = 1;
+    arrows(ctx, g.pts.map(s), colour, f.kind === 'vehicle' ? 90 : 60);
   }
 
-  if (geometry.kind !== 'point') return;
-  const [x, z] = s(...geometry.at);
-  const color = f.layer === 'viewpoints' ? '#7fd1c4' : f.layer === 'encounters' ? '#ee7d69' : f.layer === 'npcs' ? '#f0dc78' : '#d9b46a';
-  const size = f.layer === 'npcs' ? 3 : f.layer === 'viewpoints' ? 3.5 : 5;
+  // ---- places: encounters, props, buildings' symbols, viewpoints
+  for (const f of ofLayer('dholes', 'herd')) {
+    const g = f.geometry;
 
-  if (geometry.yaw !== undefined && (f.layer === 'viewpoints' || f.layer === 'encounters')) {
-    // The way the camera faces: yaw 0 looks up the map (-z), π/2 looks west (-x)
-    const fx = -Math.sin(geometry.yaw), fz = -Math.cos(geometry.yaw);
-    ctx.fillStyle = f.layer === 'viewpoints' ? 'rgba(127,209,196,0.25)' : 'rgba(238,125,105,0.25)';
+    if (g.kind !== 'circle') continue;
+    const [cx, cz] = s(g.at);
+    const r = Math.max(6, px(g.r));
     ctx.beginPath();
-    ctx.moveTo(x, z);
-    const reach = 22, spread = 0.5;
-    ctx.lineTo(x + (fx * Math.cos(spread) - fz * Math.sin(spread)) * reach, z + (fz * Math.cos(spread) + fx * Math.sin(spread)) * reach);
-    ctx.lineTo(x + (fx * Math.cos(spread) + fz * Math.sin(spread)) * reach, z + (fz * Math.cos(spread) - fx * Math.sin(spread)) * reach);
-    ctx.closePath();
+    ctx.arc(cx, cz, r, 0, TAU);
+    ctx.fillStyle = f.kind === 'herd' ? 'rgba(227,120,106,0.16)' : 'rgba(227,120,106,0.04)';
     ctx.fill();
+    ctx.setLineDash(f.kind === 'herd' ? [] : [6, 5]);
+    ctx.strokeStyle = PALETTE.encounter;
+    ctx.globalAlpha = f.kind === 'herd' ? 0.9 : 0.55;
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    // Where the symbol goes: a ring's own middle for the herd, its rim for the pack, which has no place of its own
+    const [ix, iz] = f.kind === 'dholes' ? [cx, cz - r] : [cx, cz];
+    drawIcon(ctx, f.kind, ix, iz, 9, PALETTE.encounter);
+    reserve(ix, iz, 12);
+    label(ix, iz, f.name, 2, PALETTE.encounter, 12, 'place');
   }
 
-  ctx.fillStyle = moved ? TORCH : color;
-  ctx.strokeStyle = 'rgba(0,0,0,0.7)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
+  for (const f of ofLayer('falls')) {
+    const g = f.geometry;
 
-  if (f.layer === 'props') {
-    ctx.moveTo(x, z - size);
-    ctx.lineTo(x + size, z);
-    ctx.lineTo(x, z + size);
-    ctx.lineTo(x - size, z);
-    ctx.closePath();
-  } else {
-    ctx.arc(x, z, size, 0, Math.PI * 2);
+    if (g.kind !== 'circle') continue;
+    const [cx, cz] = s(g.at);
+    drawIcon(ctx, 'falls', cx, cz, 6.5, PALETTE.waterText);
+    reserve(cx, cz, 9);
+    label(cx, cz, f.name, 4, PALETTE.waterText, 9);
   }
 
-  ctx.fill();
-  ctx.stroke();
+  for (const f of ofLayer('site', 'machan', 'shrine', 'banyan')) {
+    const g = f.geometry;
 
-  if ((f.layer === 'viewpoints' && m.view.mpp < 0.45) || (f.layer === 'props' && m.view.mpp < 0.7)) label(ctx, x + 8, z + 3, f.layer === 'viewpoints' ? f.id.slice('viewpoint:'.length) : f.name, color, 'left');
+    if (g.kind !== 'point') continue;
+    const [cx, cz] = s(g.at);
+    drawIcon(ctx, f.kind, cx, cz, 6.5, PALETTE.prop);
+    reserve(cx, cz, 9);
+
+    if (mpp < 0.55) label(cx, cz, f.name, 4, PALETTE.prop, 9);
+  }
+
+  for (const f of scene.features) {
+    if (!shown(f) || !CIVIC.has(f.kind)) continue;
+    const g = place(f);
+
+    if (g.kind !== 'rect') continue;
+    const [cx, cz] = s(g.at);
+    const r = Math.min(11, Math.max(7, px(Math.min(g.hx, g.hz)) * 0.5));
+    drawIcon(ctx, f.kind, cx, cz, r, PALETTE.civic);
+    reserve(cx, cz, r + 3);
+    label(cx, cz, f.name, 1, PALETTE.civic, r + 4, 'place');
+  }
+
+  for (const f of ofLayer('encounter')) {
+    const g = f.geometry;
+
+    if (g.kind !== 'point') continue;
+    const [cx, cz] = s(g.at);
+    drawIcon(ctx, 'encounter', cx, cz, 6.5, PALETTE.encounter);
+    reserve(cx, cz, 9);
+    label(cx, cz, f.name, 5, PALETTE.encounter, 9);
+  }
+
+  for (const f of ofLayer('standing')) {
+    const g = f.geometry;
+
+    if (g.kind !== 'point') continue;
+    const [cx, cz] = s(g.at);
+    drawIcon(ctx, 'standing', cx, cz, 3, PALETTE.person);
+  }
+
+  const fine = mpp < 0.5;
+
+  for (const f of ofLayer('viewpoint')) {
+    const g = place(f);
+
+    if (g.kind !== 'point') continue;
+    const [cx, cz] = s(g.at);
+
+    if (fine) {
+      drawIcon(ctx, 'viewpoint', cx, cz, 6, PALETTE.viewpoint);
+
+      if (g.yaw !== undefined) {
+        // Which way the camera looks: a short tick out of the ring
+        ctx.strokeStyle = PALETTE.viewpoint;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cx - Math.sin(g.yaw) * 6, cz - Math.cos(g.yaw) * 6);
+        ctx.lineTo(cx - Math.sin(g.yaw) * 13, cz - Math.cos(g.yaw) * 13);
+        ctx.stroke();
+      }
+
+      reserve(cx, cz, 9);
+
+      if (mpp < 0.25) label(cx, cz, f.id.slice('viewpoint:'.length), 6, PALETTE.viewpoint, 9);
+    } else {
+      ctx.beginPath();
+      ctx.arc(cx, cz, 2.6, 0, TAU);
+      ctx.fillStyle = PALETTE.viewpoint;
+      ctx.strokeStyle = PALETTE.halo;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fill();
+    }
+  }
+
+  // ---- while editing: where saved and unsaved moves came from
+  if (m.editing) {
+    for (const f of scene.features) {
+      const from = scene.origins[f.id];
+
+      if (from && shown(f) && f.geometry.kind !== 'line' && f.geometry.kind !== 'polygon') outline(ctx, m, shifted(f.geometry, from), PALETTE.textMuted, true, 1.2);
+    }
+
+    for (const f of scene.features) {
+      const to = m.moves[f.id];
+
+      if (!to || f.geometry.kind === 'line' || f.geometry.kind === 'polygon') continue;
+      const [fx, fz] = s(f.geometry.at), [tx, tz] = s(to);
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = PALETTE.accent;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(fx, fz);
+      ctx.lineTo(tx, tz);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  // ---- the selection
+  for (const sel of m.selected) {
+    if (sel.kind === 'feature') {
+      const f = scene.features.find(x => x.id === sel.id);
+
+      if (!f) continue;
+      const g = place(f);
+      outline(ctx, m, g, PALETTE.accent, false, 2.4);
+      const [ax, az] = s(anchorOf(g));
+
+      if (m.selected.length <= 6) label(ax, az, f.name, 0, PALETTE.accent, g.kind === 'rect' || g.kind === 'circle' || g.kind === 'polygon' ? 0 : 12, 'place');
+    } else if (sel.kind === 'planting') {
+      const [tx, tz] = s([scene.plantings.x[sel.index]!, scene.plantings.z[sel.index]!]);
+      ring(ctx, tx, tz, 9, PALETTE.accent);
+    } else if (sel.kind === 'ground') {
+      const [gx, gz] = s(sel.at);
+      cross(ctx, gx, gz);
+    } else {
+      const [ax, az] = s([sel.box[0], sel.box[1]]);
+      const [bx, bz] = s([sel.box[2], sel.box[3]]);
+      ctx.fillStyle = 'rgba(244,168,79,0.08)';
+      ctx.fillRect(ax, az, bx - ax, bz - az);
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = PALETTE.accent;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(ax, az, bx - ax, bz - az);
+      ctx.setLineDash([]);
+    }
+  }
+
+  if (m.gesture?.kind === 'box' && m.gesture.moved) {
+    const [ax, az] = s(m.gesture.from), [bx, bz] = s(m.gesture.to);
+    ctx.fillStyle = 'rgba(244,168,79,0.10)';
+    ctx.fillRect(ax, az, bx - ax, bz - az);
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = PALETTE.accent;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(ax, az, bx - ax, bz - az);
+    ctx.setLineDash([]);
+  }
+
+  if (m.layers.player && m.player) {
+    const [px_, pz] = s(m.player.at);
+    drawArrow(ctx, px_, pz, Math.atan2(-Math.cos(m.player.yaw), -Math.sin(m.player.yaw)), 9, PALETTE.player);
+    reserve(px_, pz, 12);
+    label(px_, pz, 'You', 0, PALETTE.player, 13, 'place');
+  }
+
+  placeLabels(ctx, labels, taken, w, h);
+  frame(ctx, m);
 }
 
-function arrows(ctx: CanvasRenderingContext2D, m: MapModel, pts: XZ[], color: string, every: number) {
-  ctx.fillStyle = color;
-  let carried = 0;
+/** World metres to screen pixels for a path drawn in metres (the contour lines). */
+function inWorld(ctx: CanvasRenderingContext2D, m: MapModel, ratio: number, paint: () => void) {
+  const k = ratio / m.view.mpp;
+  ctx.save();
+  ctx.setTransform(k, 0, 0, k, ratio * (m.size.w / 2) - m.view.x * k, ratio * (m.size.h / 2) - m.view.z * k);
+  paint();
+  ctx.restore();
+}
+
+function path(ctx: CanvasRenderingContext2D, pts: readonly XZ[], close: boolean) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+
+  if (close) ctx.closePath();
+}
+
+/** The vertex of a line nearest the middle of the screen among those on it, so a label lands where one is looking. */
+function onScreen(pts: readonly XZ[], s: (p: XZ) => XZ, w: number, h: number): XZ {
+  let best = pts[Math.floor(pts.length / 2)]!;
+  let bestD = Infinity;
+
+  for (const p of pts) {
+    const [x, y] = s(p);
+
+    if (x < 40 || x > w - 40 || y < 40 || y > h - 40) continue;
+    const d = Math.hypot(x - w / 2, y - h / 2);
+
+    if (d < bestD) {
+      best = p;
+      bestD = d;
+    }
+  }
+
+  return best;
+}
+
+function arrows(ctx: CanvasRenderingContext2D, pts: readonly XZ[], colour: string, every: number) {
+  ctx.fillStyle = colour;
+  let carried = every / 2;
 
   for (let i = 0; i + 1 < pts.length; i++) {
-    const [ax, az] = toScreen(m, ...pts[i]!), [bx, bz] = toScreen(m, ...pts[i + 1]!);
+    const [ax, az] = pts[i]!, [bx, bz] = pts[i + 1]!;
     const len = Math.hypot(bx - ax, bz - az);
     carried += len;
 
-    if (carried < every * 2 && i) continue;
+    if (carried < every) continue;
     carried = 0;
     const a = Math.atan2(bz - az, bx - ax), mx = (ax + bx) / 2, mz = (az + bz) / 2;
     ctx.beginPath();
-    ctx.moveTo(mx + Math.cos(a) * 5, mz + Math.sin(a) * 5);
-    ctx.lineTo(mx + Math.cos(a + 2.6) * 5, mz + Math.sin(a + 2.6) * 5);
-    ctx.lineTo(mx + Math.cos(a - 2.6) * 5, mz + Math.sin(a - 2.6) * 5);
+    ctx.moveTo(mx + Math.cos(a) * 4.5, mz + Math.sin(a) * 4.5);
+    ctx.lineTo(mx + Math.cos(a + 2.6) * 4.5, mz + Math.sin(a + 2.6) * 4.5);
+    ctx.lineTo(mx + Math.cos(a - 2.6) * 4.5, mz + Math.sin(a - 2.6) * 4.5);
     ctx.closePath();
     ctx.fill();
   }
 }
 
-function outline(ctx: CanvasRenderingContext2D, m: MapModel, geometry: Geometry, color: string, dashed: boolean, width = 1.5) {
+function outline(ctx: CanvasRenderingContext2D, m: MapModel, geometry: Geometry, colour: string, dashed: boolean, width = 1.5) {
   const s = (p: XZ) => toScreen(m, p[0], p[1]);
-  ctx.strokeStyle = color;
+  ctx.strokeStyle = colour;
   ctx.lineWidth = width;
   ctx.setLineDash(dashed ? [4, 3] : []);
-  ctx.beginPath();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
 
   if (geometry.kind === 'rect') {
-    corners(geometry).forEach((p, i) => (i ? ctx.lineTo(...s(p)) : ctx.moveTo(...s(p))));
-    ctx.closePath();
+    path(ctx, corners(geometry).map(s), true);
+    ctx.fillStyle = 'rgba(244,168,79,0.12)';
+
+    if (!dashed) ctx.fill();
+  } else if (geometry.kind === 'polygon') {
+    path(ctx, geometry.pts.map(s), true);
   } else if (geometry.kind === 'circle') {
-    ctx.arc(...s(geometry.at), Math.max(5, geometry.r / m.view.mpp), 0, Math.PI * 2);
+    ctx.beginPath();
+    ctx.arc(...s(geometry.at), Math.max(8, geometry.r / m.view.mpp + 2), 0, TAU);
   } else if (geometry.kind === 'point') {
-    ctx.arc(...s(geometry.at), 9, 0, Math.PI * 2);
+    ctx.beginPath();
+    ctx.arc(...s(geometry.at), 11, 0, TAU);
   } else {
-    geometry.pts.forEach((p, i) => (i ? ctx.lineTo(...s(p)) : ctx.moveTo(...s(p))));
+    // A route: a bright line over its own, so the whole of it reads as chosen
+    path(ctx, geometry.pts.map(s), false);
+    ctx.lineWidth = Math.max(4, geometry.width / m.view.mpp + 3);
+    ctx.globalAlpha = 0.45;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1.5;
   }
 
   ctx.stroke();
   ctx.setLineDash([]);
 }
 
-function ring(ctx: CanvasRenderingContext2D, x: number, z: number, r: number, color: string) {
-  ctx.strokeStyle = color;
+function ring(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, colour: string) {
+  ctx.strokeStyle = colour;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(x, z, r, 0, Math.PI * 2);
+  ctx.arc(x, y, r, 0, TAU);
   ctx.stroke();
 }
 
-function cross(ctx: CanvasRenderingContext2D, x: number, z: number) {
-  ctx.strokeStyle = TORCH;
-  ctx.lineWidth = 1.5;
+function cross(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.strokeStyle = PALETTE.halo;
+  ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(x - 7, z);
-  ctx.lineTo(x + 7, z);
-  ctx.moveTo(x, z - 7);
-  ctx.lineTo(x, z + 7);
+  ctx.moveTo(x - 8, y);
+  ctx.lineTo(x + 8, y);
+  ctx.moveTo(x, y - 8);
+  ctx.lineTo(x, y + 8);
+  ctx.stroke();
+  ctx.strokeStyle = PALETTE.accent;
+  ctx.lineWidth = 1.8;
   ctx.stroke();
 }
 
-function player(ctx: CanvasRenderingContext2D, m: MapModel, at: XZ, yaw: number) {
-  const [x, z] = toScreen(m, at[0], at[1]);
-  const a = Math.atan2(-Math.cos(yaw), -Math.sin(yaw));
-  ctx.fillStyle = '#5fd0ff';
-  ctx.strokeStyle = '#fff';
+/** Places each label in the first of its four spots that is free, most important first; a label with no free spot is left out. */
+function placeLabels(ctx: CanvasRenderingContext2D, labels: Label[], taken: Box[], w: number, h: number) {
+  ctx.textBaseline = 'alphabetic';
+
+  for (const l of labels.sort((a, b) => a.priority - b.priority)) {
+    ctx.font = FONT[l.style];
+
+    if ('letterSpacing' in ctx) ctx.letterSpacing = l.style === 'place' ? '0.5px' : '0px';
+    const width = ctx.measureText(l.text).width, height = 12;
+
+    const spots: [number, number][] = l.gap
+      ? [[l.x + l.gap, l.y + 4], [l.x - l.gap - width, l.y + 4], [l.x - width / 2, l.y - l.gap - 2], [l.x - width / 2, l.y + l.gap + height]]
+      : [[l.x - width / 2, l.y + 4], [l.x - width / 2, l.y - 12]];
+
+    for (const [x, y] of spots) {
+      const box: Box = [x - 2, y - height, x + width + 2, y + 3];
+
+      if (box[0] < 0 || box[2] > w || box[1] < 0 || box[3] > h || taken.some(t => overlaps(box, t))) continue;
+      taken.push(box);
+      ctx.textAlign = 'left';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = PALETTE.halo;
+      ctx.strokeText(l.text, x, y);
+      ctx.fillStyle = l.colour;
+      ctx.fillText(l.text, x, y);
+      break;
+    }
+  }
+
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+}
+
+function grid(ctx: CanvasRenderingContext2D, m: MapModel) {
+  const step = [10, 20, 50, 100, 200].find(v => v / m.view.mpp >= 90) ?? 500;
+  const x0 = m.view.x - m.size.w / 2 * m.view.mpp, z0 = m.view.z - m.size.h / 2 * m.view.mpp;
+  ctx.strokeStyle = PALETTE.grid;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+
+  for (let x = Math.ceil(x0 / step) * step; x < x0 + m.size.w * m.view.mpp; x += step) {
+    const [sx] = toScreen(m, x, 0);
+    ctx.moveTo(Math.round(sx) + 0.5, 0);
+    ctx.lineTo(Math.round(sx) + 0.5, m.size.h);
+  }
+
+  for (let z = Math.ceil(z0 / step) * step; z < z0 + m.size.h * m.view.mpp; z += step) {
+    const [, sz] = toScreen(m, 0, z);
+    ctx.moveTo(0, Math.round(sz) + 0.5);
+    ctx.lineTo(m.size.w, Math.round(sz) + 0.5);
+  }
+
+  ctx.stroke();
+  // The ticks that say which metre a line is, on the edges where the panels are not
+  ctx.font = '500 10px ui-monospace, monospace';
+  ctx.fillStyle = PALETTE.textMuted;
+  ctx.globalAlpha = 0.7;
+  ctx.textAlign = 'left';
+
+  for (let x = Math.ceil(x0 / step) * step; x < x0 + m.size.w * m.view.mpp; x += step) ctx.fillText(String(x), toScreen(m, x, 0)[0] + 4, m.size.h - 6);
+
+  ctx.globalAlpha = 1;
+}
+
+/** The scale bar, the north arrow and the map's edge. */
+function frame(ctx: CanvasRenderingContext2D, m: MapModel) {
+  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find(v => v / m.view.mpp > 80) ?? 500;
+  const len = step / m.view.mpp, x = m.size.w - 300 - len, y = m.size.h - 24;
+  ctx.strokeStyle = PALETTE.text;
+  ctx.fillStyle = PALETTE.text;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(x + Math.cos(a) * 11, z + Math.sin(a) * 11);
-  ctx.lineTo(x + Math.cos(a + 2.5) * 8, z + Math.sin(a + 2.5) * 8);
-  ctx.lineTo(x + Math.cos(a - 2.5) * 8, z + Math.sin(a - 2.5) * 8);
+  ctx.moveTo(x, y - 5);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x + len, y);
+  ctx.lineTo(x + len, y - 5);
+  ctx.moveTo(x + len / 2, y);
+  ctx.lineTo(x + len / 2, y - 3);
+  ctx.stroke();
+  ctx.font = '600 11px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(step + ' m', x + len / 2, y - 9);
+
+  const [nx, ny] = [x - 28, y - 8];
+  ctx.beginPath();
+  ctx.moveTo(nx, ny - 14);
+  ctx.lineTo(nx + 5, ny);
+  ctx.lineTo(nx, ny - 3);
+  ctx.lineTo(nx - 5, ny);
   ctx.closePath();
   ctx.fill();
-  ctx.stroke();
-  label(ctx, x + 12, z + 14, 'You', '#5fd0ff', 'left');
-}
-
-/** The labels already drawn this frame, so a crowded place shows the first of them and not a smear. */
-let taken: [number, number, number, number][] = [];
-
-function label(ctx: CanvasRenderingContext2D, x: number, z: number, text: string, color = '#e8e4da', align: CanvasTextAlign = 'center') {
-  ctx.font = '600 11px system-ui, sans-serif';
-  const width = ctx.measureText(text).width;
-  const left = align === 'left' ? x : x - width / 2;
-  const box: [number, number, number, number] = [left - 2, z - 11, left + width + 2, z + 3];
-
-  if (taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) return;
-  taken.push(box);
-  ctx.textAlign = align;
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(8,10,9,0.85)';
-  ctx.strokeText(text, x, z);
-  ctx.fillStyle = color;
-  ctx.fillText(text, x, z);
+  ctx.fillText('N', nx, ny + 12);
   ctx.textAlign = 'left';
-}
 
-function scaleBar(ctx: CanvasRenderingContext2D, m: MapModel) {
-  const step = [1, 2, 5, 10, 20, 50, 100, 200].find(v => v / m.view.mpp > 70) ?? 500;
-  const len = step / m.view.mpp, x = m.size.w - 24 - len, z = m.size.h - 22;
-  ctx.strokeStyle = '#e8e4da';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(x, z - 4);
-  ctx.lineTo(x, z);
-  ctx.lineTo(x + len, z);
-  ctx.lineTo(x + len, z - 4);
-  ctx.stroke();
-  label(ctx, x + len / 2, z - 8, step + ' m');
-  label(ctx, 28, 28, 'N ↑');
+  const [ax, az] = toScreen(m, BOUNDS.x0, BOUNDS.z0), [bx, bz] = toScreen(m, BOUNDS.x1, BOUNDS.z1);
+  ctx.strokeStyle = PALETTE.neatline;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(ax, az, bx - ax, bz - az);
 }

@@ -1,8 +1,10 @@
 // What is under a pointer: the nearest of the features on the layers that are showing, tested
-// against their shapes as the map now draws them (a dragged feature is where it was dragged to).
-// Small, specific things win over the large areas they sit in.
+// against their geometry as the map now draws them (a dragged feature is where it was dragged to).
+// A thing that is not drawn at this zoom cannot be picked. Small, specific things win over the
+// large areas they sit in.
 
-import { LAYERS, anchorOf, corners, shifted, type Feature, type Geometry, type XZ } from './features.ts';
+import { anchorOf, corners, shifted, type Feature, type Geometry, type XZ } from './features.ts';
+import { showsAt } from './lod.ts';
 import type { Hit, MapModel } from './model.ts';
 
 const dist = (a: XZ, b: XZ) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -40,7 +42,8 @@ export function score(geometry: Geometry, p: XZ, tol: number): number | null {
     }
 
     case 'rect': return insidePolygon(p, corners(geometry)) ? 3 * tol + Math.sqrt(geometry.hx * geometry.hz) * 0.1 : null;
-    case 'circle': return dist(geometry.at, p) <= geometry.r ? 3 * tol + geometry.r * 0.1 : null;
+    case 'circle': return dist(geometry.at, p) <= geometry.r + tol ? 3 * tol + geometry.r * 0.1 : null;
+    case 'polygon': return insidePolygon(p, geometry.pts) ? 4 * tol + 50 : null;
   }
 }
 
@@ -49,7 +52,7 @@ export function pickFeature(features: readonly Feature[], m: Pick<MapModel, 'lay
   let best: { feature: Feature; geometry: Geometry; score: number } | null = null;
 
   for (const feature of features) {
-    if (!m.layers[feature.layer]) continue;
+    if (!m.layers[feature.layer] || !showsAt(feature, m.view.mpp)) continue;
     const moved = m.moves[feature.id];
     const geometry = moved ? shifted(feature.geometry, moved) : feature.geometry;
     const s = score(geometry, p, tol);
@@ -61,5 +64,3 @@ export function pickFeature(features: readonly Feature[], m: Pick<MapModel, 'lay
 
   return { selection: { kind: 'feature', id: best.feature.id }, anchor: best.feature.mover ? anchorOf(best.geometry) : null };
 }
-
-export const visibleLayers = (m: Pick<MapModel, 'layers'>) => LAYERS.filter(l => m.layers[l]);
