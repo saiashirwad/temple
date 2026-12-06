@@ -60,6 +60,7 @@ function visit(seed: number, scenario: Scenario): Visit {
   for (let t = 0; t < (natural ? 600 : 120); t += DT) {
     const dogs = d.wolves;
     const near = nearest(dogs, p);
+
     const move = (vx: number, vz: number, running: boolean) => {
       p.running = running;
       p.pace = Math.hypot(vx, vz);
@@ -137,6 +138,7 @@ function visit(seed: number, scenario: Scenario): Visit {
     if (pressing.length) {
       followed = true;
       pressing.forEach(slot => followers.add(slot));
+
       if (followStart < 0) followStart = t;
       followSeconds = t - followStart;
     }
@@ -180,8 +182,10 @@ function trace(seed: number, scenario: Scenario) {
 
 const mean = (xs: number[]) => (xs.length ? (xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(1) : 'n/a');
 
-if (process.env.ONE) {
-  trace(Number(process.env.SEED), process.env.ONE as Scenario);
+const only = SCENARIOS.find(name => name === process.env.ONE);
+
+if (only) {
+  trace(Number(process.env.SEED), only);
   process.exit(0);
 }
 
