@@ -33,6 +33,8 @@ async function faceNearestDog(d: Driver) {
   if (!nearest) return null;
   const turn = Math.atan2(-nearest.dx, -nearest.dz) - s.yaw;
   await d.look(Math.atan2(Math.sin(turn), Math.cos(turn)));
+  // The view eases to where the mouse sent it
+  await d.advance(0.6, false);
 
   return Math.hypot(nearest.dx, nearest.dz);
 }
