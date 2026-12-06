@@ -14,7 +14,7 @@ type V3 = [number, number, number];
 
 type ModelData = Awaited<ReturnType<typeof gltf.load>>;
 
-type PackMood = 'away' | 'coming' | 'searching' | 'attack' | 'leaving';
+type PackMood = 'away' | 'coming' | 'searching' | 'watching' | 'leaving';
 
 interface Dog {
   x: number;
@@ -35,7 +35,7 @@ export async function loadPack(base = import.meta.env.BASE_URL) {
 const isGait = (clip: DholeClip): clip is keyof typeof dholeGaits => Object.hasOwn(dholeGaits, clip);
 
 function packClip(speed: number, mood: PackMood): DholeClip {
-  if (mood === 'attack' && speed < 1.5) return 'snarl';
+  if (mood === 'watching' && speed < 1.5) return 'snarl';
 
   if (speed < 0.08) return 'idle';
 

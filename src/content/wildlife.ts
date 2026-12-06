@@ -8,10 +8,11 @@ export function resolvePack(knobs: typeof packKnobs) {
   const beam = (knobs.torchAversion - 50) / 50;
 
   return {
-    boldness: 0.42 + aggression * 0.02,
-    // A bolder Dhole spends less time circling an unwary player and follows a runner longer.
+    // The pack's mean boldness: a bolder pack has more dogs that follow a runner, and spends less time looking at an unwary player.
+    boldness: 0.5 + aggression * 0.1,
+    // A bolder pack loses interest in an unwary player sooner, and follows a runner for less long.
     inspectionDecay: 0.035 / (1 - 0.5 * aggression),
-    pursuitDecay: 0.012 / (1 + 0.5 * aggression),
+    pursuitDecay: 0.025 / (1 + 0.5 * aggression),
     curiosity: 0.62 + (knobs.persistence - 50) * 0.005,
     wariness: 0.76,
     torchPressure: 0.45 * (1 + beam) / (1 - 0.32 * beam),

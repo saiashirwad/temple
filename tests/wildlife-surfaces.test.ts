@@ -17,9 +17,9 @@ const herdRun = (change: Partial<typeof herd.defaults>) => {
   return result.metrics;
 };
 
-// Recorded with these same World observations against main (34ba66b).
+// The Pack numbers were recorded when the bite became a chase that stops when you do; the Herd's, against main (34ba66b).
 test('default Control surfaces replay the original encounter transitions', () => {
-  assert.deepEqual(packRun({}), { 'First press (s)': 7.77, 'Bites per runner pass': 1, 'Torch retreats': 4, 'Pack gave up (s)': 3.07 });
+  assert.deepEqual(packRun({}), { 'First dog leaves a back-turned player (s)': 9.27, 'Dogs following a runner (most)': 1, 'Seconds to stop after you stop': 1.17, 'Torch retreats': 4, 'Pack gave up (s)': 3.07 });
   assert.deepEqual(herdRun({}), { 'First rumble (s)': 2.53, 'First display (s)': 4.47, 'Mock charge (s)': 5.57, 'Calf corridor defence (m)': 1.8 });
 });
 
@@ -41,8 +41,13 @@ test('each quarter-turn moves the primary response by a comparable amount', () =
     }
   };
 
-  steps(aggression.map(metrics => metrics['First press (s)']), -1);
-  assert.deepEqual(aggression.map(metrics => metrics['Bites per runner pass']), [0, 0.5, 1, 1.5, 2]);
+  const leave = 'First dog leaves a back-turned player (s)';
+  steps(aggression.map(metrics => metrics[leave]), -1);
+  steps(values.map(persistence => packRun({ persistence })[leave]), 1);
+  // A bolder pack sends more dogs after a runner; none of them bites
+  const followers = aggression.map(metrics => metrics['Dogs following a runner (most)']);
+  assert.deepEqual(followers, [...followers].sort((a, b) => a - b));
+  assert.ok(followers[4]! > followers[0]!);
   steps(values.map(persistence => packRun({ persistence })['Pack gave up (s)']), 1);
   steps(values.map(torchAversion => packRun({ torchAversion })['Pack gave up (s)']), -1);
   steps(values.map(vigilance => herdRun({ vigilance })['First rumble (s)']), -1);

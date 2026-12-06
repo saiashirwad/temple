@@ -615,14 +615,6 @@ export function createSound(world: SoundWorld, random: () => number) {
       v.play(o, t, t + 0.15);
       burst(v, t, 0.04, 1800, 1.2, gain * 0.25);
     },
-    /** Jaws snapping shut right by you. */
-    bite(at: V3) {
-      if (!ready()) return;
-      const t = ctx!.currentTime + 0.01;
-      const v = voice(at, { ref: 2, rolloff: 1.2, max: 200 });
-      burst(v, t, 0.06, 1400, 1.4, 1.2);
-      burst(v, t + 0.07, 0.05, 1900, 1.4, 0.9);
-    },
     /** An elephant trumpeting at `at`: a brassy blare, rising and breaking. */
     trumpet(at: V3, long = true) {
       // A real trumpet; the long one, close, is a roar after it

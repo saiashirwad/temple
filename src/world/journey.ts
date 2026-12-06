@@ -70,7 +70,9 @@ export function observeWorld(m: Model, cover: Cover, guard: V3, interests: reado
   const seconds = (m.tick + 1) * TICK_SECONDS;
   const wind = 0.8 + Math.sin(seconds * 0.011) * 1.6 + Math.sin(seconds * 0.037 + 2) * 0.5;
 
-  return { wx: Math.sin(wind), wz: Math.cos(wind), voice, moving: moving(m.player),
+  const heading = trailAt(path.along).heading;
+
+  return { wx: Math.sin(wind), wz: Math.cos(wind), pathX: Math.sin(heading), pathZ: Math.cos(heading), voice, moving: moving(m.player),
     crouching: m.player.crouching, running: m.player.running && m.player.pace > 2.6,
     along: path.along, distance: path.distance, trailLength: TRAIL_LENGTH, gladeAlong: GLADE.along,
     guardX: guard[0], guardZ: guard[2], guardDistance: Math.hypot(x - guard[0], z - guard[2]),

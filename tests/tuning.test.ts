@@ -6,10 +6,14 @@ import { TUNING } from '../src/content/tuning.ts';
 const SNAPSHOT = {
   move: { arrive: 0.05, brake: 2, accel: 3, turn: 4 },
   dholes: {
-    size: [3, 4], smallChance: 0.5, firstIn: [45, 75], afterDown: [60, 100], afterLeave: [80, 150], fromBehind: 1.2,
-    spawnDist: 60, summonDist: 17, scatter: 4, answerIn: 1.3, answerOffset: [8, -6], stride: 1.3,
-    trot: 4.2, investigateSpeed: 1.5, whistleEvery: [4, 8], contact: { reach: 1.1, damage: 0.08, push: 2.2, recovery: 7 }, encounterLimit: 45,
-    leaving: { ahead: 10, speed: 5.5, goneDist: 70 },
+    size: [5, 7], smallChance: 0.5, firstIn: [60, 150], afterDown: [150, 300], afterLeave: [300, 600], summonDist: 20,
+    crossing: { ahead: [18, 30], walkAllowance: 35, landmark: [40, 130], reach: 45, file: 2.4, pause: [3, 5], speed: 3.4 },
+    answerIn: [0.9, 1.6], distant: { every: [35, 80], range: [70, 130] }, stride: 1.3,
+    investigateSpeed: 1.5, whistleEvery: [4, 8], shy: 10, ring: [12, 6],
+    chase: { range: 25, speed: 6.5, standoff: [5, 7.5], haltAfter: 1.2 },
+    boldness: { spread: 0.4, chase: 0.62, lead: 0.2 },
+    encounterLimit: 45,
+    leaving: { ahead: 10, speed: 7, goneDist: 70 },
   },
   herd: {
     sizes: [0.95, 0.78, 0.4], spreadAngle: 0.9, spacing: 3, startYaw: 1.5, firstWait: [3, 10], footprint: 0.75, reach: 1.3, gap: 0.5, walkPace: 1.3, turnRate: { walk: 1, run: 1.8 }, range: 200, warnDist: 55,

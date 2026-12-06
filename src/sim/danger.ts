@@ -1,6 +1,7 @@
 import { clamp, hypot2 } from '../math/math.ts';
 import { TUNING } from '../content/tuning.ts';
 import { temperament } from '../content/wildlife.ts';
+import { wildlifeSites } from '../content/ambient-wildlife.ts';
 import { betweenCalf, decideDhole, dholeMind, perceive, type AnimalPose } from './perception.ts';
 import { draw, type RandomState } from '../math/random.ts';
 import type { Fact, Call } from './model.ts';
@@ -9,6 +10,9 @@ import type { StoryEvent } from '../content/narrative.ts';
 type V3 = [number, number, number];
 
 const D = TUNING.dholes;
+const C = D.crossing;
+const B = D.boldness;
+const K = D.chase;
 const H = TUNING.herd;
 const HA = H.alarm;
 const HC = H.charge;
@@ -33,7 +37,7 @@ export interface Player {
   wz: number;
 }
 
-type PackPhase = 'away' | 'coming' | 'searching' | 'attack' | 'leaving';
+type PackPhase = 'away' | 'coming' | 'searching' | 'watching' | 'leaving';
 
 type DholeObservation = AnimalPose;
 
@@ -44,16 +48,51 @@ export interface EncounterObservation extends Player {
   herdDistance: number; gladeDistance: number; gladeRadius: number;
   herdAt: readonly (AnimalPose & { stopped?: boolean })[];
   packAt: readonly DholeObservation[];
+  /** Which way the path runs where the player stands, flat and unit length, toward the bungalow. */
+  pathX: number; pathZ: number;
 }
+
+/** Where the pack is going: across the path from `s` to `e` through the crossing `c`, along the unit `dx`, `dz`. */
+export interface Route { sx: number; sz: number; cx: number; cz: number; ex: number; ez: number; dx: number; dz: number }
 
 export interface Danger {
   temperament: typeof temperament;
   stream: RandomState; said: string[]; pack: PackPhase; summoned: boolean; health: number; hurtAt: number; clock: number;
-  packIn: number; size: number; packTime: number; whistleIn: number;
+  packIn: number; size: number; packTime: number; whistleIn: number; distantIn: number;
+  /** The pack's way across the path (null for a pack that was placed), how long the lead still looks at the path, whether it has, and how long since you last ran. */
+  route: Route | null; hold: number; paused: boolean; calm: number;
   nerve: number; answer: { in: number; at: V3 } | null; alarm: number;
   dogs: Record<number, ReturnType<typeof dholeMind>>;
   herdX: number; herdZ: number; retreat: number;
   displayedAt: number; warned: number; startled: number; charge: { from: [number, number]; mock: boolean; t: number } | null; thudIn: number;
+}
+
+/** A dog of the pack: the lead (slot 0) is the boldest, the rest are spread about the pack's boldness. */
+const newDog = (slot: number, pack: typeof temperament.pack, rand: (lo: number, hi: number) => number, random: () => number) =>
+  dholeMind(pack, slot === 0 ? pack.boldness + B.lead : pack.boldness + (random() - 0.5) * B.spread, rand(...K.standoff));
+
+/** The muntjac and the langur roost beside the path: a pack that crosses there sets off their alarms. */
+const landmark = wildlifeSites.find(site => site.species === 'muntjac')!;
+
+/**
+ * Where the pack crosses the path, and which way. A pack that has turned up crosses a little ahead of you,
+ * from one side to the other, at the landmark if that is ahead of you: you hear the deer first. A summoned
+ * pack (a test, a preset) crosses straight ahead of where you look.
+ */
+function crossing(summoned: boolean, p: EncounterObservation, rand: (lo: number, hi: number) => number): Route {
+  const look = Math.hypot(p.fx, p.fz) || 1;
+  const path = Math.hypot(p.pathX, p.pathZ);
+  // The path's way, turned to the way you are facing
+  const sign = p.pathX * p.fx + p.pathZ * p.fz < 0 ? -1 : 1;
+  const [fx, fz] = summoned || !path ? [p.fx / look, p.fz / look] : [p.pathX / path * sign, p.pathZ / path * sign];
+  const along = (landmark.x - p.x) * fx + (landmark.z - p.z) * fz, lateral = (landmark.x - p.x) * -fz + (landmark.z - p.z) * fx;
+  const atLandmark = !summoned && along > C.landmark[0] && along < C.landmark[1] && Math.abs(lateral) < 30;
+  const ahead = summoned ? D.summonDist : rand(...C.ahead) + Math.min(C.walkAllowance, p.pace * C.reach / C.speed);
+  const cx = atLandmark ? landmark.x : p.x + fx * ahead, cz = atLandmark ? landmark.z : p.z + fz * ahead;
+  const side = rand(0, 1) < 0.5 ? -1 : 1;
+  const dx = -fz * side, dz = fx * side;
+
+  return { sx: cx - dx * C.reach, sz: cz - dz * C.reach, cx, cz, ex: cx + dx * C.reach, ez: cz + dz * C.reach, dx, dz };
 }
 
 /** Each member acts on the family warning. The calf follows instead of facing the disturbance. */
@@ -69,10 +108,13 @@ export function herdIntent(m: Danger, slot: number) {
   return m.warned ? 'alert' : 'feed';
 }
 
+const rangeDraw = (stream: RandomState, [lo, hi]: readonly [number, number]) => lo + draw(stream) * (hi - lo);
+
 export function initialDanger(stream: RandomState, drives = temperament): Danger {
   return { temperament: drives, stream, said: [], pack: 'away', summoned: false, health: 1, hurtAt: -99, clock: 0,
     packIn: D.firstIn[0] + draw(stream) * (D.firstIn[1] - D.firstIn[0]), size: Number(D.size[0]),
-    packTime: 0, whistleIn: 0, nerve: 0,
+    packTime: 0, whistleIn: 0, distantIn: rangeDraw(stream, D.distant.every), nerve: 0,
+    route: null, hold: 0, paused: false, calm: 0,
     dogs: {}, herdX: 0, herdZ: 0, retreat: 0, answer: null, alarm: 0, displayedAt: 0, warned: 0, startled: 0,
     charge: null, thudIn: 0 };
 }
@@ -83,7 +125,7 @@ export function damage(m: Danger, amount: number, vx: number, vz: number, facts:
   facts.push({ kind: 'shove', vx, vz });
 
   if (m.health > 0) return false;
-  Object.assign(m, { health: P.afterDown, pack: 'away', summoned: false, nerve: 0, answer: null, alarm: 0, displayedAt: 0, warned: 0, charge: null, startled: 0, retreat: 0, dogs: {} });
+  Object.assign(m, { health: P.afterDown, pack: 'away', summoned: false, nerve: 0, answer: null, alarm: 0, displayedAt: 0, warned: 0, charge: null, startled: 0, retreat: 0, dogs: {}, route: null, hold: 0 });
   m.packIn = D.afterDown[0] + draw(m.stream) * (D.afterDown[1] - D.afterDown[0]);
   facts.push({ kind: 'down' });
 
@@ -126,28 +168,45 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
     m.answer = null;
   }
 
+  m.calm = p.running ? 0 : m.calm + dt;
+
+  if (m.hold > 0) m.hold -= dt;
+
   if (m.pack === 'away') {
     if (m.summoned || p.wild) m.packIn -= dt;
+
+    // Between visits the pack is heard, far off: a whistle, sometimes answered from another side.
+    if (p.wild && !p.safe && !m.summoned && m.packIn > 20 && (m.distantIn -= dt) < 0) {
+      m.distantIn = randIn(D.distant.every);
+      const a = random() * Math.PI * 2, b = a + rand(0.6, 1.4) * (random() < 0.5 ? -1 : 1);
+      const [near, far] = [rand(...D.distant.range), rand(...D.distant.range)];
+      sound('whistle', [p.x + Math.sin(a) * near, 1, p.z + Math.cos(a) * near], 0.55);
+
+      if (random() < 0.6) m.answer = { in: rand(...D.answerIn), at: [p.x + Math.sin(b) * far, 1, p.z + Math.cos(b) * far] };
+    }
 
     if (m.packIn < 0 && (m.summoned || !p.safe)) {
       m.dogs = {};
       m.size = random() < D.smallChance ? D.size[0] : D.size[1];
-      const a = m.summoned ? Math.atan2(p.fx, p.fz) : Math.atan2(-p.fx, -p.fz) + rand(-D.fromBehind, D.fromBehind);
-      const cx = p.x + Math.sin(a) * (m.summoned ? D.summonDist : D.spawnDist);
-      const cz = p.z + Math.cos(a) * (m.summoned ? D.summonDist : D.spawnDist);
+      m.route = crossing(m.summoned, p, rand);
+      const r = m.route;
       m.summoned = false;
+      m.hold = 0;
+      m.paused = false;
+      m.calm = 0;
 
       for (let i = 0; i < m.size; i++) {
-        const x = cx + rand(-D.scatter, D.scatter) + i;
-        const z = cz + rand(-D.scatter, D.scatter);
-        m.dogs[i] = { ...dholeMind(pack), x: p.x + (p.x - cx) * 0.5, z: p.z + (p.z - cz) * 0.5 };
-        facts.push({ kind: 'placeDhole', slot: i, x, z, yaw: Math.atan2(p.x - x, p.z - z), speed: 0 });
+        const back = i * C.file + rand(0, 1), side = rand(-1.2, 1.2);
+        const x = r.sx - r.dx * back - r.dz * side, z = r.sz - r.dz * back + r.dx * side;
+        m.dogs[i] = { ...newDog(i, pack, rand, random), x: p.x, z: p.z };
+        facts.push({ kind: 'placeDhole', slot: i, x, z, yaw: Math.atan2(r.dx, r.dz), speed: C.speed });
       }
 
-      // A contact whistle is answered from the far side of the trail.
-      sound('whistle', [cx, 1, cz], 0.9);
-      m.answer = { in: D.answerIn, at: [cx + D.answerOffset[0], 1, cz + D.answerOffset[1]] };
-      say('A thin whistle from the trees. Another answers across the path.', 5);
+      // The lead whistles from the trees, and another answers close behind it.
+      sound('whistle', [r.sx, 1, r.sz], 0.9);
+      m.answer = { in: rand(...D.answerIn), at: [r.sx - r.dx * 6, 1, r.sz - r.dz * 6] };
+      m.whistleIn = randIn(D.whistleEvery);
+      say('A thin whistle from the trees. Another answers, close behind it.', 5);
 
       mark('pack');
       m.nerve = 0;
@@ -155,40 +214,48 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
       m.packTime = 0;
     }
   } else {
-    let retiring = 0, interested = 0, nearest = Infinity, fear = 0;
+    let retiring = 0, interested = 0, nearest = Infinity, fear = 0, lead = -1;
+    const r = m.route;
 
     for (let i = 0; i < m.size; i++) {
       const pose = packAt[i]!;
-      const dog = m.dogs[i] ??= { ...dholeMind(pack), x: pose.x, z: pose.z };
+      const dog = m.dogs[i] ??= { ...newDog(i, pack, rand, random), x: pose.x, z: pose.z };
       const senses = perceive(p, pose, false);
-      decideDhole(dog, p, senses, m.size, dt, pack);
+      decideDhole(dog, p, senses, dt, m.calm, !!r, pack);
       nearest = Math.min(nearest, senses.distance);
       fear = Math.max(fear, dog.fear);
 
-      if (!p.safe && !p.aloft && p.running && dog.intent === 'press' && senses.distance < D.contact.reach && m.clock - m.hurtAt > D.contact.recovery) {
-        sound('bite', at(pose));
-        hit(D.contact.damage, pose.x, pose.z, D.contact.push);
-        mark('bitten');
-
-        if (downed) return;
-        dog.intent = 'withdraw';
-      }
+      // On its way across: once past the end of the route it has nothing more to do here
+      if (r && dog.intent === 'travel' && (pose.x - r.ex) * r.dx + (pose.z - r.ez) * r.dz > -4) dog.intent = 'withdraw';
 
       if (dog.intent === 'withdraw') retiring++;
-      else if (dog.intent === 'press' || dog.intent === 'circle') interested++;
+      else {
+        lead = lead < 0 ? i : lead;
+
+        if (dog.intent === 'press' || dog.intent === 'circle') interested++;
+      }
+    }
+
+    // The lead stops where the route meets the path, to look and to call
+    if (r && !m.paused && lead >= 0 && (packAt[lead]!.x - r.cx) * r.dx + (packAt[lead]!.z - r.cz) * r.dz > -3) {
+      m.paused = true;
+      m.hold = randIn(C.pause);
+      m.whistleIn = 0;
     }
 
     m.nerve = fear;
     m.whistleIn -= dt;
 
-    if (m.whistleIn < 0 && interested) {
+    // The lead whistles to keep the pack together, and a dog behind it answers
+    if (m.whistleIn < 0 && lead >= 0) {
       m.whistleIn = randIn(D.whistleEvery);
-      const slot = Math.floor(random() * m.size);
-      const caller = m.dogs[slot]!;
+      m.dogs[lead]!.callUntil = m.clock + 0.8;
+      sound('whistle', at(packAt[lead]!), 0.6);
+      const others = Object.keys(m.dogs).map(Number).filter(i => i !== lead && i < m.size && m.dogs[i]!.intent !== 'withdraw');
 
-      if (caller.intent !== 'withdraw') {
-        caller.callUntil = m.clock + 0.8;
-        sound('whistle', at(packAt[slot]!), 0.45);
+      if (others.length) {
+        const follower = others[Math.floor(random() * others.length)]!;
+        m.answer = { in: rand(...D.answerIn), at: at(packAt[follower]!) };
       }
     }
 
@@ -204,7 +271,7 @@ export function stepDanger(m: Danger, p: EncounterObservation, dt: number, facts
         m.pack = 'away';
         m.packIn = randIn(D.afterLeave);
       }
-    } else if (interested) m.pack = 'attack';
+    } else if (interested) m.pack = 'watching';
     else if (m.packTime > 1) m.pack = 'searching';
   }
 

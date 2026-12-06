@@ -21,7 +21,7 @@ export type Mode = 'tour' | 'walk' | 'above' | 'held';
 
 export type BungalowInteraction = 'bungalow.note' | 'bungalow.chair';
 
-export type Call = 'whistle' | 'yap' | 'growl' | 'bite' | 'trumpet' | 'rumble' | 'thud';
+export type Call = 'whistle' | 'yap' | 'growl' | 'trumpet' | 'rumble' | 'thud';
 
 type V3 = [number, number, number];
 

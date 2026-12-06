@@ -75,30 +75,47 @@ test('going down happens once, and the night is calm after', () => {
   assert.equal(danger.debug.alarm, 0);
 });
 
-test('the Pack presses a visible runner and leaves an unharmed walker', () => {
-  for (const running of [false, true]) {
-    const danger = encounter(11);
-    danger.summon();
-    const p = player({ ...P, running, pace: running ? 5 : 1, torch: false, fz: -1 });
-    let pressed = false;
-    run(dt => {
-      danger.update(dt, p);
-      pressed ||= Object.values(danger.debug.dogs).some(dog => dog.intent === 'press');
-    }, running ? 3 : 45);
+test('bold dogs follow a runner and none bites; they hold off the moment you stop', () => {
+  const danger = encounter(11);
+  danger.summon();
+  const p = player({ ...P, torch: false, fz: -1, running: true, pace: 4.6 });
+  const pressing = () => Object.values(danger.debug.dogs).filter(dog => dog.intent === 'press').length;
+  let followed = 0;
+  // Run at the crossing until the dogs come after you, then stop and face them
+  run(dt => {
+    const dogs = danger.wolves;
 
-    if (running) assert.ok(pressed);
-    else assert.equal(danger.debug.pack, 'away');
-    assert.equal(danger.health, 1);
-  }
+    if (!dogs.length) return danger.update(dt, p);
+    const near = dogs.reduce((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? a : b));
+    const d = Math.hypot(near.x - p.x, near.z - p.z) || 1;
+    p.x += (near.x - p.x) / d * 4.6 * dt;
+    p.z += (near.z - p.z) / d * 4.6 * dt;
+    danger.update(dt, p);
+    followed = Math.max(followed, pressing());
+  }, 8);
+  assert.ok(followed > 0, 'a runner within range is followed');
+  Object.assign(p, { running: false, pace: 0 });
+  run(dt => danger.update(dt, p), 2);
+  assert.equal(pressing(), 0, 'they stop following once you stop');
+  assert.equal(danger.health, 1);
+});
+
+test('an unhurried walker is left alone: the pack crosses and goes', () => {
+  const danger = encounter(11);
+  danger.summon();
+  const p = player({ ...P, torch: false, pace: 1.4, fz: -1 });
+  run(dt => danger.update(dt, p), 60);
+  assert.equal(danger.debug.pack, 'away');
+  assert.equal(danger.health, 1);
 });
 
 test('Dholes wait below the machan before losing interest', () => {
   const danger = encounter(3);
   const p = player({ ...P, aloft: true });
   danger.summon();
-  run(dt => danger.update(dt, p), 2);
+  run(dt => danger.update(dt, p), 14);
   assert.ok(Object.values(danger.debug.dogs).some(dog => dog.intent === 'wait'));
-  run(dt => danger.update(dt, p), 35);
+  run(dt => danger.update(dt, p), 40);
   assert.equal(danger.debug.pack, 'away');
   assert.equal(danger.health, 1);
 });
@@ -122,7 +139,7 @@ function herdEncounter(x: number, z: number, wx: number, aloft = false) {
 
   const p = { ...player({ x, z, wx, wz: 0, crouching: true, pace: 0.45, torch: false, aloft }), herdAt: [
     { x: 0, z: 0, yaw: 0 }, { x: 2, z: -4, yaw: 0 }, { x: 0, z: -6, yaw: 0 },
-  ], packAt: [], herdDistance: Math.hypot(x, z), gladeRadius: 12, gladeDistance: 12, cover: true, safe: aloft, wild: false };
+  ], packAt: [], pathX: 0, pathZ: 1, herdDistance: Math.hypot(x, z), gladeRadius: 12, gladeDistance: 12, cover: true, safe: aloft, wild: false };
 
   const warnings = new Set<number>();
   const facts: Fact[] = [];
@@ -175,7 +192,7 @@ test('the glade machan is within reach of a disturbed cow in the World', () => {
 
   for (let tick = 0; tick < 600 && !bumped; tick++) {
     const facts: Fact[] = [];
-    stepDanger(danger, { ...p, herdAt: herdPoses(herd), herdDistance: herdDistance(herd, p.x, p.z), gladeRadius: herd.glade.r, packAt: [], safe: true, cover: false, wild: false, gladeDistance: distance }, TICK_SECONDS, facts);
+    stepDanger(danger, { ...p, herdAt: herdPoses(herd), herdDistance: herdDistance(herd, p.x, p.z), gladeRadius: herd.glade.r, packAt: [], pathX: 0, pathZ: 1, safe: true, cover: false, wild: false, gladeDistance: distance }, TICK_SECONDS, facts);
     steerHerd(herd, danger, p.x, p.z, TICK_SECONDS);
     placeHerd(herd, stepHerdFree(herd, TICK_SECONDS), TICK_SECONDS);
     bumped = facts.some(f => f.kind === 'creak');

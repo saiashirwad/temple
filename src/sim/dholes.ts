@@ -50,10 +50,19 @@ export function dholeClip(m: Danger, slot: number, speed: number): DholeClip | u
   }
 }
 
-/** Moves each shown dhole one step toward where its intent takes it. */
+/**
+ * Moves each shown dhole one step toward where its intent takes it.
+ * - travel: along the pack's route across the path, in file; at the crossing the lead stops to look and the rest close up behind it.
+ * - circle: holds off at a distance from where it last noticed you, going round you.
+ * - press: a dog seeing a runner off: follows at a few metres' standoff, faster than you run.
+ * - withdraw: off, away from you; a dog that never noticed you just walks on along the route.
+ */
 export function steerDholes(d: Dholes, m: Danger, dt: number) {
   if (!dt) return;
-  const shown = dholesShown(m);
+  const shown = dholesShown(m), route = m.route;
+  const active = (i: number) => m.dogs[i] && m.dogs[i]!.intent !== 'withdraw';
+  const lead = Array.from({ length: shown }, (_, i) => i).find(active) ?? -1;
+  const holding = m.hold > 0;
 
   for (let i = 0; i < shown; i++) {
     const dog = m.dogs[i];
@@ -61,19 +70,32 @@ export function steerDholes(d: Dholes, m: Danger, dt: number) {
     if (!dog) continue;
     const x = d.x[i]!, z = d.z[i]!;
     const dx = dog.x - x, dz = dog.z - z, len = Math.hypot(dx, dz) || 1;
-    const side = i - (m.size - 1) / 2;
+    const side = i - (m.size - 1) / 2 < 0 ? -1 : 1;
 
     if (m.clock < dog.callUntil && dog.intent !== 'withdraw') steer(d, i, x, z, 0, dt);
     else if (dog.intent === 'withdraw') {
-      steer(d, i, x - dx / len * D.leaving.ahead, z - dz / len * D.leaving.ahead, D.leaving.speed, dt);
+      if (route && !dog.seen) steer(d, i, x + route.dx * D.leaving.ahead, z + route.dz * D.leaving.ahead, D.crossing.speed, dt);
+      else steer(d, i, x - dx / len * D.leaving.ahead, z - dz / len * D.leaving.ahead, D.leaving.speed, dt);
     } else if (dog.intent === 'wait') {
       steer(d, i, dog.x - dx / len * 4, dog.z - dz / len * 4, D.investigateSpeed, dt);
-    } else if (dog.intent === 'circle' || dog.intent === 'press') {
-      const radius = dog.intent === 'press' ? 3.8 : 7 + dog.fear * 4;
-      const angle = Math.atan2(-dx, -dz) + (side < 0 ? -1 : 1) * 0.32;
-      steer(d, i, dog.x + Math.sin(angle) * radius, dog.z + Math.cos(angle) * radius, dog.intent === 'press' ? D.trot : D.investigateSpeed, dt);
+    } else if (dog.intent === 'press') {
+      // Keep `standoff` metres off the person, on this side of them
+      const stand = dog.standoff;
+      steer(d, i, dog.x - dx / len * stand, dog.z - dz / len * stand, D.chase.speed, dt);
+    } else if (dog.intent === 'circle') {
+      const radius = D.ring[0] + dog.fear * D.ring[1];
+      const angle = Math.atan2(-dx, -dz) + side * 0.32;
+      steer(d, i, dog.x + Math.sin(angle) * radius, dog.z + Math.cos(angle) * radius, D.investigateSpeed, dt);
+    } else if (route) {
+      // The one ahead in the file: close up behind it, but not past the gap
+      let ahead = i - 1;
+
+      while (ahead >= 0 && !active(ahead)) ahead--;
+      const gap = ahead >= 0 ? Math.hypot(d.x[ahead]! - x, d.z[ahead]! - z) : Infinity;
+      const stop = holding && (i === lead || gap < D.crossing.file * 1.1);
+      steer(d, i, x + route.dx * D.leaving.ahead, z + route.dz * D.leaving.ahead, stop ? 0 : D.crossing.speed, dt);
     } else {
-      steer(d, i, dog.x - dz / len * side, dog.z + dx / len * side, D.trot, dt);
+      steer(d, i, x, z, 0, dt);
     }
 
     d.phase[i] = d.phase[i]! + d.speed[i]! / D.stride * Math.PI * 2 * dt;

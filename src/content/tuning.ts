@@ -15,44 +15,64 @@ export const TUNING = {
     turn: 4,
   },
 
-  /** The pack of red dogs. */
+  /**
+   * The pack of red dogs. Real dholes are shy of people, hunt at dawn and dusk and cross a path in file
+   * on their own business; they run faster than you but do not bite. They test a runner and stop when
+   * you do.
+   */
   dholes: {
-    /** Pack sizes: small, and big (also how many dogs exist). */
-    size: [3, 4],
+    /** Pack sizes: small, and big (also how many dogs exist). Indian packs run 5-12; the rest are heard, not seen. */
+    size: [5, 7],
     /** Chance of the small pack. */
     smallChance: 0.5,
-    /** Seconds of wild forest before the first hunt. */
-    firstIn: [45, 75],
-    /** Before the next hunt, after you go down. */
-    afterDown: [60, 100],
-    /** Before the next hunt, after they leave. */
-    afterLeave: [80, 150],
-    /** They come from behind you, give or take this many radians. */
-    fromBehind: 1.2,
-    /** How far off they turn up. */
-    spawnDist: 60,
-    /** How far off a summoned pack turns up (tests), straight ahead. */
-    summonDist: 17,
-    /** Each dog turns up within this of the pack's middle. */
-    scatter: 4,
-    /** The answering whistle, this long after the first. */
-    answerIn: 1.3,
-    /** ...and from this far off the first: [x, z]. */
-    answerOffset: [8, -6],
+    /** Seconds of wild forest before the first visit. */
+    firstIn: [60, 150],
+    /** Before the next visit, after you go down. */
+    afterDown: [150, 300],
+    /** Before the next visit, after they leave. In between you hear them far off (`distant`). */
+    afterLeave: [300, 600],
+    /** How far ahead a summoned pack crosses (tests and presets), straight ahead of where you look. */
+    summonDist: 20,
+    /** The pack about its business: crossing the path in front of you, in file. */
+    crossing: {
+      /** Metres ahead of you along the path where it crosses, plus how far you walk while they come. */
+      ahead: [18, 30],
+      walkAllowance: 35,
+      /** A landmark (the muntjac and langur's site) this far ahead is where they cross instead. */
+      landmark: [40, 130],
+      /** They start and end this far either side of the crossing. */
+      reach: 45,
+      /** Metres between dogs in the file. */
+      file: 2.4,
+      /** The lead stops at the path to look for this long. */
+      pause: [3, 5],
+      speed: 3.4,
+    },
+    /** The answering whistle follows the first this long after. */
+    answerIn: [0.9, 1.6],
+    /** Far off whistles, in the wild forest between visits: seconds apart, and how far off. */
+    distant: { every: [35, 80], range: [70, 130] },
     /** Dog stride length, for the gait. */
     stride: 1.3,
 
-    trot: 4.2,
     investigateSpeed: 1.5,
+    /** The lead whistles this often. */
     whistleEvery: [4, 8],
-    contact: { reach: 1.1, damage: 0.08, push: 2.2, recovery: 7 },
+    /** A person this close who isn't running sends a dog off. */
+    shy: 10,
+    /** A curious dog looks from this far off, plus `fear` times the second number. */
+    ring: [12, 6],
+    /** A bold dog sees a runner off: it follows at `speed`, a few metres behind, until you stop for `haltAfter`. */
+    chase: { range: 25, speed: 6.5, standoff: [5, 7.5], haltAfter: 1.2 },
+    /** Each dog's boldness is the pack's, spread by this; above `chase` it follows a runner. The lead is bolder by `lead`. */
+    boldness: { spread: 0.4, chase: 0.62, lead: 0.2 },
     encounterLimit: 45,
 
     /** Going away. */
     leaving: {
       /** Heads for a point this far beyond them, away from you. */
       ahead: 10,
-      speed: 5.5,
+      speed: 7,
       /** Gone once the pack is this far off. */
       goneDist: 70,
     },

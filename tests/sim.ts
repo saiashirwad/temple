@@ -41,7 +41,7 @@ export function encounter(seed: number, cover = false) {
       while (remainder + 1e-10 >= TICK_SECONDS) {
         remainder -= TICK_SECONDS;
         const facts: Fact[] = [];
-        stepDanger(m.danger, { ...p, herdAt: herdPoses(m.herd), herdDistance: herdDistance(m.herd, p.x, p.z), gladeRadius: m.herd.glade.r, packAt: dholePoses(m.dholes, m.danger.size), gladeDistance: Math.hypot(p.x - GLADE.x, p.z - GLADE.z), cover, safe: false, wild: true }, TICK_SECONDS, facts);
+        stepDanger(m.danger, { ...p, herdAt: herdPoses(m.herd), herdDistance: herdDistance(m.herd, p.x, p.z), gladeRadius: m.herd.glade.r, packAt: dholePoses(m.dholes, m.danger.size), gladeDistance: Math.hypot(p.x - GLADE.x, p.z - GLADE.z), cover, safe: false, wild: true, pathX: p.fx, pathZ: p.fz }, TICK_SECONDS, facts);
         apply(facts);
         steerDholes(m.dholes, m.danger, TICK_SECONDS);
         steerHerd(m.herd, m.danger, p.x, p.z, TICK_SECONDS);

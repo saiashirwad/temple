@@ -22,7 +22,7 @@
 // The story is told in lines that come up quietly as you walk, by how far up the path you've
 // come and by what happens to you on the way. Nothing here touches the GPU.
 
-export type StoryEvent = 'pack' | 'stood' | 'hid' | 'bitten' | 'scented' | 'charge' | 'trampled' | 'jackals' | 'hush' | 'dark' | 'down' | 'herdPassed' | 'guard' | 'note' | 'sat' | 'rested';
+export type StoryEvent = 'pack' | 'stood' | 'hid' | 'scented' | 'charge' | 'trampled' | 'jackals' | 'hush' | 'dark' | 'down' | 'herdPassed' | 'guard' | 'note' | 'sat' | 'rested';
 
 type Beat = { at: number; text: string };
 

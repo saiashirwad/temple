@@ -25,7 +25,7 @@ export function soundFacts(sound: ReturnType<typeof createSound>, pose: WorldPos
         const at: V3 = [f.at[0], heightAt(f.at[0], f.at[2]) + f.at[1], f.at[2]];
 
         if (f.call === 'trumpet') sound.trumpet(at, !!f.gain);
-        else if (f.call === 'bite' || f.call === 'rumble') sound[f.call](at);
+        else if (f.call === 'rumble') sound.rumble(at);
         else sound[f.call](at, f.gain);
         break;
       }

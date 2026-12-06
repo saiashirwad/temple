@@ -273,7 +273,7 @@ if (!navigator.gpu) {
           winded: player.winded,
           hidden: state.hidden,
           threat: threat(state),
-          holding: danger.pack === 'attack' ? danger.nerve : 0,
+          holding: danger.pack === 'watching' ? danger.nerve : 0,
           sinceHurt: danger.clock - danger.hurtAt,
           windDeg: (Math.atan2(right, ahead) * 180) / Math.PI,
           torchOn: !state.torchOff,

@@ -1,5 +1,8 @@
+import { TUNING } from '../content/tuning.ts';
 import { DHOLE, ELEPHANT } from '../content/wildlife.ts';
 import type { EncounterObservation } from './danger.ts';
+
+const D = TUNING.dholes;
 
 export interface AnimalPose { x: number; z: number; yaw: number }
 
@@ -27,39 +30,60 @@ type Senses = ReturnType<typeof perceive>;
 
 type DholeIntent = 'travel' | 'circle' | 'press' | 'wait' | 'withdraw';
 
-interface DholeMind { intent: DholeIntent; callUntil: number; curiosity: number; fear: number; x: number; z: number }
+/**
+ * What one dog is doing and why. `x`, `z` are where it last noticed the player; `seen` says it ever has.
+ * `boldness` is its own (the lead's is higher): above TUNING.dholes.boldness.chase it follows a runner.
+ * `standoff` is how far behind a runner it keeps while it follows.
+ */
+interface DholeMind { intent: DholeIntent; callUntil: number; curiosity: number; fear: number; boldness: number; standoff: number; seen: boolean; x: number; z: number }
 
-export function dholeMind(drives = DHOLE): DholeMind {
-  return { intent: 'travel', callUntil: 0, curiosity: drives.curiosity, fear: 0, x: 0, z: 0 };
+export function dholeMind(drives = DHOLE, boldness = drives.boldness, standoff: number = D.chase.standoff[0]): DholeMind {
+  return { intent: 'travel', callUntil: 0, curiosity: drives.curiosity, fear: 0, boldness, standoff, seen: false, x: 0, z: 0 };
 }
 
-export function decideDhole(m: ReturnType<typeof dholeMind>, p: EncounterObservation, s: Senses, size: number, dt: number, drives = DHOLE) {
+/**
+ * One dog's decision this Tick. A dog on its route (`routed`) goes about its business and glances at
+ * you; only a curious one comes to look, from a distance. A person who is close sends a dog off unless they
+ * run and the dog is bold. A runner within range is followed by the bold dogs, at `chase.speed` a few metres behind,
+ * until you have not been running for `haltAfter` seconds: then they hold off and lose interest.
+ * `calm` is how long since the player last ran.
+ */
+export function decideDhole(m: ReturnType<typeof dholeMind>, p: EncounterObservation, s: Senses, dt: number, calm: number, routed: boolean, drives = DHOLE) {
   const notices = s.evidence > 0.11;
   const standing = !p.crouching && !p.running && p.pace < 1.6 && s.faced > 0.35;
   const wary = s.sight > 0 && standing;
   const startled = s.beam && s.sight > 0;
   const pressure = (Number(wary) + Number(startled) * drives.torchPressure) * drives.wariness;
   m.fear = Math.max(0, Math.min(1, m.fear + dt * (pressure - 0.16) / 8));
-  const chase = p.running && notices;
+
+  if (notices) m.seen = true;
+  const chase = !p.safe && !p.aloft && p.running && notices && s.distance < D.chase.range && m.boldness > D.boldness.chase;
+  const following = m.intent === 'press' && calm < D.chase.haltAfter && !p.voice && notices && s.distance < D.chase.range * 1.5;
   const outward = (p.x - m.x) * s.outX + (p.z - m.z) * s.outZ;
   const backingAway = notices && !p.running && p.pace > 0 && m.intent !== 'travel' && outward > 0.15 * dt;
+  // A dog still coming to look is not yet losing interest in what it has not reached
+  const arrived = s.distance < D.ring[0] + D.ring[1] + 3;
   const inspecting = notices && !standing && m.intent === 'circle';
-  const walkingDecay = inspecting ? drives.inspectionDecay : 0.035;
-  const decay = p.aloft ? 0.13 : backingAway ? 0.09 : chase ? drives.pursuitDecay : m.intent === 'travel' ? 0.012 : walkingDecay;
+  const walkingDecay = inspecting ? (arrived ? drives.inspectionDecay : 0.01) : 0.035;
+  // Unaware of you and on its way, it has nothing to lose interest in
+  const decay = m.intent === 'travel' && !m.seen ? 0 : p.aloft ? (arrived ? 0.13 : 0.03) : backingAway ? 0.09 : p.running && notices ? drives.pursuitDecay : m.intent === 'travel' ? 0.012 : walkingDecay;
   m.curiosity = Math.max(0, m.curiosity - dt * decay);
 
   if (notices && m.intent !== 'withdraw') { m.x = p.x; m.z = p.z; }
 
+  if (m.intent === 'withdraw') return;
+
   // A small incumbent advantage keeps weak footfalls or a changing gaze from switching gait each Tick.
   const withdraw = m.fear + (1 - m.curiosity) * 0.65;
   const circle = m.curiosity + (m.intent === 'circle' ? 0.06 : 0);
-  const press = drives.boldness + (size - 3) * 0.06 + Number(chase) * 0.5 - Number(standing) * 0.35;
-
-  if (m.intent === 'withdraw') return;
 
   if (p.aloft && (notices || m.intent === 'wait')) m.intent = m.curiosity > 0.05 ? 'wait' : 'withdraw';
   else if (withdraw > circle + 0.1 || (p.safe && !p.aloft)) m.intent = 'withdraw';
-  else if (notices) m.intent = press > circle + (m.intent === 'press' ? -0.07 : 0.07) ? 'press' : 'circle';
+  else if (notices && s.distance < D.shy && !(p.running && m.boldness > D.boldness.chase)) m.intent = 'withdraw';
+  else if (chase || following) m.intent = 'press';
+  // Stopped: it holds off where it is and looks, and its curiosity runs down
+  else if (m.intent === 'press') m.intent = 'circle';
+  else if (notices && (m.intent !== 'travel' || !routed || m.boldness > drives.boldness)) m.intent = 'circle';
 }
 
 /** Projection onto the interior of the mother–calf segment, with a narrow body-width corridor. */
