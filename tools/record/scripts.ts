@@ -92,7 +92,7 @@ const defined = {
     await d.shot('t28');
   } },
 
-  /** Turn your back on the pack and run: nobody follows, they have business of their own. */
+  /** Turn your back on the pack and run: the lead follows a runner it can hear within 35 m until you stop; the rest have business of their own. */
   'run-away-from-pack': { url: pack, start: 'forest-trail', async run(d) {
     await packOnTheTrail(d);
     await d.shot('first-frame');
