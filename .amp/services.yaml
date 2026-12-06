@@ -8,5 +8,8 @@ services:
       title: Game
       description: Needs a WebGPU browser (Chrome or Edge). Add ?workbench=1 for the workbench.
     portals:
+      - url: /map.html
+        title: Map
+        description: Top-down map of the whole World. Drag a viewpoint or building to move it; Save writes it into src/content.
       - url: /?workbench=1&seed=42
         title: Workbench
