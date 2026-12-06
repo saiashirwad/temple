@@ -1511,7 +1511,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
         guardGone: model.guardGone,
         townsfolk: model.townsfolk.bodies.map((b, i) => (model.townsfolk.gone[i] ? null : [+b.feet[0]!.toFixed(2), +b.feet[1]!.toFixed(2), +b.feet[2]!.toFixed(2)])),
         danger: { pack: danger.pack, intents: Object.values(danger.dogs).map(dog => dog.intent), warned: danger.warned, retreat: +danger.retreat.toFixed(2), size: danger.size, nerve: +danger.nerve.toFixed(1), packIn: +danger.packIn.toFixed(1), alarm: +danger.alarm.toFixed(2), charge: danger.charge ? (danger.charge.mock ? 'mock' : 'real') : null, health: +danger.health.toFixed(2) },
-        dogs: model.dholes.x.slice(0, dholesShown(danger)).map((x, i) => [+x.toFixed(1), +model.dholes.z[i]!.toFixed(1), +model.dholes.speed[i]!.toFixed(1)] as [number, number, number]),
+        dogs: model.dholes.x.slice(0, dholesShown(danger)).map((x, i): [number, number, number] => [+x.toFixed(1), +model.dholes.z[i]!.toFixed(1), +model.dholes.speed[i]!.toFixed(1)]),
         herd: model.herd.x.map((x, i) => ({ x: +x.toFixed(2), y: +model.herd.y[i]!.toFixed(2), z: +model.herd.z[i]!.toFixed(2), yaw: +model.herd.yaw[i]!.toFixed(2), speed: +model.herd.speed[i]!.toFixed(2), alert: +model.herd.alert[i]!.toFixed(2), grazing: !!model.herd.graze[i], stuck: +model.herd.stuck[i]!.toFixed(1) })),
         herdProbe: herdProbe?.stats,
         story: storyDebug(model.story),

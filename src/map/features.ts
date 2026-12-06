@@ -138,9 +138,9 @@ export function collectFeatures(plans: readonly Plan[], viewpoints: string): Fea
 
   const pack = SPOTS['2'];
   fixedFeature({
-    id: 'dholes:pack', kind: 'dholes', layer: 'encounters', name: 'Dhole pack', detail: `Three or four dogs turn up about ${TUNING.dholes.spawnDist} m from you`,
-    source: 'src/content/tuning.ts', find: 'TUNING.dholes (ring drawn at SPOTS["2"])', geometry: { kind: 'circle', at: [pack.at[0], pack.at[1]], r: TUNING.dholes.spawnDist }, jump: { encounter: 'dhole-pack' },
-  }, 'The pack comes from behind you wherever you walk; this ring is where it starts at the path before the bridge.');
+    id: 'dholes:pack', kind: 'dholes', layer: 'encounters', name: 'Dhole pack', detail: `${TUNING.dholes.size[0]} to ${TUNING.dholes.size[1]} dogs cross the path about ${TUNING.dholes.crossing.ahead[0]} to ${TUNING.dholes.crossing.ahead[1]} m ahead of you`,
+    source: 'src/content/tuning.ts', find: 'TUNING.dholes (ring drawn at SPOTS["2"])', geometry: { kind: 'circle', at: [pack.at[0], pack.at[1]], r: TUNING.dholes.crossing.reach }, jump: { encounter: 'dhole-pack' },
+  }, 'The pack crosses the path ahead of you wherever you walk in the wild forest, in file from one side to the other; this ring is how far either side of the crossing it starts and ends, here at the path before the bridge.');
   fixedFeature({
     id: 'herd:glade', kind: 'herd', layer: 'encounters', name: 'Elephant herd', detail: `The cow, her sister and the calf feed in this glade, ${GLADE.r * 2} m across, ${Math.round(GLADE.along)} m along the trail`,
     source: 'src/world/trail/jungle.ts', find: 'GLADE', geometry: { kind: 'circle', at: [GLADE.x, GLADE.z], r: GLADE.r }, jump: { encounter: 'herd-warning' },
