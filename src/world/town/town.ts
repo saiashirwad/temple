@@ -9,6 +9,7 @@ import soil from '../../content/soil.json';
 import type { V3 } from '../../render/geo.ts';
 import { rng } from '../../math/random.ts';
 import { BANYAN, COMPOUND, PADDY, POND, ROAD } from '../../content/world.ts';
+import { placed } from '../../content/placement-moves.ts';
 import { onRoad, pondQ, roadZ } from '../terrain.ts';
 
 export type HouseKind = 'old' | 'tharavad' | 'concrete' | 'storey' | 'hut';
@@ -96,14 +97,18 @@ export const onLane = (x: number, z: number, margin = 0) => {
 const cz = roadZ(88) - ROAD.half - 4 - 20;
 
 /** Its compound: a centre and half sizes, the front edge on the road side. */
+const CHURCH_LAID = { x: 88, z: cz, yaw: 0, hx: 14, hz: 20 };
+
 /** @bakeWorldValue */
-export const CHURCH = { x: 88, z: cz, yaw: 0, hx: 14, hz: 20 };
+export const CHURCH = placed('church', CHURCH_LAID);
 
 /** The mosque faces the road from the north side, on the west. */
 const mz = roadZ(-96) + ROAD.half + 3 + 13;
 
+const MOSQUE_LAID = { x: -96, z: mz, yaw: Math.PI, hx: 13, hz: 13 };
+
 /** @bakeWorldValue */
-export const MOSQUE = { x: -96, z: mz, yaw: Math.PI, hx: 13, hz: 13 };
+export const MOSQUE = placed('mosque', MOSQUE_LAID);
 
 /**
  * The lower-primary school, in the open dip south of the temple where the land runs level north to
@@ -112,8 +117,10 @@ export const MOSQUE = { x: -96, z: mz, yaw: Math.PI, hx: 13, hz: 13 };
  * murram path comes in from the tharavad lane, round the north of the old house there, to the
  * gate in the north wall. Clear of every plot, lane, grove and the forest path.
  */
+const SCHOOL_LAID = { x: -3, z: -62, yaw: -Math.PI / 2, hx: 11, hz: 15 };
+
 /** @bakeWorldValue */
-export const SCHOOL = { x: -3, z: -62, yaw: -Math.PI / 2, hx: 11, hz: 15 };
+export const SCHOOL = placed('school', SCHOOL_LAID);
 
 /** @bakeWorldValue */
 export const SCHOOL_PATH: Lane = { pts: [[-34.2, -32], [-20, -38], [-9.5, -44], [-8.6, -47.6]], half: 1.1 };
@@ -124,7 +131,7 @@ const nearSchoolPath = (x: number, z: number, m: number) => {
   return false;
 };
 
-const inSchool = (x: number, z: number, m: number) => Math.abs(x - SCHOOL.x) < SCHOOL.hx + m && Math.abs(z - SCHOOL.z) < SCHOOL.hz + m;
+const inSchool = (x: number, z: number, m: number, school = SCHOOL) => Math.abs(x - school.x) < school.hx + m && Math.abs(z - school.z) < school.hz + m;
 
 export { PADDY };
 
@@ -178,10 +185,15 @@ export const inShopForecourt = (x: number, z: number) => x > -22 && x < 14 && z 
 export const inCompound = (x: number, z: number, m: number) => x > -COMPOUND.x - m && x < COMPOUND.x + m && z > COMPOUND.z0 - m && z < COMPOUND.z1 + m;
 
 /** The walled public grounds (the church's, the mosque's and the school's, with the school's path). */
-export const inFaithGrounds = (x: number, z: number, m: number) =>
-  (Math.abs(x - CHURCH.x) < CHURCH.hx + m && Math.abs(z - CHURCH.z) < CHURCH.hz + m) ||
-  inSchool(x, z, m) || nearSchoolPath(x, z, Math.min(m, 1)) ||
-  (Math.abs(x - MOSQUE.x) < MOSQUE.hx + m && Math.abs(z - MOSQUE.z) < MOSQUE.hz + m);
+export const inFaithGrounds = (x: number, z: number, m: number) => inGrounds(x, z, m, CHURCH, MOSQUE, SCHOOL);
+
+const inGrounds = (x: number, z: number, m: number, church: typeof CHURCH, mosque: typeof MOSQUE, school: typeof SCHOOL) =>
+  (Math.abs(x - church.x) < church.hx + m && Math.abs(z - church.z) < church.hz + m) ||
+  inSchool(x, z, m, school) || nearSchoolPath(x, z, Math.min(m, 1)) ||
+  (Math.abs(x - mosque.x) < mosque.hx + m && Math.abs(z - mosque.z) < mosque.hz + m);
+
+/** The grounds where the layout rules put them, so a move on the map never reshuffles which houses are built. */
+const inLaidGrounds = (x: number, z: number, m: number) => inGrounds(x, z, m, CHURCH_LAID, MOSQUE_LAID, SCHOOL_LAID);
 
 /** What faith a household in this part of town most likely keeps. */
 const faithAt = (x: number, r: () => number): Faith => {
@@ -214,7 +226,7 @@ function layout() {
     pondQ(x, z) > 1.25 &&
     !inCompound(x, z, rad + 3) &&
     !inShopForecourt(x, z) &&
-    !inFaithGrounds(x, z, rad + 2) &&
+    !inLaidGrounds(x, z, rad + 2) &&
     !groveAt(x, z, rad) &&
     !inPaddy(x, z, rad + 4) &&
     Math.hypot(x - BANYAN[0], z - BANYAN[2]) > 12 + rad &&
@@ -291,7 +303,8 @@ function layout() {
     }
   }
 
-  return plots;
+  // The map's moves apply last, so one house's move never changes how the rest were laid out
+  return plots.map((p, i) => placed('house:' + i, p));
 }
 
 /** @bakeWorldValue */
