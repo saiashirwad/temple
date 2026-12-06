@@ -41,7 +41,7 @@ npm run record -- --start dhole-pack --advance 6 --out /tmp/rec
 
 ## Map
 
-`/map.html` on the Vite development server is a top-down map of the whole World: terrain, paths, the town and its buildings, the forest trail, trees, viewpoints, encounters, NPC and vehicle routes, and the player. Pan, zoom, click a thing to see what it is, drag a viewpoint or a building to move it, and **Save** writes the move into the content data. **Jump here in game** opens the game there. [How it works and what it can move](docs/map.md)
+`/map.html` on the Vite development server is a static top-down map of the whole World: ground and contours, forest canopy, water, roads and trail, the town and its buildings, trail features, viewpoints, encounters, and optionally NPC and vehicle routes. Click or box-select things, and **Copy IDs** gives stable IDs to paste into a message to an agent; `npm run map:id -- <id>` resolves one back to its code. Dragging to move is behind an **Edit mode** toggle. [IDs, editing and how it is built](docs/map.md)
 
 ## Workbench
 
