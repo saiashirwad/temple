@@ -22,7 +22,7 @@
 // The story is told in lines that come up quietly as you walk, by how far up the path you've
 // come and by what happens to you on the way. Nothing here touches the GPU.
 
-export type StoryEvent = 'pack' | 'stood' | 'hid' | 'bitten' | 'scented' | 'charge' | 'trampled' | 'howl' | 'hush' | 'dark' | 'down' | 'herdPassed' | 'guard' | 'note' | 'sat' | 'rested';
+export type StoryEvent = 'pack' | 'stood' | 'hid' | 'bitten' | 'scented' | 'charge' | 'trampled' | 'jackals' | 'hush' | 'dark' | 'down' | 'herdPassed' | 'guard' | 'note' | 'sat' | 'rested';
 
 type Beat = { at: number; text: string };
 
@@ -53,7 +53,7 @@ export const PATH: Beat[] = [
 
 /** Lines for things that happen to you, each said once. */
 export const EVENTS: Partial<Record<StoryEvent, string>> = {
-  howl: 'A howl, far off on the ridge. In town they say chennaya, wolves. But he always said there are no wolves in these hills, only the red dogs, and red dogs do not howl. So what does?',
+  jackals: 'A long, wavering howl, far behind you, down toward the paddy. Kurunari, the jackals, singing to the village. He used to say people blame the red dogs for every noise in the dark. The chennaya do not howl. They whistle.',
   hush: 'The crickets have stopped. All of them. He taught you this: when the forest goes quiet, something big is listening.',
   dark: 'Your eyes open into the dark. The path is pale under the stars. He never needed the lantern to see by. Only to be seen.',
   stood: 'You stood, and they went. Your hands will not stop shaking. He would have laughed, and been proud.',

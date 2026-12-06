@@ -84,15 +84,15 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
   }
 
   if (m.deep > 0.35 && !m.arrived) {
-    if ((m.howlIn -= dt) < 0) {
-      facts.push({ kind: 'howl', gain: 0.55 + draw(m.ambience) * 0.25 });
-      markStory(m.story, 'howl', facts);
-      m.howlIn = 55 + draw(m.ambience) * 95;
+    if ((m.jackalIn -= dt) < 0) {
+      facts.push({ kind: 'jackal', gain: 0.55 + draw(m.ambience) * 0.25 });
+      markStory(m.story, 'jackals', facts);
+      m.jackalIn = 55 + draw(m.ambience) * 95;
 
       if (draw(m.ambience) < 0.35) m.replyIn = 4 + draw(m.ambience) * 5;
     }
 
-    if (m.replyIn > 0 && (m.replyIn -= dt) <= 0) facts.push({ kind: 'howl', gain: 0.4 + draw(m.ambience) * 0.2 });
+    if (m.replyIn > 0 && (m.replyIn -= dt) <= 0) facts.push({ kind: 'jackal', gain: 0.4 + draw(m.ambience) * 0.2 });
   }
 
   m.near = o.spot;

@@ -566,7 +566,7 @@ export function createSound(world: SoundWorld, random: () => number) {
     },
     /**
      * A dhole's whistle at `at`: the pack calling to itself in the dark, a thin rising note,
-     * often answered by a second. Not a howl: red dogs don't howl.
+     * often answered by a second. Mostly a whistle, not a howl.
      */
     whistle(at: V3, gain = 0.4) {
       if (!ready()) return;
@@ -828,58 +828,20 @@ export function createSound(world: SoundWorld, random: () => number) {
       }
     },
     /**
-     * A lone wolf howling far off at `at`: one long voice rising, holding and falling away,
-     * dulled by the distance and the trees, ringing back off the hills. Each is a little different.
+     * A golden jackal's howl far off at `at`, recorded in Kerala: the lowland jackals singing from the
+     * village side. Dulled by the distance and the trees, a little different in pitch each time.
      */
-    howl(at: V3, gain = 0.5) {
-      if (!ready()) return;
-      const t = ctx!.currentTime + 0.05;
-      const base = 300 + random() * 140;
-      const rise = 0.5 + random() * 0.5;
-      const hold = 2.0 + random() * 2.2;
-      const fall = 0.7 + random() * 0.5;
-      const end = t + rise + hold + fall;
+    jackal(at: V3, gain = 0.5) {
+      const buf = buffers.get('jackal');
+
+      if (!ready() || !buf) return;
       const v = voice(at, { ref: 60, rolloff: 1, max: 2000, hrtf: true });
-      const cry = v.osc();
-      const over = v.osc('triangle');
-      // The voice's pitch, and the overtone's an octave up, gliding together
-      const broken = random() < 0.4;
-
-      const glide = (q: AudioParam, k: number) => {
-        q.setValueAtTime(base * 0.72 * k, t);
-        q.exponentialRampToValueAtTime(base * 1.22 * k, t + rise);
-
-        // Sometimes the voice breaks upward half way through the hold
-        if (broken) {
-          q.exponentialRampToValueAtTime(base * 1.16 * k, t + rise + hold * 0.45);
-          q.exponentialRampToValueAtTime(base * 1.32 * k, t + rise + hold * 0.55);
-        }
-
-        q.exponentialRampToValueAtTime(base * 1.12 * k, t + rise + hold);
-        q.exponentialRampToValueAtTime(base * 0.7 * k, end);
-      };
-
-      const f = cry.frequency;
-      glide(f, 1);
-      glide(over.frequency, 2);
-      // A slow waver in the voice
-      const lfo = v.osc();
-      lfo.frequency.value = 4.5 + random() * 1.5;
-      lfo.connect(v.gain(base * 0.012)).connect(f);
-      const env = v.gain();
-      env.gain.setValueAtTime(0, t);
-      env.gain.linearRampToValueAtTime(1, t + rise * 0.8);
-      env.gain.setValueAtTime(0.9, t + rise + hold * 0.7);
-      env.gain.linearRampToValueAtTime(0.75, t + rise + hold);
-      env.gain.linearRampToValueAtTime(0, end);
-      cry.connect(env);
-      over.connect(v.gain(0.12)).connect(env);
-      // Far off: the highs gone, the rest half echo
-      v.out.gain.value = gain;
-      env.connect(v.filter('lowpass', 1100)).connect(v.out);
-
-
-      for (const o of [cry, over, lfo]) v.play(o, t, end + 0.1);
+      const src = v.clip(buf);
+      const rate = rand(0.94, 1.06);
+      src.playbackRate.value = rate;
+      src.connect(v.filter('lowpass', 2400)).connect(v.gain(gain * 1.4)).connect(v.out);
+      const t = ctx!.currentTime + 0.05;
+      v.play(src, t, t + buf.duration / rate + 0.1, 0, buf.duration);
     },
     /** Moves the ear and everything heard with the eye; call once a frame. */
     update(dt: number, eye: V3, yaw: number, riders: Rider[], night: number) {

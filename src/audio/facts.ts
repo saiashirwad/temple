@@ -4,6 +4,7 @@ import type { WildlifeCall } from '../sim/ambient-wildlife.ts';
 import type { V3 } from '../render/geo.ts';
 import type { WorldPose } from '../world/journey.ts';
 import { heightAt } from '../world/terrain.ts';
+import { trailAt } from '../world/trail/trail.ts';
 
 const voices = { muntjac: 'deer', langur: 'monkey', lapwing: 'lapwing', owlet: 'owlet' } as const;
 
@@ -29,10 +30,11 @@ export function soundFacts(sound: ReturnType<typeof createSound>, pose: WorldPos
         break;
       }
 
-      case 'howl': {
-        const a = random() * Math.PI * 2, d = 380 + random() * 300;
+      case 'jackal': {
+        // The jackals live down by the paddy and the village: behind you, toward the start of the path
+        const from = trailAt(0), a = Math.atan2(from.x - pose.x, from.z - pose.z) + (random() - 0.5) * 1.4, d = 380 + random() * 300;
         const x = pose.x + Math.sin(a) * d, z = pose.z + Math.cos(a) * d;
-        sound.howl([x, heightAt(x, z) + 25, z], f.gain);
+        sound.jackal([x, heightAt(x, z) + 25, z], f.gain);
         break;
       }
 

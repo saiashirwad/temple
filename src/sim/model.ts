@@ -69,7 +69,7 @@ export type Fact =
   | { kind: 'forestCall'; call: 'snap' | 'distantSnap' | 'rustle' }
   | { kind: 'wake'; along: number }
   | { kind: 'hush'; seconds: number }
-  | { kind: 'howl' | 'creak'; gain: number }
+  | { kind: 'jackal' | 'creak'; gain: number }
   | { kind: 'eyes'; count: number }
   | { kind: 'shove'; vx: number; vz: number }
   | { kind: 'examined'; spot: Interest }
@@ -105,7 +105,7 @@ export interface Model {
   unease: ReturnType<typeof initialUnease>;
   wildlife: ReturnType<typeof initialAmbientWildlife>;
   ambience: RandomState;
-  howlIn: number; replyIn: number; creakIn: number;
+  jackalIn: number; replyIn: number; creakIn: number;
   near: Interest | null; reading: Interest | null; readAt: number;
   wind: [number, number]; deep: number; furthest: number;
   torchOff: boolean; torch: number; darkFor: number;
@@ -124,7 +124,7 @@ export function createModel(seed = 0, temperament?: Danger['temperament'], glade
   placeFeet(player, ...tourPath().sample(0));
 
   return { tick: 0, wildlife: initialAmbientWildlife(seed), player, danger: initialDanger({ seed }, temperament), dholes: initialDholes(seed), herd: initialHerd(seed, glade), traffic: initialTraffic(), townsfolk: initialTownsfolk(), story: initialStory(), unease: initialUnease(seed + 2),
-    ambience, howlIn: 30 + draw(ambience) * 40, replyIn: -1, creakIn: 1,
+    ambience, jackalIn: 30 + draw(ambience) * 40, replyIn: -1, creakIn: 1,
     torchOff: false, torch: 0, furthest: 0, deep: 0, near: null, reading: null, wind: [0, 1],
     arrived: false, arrivedAt: -99, ended: false, guardGone: false, guardPeriod: -1,
     readAt: -1,
