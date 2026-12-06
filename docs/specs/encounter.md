@@ -1,3 +1,5 @@
+> The Pack no longer bites, so this spec describes the earlier Model. The regression test now checks that a following dog does no damage and that the Pack leaves the Tick you enter the light.
+
 # Can the Pack bite at a shrine?
 
 The Pack now resolves the current World observation of safety before damage. The regression test places a runner in contact just outside the shrine (7.001 m), then replays the Tick at 6.999 m. Outside, the Model reports a bite and health falls. Inside, health stays at one, the Pack leaves and the Model emits no bite or shove. The earlier Model let a lunge land on the entry Tick, which took health from 1 to 0.864343007370131. [Active regression](../../tests/encounter-overlap.test.ts) · [Original revision](https://github.com/saiashirwad/temple/tree/8d72b50c0a76c45d24df69beaaab74aed78857ce)

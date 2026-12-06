@@ -52,6 +52,8 @@ export function createDriver(page: Page, out: string, video: boolean, draw = tru
 
       for (const key of keys.toReversed()) await driver.key('keyup', key);
     },
+    /** Waits for a species' models, which the game loads once you are in its country. */
+    wildlife: (species: 'herd' | 'dholes') => page.evaluate(sp => window.harness!.scene.test.requireWildlife(sp), species),
     blur: () => page.evaluate(() => window.harness!.blur()),
     /** Turns the view by radians, as a mouse turns it. */
     look: (yaw: number, pitch = 0) => page.evaluate(([y, p]) => window.harness!.look(y, p), [yaw, pitch] as const),

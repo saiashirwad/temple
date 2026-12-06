@@ -25,6 +25,15 @@ export interface Script {
 
 const pack = '/?seed=42';
 
+/** On the dry path 300 m up, facing up the trail, with the torch settled: the pack is summoned there, crossing 20 m ahead. */
+async function packOnTheTrail(d: Driver) {
+  await d.send({ kind: 'move', x: 31.4, z: -154.3, yaw: 1.43, fresh: true });
+  await d.send({ kind: 'torch', on: true });
+  await d.wildlife('dholes');
+  await d.advance(3, false);
+  await d.send({ kind: 'summon' });
+}
+
 /** Turns the view to the nearest dog, as a mouse would; the metres to it, or null when no dog is out. */
 async function faceNearestDog(d: Driver) {
   const s = await d.state();
@@ -70,7 +79,8 @@ const defined = {
   } },
 
   /** Stand where you are as the pack crosses the path ahead: a file of dogs, the lead looking, nobody comes near. */
-  'stand-still-pack': { url: pack, start: 'dhole-pack', async run(d) {
+  'stand-still-pack': { url: pack, start: 'forest-trail', async run(d) {
+    await packOnTheTrail(d);
     await d.shot('first-frame');
     await d.advance(6);
     await faceNearestDog(d);
@@ -83,7 +93,8 @@ const defined = {
   } },
 
   /** Turn your back on the pack and run: nobody follows, they have business of their own. */
-  'run-away-from-pack': { url: pack, start: 'dhole-pack', async run(d) {
+  'run-away-from-pack': { url: pack, start: 'forest-trail', async run(d) {
+    await packOnTheTrail(d);
     await d.shot('first-frame');
     await d.look(Math.PI);
     await d.hold(['Shift', 'w'], 8);
@@ -94,7 +105,8 @@ const defined = {
   } },
 
   /** Run straight at the pack: the bold dogs see you off, close behind at your heels but never biting, and stop when you do. */
-  'run-at-pack': { url: pack, start: 'dhole-pack', async run(d) {
+  'run-at-pack': { url: pack, start: 'forest-trail', async run(d) {
+    await packOnTheTrail(d);
     await d.shot('first-frame');
     await d.advance(1.5);
     await d.hold(['Shift', 'w'], 6);
