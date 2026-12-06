@@ -9,6 +9,7 @@ import { resolveLaunch } from './launch.ts';
 import { scenarios } from './chords.ts';
 import { createHud, type Hud } from './hud.ts';
 import { installHarness } from './harness.ts';
+import { mapLink } from './map-link.ts';
 import type { Scene } from './presets.ts';
 import { randomSeed, rng } from '../math/random.ts';
 
@@ -253,7 +254,9 @@ if (!navigator.gpu) {
             break;
         }
       });
+      const tellMap = mapLink(scene);
       hudFrame = () => {
+        tellMap();
         const it = state.near;
         hud.look(!it || state.reading || player.mode === 'above' ? null : (it.label ?? 'Look closer'));
         // The wind on screen: which way it blows, turned to the way you face

@@ -1,0 +1,20 @@
+@import '../workbench/ui/tokens.css';
+
+body.wb { margin: 0; overflow: hidden; background: #0d1210 }
+canvas { position: fixed; inset: 0; display: block; cursor: grab; touch-action: none }
+canvas.dragging { cursor: grabbing }
+.left, .right { position: fixed; top: var(--gap); z-index: var(--z); width: 270px; max-height: calc(100vh - 2 * var(--gap)); display: flex; flex-direction: column; gap: var(--sp-2) }
+.left { left: var(--gap) }
+.right { right: var(--gap) }
+.hint, .coords { color: var(--ink-3); font: var(--fs-sm) var(--font-num) }
+.detail { margin: 0; color: var(--ink-2) }
+.note { margin: 0; color: var(--ink-3); font-size: var(--fs-sm) }
+.warn { color: var(--torch-ink) }
+.error { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-2); background: var(--alarm-wash); color: var(--alarm) }
+.fields { display: flex; gap: var(--sp-2); margin: var(--sp-1) 0 }
+.fields label { flex: 1; display: flex; align-items: center; gap: 4px; color: var(--ink-3) }
+.fields input { width: 100%; min-width: 0; height: var(--row); padding: 0 var(--sp-2); border: 0; border-radius: var(--r-2); background: var(--wash); color: var(--ink); font: var(--fs-md) var(--font-num) }
+.actions, .buttons { display: flex; gap: var(--sp-2) }
+.actions > :global(*) { flex: 1 }
+.matches { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column }
+.matches :global(.tool) { justify-content: flex-start; width: 100% }

@@ -39,6 +39,10 @@ npm run record -- --suite --built
 npm run record -- --start dhole-pack --advance 6 --out /tmp/rec
 ```
 
+## Map
+
+`/map.html` on the Vite development server is a top-down map of the whole World: terrain, paths, the town and its buildings, the forest trail, trees, viewpoints, encounters, NPC and vehicle routes, and the player. Pan, zoom, click a thing to see what it is, drag a viewpoint or a building to move it, and **Save** writes the move into the content data. **Jump here in game** opens the game there. [How it works and what it can move](docs/map.md)
+
 ## Workbench
 
 Open [the workbench](http://localhost:5173/?workbench=1) on the Vite development server. The dock shares the game canvas. Choose a Control surface, viewpoint, encounter or a Storyline replay. Collapse the dock to play, or open **Model** to inspect the latest Tick. Knobs are sliders that apply as you drag. A knob that needs a restart shows a dot, and **Restart to apply** appears. **Capture** downloads a JSON checkpoint in the browser and calls the same capture observer used by headless scenarios.

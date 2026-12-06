@@ -8,3 +8,4 @@ Every page names the state to start from, what to do, and the observable end sta
 | Pack encounters under torchlight | [dhole-pack.md](dhole-pack.md) |
 | Keys, focus and Cmd chords | [input.md](input.md) |
 | Town with its residents | [town.md](town.md) |
+| The map: move a place, jump to it | [map.md](map.md) |
