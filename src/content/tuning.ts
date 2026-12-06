@@ -63,7 +63,7 @@ export const TUNING = {
     /** A curious dog looks from this far off, plus `fear` times the second number. */
     ring: [12, 6],
     /** A bold dog sees a runner off: it follows at `speed`, a few metres behind, until you stop for `haltAfter`. */
-    chase: { range: 25, speed: 6.5, standoff: [5, 7.5], haltAfter: 1.2 },
+    chase: { range: 35, speed: 6.5, standoff: [5, 7.5], haltAfter: 1.2 },
     /** Each dog's boldness is the pack's, spread by this; above `chase` it follows a runner. The lead is bolder by `lead`. */
     boldness: { spread: 0.4, chase: 0.62, lead: 0.2 },
     encounterLimit: 45,

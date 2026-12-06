@@ -10,7 +10,7 @@ const SNAPSHOT = {
     crossing: { ahead: [18, 30], walkAllowance: 35, landmark: [40, 130], reach: 45, file: 2.4, pause: [3, 5], speed: 3.4 },
     answerIn: [0.9, 1.6], distant: { every: [35, 80], range: [70, 130] }, stride: 1.3,
     investigateSpeed: 1.5, whistleEvery: [4, 8], shy: 10, ring: [12, 6],
-    chase: { range: 25, speed: 6.5, standoff: [5, 7.5], haltAfter: 1.2 },
+    chase: { range: 35, speed: 6.5, standoff: [5, 7.5], haltAfter: 1.2 },
     boldness: { spread: 0.4, chase: 0.62, lead: 0.2 },
     encounterLimit: 45,
     leaving: { ahead: 10, speed: 7, goneDist: 70 },

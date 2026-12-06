@@ -25,6 +25,18 @@ export interface Script {
 
 const pack = '/?seed=42';
 
+/** Turns the view to the nearest dog, as a mouse would; the metres to it, or null when no dog is out. */
+async function faceNearestDog(d: Driver) {
+  const s = await d.state();
+  const nearest = s.dogs.map(([x, z]) => ({ dx: x - s.at[0], dz: z - s.at[1] })).sort((a, b) => Math.hypot(a.dx, a.dz) - Math.hypot(b.dx, b.dz))[0];
+
+  if (!nearest) return null;
+  const turn = Math.atan2(-nearest.dx, -nearest.dz) - s.yaw;
+  await d.look(Math.atan2(Math.sin(turn), Math.cos(turn)));
+
+  return Math.hypot(nearest.dx, nearest.dz);
+}
+
 /** The glade at four times the night's exposure, so a camera can see the herd; the Model is the same. */
 const lit = '/?seed=42&brightness=400';
 
@@ -36,7 +48,7 @@ const defined = {
     await d.shot('after-10s');
   } },
 
-  /** Stand and face the pack with no key held: the dholes circle, then leave without biting. */
+  /** Stand and face the pack with no key held: the dholes keep their distance, then leave. */
   'stand-and-face': { url: pack, start: 'stand-your-ground', async run(d) {
     await d.shot('start');
     await d.advance(4);
@@ -55,12 +67,40 @@ const defined = {
     await d.shot('t+6');
   } },
 
-  /** Run straight at the pack: they press in and bite. */
+  /** Stand where you are as the pack crosses the path ahead: a file of dogs, the lead looking, nobody comes near. */
+  'stand-still-pack': { url: pack, start: 'dhole-pack', async run(d) {
+    await d.shot('first-frame');
+    await d.advance(6);
+    await faceNearestDog(d);
+    await d.shot('t6');
+    await d.advance(8);
+    await faceNearestDog(d);
+    await d.shot('t14');
+    await d.advance(14);
+    await d.shot('t28');
+  } },
+
+  /** Turn your back on the pack and run: nobody follows, they have business of their own. */
+  'run-away-from-pack': { url: pack, start: 'dhole-pack', async run(d) {
+    await d.shot('first-frame');
+    await d.look(Math.PI);
+    await d.hold(['Shift', 'w'], 8);
+    await faceNearestDog(d);
+    await d.shot('after-run');
+    await d.advance(8);
+    await d.shot('aftermath');
+  } },
+
+  /** Run straight at the pack: the bold dogs see you off, close behind at your heels but never biting, and stop when you do. */
   'run-at-pack': { url: pack, start: 'dhole-pack', async run(d) {
     await d.shot('first-frame');
     await d.advance(1.5);
-    await d.hold(['Shift', 'w'], 8);
+    await d.hold(['Shift', 'w'], 6);
+    await faceNearestDog(d);
     await d.shot('after-run');
+    await d.advance(1);
+    await faceNearestDog(d);
+    await d.shot('stopped-1s');
     await d.advance(6);
     await d.shot('aftermath');
   } },
