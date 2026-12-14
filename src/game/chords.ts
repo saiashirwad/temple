@@ -55,9 +55,17 @@ export function scenarios(stateBox: HTMLPreElement, launch: Launch, clock = () =
   const replay = gameReplay(launch);
   let pendingView: string | null = null;
   let prepared = !launch.preset;
+  const palette = document.querySelector<HTMLDialogElement>('#palette')!;
+  palette.addEventListener('focusin', () => { chord = false; });
   addEventListener(
     'keydown',
     (e) => {
+      if (palette.open) {
+        if (!(e.target instanceof Node && palette.contains(e.target))) e.stopImmediatePropagation();
+
+        return;
+      }
+
       if (import.meta.env.DEV && e.target instanceof Element && e.target.closest('#workspace')) return;
 
       if (e.key === '`') {
@@ -115,9 +123,16 @@ export function scenarios(stateBox: HTMLPreElement, launch: Launch, clock = () =
       return;
     }
 
-    shown = true;
+    return play(key, s, true);
+  };
+
+  // Resolve catalogue keys directly, not as shortcuts (e.g. b benchmarks, but bus-yields also uses b).
+  const play = async (key: string, s: Scene, readout: boolean) => {
+    shown = readout;
+    stateBox.hidden = !shown;
     const spot = spotAt(key);
-    const r: Run | undefined = spot ? { name: spot.name, start(sc) { sc.send({ kind: 'hold', at: spot.at }); sc.test.stepJourney(0); sc.view.jump(); } } : encounterFor(key);
+    const encounter = encounterFor(key);
+    const r: Run | undefined = spot ? { name: spot.name, start(sc) { sc.send({ kind: 'hold', at: spot.at }); sc.test.stepJourney(0); sc.view.jump(); } } : encounter;
 
     if (!r) return;
     delete stateBox.dataset.error;
@@ -125,7 +140,7 @@ export function scenarios(stateBox: HTMLPreElement, launch: Launch, clock = () =
     current = active;
 
     try {
-      const view = spot ?? spotAt(encounterFor(key)?.spot ?? '');
+      const view = spot ?? spotAt(encounter?.spot ?? '');
 
       if (view) await s.test.prepareView(view);
 
@@ -194,6 +209,7 @@ export function scenarios(stateBox: HTMLPreElement, launch: Launch, clock = () =
     verdict: () => current?.verdict ?? null,
     /** Runs a chord's scenario (a viewpoint key, or an encounter's key) as if its key were pressed. */
     enter: (key: string, s: Scene) => run(key, s),
+    visit: (key: string, s: Scene) => play(key, s, false),
     get prepared() { return replay.active ? replay.prepared : prepared; },
     takeViewChange() {
       const key = pendingView;

@@ -7,6 +7,7 @@ import { createScene } from './scene.ts';
 import { boot } from './boot.ts';
 import { resolveLaunch } from './launch.ts';
 import { scenarios } from './chords.ts';
+import { installPalette } from './palette.ts';
 import { createHud, type Hud } from './hud.ts';
 import { installHarness } from './harness.ts';
 import { mapLink } from './map-link.ts';
@@ -50,8 +51,8 @@ function stick(send: (c: Command) => void, hud: Hud) {
     if (e.pointerId === held) at(e);
   });
 
-  const release = (e: PointerEvent) => {
-    if (e.pointerId !== held) return;
+  const release = (e?: PointerEvent) => {
+    if (held === null || e && e.pointerId !== held) return;
     held = null;
     send({ kind: 'stick', x: 0, y: 0 });
     knob.style.transform = '';
@@ -59,6 +60,9 @@ function stick(send: (c: Command) => void, hud: Hud) {
 
   pad.addEventListener('pointerup', release);
   pad.addEventListener('pointercancel', release);
+  pad.addEventListener('lostpointercapture', release);
+
+  return release;
 }
 
 /** Runs after each frame once the scene is up: the HUD's per-frame update. */
@@ -170,7 +174,29 @@ if (!navigator.gpu) {
         coarse,
       );
 
-      stick(send, hud);
+      const releaseStick = stick(send, hud);
+
+      const releaseInput = () => {
+        releaseStick();
+        send({ kind: 'releaseKeys' });
+      };
+
+      installPalette(releaseInput, () => scene.test.timeOfDay, choice => {
+        switch (choice.group) {
+          case 'Time': scene.test.setTime(choice.name); break;
+          case 'Actions':
+            if (choice.id === 'restart') void tests.enter('0', scene);
+            else send({ kind: choice.id });
+            break;
+          case 'Places':
+          case 'Encounters':
+            send({ kind: 'close' });
+            void tests.visit(choice.key, scene).then(ok => {
+              if (ok === false) hud.tell('Could not open this scene. Try again.', 4);
+            });
+            break;
+        }
+      });
       // Touch layout follows the input in use: a finger on the screen, or a key pressed
       addEventListener('pointerdown', (e) => e.pointerType === 'touch' && hud.setTouch(true), true);
       // On a computer, a click on the scene takes the mouse for looking round, as in any game on
@@ -194,6 +220,8 @@ if (!navigator.gpu) {
       // Every key in one place
       const moveKeys = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift']);
       addEventListener('keydown', (e) => {
+        if (e.target instanceof HTMLButtonElement && e.key === ' ') return;
+
         if (!forcedPhone) hud.setTouch(false);
         const k = e.key.toLowerCase();
 
@@ -203,7 +231,8 @@ if (!navigator.gpu) {
 
         if (moveKeys.has(k) && !chord) {
           if (k.startsWith('arrow')) e.preventDefault();
-          send({ kind: 'key', key: k, pressed: true });
+
+          if (!e.repeat) send({ kind: 'key', key: k, pressed: true });
 
           return;
         }
@@ -234,9 +263,14 @@ if (!navigator.gpu) {
         }
       });
       // A key held while Cmd goes down has its key-up swallowed, so letting go of Cmd frees every key
-      addEventListener('keyup', (e) => send(e.key === 'Meta' ? { kind: 'releaseKeys' } : { kind: 'key', key: e.key.toLowerCase(), pressed: false }));
+      addEventListener('keyup', (e) => {
+        const key = e.key.toLowerCase();
+
+        if (e.key === 'Meta') send({ kind: 'releaseKeys' });
+        else if (moveKeys.has(key)) send({ kind: 'key', key, pressed: false });
+      });
       // Keys let go while the window was away would otherwise keep you walking
-      addEventListener('blur', () => send({ kind: 'releaseKeys' }));
+      addEventListener('blur', releaseInput);
       scene.attachHud(f => {
         switch (f.kind) {
           case 'say': hud.say(f.text, f.seconds); break;

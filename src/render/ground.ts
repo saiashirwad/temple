@@ -22,17 +22,26 @@ const N = Q.groundN;
 const Corner = d.struct({ position: d.vec4f, world: d.vec3f, normal: d.vec3f });
 const Seen = d.struct({ color: d.vec4f });
 
-const corners = tgpu.const(
-  d.arrayOf(d.vec2f, 6),
-  [
-    [0, 0],
-    [1, 1],
-    [1, 0],
-    [0, 0],
-    [0, 1],
-    [1, 1],
-  ].map(([x, z]) => d.vec2f(x!, z!)),
-);
+/** Each cell shares its corners with its neighbours and keeps the (0,0) to (1,1) diagonal. */
+export function groundIndices(cols: number, rows: number) {
+  const indices = new Uint32Array(cols * rows * 6);
+  let i = 0;
+
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const a = row * (cols + 1) + col;
+      const b = a + cols + 1;
+      indices[i++] = a;
+      indices[i++] = b + 1;
+      indices[i++] = a + 1;
+      indices[i++] = a;
+      indices[i++] = b;
+      indices[i++] = b + 1;
+    }
+  }
+
+  return indices;
+}
 
 const v = (h: number) => {
   const c = hex(h);
@@ -85,6 +94,8 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
   const rows = (PATCH.half * 2) / PATCH.step;
   const RV = cols + 1;
   const buffer = root.createBuffer(d.arrayOf(d.u32, grid.length), mapped => mapped.write(grid)).$usage('storage');
+  const landIndices = root.createBuffer(d.arrayOf(d.u32, N * N * 6), mapped => mapped.write(groundIndices(N, N))).$usage('index');
+  const riverIndices = root.createBuffer(d.arrayOf(d.u32, cols * rows * 6), mapped => mapped.write(groundIndices(cols, rows))).$usage('index');
   const samples = buffer.as('readonly');
 
   const gridSample = (index: number) => {
@@ -116,17 +127,14 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
   const drawing: passes.Drawing<typeof Corner, d.Infer<typeof Seen>> = {
     label: 'ground',
     Vertex: Corner,
+    indices: landIndices,
     at: (vertexIndex: number, _instanceIndex: number) => {
       'use gpu';
-      // Whole-number cell and corner, worked in floats (exact at these counts)
       const f = d.f32(vertexIndex);
-      const cell = std.floor(f / 6);
-      const corner = corners.$[d.u32(f - cell * 6)];
-      const row = std.floor(cell / N);
-      const ix = cell - row * N + corner.x;
-      const iz = row + corner.y;
+      const iz = std.floor(f / V);
+      const ix = f - iz * V;
       const p = landPoint(ix, iz);
-      const sample = gridSample(iz * V + ix);
+      const sample = gridSample(vertexIndex);
       const world = d.vec3f(p.x, sample.w, p.y);
 
       return Corner({ position: cameras.toClip(world), world, normal: sample.xyz });
@@ -404,33 +412,31 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
       return Seen({ color: d.vec4f(lit, 1) });
     },
     color: passes.shaded,
-    draw: (pass) => pass.draw(N * N * 6),
+    draw: (pass) => pass.drawIndexed(N * N * 6),
   };
 
   // The strip along the river, a metre a cell, following its bends
   const river: passes.Drawing<typeof Corner, d.Infer<typeof Seen>> = {
     ...drawing,
     label: 'river ground',
+    indices: riverIndices,
     at: (vertexIndex: number, _instanceIndex: number) => {
       'use gpu';
       const f = d.f32(vertexIndex);
-      const cell = std.floor(f / 6);
-      const corner = corners.$[d.u32(f - cell * 6)];
-      const row = std.floor(cell / cols);
-      const c = cell - row * cols + corner.x;
-      const r = row + corner.y;
+      const r = std.floor(f / RV);
+      const c = f - r * RV;
       const p = riverPoint(c, r);
-      const sample = gridSample(V * V + r * RV + c);
+      const sample = gridSample(V * V + vertexIndex);
       const world = d.vec3f(p.x, sample.w, p.y);
 
       return Corner({ position: cameras.toClip(world), world, normal: sample.xyz });
     },
-    draw: (pass) => pass.draw(cols * rows * 6),
+    draw: (pass) => pass.drawIndexed(cols * rows * 6),
   };
 
   // The normal prepass uses the same vertices without sampling terrain materials.
-  const normals = [drawing, river].map(({ Vertex, at, draw }) => passes.drawing({
-    Vertex, at, draw,
+  const normals = [drawing, river].map(({ Vertex, at, indices, draw }) => passes.drawing({
+    Vertex, at, indices, draw,
     pixelOf: () => {
       'use gpu';
 
@@ -438,5 +444,12 @@ export function createGround(root: TgpuRoot, tex: Tex, grid: Uint32Array, land: 
     },
   }));
 
-  return { land: drawing, river, buffer, normals };
+  return {
+    land: drawing, river, buffer, normals,
+    destroy() {
+      landIndices.destroy();
+      riverIndices.destroy();
+      buffer.destroy();
+    },
+  };
 }

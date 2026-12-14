@@ -1,3 +1,4 @@
+import { torchBeam } from '../content/night.ts';
 import { draw } from '../math/random.ts';
 import type { Fact, Model, Observation } from './model.ts';
 
@@ -9,6 +10,15 @@ export function initialUnease(seed: number) {
 
 export function stepUnease(m: Model, o: Observation, seconds: number, dt: number, facts: Fact[]) {
   const u = m.unease;
+
+  if (m.timeOfDay === 'Day' || m.timeOfDay === 'Dawn') {
+    u.falter = 1;
+    u.flicker = 0;
+    u.snapAt = u.hushAt = u.eyesAt = -1;
+
+    return;
+  }
+
   const random = () => draw(u.stream);
 
   if (u.eyesAt >= 0 && seconds >= u.eyesAt) {
@@ -48,10 +58,12 @@ export function stepUnease(m: Model, o: Observation, seconds: number, dt: number
     else u.flicker = 1.2;
   }
 
-  u.falter = 1;
+  let brightness = 1;
 
   if (u.flicker > 0) {
     u.flicker -= dt;
-    u.falter = random() < 0.35 ? 0.15 : 0.55 + random() * 0.4;
+    brightness = random() < 0.35 ? 0.15 : 0.55 + random() * 0.4;
   }
+
+  u.falter += (brightness - u.falter) * -Math.expm1(-dt / torchBeam.falterSeconds);
 }

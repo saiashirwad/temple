@@ -12,6 +12,10 @@ npm ci
 npm run dev
 ```
 
+Click **Explore** or press `/` to search places, encounters, times and actions. Select **Time** to compare Dawn, Day, Dusk and Night without moving or advancing the Storyline. Start directly in daylight with `/?seed=42&time=day`.
+
+On a GPU after `npm run build`, run `node --import tsx tools/light-sheet.mjs /tmp/views J 1 2 3 forest-trail o` to see the same views at all four times. Omit the viewpoint keys for the full catalogue. `node tools/lighting-walk.mjs --metrics --fullhd /tmp/walk` measures settled frames at five stops along the walk.
+
 ### In an Amp orb
 
 `.agents/setup` installs dependencies and Playwright's Chromium. `amp orb services ensure` starts the dev server from `.amp/services.yaml` and prints portal links for the game and the workbench. The dev server bakes the world packs as soon as it starts (about 45 s on a 4-CPU orb), so later page loads are fast.

@@ -3,7 +3,8 @@
   <head>
     <link rel="icon" href="data:,">
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <link rel="stylesheet" href="/src/game/palette.css" />
     <title>Temple at night</title>
     <style>
       html, body { margin: 0; height: 100%; background: #04060c; overflow: hidden; }
@@ -154,8 +155,19 @@
     <canvas></canvas>
     <div id="note">Lighting the lamps…</div>
     <pre id="state" hidden></pre>
+    <dialog id="palette" aria-label="Explore" closedby="any">
+      <header>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input autofocus role="combobox" aria-label="Search places, encounters, time and actions" aria-expanded="true" aria-autocomplete="list" aria-controls="choices" placeholder="Where to?" autocomplete="off" spellcheck="false" enterkeyhint="go" />
+        <button aria-label="Close">×</button>
+      </header>
+      <div role="group" aria-label="Filter results"></div>
+      <div id="choices" role="listbox" aria-label="Results"></div>
+      <footer><span role="status"></span><span>↑ ↓ Browse　Enter Select　Esc Close</span></footer>
+    </dialog>
     <div id="hud">
       <div id="g">
+        <button id="explore" aria-haspopup="dialog" aria-controls="palette" aria-keyshortcuts="/ Control+k Meta+k">Explore <kbd>/</kbd></button>
         <div class="r-tl">
           <div id="vitals">
             <div class="bar" id="health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div>

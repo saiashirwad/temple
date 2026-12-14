@@ -883,6 +883,7 @@ export function houseShell(b: Builder, r: () => number, s: ShellSpec): BuiltShel
   };
 
   // ------------------------------------------------ outer walls, split by the room behind
+  const firstWall = b.solids.length;
   const sides: Side[] = ['front', 'back', 'left', 'right'];
 
   for (const side of sides) {
@@ -978,6 +979,18 @@ export function houseShell(b: Builder, r: () => number, s: ShellSpec): BuiltShel
 
   // ------------------------------------------------ doors
   for (const q of doors) if (!(s.frontDressed && q.b === 'out' && q.axis === 'x' && q.c > 0)) dressDoor(b, r, q, y0, q.b === 'out' ? T : PART_T, s.leaf);
+
+  // A veranda can sit above the bake's two-metre terrain cutoff. Keep walls and
+  // doors within reach of the ground floor even on the downhill side of the house.
+  if (!s.level) {
+    const floor = b.t.at[1] + y0;
+
+    for (let i = firstWall; i < b.solids.length; i++) {
+      const solid = b.solids[i];
+
+      if (solid.kind === 'box' && solid.c[1] - solid.h[1] <= floor + 2) solid.high = true;
+    }
+  }
 
   // ------------------------------------------------ furniture and light, room by room
   const lamps: Lamp[] = [];

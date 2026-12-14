@@ -1,7 +1,8 @@
-import type { Fact } from './model.ts';
-import { warningRadius, wildlifeSites, type Routine } from '../content/ambient-wildlife.ts';
+// Ambient routines, reactions and calls at the current time of day.
+import type { Fact, Model } from './model.ts';
+import { activity, warningRadius, wildlifeSites, type Routine } from '../content/ambient-wildlife.ts';
 
-export type WildlifeBehaviour = Routine | 'freeze' | 'alert' | 'climb' | 'withdraw';
+export type WildlifeBehaviour = Routine | 'freeze' | 'alert' | 'climb' | 'withdraw' | 'scan' | 'away';
 
 export type HabitatObservation = {
   intruding: number; clear: number; close: number; audible: number; deerPack: number; langurPack: number;
@@ -17,10 +18,13 @@ export function initialAmbientWildlife(seed: number) {
     nextBird: 150 + (seed >>> 0) % 240 };
 }
 
-type Ambient = ReturnType<typeof initialAmbientWildlife>;
+type Habitat = Pick<Model, 'timeOfDay' | 'wildlife'>;
 
-export function behaviour(m: Ambient, index: number): WildlifeBehaviour {
+export function behaviour({ wildlife: m, timeOfDay }: Habitat, index: number): WildlifeBehaviour {
   const site = wildlifeSites[index]!;
+  const schedule = activity[timeOfDay];
+
+  if (schedule.away & (1 << index)) return 'away';
 
   if (m.shelter & (1 << index)) return 'withdraw';
 
@@ -28,12 +32,14 @@ export function behaviour(m: Ambient, index: number): WildlifeBehaviour {
 
   if (m.close & (1 << index)) return site.species === 'flying-fox' ? 'climb' : 'freeze';
 
-  return site.routine;
+  return site.species === 'langur' ? schedule.langur : site.routine;
 }
 
-export function observeHabitat(m: Ambient, o: HabitatObservation, tick: number, facts: Fact[]) {
-  m.close = o.close;
-  m.shelter = (m.shelter | o.intruding) & ~o.clear;
+export function observeHabitat({ wildlife: m, timeOfDay }: Habitat, o: HabitatObservation, tick: number, facts: Fact[]) {
+  const schedule = activity[timeOfDay];
+  const present = ~schedule.away;
+  m.close = o.close & present;
+  m.shelter = (m.shelter | o.intruding) & ~o.clear & present;
   // A departing Pack must clear the outer ring before another approach can call.
   const warned = (distance: number, alert: boolean) => distance < warningRadius + (alert ? 6 : 0);
   const deer = warned(o.deerPack, m.deerAlert), langur = warned(o.langurPack, m.langurAlert);
@@ -59,12 +65,12 @@ export function observeHabitat(m: Ambient, o: HabitatObservation, tick: number, 
   m.langurAlert = langur;
 
   if (tick < m.nextBird) return;
-  m.nextBird = tick + 810;
+  m.nextBird = tick + schedule.contactInterval;
 
   for (const [i, site] of wildlifeSites.entries()) {
     const id = site.species;
 
-    if (!(o.audible & (1 << i)) || (o.close & (1 << i))) continue;
+    if (!(o.audible & present & (1 << i)) || (o.close & (1 << i))) continue;
 
     if (id === 'owlet' || id === 'lapwing') facts.push({ kind: 'wildlifeCall', species: id, cause: 'contact', distance: 0, tick });
   }

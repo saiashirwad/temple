@@ -1,5 +1,6 @@
 import { initialAmbientWildlife, observeHabitat, type HabitatObservation, type WildlifeCall } from './ambient-wildlife.ts';
 import { type StoryEvent } from '../content/narrative.ts';
+import type { TimeOfDay } from '../content/time.ts';
 import { TUNING } from '../content/tuning.ts';
 import { closeReading, observeJourney } from './journey.ts';
 import { draw, type RandomState } from '../math/random.ts';
@@ -36,6 +37,7 @@ export type Observation = Omit<EncounterObservation, 'torch' | 'wild' | 'safe' |
 };
 
 export type Command =
+  | { kind: 'setTime'; period: TimeOfDay }
   | { kind: 'observe'; world: Observation }
   | { kind: 'departure'; command: DepartureCommand }
   | { kind: 'parkTraffic' }
@@ -90,6 +92,7 @@ export interface PlayerMode {
 
 /** The complete snapshot at a Tick. Where the player is lives here; static instances, the previous-Tick copies the renderer interpolates from, collision shapes and drawing resources live in the World. */
 export interface Model {
+  timeOfDay: TimeOfDay;
   tick: number;
   player: PlayerMode;
   danger: Danger;
@@ -123,7 +126,7 @@ export function createModel(seed = 0, temperament?: Danger['temperament'], glade
   const ambience = { seed: seed + 1 };
   placeFeet(player, ...tourPath().sample(0));
 
-  return { tick: 0, wildlife: initialAmbientWildlife(seed), player, danger: initialDanger({ seed }, temperament), dholes: initialDholes(seed), herd: initialHerd(seed, glade), traffic: initialTraffic(), townsfolk: initialTownsfolk(), story: initialStory(), unease: initialUnease(seed + 2),
+  return { tick: 0, timeOfDay: 'Night', wildlife: initialAmbientWildlife(seed), player, danger: initialDanger({ seed }, temperament), dholes: initialDholes(seed), herd: initialHerd(seed, glade), traffic: initialTraffic(), townsfolk: initialTownsfolk(), story: initialStory(), unease: initialUnease(seed + 2),
     ambience, jackalIn: 30 + draw(ambience) * 40, replyIn: -1, creakIn: 1,
     torchOff: false, torch: 0, furthest: 0, deep: 0, near: null, reading: null, wind: [0, 1],
     arrived: false, arrivedAt: -99, ended: false, guardGone: false, guardPeriod: -1,
@@ -172,7 +175,7 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
 
       elapsed = (tick - m.tick) * TICK_SECONDS;
 
-      if (c.world.habitat) observeHabitat(m.wildlife, c.world.habitat, tick, facts);
+      if (c.world.habitat) observeHabitat(m, c.world.habitat, tick, facts);
       observeJourney(m, c.world, seconds, elapsed, facts);
       // You count only on foot or held at a viewpoint, not as the tour's camera or in the air
       const you = p.mode === 'walk' || p.mode === 'held' ? [p.body.feet[0]!, p.body.feet[2]!] : [];
@@ -181,6 +184,7 @@ export function update(m: Model, c: Command, tick: number): Fact[] {
       break;
     }
 
+    case 'setTime': m.timeOfDay = c.period; break;
     case 'parkTraffic': parkTraffic(m.traffic); break;
     case 'launchVehicle': launchVehicle(m.traffic, c.slot, c.metres); break;
     case 'departure': requestDeparture(m.story, c.command, facts); break;

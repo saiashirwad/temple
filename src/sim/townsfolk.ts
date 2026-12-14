@@ -4,6 +4,8 @@
 // the scene asks Box3D (physics.moveCharacter) where that takes them, and `settle` takes the answer
 // in, as the Model does for the player. Nobody walks through a wall because nothing here sets a
 // position except what the solid world allowed.
+import { routines, type Round } from '../content/npc-routines.ts';
+import type { TimeOfDay } from '../content/time.ts';
 import { roadZ } from '../world/terrain.ts';
 import { newBody, type Body } from './character.ts';
 
@@ -11,6 +13,7 @@ type XZ = [number, number];
 
 export interface WalkPlan {
   route: readonly XZ[];
+  round?: Round;
   loop?: boolean;
   speed: number;
   from?: number;
@@ -23,6 +26,7 @@ export interface Townsfolk {
   /** Each route's points, x then z, closed when it loops, with the metres from its start to each. */
   points: number[][]; marks: number[][];
   loop: boolean[]; cruise: number[]; pause: number[];
+  round: Round[];
   bodies: Body[];
   /** Metres along the route, which way (1 or -1), and seconds left standing at an end. */
   metres: number[]; dir: number[]; wait: number[];
@@ -43,7 +47,7 @@ const SIDESTEP = 0.8;
 const PATIENCE = 3.5;
 
 export const initialTownsfolk = (): Townsfolk => ({
-  points: [], marks: [], loop: [], cruise: [], pause: [], bodies: [], metres: [], dir: [], wait: [], pace: [], speed: [], yaw: [], dodge: [], stuck: [], guard: -1, gone: [],
+  points: [], marks: [], loop: [], cruise: [], pause: [], round: [], bodies: [], metres: [], dir: [], wait: [], pace: [], speed: [], yaw: [], dodge: [], stuck: [], guard: -1, gone: [],
 });
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -99,6 +103,7 @@ export function populate(t: Townsfolk, plans: readonly WalkPlan[], heights: read
     t.loop.push(!!plan.loop);
     t.cruise.push(plan.speed);
     t.pause.push(plan.pause ?? 3);
+    t.round.push(plan.watcher ? 'beat' : plan.round ?? 'errand');
     t.bodies.push(body);
     t.metres.push(metres);
     t.dir.push(1);
@@ -126,14 +131,15 @@ function target(t: Townsfolk, i: number) {
 }
 
 /** How fast each walker wishes to go over the ground, x then z: toward what it steers for, at its pace. */
-export function wishes(t: Townsfolk): number[][] {
+export function wishes(t: Townsfolk, time: TimeOfDay): number[][] {
   return t.bodies.map((body, i) => {
     if (t.gone[i]) return [0, 0];
     const to = target(t, i);
     const dx = to.x - body.feet[0]!, dz = to.z - body.feet[2]!;
     const len = Math.hypot(dx, dz) || 1;
+    const pace = t.pace[i]! * routines[time].pace[t.round[i]!];
 
-    return [(dx / len) * t.pace[i]!, (dz / len) * t.pace[i]!];
+    return [(dx / len) * pace, (dz / len) * pace];
   });
 }
 

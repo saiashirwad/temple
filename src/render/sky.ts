@@ -1,4 +1,4 @@
-import { environment } from '@typegpu/kit';
+import { environment, shading } from '@typegpu/kit';
 import { perlin2d } from '@typegpu/noise';
 import { d, std, tgpu } from 'typegpu';
 import { now } from './surfaces.ts';
@@ -30,7 +30,19 @@ export const sky = environment.background((look: d.v3f) => {
   const plane = look.xz / (up + 0.1) + cloudDrift * now.$;
   const vapor = perlin2d.sample(plane * 0.5) * 0.6 + perlin2d.sample(plane * 1.4 + 3) * 0.4;
   const filaments = perlin2d.sample(plane * d.vec2f(1.7, 6) + vapor);
-  const cover = std.smoothstep(-0.11, 0.46, vapor + filaments * 0.15) * clear;
+  const cover = std.smoothstep(-0.02, 0.48, vapor + filaments * 0.15) * clear;
+
+  if (moonRadius.$ === 0) {
+    const light = shading.settings();
+    const sun = std.saturate(std.dot(look, shading.towardsSun()));
+    const rim = std.pow(sun, 12);
+    const daylight = std.mix(light.fogColor, light.skyTop * d.vec3f(0.52, 0.8, 1.25), std.sqrt(up));
+    const silver = light.fogColor + light.sunColor * (0.11 + 0.5 * rim + 0.25 * filaments);
+    const glare = rim * 0.36 + std.pow(sun, 280) * 1.2 + std.smoothstep(0.99977, 0.99987, sun) * 9;
+
+    return std.mix(daylight, silver, cover) + light.sunColor * glare * (1 - cover * 0.94);
+  }
+
   let c = std.mix(horizon, zenith, std.sqrt(up));
   c += glow * std.exp(-up * 15) * std.saturate(0.77 + look.z * 0.23);
   c += cloud * cover * (0.55 + 2.2 * std.pow(facing, 8));

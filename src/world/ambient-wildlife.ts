@@ -1,5 +1,6 @@
+// Seeded sites, habitat observations and poses for ambient animals.
 import { ROW_WORDS, type Placements } from './layout.ts';
-import { wildlifeSites, type Species } from '../content/ambient-wildlife.ts';
+import { langurScanRate, wildlifeSites, type Species } from '../content/ambient-wildlife.ts';
 import { GROUND } from '../content/world.ts';
 import { rng } from '../math/random.ts';
 import type { V3 } from '../render/geo.ts';
@@ -11,7 +12,7 @@ import { heightAt } from './terrain.ts';
 import { riverLevel, riverLocal } from './trail/river.ts';
 
 export type AmbientPose = {
-  position: V3; rotation: [number, number, number, number]; near: boolean; clip: WildlifeBehaviour; rate: number;
+  position: V3; rotation: [number, number, number, number]; near: boolean; clip: Exclude<WildlifeBehaviour, 'away' | 'scan'>; rate: number;
 };
 
 export function createAmbientWorld(seed: number, { rows: planted, trunks, radii }: Pick<Placements, 'trunks' | 'radii' | 'rows'>) {
@@ -50,7 +51,7 @@ export function createAmbientWorld(seed: number, { rows: planted, trunks, radii 
   function move(m: Model, dt: number) {
     for (const [i, site] of wildlifeSites.entries()) {
       if ('retreat' in site) {
-        const withdrawing = behaviour(m.wildlife, i) === 'withdraw';
+        const withdrawing = behaviour(m, i) === 'withdraw';
         const goal = withdrawing ? 1 : 0;
         const delta = Math.sign(goal - offset[i]!) * Math.min(Math.abs(goal - offset[i]!), dt * (withdrawing ? 0.56 : 0.2));
         speed[i] = 0;
@@ -69,7 +70,7 @@ export function createAmbientWorld(seed: number, { rows: planted, trunks, radii 
 
       if (site.species !== 'flying-fox') continue;
       const angle = phase[i]! + m.tick * 0.016;
-      lift[i] += ((behaviour(m.wildlife, i) === 'climb' ? 2.5 : 0) - lift[i]!) * Math.min(1, dt * 1.4);
+      lift[i] += ((behaviour(m, i) === 'climb' ? 2.5 : 0) - lift[i]!) * Math.min(1, dt * 1.4);
       x[i] = site.x + Math.sin(angle) * 4.4;
       z[i] = site.z + Math.cos(angle) * 3;
       y[i] = riverLevel(riverLocal(x[i]!, z[i]!).s) + 4.8 + lift[i]! + Math.sin(angle * 2) * 0.4;
@@ -107,7 +108,10 @@ export function createAmbientWorld(seed: number, { rows: planted, trunks, radii 
     return senses;
   }
 
-  const near = (i: number, px: number, pz: number) => Math.abs(x[i]! - px) <= 65 && Math.abs(z[i]! - pz) <= 65;
+  const visible = (state: WildlifeBehaviour, i: number, px: number, pz: number) =>
+    state !== 'away' && Math.abs(x[i]! - px) <= 65 && Math.abs(z[i]! - pz) <= 65;
+
+  const near = (m: Model, i: number, px: number, pz: number) => visible(behaviour(m, i), i, px, pz);
 
   const rows = wildlifeSites.map(({ routine }): AmbientPose => ({
     position: [0, 0, 0], rotation: [0, 0, 0, 1], clip: routine, rate: 1, near: false,
@@ -115,15 +119,17 @@ export function createAmbientWorld(seed: number, { rows: planted, trunks, radii 
 
   function pose(m: Model, i: number, px: number, pz: number) {
     const row = rows[i]!, { species } = wildlifeSites[i]!;
-    const state = behaviour(m.wildlife, i);
+    const state = behaviour(m, i);
+    row.near = visible(state, i, px, pz);
+
+    if (state === 'away') return row;
     row.position[0] = x[i]!;
     row.position[1] = y[i]!;
     row.position[2] = z[i]!;
     row.rotation[1] = Math.sin(yaw[i]! / 2);
     row.rotation[3] = Math.cos(yaw[i]! / 2);
-    row.near = near(i, px, pz);
-    row.clip = state === 'withdraw' ? 'freeze' : state;
-    row.rate = 1;
+    row.clip = state === 'withdraw' ? 'freeze' : state === 'scan' ? 'alert' : state;
+    row.rate = state === 'scan' ? langurScanRate : 1;
 
     if (speed[i]! > 0 && (species === 'muntjac' || species === 'civet')) {
       row.clip = 'withdraw';
@@ -140,5 +146,5 @@ export function createAmbientWorld(seed: number, { rows: planted, trunks, radii 
   }
 
   return { phase, near, move, observe, pose, position,
-    inspect(m: Model) { return wildlifeSites.map(({ species }, i) => ({ species, at: position(species), behaviour: behaviour(m.wildlife, i) })); } };
+    inspect(m: Model) { return wildlifeSites.map(({ species }, i) => ({ species, at: position(species), behaviour: behaviour(m, i) })); } };
 }

@@ -12,7 +12,6 @@ import {
   profiler,
   exposure,
   finish,
-  grid,
   history,
   instances,
   lighting,
@@ -44,7 +43,9 @@ import { kerbModels } from '../generated/kerbs.gen.ts';
 import { createGround, loadGroundGrid } from '../render/ground.ts';
 import { humidFog, humidity } from '../render/humidity.ts';
 import { moonRadius, sky } from '../render/sky.ts';
-import { moon, nightKnobs, resolveNight, lampColor, nightPost, torchBeam } from '../content/night.ts';
+import { createLampCells } from '../render/lamp-cells.ts';
+import { moon, nightAir, nightKnobs, resolveNight, lampColor, nightPost, torchBeam } from '../content/night.ts';
+import { sunlight, TIMES, type TimeOfDay } from '../content/time.ts';
 import { torchCookie } from '../render/torch.ts';
 import { createSnapshotter } from '../render/snapshot.ts';
 import { grade } from '../render/look.ts';
@@ -296,6 +297,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
   const seed = randomSeed(boot.get('seed'));
   const model = createModel(seed, temperament, GLADE);
+  const startTime = TIMES.find(t => t.toLowerCase() === boot.get('time')?.toLowerCase());
+
+  if (startTime) update(model, { kind: 'setTime', period: startTime }, model.tick);
 
   // Test only: every vehicle standing by the tea shop
   if (boot.has('park')) update(model, { kind: 'parkTraffic' }, 0);
@@ -364,6 +368,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const scattered: post.Rendered = { get output() { return screen.textures.hdr; }, region: screen.regions.hdr };
 
   const aa = taa.create(root, {
+    settings: { blend: 0.22, spread: 0.8 },
     source: scattered,
     size: surface,
     motion: () => screen.textures.motion,
@@ -589,82 +594,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const guardLamp = lamps.add({ position: [0, -50, 0], color: lampColor.lantern, intensity: 0, range: 10 });
   const glows = riders.map((r) => (r.glow ? lamps.add({ position: [0, -50, 0], color: r.glow.color, intensity: 0, range: r.glow.range }) : null));
 
-  // Lamps sorted by how far they reach, so a pixel only visits those that could light it. One
-  // grid sized for the longest beam (26 m headlights) made every pixel in town walk ~80 m of lamps.
-  // Small wicks, bulbs and TVs (most of them) sit in a fine grid, the street lights and big
-  // lanterns in a coarser one, and the few that move (vehicles, torches, the guard) are always visited.
   const moverSlots = [...heads, ...tails, torchLamp, ownTorch, guardLamp, ...glows.filter((g) => g !== null)].map((id) => lamps.slotOf(id!));
-  const moverFirst = Math.min(...moverSlots);
-  const moverCount = Math.max(...moverSlots) - moverFirst + 1;
-
-  if (moverCount !== moverSlots.length || ids.some((id) => lamps.slotOf(id) >= moverFirst))
-    throw new Error('the moving lamps must take the last, contiguous slots');
-  const SMALL_REACH = 8;
-  const bigReach = Math.max(SMALL_REACH + 1, ...all.map((l) => l.range));
-  const live = lamps.live();
-  const lampBox = { low: d.vec3f(-150, -5, -110), size: d.vec3f(300, 50, 260) };
-
-  const smallCells = grid.create(root, {
-    ...live,
-    alive: (i: number) => {
-      'use gpu';
-
-      return live.alive(i) && i < moverFirst && lamps.gpu.range(i) <= SMALL_REACH;
-    },
-    ...lampBox, sight: SMALL_REACH, position: lamps.gpu.position,
-  });
-
-  const bigCells = grid.create(root, {
-    ...live,
-    alive: (i: number) => {
-      'use gpu';
-
-      return live.alive(i) && i < moverFirst && lamps.gpu.range(i) > SMALL_REACH;
-    },
-    ...lampBox, sight: bigReach, position: lamps.gpu.position,
-  });
-
-  const smallNear = smallCells.candidates();
-  const bigNear = bigCells.candidates();
-  const BIG_FROM = 1 << 20;
-  const MOVERS_FROM = 1 << 21;
-
-  const lampRange = tgpu.fn([d.vec3f, d.u32], lighting.Span)((position, r) => {
-    'use gpu';
-
-    if (r < smallNear.ranges) {
-      const got = smallNear.range(position, r);
-
-      return lighting.Span({ first: got.first, count: got.count });
-    }
-
-    if (r < smallNear.ranges + bigNear.ranges) {
-      const got = bigNear.range(position, r - smallNear.ranges);
-
-      return lighting.Span({ first: got.first + BIG_FROM, count: got.count });
-    }
-
-    return lighting.Span({ first: MOVERS_FROM, count: moverCount });
-  });
-
-  const lampSlot = tgpu.fn([d.u32], d.u32)((index) => {
-    'use gpu';
-
-    if (index >= MOVERS_FROM) return index - MOVERS_FROM + moverFirst;
-
-    if (index >= BIG_FROM) return bigNear.slot(index - BIG_FROM);
-
-    return smallNear.slot(index);
-  });
-
-  const lampCandidates = { ranges: smallNear.ranges + bigNear.ranges + 1, range: lampRange, slot: lampSlot };
-
-  const cells = {
-    move: (low: d.v3f) => { smallCells.move(low); bigCells.move(low); },
-    sort: (pass: Parameters<typeof smallCells.sort>[0]) => { smallCells.sort(pass); bigCells.sort(pass); },
-    initAsync: () => Promise.all([smallCells.initAsync(), bigCells.initAsync()]).then(() => undefined),
-    destroy: () => { smallCells.destroy(); bigCells.destroy(); },
-  };
+  const { candidates: lampCandidates, buffer: cells } = createLampCells(root, all, ids.map(id => lamps.slotOf(id)), moverSlots);
 
   /** The far moon cascade, widened and snapped to a coarse grid so it holds still while you walk
    *  inside it; it then only needs redrawing for what moves within it. */
@@ -673,8 +604,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     const place = places[1];
 
     if (place) {
-      place.radius *= 1.3;
-      const step = ((place.radius * 2) / input.size) * Math.floor(input.size / 10);
+      place.radius *= 1.04;
+      const step = ((place.radius * 2) / input.size) * 16;
       place.x = Math.round(place.x / step) * step;
       place.y = Math.round(place.y / step) * step;
       place.z = Math.round(place.z / step) * step;
@@ -682,8 +613,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
     return true;
   };
-
-  let shadowFrame = 0;
 
   const torchSlot = lamps.slotOf(ownTorch);
 
@@ -911,7 +840,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const air = createAir(root, view, sim.step, streetLights, wicks, village.chimneys, village.steam);
   const thingsDrawn = scene.add(things);
   const discRadius = root.createUniform(d.f32, night.moonRadius);
-  const drawnNames = ['land', 'river', 'built', 'moving', 'nearTrees', 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'pond', 'farLights', 'eyes', 'flames', 'sky', 'mist', 'smoke', 'kitchen', 'flies', 'moths'];
+  const drawnNames = ['land', 'river', 'built', 'moving', 'nearTrees', 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'pond', 'farLights', 'eyes', 'flames', 'sky', 'mist', 'smoke', 'kitchen', 'cooker', 'flies', 'paddyFlies', 'moths'];
   /** The groups the bench times: the big ones, so a run fits in one short check. */
   const BENCHED = ['land', 'built', 'nearTrees', 'canopyCards', 'plants', 'grass', 'nearGrass', 'props', 'sky', 'mist'];
 
@@ -1036,7 +965,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   });
 
   function prepareAmbient(x: number, z: number) {
-    return Promise.all(animals.map((animal, i) => ambient.near(i, x, z) && animal.load()));
+    return Promise.all(animals.map((animal, i) => ambient.near(model, i, x, z) && animal.load()));
   }
 
   const wildlife: Partial<Record<'herd' | 'dholes', Promise<void>>> = {};
@@ -1071,7 +1000,20 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     .pipe(view.inject()).pipe(light.inject()).pipe(cfg => cfg.with(indoorRooms, indoorBuf));
 
   const mist = createAtmosphere(root, scatter, () => screen.textures.depth);
-  mist.values.moonDensity = night.moonDensity;
+  const nocturnal = new Set(['farLights', 'eyes', 'flies', 'paddyFlies', 'moths']);
+
+  function illuminate(period: TimeOfDay) {
+    sound.setTime(period);
+    const dark = period === 'Night';
+    const lightAt = sunlight[period];
+    light.settings.patch({ ...lightAt, fogDensity: dark ? night.fogDensity : lightAt.fogDensity });
+    discRadius.write(dark ? night.moonRadius : 0);
+    mist.values.moon = d.vec3f(...(dark ? nightAir.shaftColor : lightAt.sunColor));
+    mist.values.moonDensity = dark ? night.moonDensity : period === 'Day' ? 0.002 : 0.007;
+    eye.settings.patch(dark ? { lowest: night.lowest, highest: night.highest } : period === 'Day' ? { lowest: 0.68, highest: 0.88 } : { lowest: 0.94, highest: 1.12 });
+    aa.reset();
+  }
+
   /** Each lamp's light this frame, for choosing the halos nearest the eye. */
   const lampNow = new Float32Array(all.length);
 
@@ -1114,7 +1056,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   const actorSetup = addPeople(people);
   // People's skinning and every other pipeline compile side by side
   const peopleReady = people.initAsync().then(() => stage('people'));
-  const compileList = { nearGrass, resolved, pool, propPool, prepass, light, cells, scene, pond, air, mist };
+  const compileList = { nearGrass, resolved, pool, propPool, prepass, light, scene, pond, air, mist };
 
   if (PROBE_STAGES) {
     // One at a time, to see which take longest
@@ -1223,6 +1165,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   // ---- what the night sounds like
   const cover = createCover(placements.cover);
   const sound = createSound({ homes: village.homes, inCover: cover.inCover, fires: wicks }, random.audio);
+  illuminate(model.timeOfDay);
   const heard: Heard[] = riders.map((_, i) => ({ position: [0, -50, 0], velocity: [0, 0, 0], kind: riders[i]!.vehicle.kind, on: false }));
   /** This frame, as every system sees it: one object, filled in place by `samplePose` once the view has moved. */
   const tick: WorldPose = { eye: [0, 0, 0], fwd: [0, 0, -1], yaw: 0, x: 0, z: 0 };
@@ -1240,7 +1183,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   };
 
   // Fixed-Tick simulation and its World projections.
-  const cellsLow = d.vec3f(-150, -5, -110);
   const moments = forestMoments(tick, eyes, rng(seed + 6));
   const pending: Command[] = [];
   let present: ((f: Fact) => void) | undefined;
@@ -1281,6 +1223,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
     // that shows nothing. Say so, rather than let a scenario pass for the wrong reason.
     if (LIT_ENCOUNTERS.has(c.kind) && !test.lit()) test.problems.push(`${c.kind} before the torch was up (torch ${model.torch.toFixed(2)}, target ${torchTarget(model).toFixed(2)})`);
     const facts = update(model, c, next);
+
+    if (c.kind === 'setTime') illuminate(model.timeOfDay);
 
     for (const fact of facts) apply(fact);
 
@@ -1374,7 +1318,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
     for (const [i, animal] of animals.entries()) {
       if (animal.actor) animal.actor.update(ambient.pose(model, i, x, z), seconds);
-      else if (!animal.loading && ambient.near(i, x, z))
+      else if (!animal.loading && ambient.near(model, i, x, z))
         void animal.load().catch(error => console.warn('ambient wildlife', error));
     }
 
@@ -1415,6 +1359,13 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
   /** For scenarios and the state readout (chords.ts); nothing here runs unless called. */
   const test = {
     applyCommand,
+    get timeOfDay() { return model.timeOfDay; },
+    setTime(period: TimeOfDay) {
+      applyCommand({ kind: 'setTime', period });
+      const url = new URL(location.href);
+      url.searchParams.set('time', period.toLowerCase());
+      window.history.replaceState(null, '', url);
+    },
     /** How fast the night's clock runs: movement, encounters and Storylines. */
     timeScale: 1,
     /** Initialize interactions at the launch pose before the first rendered frame. */
@@ -1474,10 +1425,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       return { moonRadius: radius, fogDensity: fog.fogDensity, moonDensity: mist.values.moonDensity, lowest: exposure.lowest, highest: exposure.highest };
     },
     applyNight(values: ReturnType<typeof resolveNight>) {
-      discRadius.write(values.moonRadius);
-      light.settings.patch({ fogDensity: values.fogDensity });
-      eye.settings.patch({ lowest: values.lowest, highest: values.highest });
-      mist.values.moonDensity = values.moonDensity;
+      night = values;
+      applyCommand({ kind: 'setTime', period: 'Night' });
     },
     groundPreview: import.meta.env.DEV ? { samples: ground.buffer, updateGrass: nearGrass.update, vegetation: vegetation.refill!, placeKerbs, trailTex, trailPicture } : undefined,
     send(c: Command) { pending.push(c); },
@@ -1492,6 +1441,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
 
       return {
         t: +seconds.toFixed(1),
+        timeOfDay: model.timeOfDay,
         mode: model.player.mode,
         solid: walker.solid,
         at: [+x.toFixed(1), +z.toFixed(1)],
@@ -1576,12 +1526,14 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       wind.write(windSample);
       wind.record(frame);
       farLantern.write(d.vec4f(...farLanternAt(sitting(model.story))));
+      const daylight = model.timeOfDay === 'Day' || model.timeOfDay === 'Dawn';
 
       for (let i = 0; i < all.length; i++) {
         const l = all[i]!;
         const now = lampAt(l, seconds);
-        lamps.fields.intensity.set(ids[i]!, l.intensity * now.level);
-        lampNow[i] = l.intensity * now.level;
+        const off = daylight && (l.kind === 'sodium' || l.kind === 'sodiumBad');
+        lampNow[i] = off ? 0 : l.intensity * now.level;
+        lamps.fields.intensity.set(ids[i]!, lampNow[i]!);
 
         if (l.kind === 'sodiumBad') {
           const w = now.warm;
@@ -1613,10 +1565,6 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       mark('journey');
       sound.update(frame.dt, eyeAt, view.pose.yaw, heard, seconds);
       mark('sound');
-      // The lights' grid goes where you go, so the forest's lamps are found out there too
-      cellsLow.x = eyeAt[0] - 150;
-      cellsLow.z = eyeAt[2] - 130;
-      cells.move(cellsLow);
       moving.write(shutterId, { scale: [1, Math.max(0.001, (residents ?? people).shutterDrop), 1] });
       const lp = people.guard.lantern;
       moving.write(lanternId, { position: lp, rotation: yawQ(people.guard.yaw) });
@@ -1675,12 +1623,9 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       if (bench.on || profile || test.pinResolution) detail.scale = 1;
       else detail.update(frame);
       const compute = frame.encoder.beginComputePass({ timestampWrites: opening.writes() });
-      cells.sort(compute);
       nearGrass.select(compute);
-      // Shadows: the lamps' never change; the moon's near cascade draws every frame (people walk,
-      // leaves sway), the far one every third frame from a held place, so culling skips the rest
-      shadowFrame++;
-      light.shadow.prepare({ redraw: (cascade) => cascade === 0 || shadowFrame % 3 === 0 });
+      // The far cascade refreshes automatically when the snapped fit or sun changes.
+      light.shadow.prepare({ redraw: cascade => cascade === 0 });
       light.pointShadow.prepare({ redraw: () => false });
 
       for (const c of culled) c.cull(compute);
@@ -1708,7 +1653,8 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       light.pointShadow.record(frame, keep(lampCast), { timestampWrites: lampTime.writes() });
       mark('r.lamps');
       pond.record(frame, keep(mirrored));
-      scene.record(frame, test.skip >= 0 ? drawn.filter((_, i) => i !== test.skip) : look.props ? drawn : drawn.filter((x) => x !== thingsDrawn), { timestampWrites: sceneTime.writes() });
+      const visible = daylight ? drawn.filter((_, i) => !nocturnal.has(drawnNames[i]!)) : drawn;
+      scene.record(frame, test.skip >= 0 ? visible.filter(x => x !== drawn[test.skip]) : look.props ? visible : visible.filter((x) => x !== thingsDrawn), { timestampWrites: sceneTime.writes() });
       resolved.record(frame, resolveSurface);
       mark('r.scene');
       chooseHalos();
@@ -1734,6 +1680,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, { launch, sp
       input.abort();
       disposed = true;
       heroTrees?.destroy();
+      ground.destroy();
 
       for (const animal of animals) animal.actor?.destroy();
       herd?.destroy();

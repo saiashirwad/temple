@@ -1,6 +1,5 @@
-// The night as heard, kept low: crickets in town and the insects of the forest, a far town's
-// traffic, the river, the lamps' flames up close, your own sandals on whatever is underfoot, the
-// night birds of the Ghats calling from far off, and the animals of the trail.
+// The walk as heard: birds by day, insects at night, a far town's traffic, the river,
+// the lamps' flames up close, sandals underfoot and the animals of the trail.
 //
 // Nearly all of it is field recordings (public/sound/CREDITS.txt, cut by tools/sound/cut.ts into
 // beds and two sprite sheets whose offsets are src/audio/sprites.json). The engines, the wind in the
@@ -11,7 +10,9 @@ import SPRITES from './sprites.json';
 import { surfaceAt } from '../world/surface.ts';
 import { heightAt } from '../world/terrain.ts';
 import { createAmbience } from './ambience.ts';
-import { footfalls } from '../content/soundscape.ts';
+import { birdCall } from './birds.ts';
+import { footfalls, phrases, soundscape } from '../content/soundscape.ts';
+import type { TimeOfDay } from '../content/time.ts';
 
 import type { V3 } from '../render/geo.ts';
 import { trafficVoices, type Rider } from './traffic.ts';
@@ -49,6 +50,8 @@ export function createSound(world: SoundWorld, random: () => number) {
   let noise: AudioBuffer | null = null;
   /** One-shot voices still sounding (or waiting to). Returns to 0 when all is quiet. */
   let live = 0;
+  let period: TimeOfDay = 'Night';
+  const periodCalls = new Set<GainNode>();
 
   // ---- suspend the whole context when hidden or muted, so nothing runs in the background
   let pause: ReturnType<typeof setTimeout> | undefined;
@@ -207,6 +210,7 @@ export function createSound(world: SoundWorld, random: () => number) {
     const end = () => {
       if (gone || pending > 0 || !armed) return;
       gone = true;
+      periodCalls.delete(out);
 
       for (const n of nodes) n.disconnect();
       live--;
@@ -461,8 +465,9 @@ export function createSound(world: SoundWorld, random: () => number) {
     return best;
   };
 
-  // ---- the night's birds, far off: a call now and then, somewhere around you
+  // ---- calls around the listener
   let birdIn = 6 + random() * 8;
+  let lastBird: ReturnType<typeof birdCall> | null = null;
 
   const around = (near: number, far: number, up: number): V3 => {
     const a = random() * Math.PI * 2;
@@ -474,9 +479,31 @@ export function createSound(world: SoundWorld, random: () => number) {
   /** A call from `at`, dulled by the distance and the trees, a little of it ringing off the hills. */
   const far = (item: Call, at: V3, gain: number, delay = 0) => {
     const d = Math.hypot(at[0] - ear[0], at[2] - ear[2]);
+    const call = sprite('calls', item, at, { gain, ref: 25, max: 2500, low: Math.max(1800, 12000 - d * 55), delay });
 
-    return sprite('calls', item, at, { gain, ref: 25, max: 2500, low: Math.max(1800, 12000 - d * 55), delay });
+    if (call) periodCalls.add(call.out);
   };
+
+  function sing(item: keyof typeof phrases, at: V3, t: number) {
+    const v = voice(at, { ref: 10 });
+    periodCalls.add(v.out);
+    const pitch = rand(0.89, 1.1), tempo = rand(0.88, 1.15);
+
+    for (const [start, duration, ...hz] of phrases[item]) {
+      const when = t + 0.02 + start * tempo, len = duration * tempo;
+      const note = v.osc(), overtone = v.osc(), envelope = v.gain(0);
+      const amplitude = rand(0.055, 0.11);
+      const bend = pitch * rand(0.97, 1.03);
+      note.frequency.setValueCurveAtTime(hz.map(f => f * bend), when, len);
+      overtone.frequency.setValueCurveAtTime(hz.map(f => f * bend * 2), when, len);
+      envelope.gain.setValueCurveAtTime([0, amplitude, amplitude * 0.85, amplitude * 0.55, 0], when, len);
+      note.connect(envelope);
+      overtone.connect(v.gain(0.09)).connect(envelope);
+      envelope.connect(v.out);
+      v.play(note, when, when + len);
+      v.play(overtone, when, when + len);
+    }
+  }
 
   function birds(dt: number, t: number) {
     if ((birdIn -= dt) > 0) return;
@@ -488,13 +515,18 @@ export function createSound(world: SoundWorld, random: () => number) {
       return;
     }
 
-    const r = random();
-    let item: Call;
+    const forest = deep > 0.5;
+    const item = birdCall(period, forest, random());
+    lastBird = item;
+    birdIn = period === 'Night' && !forest ? rand(28, 70) : rand(...soundscape[period].gap);
 
-    if (deep > 0.5) item = r < 0.32 ? 'nightjar' : r < 0.6 ? 'owl' : r < 0.78 ? 'scops' : 'cuckoo';
-    else item = r < 0.5 ? 'scops' : 'nightjar';
-    birdIn = deep > 0.5 ? rand(16, 45) : rand(28, 70);
-    const at = around(45, 150, rand(5, 15));
+    if (item === 'thrush' || item === 'warble' || item === 'twitter') {
+      sing(item, around(12, 40, rand(4, 12)), t);
+
+      return;
+    }
+
+    const at = period === 'Night' ? around(45, 150, rand(5, 15)) : around(30, 80, rand(4, 12));
     far(item, at, 0.42);
 
     // A nightjar keeps on, as they do, and an owl is often answered
@@ -512,7 +544,17 @@ export function createSound(world: SoundWorld, random: () => number) {
   return {
     /** For the profile overlay: the context's state, one-shot voices alive, engines built. */
     get stats() {
-      return { state: ctx?.state ?? 'off', live, engines: traffic?.count ?? 0, loaded: buffers.size, under: lastStep, gait: lastGait, quiet: +packQuiet.toFixed(2), beds: mix?.levels() };
+      return { state: ctx?.state ?? 'off', period, lastBird, live, engines: traffic?.count ?? 0, loaded: buffers.size, under: lastStep, gait: lastGait, quiet: +packQuiet.toFixed(2), beds: mix?.levels() };
+    },
+    setTime(next: TimeOfDay) {
+      if (period === next) return;
+      period = next;
+      lastBird = null;
+      birdIn = period === 'Night' ? rand(6, 14) : rand(0.6, 1.6);
+
+      // Fade already scheduled replies too, without touching footsteps or encounters.
+      for (const out of periodCalls) out.gain.setTargetAtTime(0, out.context.currentTime, 0.06);
+      periodCalls.clear();
     },
     /** How deep in the forest the listener is, 0 to 1. */
     set forest(v: number) {
@@ -536,9 +578,14 @@ export function createSound(world: SoundWorld, random: () => number) {
       if (s === 'wetStone') sprite('steps', 'wet', null, { gain: gait.gain * 0.55, rate: gait.rate, low: gait.low });
     },
     wildlifeCall(item: 'deer' | 'monkey' | 'lapwing' | 'owlet', at: V3) {
-      if (Math.hypot(at[0] - ear[0], at[2] - ear[2]) > 90) return false;
+      if (item === 'owlet' && (period === 'Dawn' || period === 'Day')) return false;
 
-      return !!sprite('calls', item, at, { gain: 0.5, ref: 7, max: 90, hrtf: true });
+      if (Math.hypot(at[0] - ear[0], at[2] - ear[2]) > 90) return false;
+      const call = sprite('calls', item, at, { gain: 0.5, ref: 7, max: 90, hrtf: true });
+
+      if (call && item === 'owlet') periodCalls.add(call.out);
+
+      return !!call;
     },
     /** A dhole's growl at `at`: a low, rough, rising snarl. */
     growl(at: V3, gain = 0.5) {
@@ -826,8 +873,9 @@ export function createSound(world: SoundWorld, random: () => number) {
     jackal(at: V3, gain = 0.5) {
       const buf = buffers.get('jackal');
 
-      if (!ready() || !buf) return;
+      if (period !== 'Night' || !ready() || !buf) return;
       const v = voice(at, { ref: 60, rolloff: 1, max: 2000, hrtf: true });
+      periodCalls.add(v.out);
       const src = v.clip(buf);
       const rate = rand(0.94, 1.06);
       src.playbackRate.value = rate;
@@ -878,7 +926,7 @@ export function createSound(world: SoundWorld, random: () => number) {
         L.setOrientation(-Math.sin(yaw), 0, -Math.cos(yaw), 0, 1, 0);
       }
 
-      mix?.update(eye, deep, t < hushUntil ? 1 : packQuiet, t, night);
+      mix?.update(eye, deep, t < hushUntil ? 1 : packQuiet, t, night, period);
       birds(step, t);
 
       // Fire near enough to hear

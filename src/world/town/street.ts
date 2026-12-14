@@ -723,6 +723,8 @@ export function buildStreet() {
       // The shutter rolled two-thirds up, sacks of rice and a scale at the front
       shutter(w, 0.55);
       b.plane(M.tin, [-w / 2 + 0.2, 1.95, 0.02], [-w / 2 + 0.2, 2.8, 0.02], [w / 2 - 0.2, 2.8, 0.02], [w / 2 - 0.2, 1.95, 0.02], [0, 0, -1]);
+      // The fixed sheets are planes. Even fully raised, the shutter leaves only a serving window.
+      b.block([0, 0.26 + (2.8 - 0.26) / 2, 0.02], [w / 2 - 0.2, (2.8 - 0.26) / 2, 0.02]);
 
       for (let k = 0; k < 3; k++) {
         b.blob(S.sack, [-1.1 + k * 0.5, 0.55, 0.45], [0.22, 0.32, 0.2], 8, 5, 0.15);

@@ -83,7 +83,7 @@ export function observeJourney(m: Model, o: Observation, seconds: number, dt: nu
     m.creakIn = 1.2 + draw(m.ambience) * 2.4;
   }
 
-  if (m.deep > 0.35 && !m.arrived) {
+  if (m.timeOfDay === 'Night' && m.deep > 0.35 && !m.arrived) {
     if ((m.jackalIn -= dt) < 0) {
       facts.push({ kind: 'jackal', gain: 0.55 + draw(m.ambience) * 0.25 });
       markStory(m.story, 'jackals', facts);

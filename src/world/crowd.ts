@@ -41,7 +41,7 @@ export function createCrowd(model: Model) {
       const { townsfolk: t } = model;
 
       if (!physics || !t.bodies.length) return null;
-      const wish = wishes(t);
+      const wish = wishes(t, model.timeOfDay);
 
       return { kind: 'townsfolkMoved', dt, bodies: t.bodies.map((body, i) => (t.gone[i] ? body : physics!.moveCharacter(body, wish[i]!, dt, standIns[i]))) };
     },

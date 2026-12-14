@@ -16,6 +16,7 @@ import * as d from 'typegpu/data';
 import { reflectPerson } from './people-light.ts';
 import { heightAt } from '../../world/terrain.ts';
 import type { Plan, Who } from '../../content/npc-plans.ts';
+import { gesture, routines } from '../../content/npc-routines.ts';
 import { shutterDrop } from '../../content/shopfront.ts';
 import { AVATARS, type ClipName } from '../../content/asset-files.ts';
 import { bodyScale } from '../../content/outfits.ts';
@@ -244,11 +245,24 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], m
   };
 
   const walkAll = (time: number, dt: number) => {
+    const routine = routines[model.timeOfDay];
     people.forEach((p) => {
       const { figures, set } = p.g;
 
       if (p.plan.kind === 'stay') {
         if (p.plan.clip === 'close_shutter') {
+          if (!routine.closing) {
+            if (closingAt !== undefined) {
+              closingAt = undefined;
+              drop = 0;
+              p.usingPlanClip = true;
+
+              if (p.shown) figures.play(p.pose, 'idle_neutral_01', time, { fade: 0.5 });
+            }
+
+            return;
+          }
+
           if (closingAt === undefined && Math.hypot(you[0] - p.plan.at[0], you[1] - p.plan.at[1]) < 12) {
             closingAt = time;
 
@@ -269,7 +283,15 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], m
         // Talkers take turns: one speaks, the other listens, now and then they swap
         const swap = p.plan.swap;
 
-        if (swap && (p.next -= dt) < 0) {
+        if (!swap) return;
+        const scheduled = gesture(model.timeOfDay, time, p.plan.clip, swap);
+
+        if (scheduled) {
+          const primary = scheduled === p.plan.clip;
+
+          if (p.shown && primary !== p.usingPlanClip) figures.play(p.pose, scheduled, time, { fade: 0.8 });
+          p.usingPlanClip = primary;
+        } else if ((p.next -= dt) < 0) {
           p.usingPlanClip = !p.usingPlanClip;
 
           if (p.shown) figures.play(p.pose, p.usingPlanClip ? p.plan.clip : swap, time, { fade: 0.8 });
@@ -317,7 +339,7 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], m
         const fx = Math.sin(yaw);
         const fz = Math.cos(yaw);
         const sway = Math.sin(time * 5.2) * 0.06 * Math.min(1, speed);
-        torch.on = true;
+        torch.on = model.timeOfDay === 'Dusk' || model.timeOfDay === 'Night';
         torch.position = [x + fx * 0.3 - fz * 0.22, floor + 0.95 * p.tall, z + fz * 0.3 + fx * 0.22];
         torch.aim = [fx + -fz * sway, -0.2, fz + fx * sway];
       }
@@ -327,7 +349,7 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], m
       const mix = speed <= slow ? speed / slow : 1 + Math.min(1, (speed - slow) / Math.max(0.05, walk - slow));
 
       if (plan.stopClip) {
-        const working = folk.wait[p.slot]! > 0 && speed < 0.15;
+        const working = (plan.stopClip !== 'sweep' || routine.sweeping) && folk.wait[p.slot]! > 0 && speed < 0.15;
 
         if (working !== p.usingPlanClip) {
           p.usingPlanClip = working;
@@ -373,4 +395,3 @@ export function createPeople(root: TgpuRoot, files: PeopleFiles, list: Plan[], m
     },
   };
 }
-

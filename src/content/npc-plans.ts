@@ -1,3 +1,4 @@
+// Where the townsfolk stand and which routes they walk.
 import { heightAt, roadZ } from '../world/terrain.ts';
 import { LANES, MOSQUE, PLOTS, plotPoint } from '../world/town/town.ts';
 import { parkedScooter, provision, teaBench } from './shopfront.ts';
@@ -9,14 +10,15 @@ import type { V3 } from '../render/geo.ts';
 import { clear, footprints, pushOut, type XZ } from '../sim/routes.ts';
 import type { AVATARS, ClipName } from './asset-files.ts';
 import { homePlans, type Evening } from './npc-homes.ts';
+import type { WalkPlan } from '../sim/townsfolk.ts';
 
 export type Who = keyof typeof AVATARS;
 
 const WATCHER = 'tea_m01';
 
-/** How a person spends the evening. */
+/** How a person spends the day. */
 export type Plan =
-  | { kind: 'walk'; who: Who; watcher?: boolean; stairs?: boolean; route: readonly XZ[]; loop?: boolean; speed: number; from?: number; pause?: number; stopClip?: ClipName; side?: number; lift?: number }
+  | (WalkPlan & { kind: 'walk'; who: Who; stairs?: boolean; stopClip?: ClipName; side?: number; lift?: number })
   | { kind: 'stay'; who: Who; at: XZ; yaw: number; clip: ClipName; lift?: number; swap?: ClipName; indoors?: boolean };
 
 // ---- where everyone is
@@ -101,11 +103,11 @@ export function rawPlans(tulsi: V3[], seats: Seat[], lineup = false, evening?: E
 
   const out: Plan[] = [
     // Devotees on the circuit, at a devotee's unhurried pace
-    { kind: 'walk', who: 'dev_f15', route: CIRCUIT, loop: true, speed: 0.8, from: 3 },
-    { kind: 'walk', who: 'dev_m11', route: CIRCUIT, loop: true, speed: 0.95, from: 40 },
-    { kind: 'walk', who: 'dev_f06', route: CIRCUIT, loop: true, speed: 0.75, from: 70 },
+    { kind: 'walk', round: 'temple', who: 'dev_f15', route: CIRCUIT, loop: true, speed: 0.8, from: 3 },
+    { kind: 'walk', round: 'temple', who: 'dev_m11', route: CIRCUIT, loop: true, speed: 0.95, from: 40 },
+    { kind: 'walk', round: 'temple', who: 'dev_f06', route: CIRCUIT, loop: true, speed: 0.75, from: 70 },
     // Up the gate path to pray before the lamp, and back down to the road
-    { kind: 'walk', who: 'gate_f02', route: [[0.9, 27], [0.6, 20], [0.4, 13.4]], speed: 0.9, pause: 9, stairs: true },
+    { kind: 'walk', round: 'temple', who: 'gate_f02', route: [[0.9, 27], [0.6, 20], [0.4, 13.4]], speed: 0.9, pause: 9, stairs: true },
     { kind: 'stay', who: 'lamp_m08', at: [-1.3, 13.2], yaw: Math.PI - 0.15, clip: 'idle_neutral_02' },
     // The tea shop: two on the bench, one at the counter, one listening
     { kind: 'stay', who: 'home_m12', at: [TEA[0] + teaBench.grandfather, TEA[1] - 0.8], yaw: Math.PI, clip: 'sit_chair_idle_neutral_01', lift: 0 },
@@ -115,7 +117,7 @@ export function rawPlans(tulsi: V3[], seats: Seat[], lineup = false, evening?: E
     { kind: 'stay', who: 'tea_m15', at: [TEA[0] - 0.75, TEA[1] - 1.85], yaw: 1.45, clip: 'drink_drinking', swap: 'drink_idle' },
     { kind: 'stay', who: 'mosque_m11', at: [parkedScooter.x, parkedScooter.z], yaw: parkedScooter.yaw, lift: 0.27, clip: 'sit_table_idle_neutral_01' },
     { kind: 'stay', who: 'tea_m17', at: [provision.x, provision.z - 0.27], yaw: 0, clip: 'close_shutter' },
-    { kind: 'walk', who: 'sweep_f06', route: [shoulder(-5.8, 1, 1.1), shoulder(-3.9, 1, 1.1)], speed: 0.55, pause: 12, stopClip: 'sweep' },
+    { kind: 'walk', round: 'sweep', who: 'sweep_f06', route: [shoulder(-5.8, 1, 1.1), shoulder(-3.9, 1, 1.1)], speed: 0.55, pause: 12, stopClip: 'sweep' },
     // Walking home along the road
     { kind: 'walk', who: 'road_m08', route: roadside(-80, 70, 1), speed: 1.25, from: 60, pause: 4 },
     { kind: 'walk', who: 'road_f11', route: roadside(50, -75, -1), speed: 0.95, from: 20, pause: 6 },
@@ -173,4 +175,3 @@ export function rawPlans(tulsi: V3[], seats: Seat[], lineup = false, evening?: E
 
   return out;
 }
-

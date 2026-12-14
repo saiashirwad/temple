@@ -7,13 +7,13 @@ export const moon = {
   // Moonlight is sunlight off grey rock; it reads cool only through the eye's night vision, so a
   // pale steel blue, not navy (it was [0.46, 0.62, 1]: the forest read as a blue wash)
   sunColor: [0.6, 0.71, 1],
-  sunIntensity: 0.245,
-  skyTop: [0.023, 0.033, 0.068],
-  skyBottom: [0.010, 0.011, 0.018],
+  sunIntensity: 0.39,
+  skyTop: [0.056, 0.082, 0.127],
+  skyBottom: [0.023, 0.029, 0.041],
   skyIntensity: 0.86,
   skyReflection: 1,
   // Moonlit haze: a grey-blue, less saturated than the sky above it (was [0.024, 0.04, 0.091])
-  fogColor: [0.028, 0.035, 0.052],
+  fogColor: [0.048, 0.068, 0.094],
   // A clear dry-season night: haze lies in the hollows (fogFalloff), but the far ridge still
   // reads as a ridge; 0.021 flattened everything past ~60 m into one grey sheet
   fogDensity: 0.016,
@@ -32,7 +32,7 @@ export const nightSky = {
   phaseLight: [-0.48, 0.12, 0.87],
   haloCore: 5, // angular width in disc radii
   haloOuter: 14,
-  starPeak: 1.2,
+  starPeak: 1.85,
   starContrast: 65,
   extinction: [0.12, 0.16, 0.22],
   galacticPole: [0.67, 0.35, -0.66],
@@ -52,7 +52,7 @@ export const lampColor = {
 
 // A torch on a dry night shows only a faint beam; at 0.006 the haze lit up like milk and hid the
 // ground the beam was on
-export const torchBeam = { color: [1, 0.80, 0.58] satisfies V3, range: 24, inner: 0.12, outer: 0.52, intensity: 8, nearRadius: 0.85, scatter: 0.0024 };
+export const torchBeam = { color: [1, 0.80, 0.58] satisfies V3, range: 24, inner: 0.12, outer: 0.52, intensity: 8, falterSeconds: 0.32, nearRadius: 0.85, scatter: 0.0024 };
 
 // Guard hairs on a dhole's flanks and back scatter light at grazing angles, so a coat shows a
 // faint halo of rim where the body turns away from the eye, strongest on the side the moon is on.
@@ -63,19 +63,19 @@ export const nightAir = {
   drift: 0.032,
   bandContrast: 0.62,
   sheetAspect: 0.19,
-  sheetOpacity: 0.13,
+  sheetOpacity: 0.19,
   sheetAlbedo: 0.46,
   sheetSway: [2.4, 0.1, 0.8] satisfies V3,
   lampDensity: 0.0035,
   // Moonbeams in the trees are a hint, not a fog bank: at 0.0042 a low moon filled the whole
   // ravine with a blue glow
-  moonDensity: 0.0028,
+  moonDensity: 0.0035,
   shaftColor: [0.44, 0.52, 0.7] satisfies V3,
 };
 
 export const nightPost = {
   occlusion: { radius: 0.7, power: 3 },
-  exposure: { key: 0.024, lowest: 0.67, highest: 1.12, rise: 0.32, fall: 1.7 },
+  exposure: { key: 0.034, lowest: 0.72, highest: 1.48, rise: 0.42, fall: 1.7 },
   bloom: { threshold: 1.25, knee: 0.45 },
   finish: { exposure: 1, glowIntensity: 0.22, vignette: 0.30 },
   shadowTint: [0.84, 0.92, 1.08] satisfies V3,

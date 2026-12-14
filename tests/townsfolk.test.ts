@@ -7,8 +7,10 @@ import { createModel, update, TICK_SECONDS } from '../src/sim/model.ts';
 import { createCrowd } from '../src/world/crowd.ts';
 import { heightAt, roadZ } from '../src/world/terrain.ts';
 import { collisionLand } from '../tools/build/collision-land.ts';
-import { walkersOnRoad, type WalkPlan } from '../src/sim/townsfolk.ts';
-import type { Plan } from '../src/content/npc-plans.ts';
+import { walkersOnRoad, wishes, type WalkPlan } from '../src/sim/townsfolk.ts';
+import { rawPlans, type Plan } from '../src/content/npc-plans.ts';
+import { gesture } from '../src/content/npc-routines.ts';
+import type { TimeOfDay } from '../src/content/time.ts';
 
 const NO_TREES = { trunks: new Uint32Array(0), radii: new Float64Array(0), rows: new Float32Array(0) };
 const Z = 40;
@@ -36,6 +38,33 @@ async function town(walls: number[][], plans: WalkPlan[], standing: Plan[] = [])
 
   return { model, run };
 }
+
+test('the temple circuit is brisker at dawn, the road busier by day, and the guard keeps his beat', () => {
+  const model = createModel(1);
+  const plans = rawPlans([], []).filter(p => p.kind === 'walk');
+  update(model, { kind: 'population', plans, heights: plans.map(() => 0) }, 0);
+  const pace = (who: string, time: TimeOfDay) => Math.hypot(...wishes(model.townsfolk, time)[plans.findIndex(p => p.who === who)]!);
+
+  assert.ok(pace('dev_f15', 'Dawn') > pace('dev_f15', 'Day'));
+  assert.ok(pace('road_m08', 'Day') > pace('road_m08', 'Dusk'));
+  assert.ok(pace('road_m08', 'Dusk') > pace('road_m08', 'Dawn'));
+  assert.equal(pace('tea_m01', 'Dawn'), pace('tea_m01', 'Night'));
+
+  for (const [i, wish] of wishes(model.townsfolk, 'Night').entries()) {
+    assert.ok(Math.abs(Math.hypot(...wish) - plans[i]!.speed) < 1e-6);
+  }
+});
+
+test('the tea counter is quiet at dawn and the men trade turns faster by day than at dusk', () => {
+  const talk = 'gestic_talk_neutral_01', listen = 'idle_neutral_01';
+  const pair = (time: TimeOfDay, seconds: number) => [gesture(time, seconds, talk, listen), gesture(time, seconds, listen, talk)];
+
+  assert.deepEqual(pair('Dawn', 5), [listen, listen]);
+  assert.deepEqual(pair('Day', 0), [talk, listen]);
+  assert.deepEqual(pair('Day', 5), [listen, talk]);
+  assert.deepEqual(pair('Dusk', 5), [talk, listen]);
+  assert.deepEqual(pair('Dusk', 10), [listen, talk]);
+});
 
 test('a walker is stopped by a wall across its route, and turns back instead of passing through it', async () => {
   const { model, run } = await town([wall(40, 6)], [{ route: [[30, Z], [50, Z]], speed: 1.2, pause: 1 }]);
